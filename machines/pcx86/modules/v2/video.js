@@ -3459,23 +3459,20 @@ export default class Videox86 extends Component {
                  * wide-screen monitors, which usually have an aspect ratio of 1.6 or greater.
                  *
                  * And unfortunately, none of the browsers I've tested appear to make any attempt to scale our container to
-                 * the physical screen's dimensions, so the bottom of our screen gets clipped.  To prevent that, I reduce
-                 * the width from 100% to whatever percentage will accommodate the entire height of the virtual screen.
+                 * the physical screen's dimensions, so the bottom of our screen gets clipped.  To prevent that, I limit
+                 * the width to whatever will accommodate the entire height of the virtual screen.
+                 *
+                 * That limit is expressed in "vh" units (ie, relative to the height of the full-screen viewport) rather
+                 * than calculated from screen.width and screen.height, because the viewport can be shorter than the screen
+                 * (eg, on a MacBook with a camera notch, full-screen content starts below the notch), and because rounding
+                 * a percentage up could also clip a few pixels.
                  *
                  * NOTE: Mozilla recommends both a width and a height of "100%", but all my tests suggest that using "auto"
                  * for height works equally well, so I'm sticking with it, because "auto" is also consistent with how I've
                  * implemented a responsive canvas when the browser window is being resized.
                  */
-                let sWidth = "100%";
+                let sWidth = "min(100%," + (this.cxScreen / this.cyScreen * 100) + "vh)";
                 let sHeight = "auto";
-                if (screen && screen.width && screen.height) {
-                    let aspectPhys = screen.width / screen.height;
-                    let aspectVirt = this.cxScreen / this.cyScreen;
-                    if (aspectPhys > aspectVirt) {
-                        sWidth = Math.round(aspectVirt / aspectPhys * 100) + '%';
-                    }
-                    // TODO: We may need to someday consider the case of a physical screen with an aspect ratio < 1.0....
-                }
                 if (!this.fStyleCanvasFullScreen) {
                     this.container.style.width = sWidth;
                     this.container.style.height = sHeight;
@@ -5708,8 +5705,12 @@ export default class Videox86 extends Component {
                         this.fOverBuffer = true;
                     }
                 }
-                this.cxScreenCell = (this.cxScreen / this.nCols) | 0;
-                this.cyScreenCell = (this.cyScreen / this.nRows) | 0;
+                /**
+                 * Screen cells can be fractional (eg, a 960-pixel VGA screen with 25 rows has 38.4-pixel rows),
+                 * so that text fills the screen instead of leaving black bands at the edges.
+                 */
+                this.cxScreenCell = this.cxScreen / this.nCols;
+                this.cyScreenCell = this.cyScreen / this.nRows;
             }
         }
 
@@ -5773,8 +5774,8 @@ export default class Videox86 extends Component {
         this.cxScreenOffset = this.cxScreen;
         this.cyScreenOffset = this.cyScreen;
 
-        let cxBorder = this.cxScreen - (this.nCols * this.cxScreenCell);
-        let cyBorder = this.cyScreen - (this.nRows * this.cyScreenCell);
+        let cxBorder = this.cxScreen - Math.round(this.nCols * this.cxScreenCell);
+        let cyBorder = this.cyScreen - Math.round(this.nRows * this.cyScreenCell);
         if (cxBorder > 0) {
             this.xScreenOffset = (cxBorder >> 1);
             this.cxScreenOffset -= cxBorder;
@@ -6292,8 +6293,7 @@ export default class Videox86 extends Component {
          * Similarly, the foreground is NEVER black UNLESS attribute & 0x77 == 0x00 (ie, the attribute is one
          * of 0x00, 0x08, 0x80, or 0x88).
          */
-        let xDst;
-        let yDst;
+        let xDst, yDst, cxDst, cyDst;
         let iFgnd = bAttr & 0x0f;
         let iBgnd = (bAttr >> 4) & 0x0f;
         if (font.aColorMap) {
@@ -6316,10 +6316,16 @@ export default class Videox86 extends Component {
             context.fillStyle = font.aCSSColors[iBgnd];
             context.fillRect(xDst, yDst, font.cxCell, font.cyCell);
         } else {
-            xDst = col * this.cxScreenCell + this.xScreenOffset;
-            yDst = row * this.cyScreenCell + this.yScreenOffset;
+            /**
+             * Since screen cells can be fractional, round each cell's edges, so that neighboring cells
+             * neither overlap nor leave gaps (and nothing is drawn at subpixel positions).
+             */
+            xDst = Math.round(col * this.cxScreenCell) + this.xScreenOffset;
+            yDst = Math.round(row * this.cyScreenCell) + this.yScreenOffset;
+            cxDst = Math.round((col + 1) * this.cxScreenCell) + this.xScreenOffset - xDst;
+            cyDst = Math.round((row + 1) * this.cyScreenCell) + this.yScreenOffset - yDst;
             this.contextScreen.fillStyle = font.aCSSColors[iBgnd];
-            this.contextScreen.fillRect(xDst, yDst, this.cxScreenCell, this.cyScreenCell);
+            this.contextScreen.fillRect(xDst, yDst, cxDst, cyDst);
         }
 
         if (MAXDEBUG) this.printf(MESSAGE.VIDEO + MESSAGE.BUFFER, "updateCharBgnd(%d,%d,%d): filled %d,%d\n", col, row, bChar, xDst, yDst);
@@ -6336,7 +6342,7 @@ export default class Videox86 extends Component {
             if (context) {
                 context.drawImage(font.aCanvas[iFgnd], xSrcFgnd, ySrcFgnd, font.cxCell, font.cyCell, xDst, yDst, font.cxCell, font.cyCell);
             } else {
-                this.contextScreen.drawImage(font.aCanvas[iFgnd], xSrcFgnd, ySrcFgnd, font.cxCell, font.cyCell, xDst, yDst, this.cxScreenCell, this.cyScreenCell);
+                this.contextScreen.drawImage(font.aCanvas[iFgnd], xSrcFgnd, ySrcFgnd, font.cxCell, font.cyCell, xDst, yDst, cxDst, cyDst);
             }
         }
 

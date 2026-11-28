@@ -6809,23 +6809,20 @@ class Monitor extends Device {
              * wide-screen monitors, which usually have an aspect ratio of 1.6 or greater.
              *
              * And unfortunately, none of the browsers I've tested appear to make any attempt to scale our container to
-             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I reduce
-             * the width from 100% to whatever percentage will accommodate the entire height of the virtual monitor.
+             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I limit
+             * the width to whatever will accommodate the entire height of the virtual monitor.
+             *
+             * That limit is expressed in "vh" units (ie, relative to the height of the full-screen viewport) rather
+             * than calculated from screen.width and screen.height, because the viewport can be shorter than the screen
+             * (eg, on a MacBook with a camera notch, full-screen content starts below the notch), and because rounding
+             * a percentage up could also clip a few pixels.
              *
              * NOTE: Mozilla recommends both a width and a height of "100%", but all my tests suggest that using "auto"
              * for height works equally well, so I'm sticking with it, because "auto" is also consistent with how I've
              * implemented a responsive canvas when the browser window is being resized.
              */
-            let sWidth = "100%";
+            let sWidth = "min(100%," + (this.cxMonitor / this.cyMonitor * 100) + "vh)";
             let sHeight = "auto";
-            if (screen && screen.width && screen.height) {
-                let aspectPhys = screen.width / screen.height;
-                let aspectVirt = this.cxMonitor / this.cyMonitor;
-                if (aspectPhys > aspectVirt) {
-                    sWidth = Math.round(aspectVirt / aspectPhys * 100) + '%';
-                }
-                // TODO: We may need to someday consider the case of a physical screen with an aspect ratio < 1.0....
-            }
             if (!this.fullScreenStyle) {
                 this.container.style.width = sWidth;
                 this.container.style.height = sHeight;

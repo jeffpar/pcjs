@@ -80,6 +80,19 @@
   height: auto;
   background-color: black;
 }
+/*
+ * Monitors that opt into a black border around their canvas (eg, the VT100).  Other monitors (eg, the Palm
+ * devices, whose monitors are positioned over a device image) are not affected.
+ */
+.pcjs-monitor-border {
+  padding: 4px; /* black border around the canvas */
+}
+.pcjs-monitor-border .pcjs-surface {
+  display: block; /* no descender gap below the canvas, so the border stays even */
+}
+.pcjs-monitor-border:fullscreen, .pcx86-video-object.pcjs-screen:fullscreen {
+  padding: 0; /* full-screen canvases are sized to the whole viewport */
+}
 .pcjs-chassis-image .pcjs-monitor {
   position: absolute;
 }
@@ -369,6 +382,10 @@
   height: auto;
   position: relative;
   line-height: 0; /* this is just an attempt to eliminate the side-effects of any whitespace between inner DIVs */
+}
+.pcx86-video-object.pcjs-screen {
+  padding: 4px; /* black border around the canvas */
+  background-color: black;
 }
 .pcjs-overlay, .pcjs-screen textarea {
   position: absolute;
