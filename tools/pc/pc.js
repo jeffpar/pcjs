@@ -61,6 +61,7 @@ export default class PC extends PCJSLib {
     bootSelect = "";
     serial = false;             // true if --serial specified
     com2 = "";                  // host program to connect to COM2 (from --com2)
+    cdrom = "";                 // CD-ROM image (ISO file, chunk folder, or URL) from --cdrom
     speed = 0;                  // CPU speed multiplier from --speed (0 to use the machine's own setting)
     fpu = false;                // true if --fpu specified (install an 8087)
     kbRAM = 0;                  // RAM size (in Kb) from --ram (0 to use the machine's own setting)
@@ -1435,6 +1436,26 @@ export default class PC extends PCJSLib {
                     }
                 }
                 config['hdc']['drives'] = drives;
+            }
+
+            /**
+             * --cdrom adds a second HDC component, an ATAPI controller (which uses the AT's secondary interface,
+             * so it requires an 80286 or later machine), with a CD-ROM drive (type 0) containing the image.  The
+             * machine's own controller, if any, stays first, since that's the one machine.hdc refers to.
+             */
+            if (pc.cdrom) {
+                let model = config['cpu'] && config['cpu']['model'] || 8088;
+                if (model < 80286) {
+                    printf("error: --cdrom requires a PC AT or later machine\n");
+                    pc.exit(1);
+                }
+                let name = pc.cdrom.match(/^https?:/i)? pc.cdrom.replace(/[?#].*$/, "") : pc.cdrom;
+                let cdrom = {
+                    'id': "hdcCD",
+                    'type': "ATAPI",
+                    'drives': [{'name': node.path.basename(name), 'type': 0, 'path': pc.cdrom}]
+                };
+                config['hdc'] = config['hdc']? [config['hdc'], cdrom] : cdrom;
             }
 
             if (config['fdc']) {
@@ -3813,6 +3834,18 @@ export default class PC extends PCJSLib {
         }
         this.serial = PC.removeFlag(argv, 'serial', defaults['serial'] || this.serial);
         this.com2 = PC.removeArg(argv, 'com2', defaults['com2'] || this.com2);
+        /**
+         * --cdrom accepts an ISO file or a folder of 32Kb chunk files (see HDC.processPacket()), either local or
+         * an http(s) URL; a local path is relative to the current directory.
+         */
+        this.cdrom = PC.removeArg(argv, 'cdrom', defaults['cdrom'] || this.cdrom);
+        if (this.cdrom && !this.cdrom.match(/^https?:/i)) {
+            this.cdrom = node.path.resolve(this.cdrom);
+            if (!node.fs.existsSync(this.cdrom)) {
+                printf("error: unable to find %s\n", this.cdrom);
+                this.exit(1);
+            }
+        }
         if (checkRemaining) {
             this.checkRemainingArgs(argv);
         }
@@ -4232,6 +4265,7 @@ export default class PC extends PCJSLib {
                 "--boot=[drive]":           "\tselect boot drive (A, C, or none)",
                 "--commands[=...]":         "execute commands, separated by semicolons",
                 "--com2=[command]":         "connect COM2 to a program's input and output",
+                "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO file, chunk folder, or URL",
                 "--select=[machine]":       "select machine configuration file",
                 "--speed=[multiplier]":     "set CPU speed multiplier (eg, 4 for 4x)",
                 "--ram=[nK]":               "\tset RAM size in 16K steps, or 64K on a PC AT (eg, 640K or 2M)",

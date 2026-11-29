@@ -5,7 +5,7 @@
 /**
  * @define {string}
  */
-const APPVERSION = "2.26";              // this @define is overridden with the version in machines.json
+const APPVERSION = "2.30";              // this @define is overridden with the version in machines.json
 
 /**
  * COMPILED is false by default; overridden with true in the Closure Compiler release.
@@ -2115,6 +2115,79 @@ class UsrLib {
  */
 class WebLib {
     /**
+     * getDiskURL(sURL)
+     *
+     * Maps a disk server path (eg, "/diskettes/..." or "/discs/...") to its local or remote location.
+     *
+     * @param {string} sURL
+     * @returns {string}
+     */
+    static getDiskURL(sURL)
+    {
+        /*
+         * While it would be nice to simply import LOCALDISKS from defines.js, that merely defines the *default*
+         * value of the global variable 'LOCALDISKS'; since imported values are immutable, we must look at the global
+         * variable, since that's the only one that *might* have been changed at runtime.
+         */
+        if (globals.window['LOCALDISKS'] && WebLib.getHostName().match(/^(.+\.local|localhost|0\.0\.0\.0|pcjs)$/)) {
+            sURL = sURL.replace(/^\/(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "/disks/$1/").replace(/^\/discs\/([^/]*)\//, "/disks/cdroms/$1/");
+        } else {
+            sURL = sURL.replace(/^\/(disks\/|)(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "https://$2.pcjs.org/").replace(/^\/(disks\/cdroms|discs)\/([^/]*)\//, "https://$2.pcjs.org/");
+        }
+        return sURL;
+    }
+
+    /**
+     * getRange(sURL, offset, length, done)
+     *
+     * Reads length bytes at offset in the specified resource (eg, a CD-ROM image), and then calls done(sURL, data,
+     * nErrorCode), where data is an ArrayBuffer (shorter than length if the resource ends first).  Under Node, a local
+     * file is read directly; otherwise, the request includes a Range header, and since a server that ignores Range
+     * would send the entire resource, any response other than 206 (Partial Content) is aborted and treated as an error.
+     *
+     * Note that a cross-origin server must also allow the request (ie, return an Access-Control-Allow-Origin header);
+     * some (eg, archive.org) support Range but not CORS, so browsers can't read their files directly.
+     *
+     * @param {string} sURL
+     * @param {number} offset
+     * @param {number} length
+     * @param {function(string,ArrayBuffer,number)} done
+     */
+    static getRange(sURL, offset, length, done)
+    {
+        sURL = WebLib.getDiskURL(sURL);
+        if (globals.node.readRangeSync && sURL.indexOf("http") != 0) {
+            let data = null, nErrorCode = 0;
+            try {
+                data = globals.node.readRangeSync(sURL, offset, length);
+            } catch (err) {
+                nErrorCode = err['errno'] || -1;
+            }
+            done(sURL, data, nErrorCode);
+            return;
+        }
+        if (!sURL.match(/^[A-Z]:/i) && sURL.indexOf('?') < 0) {
+            sURL = encodeURI(sURL);
+        }
+        let controller = new AbortController();
+        fetch(sURL, {headers: {'Range': "bytes=" + offset + "-" + (offset + length - 1)}, signal: controller.signal})
+        .then(response => {
+            if (response.status != 206) {
+                controller.abort();
+                throw new Error("status " + response.status);
+            }
+            return response.arrayBuffer();
+        })
+        .then(data => {
+            done(sURL, data, 0);
+        })
+        .catch(error => {
+            Component.printf(MESSAGE.LOG, "getRange(%s,%d,%d) error: %s\n", sURL, offset, length, error.message);
+            done(sURL, null, -1);
+        });
+    }
+
+    /**
      * getResource(sURL, type, fAsync, done, progress)
      *
      * Request the specified resource (sURL), and once the request is complete, notify done().
@@ -2153,16 +2226,7 @@ class WebLib {
             return response;
         }
 
-        /*
-         * While it would be nice to simply import LOCALDISKS from defines.js, that merely defines the *default*
-         * value of the global variable 'LOCALDISKS'; since imported values are immutable, we must look at the global
-         * variable, since that's the only one that *might* have been changed at runtime.
-         */
-        if (globals.window['LOCALDISKS'] && WebLib.getHostName().match(/^(.+\.local|localhost|0\.0\.0\.0|pcjs)$/)) {
-            sURL = sURL.replace(/^\/(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "/disks/$1/").replace(/^\/discs\/([^/]*)\//, "/disks/cdroms/$1/");
-        } else {
-            sURL = sURL.replace(/^\/(disks\/|)(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "https://$2.pcjs.org/").replace(/^\/(disks\/cdroms|discs)\/([^/]*)\//, "https://$2.pcjs.org/");
-        }
+        sURL = WebLib.getDiskURL(sURL);
 
         Component.printf(MESSAGE.DEBUG, "getResource(%s)\n", sURL);
 

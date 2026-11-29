@@ -2049,6 +2049,7 @@ export default class FDC extends Component {
             }
         }
         if (controlDisks1 && controlDisks2) {           // swap controlDisks1 and controlDisks2
+            let width = controlDisks1.scrollWidth;      // (measured first, since the swap may hide controlDisks1)
             let next2 = controlDisks2.nextSibling;      // save the location of controlDisks2
             let parent2 = controlDisks2.parentNode;
             if (next2 === controlDisks1) {              // if controlDisks1 is the next sibling of controlDisks2,
@@ -2069,7 +2070,7 @@ export default class FDC extends Component {
              * Propagate the actual width (scrollWidth) of the currently visible control to the control we're
              * about to make visible in its place, so that there's no discernable change in the overall layout.
              */
-            controlDisks2.style.width = controlDisks1.scrollWidth + "px";
+            controlDisks2.style.width = width + "px";
             controlDisks1.style.display = "none";
             controlDisks2.style.display = "inline-block";
             controlDisks1 = controlDisks2;

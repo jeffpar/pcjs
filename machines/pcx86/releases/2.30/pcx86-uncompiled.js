@@ -5,7 +5,7 @@
 /**
  * @define {string}
  */
-const APPVERSION = "2.26";              // this @define is overridden with the version in machines.json
+const APPVERSION = "2.30";              // this @define is overridden with the version in machines.json
 
 /**
  * COMPILED is false by default; overridden with true in the Closure Compiler release.
@@ -3074,6 +3074,79 @@ class UsrLib {
  */
 class WebLib {
     /**
+     * getDiskURL(sURL)
+     *
+     * Maps a disk server path (eg, "/diskettes/..." or "/discs/...") to its local or remote location.
+     *
+     * @param {string} sURL
+     * @returns {string}
+     */
+    static getDiskURL(sURL)
+    {
+        /*
+         * While it would be nice to simply import LOCALDISKS from defines.js, that merely defines the *default*
+         * value of the global variable 'LOCALDISKS'; since imported values are immutable, we must look at the global
+         * variable, since that's the only one that *might* have been changed at runtime.
+         */
+        if (globals.window['LOCALDISKS'] && WebLib.getHostName().match(/^(.+\.local|localhost|0\.0\.0\.0|pcjs)$/)) {
+            sURL = sURL.replace(/^\/(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "/disks/$1/").replace(/^\/discs\/([^/]*)\//, "/disks/cdroms/$1/");
+        } else {
+            sURL = sURL.replace(/^\/(disks\/|)(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "https://$2.pcjs.org/").replace(/^\/(disks\/cdroms|discs)\/([^/]*)\//, "https://$2.pcjs.org/");
+        }
+        return sURL;
+    }
+
+    /**
+     * getRange(sURL, offset, length, done)
+     *
+     * Reads length bytes at offset in the specified resource (eg, a CD-ROM image), and then calls done(sURL, data,
+     * nErrorCode), where data is an ArrayBuffer (shorter than length if the resource ends first).  Under Node, a local
+     * file is read directly; otherwise, the request includes a Range header, and since a server that ignores Range
+     * would send the entire resource, any response other than 206 (Partial Content) is aborted and treated as an error.
+     *
+     * Note that a cross-origin server must also allow the request (ie, return an Access-Control-Allow-Origin header);
+     * some (eg, archive.org) support Range but not CORS, so browsers can't read their files directly.
+     *
+     * @param {string} sURL
+     * @param {number} offset
+     * @param {number} length
+     * @param {function(string,ArrayBuffer,number)} done
+     */
+    static getRange(sURL, offset, length, done)
+    {
+        sURL = WebLib.getDiskURL(sURL);
+        if (globals.node.readRangeSync && sURL.indexOf("http") != 0) {
+            let data = null, nErrorCode = 0;
+            try {
+                data = globals.node.readRangeSync(sURL, offset, length);
+            } catch (err) {
+                nErrorCode = err['errno'] || -1;
+            }
+            done(sURL, data, nErrorCode);
+            return;
+        }
+        if (!sURL.match(/^[A-Z]:/i) && sURL.indexOf('?') < 0) {
+            sURL = encodeURI(sURL);
+        }
+        let controller = new AbortController();
+        fetch(sURL, {headers: {'Range': "bytes=" + offset + "-" + (offset + length - 1)}, signal: controller.signal})
+        .then(response => {
+            if (response.status != 206) {
+                controller.abort();
+                throw new Error("status " + response.status);
+            }
+            return response.arrayBuffer();
+        })
+        .then(data => {
+            done(sURL, data, 0);
+        })
+        .catch(error => {
+            Component.printf(MESSAGE.LOG, "getRange(%s,%d,%d) error: %s\n", sURL, offset, length, error.message);
+            done(sURL, null, -1);
+        });
+    }
+
+    /**
      * getResource(sURL, type, fAsync, done, progress)
      *
      * Request the specified resource (sURL), and once the request is complete, notify done().
@@ -3112,16 +3185,7 @@ class WebLib {
             return response;
         }
 
-        /*
-         * While it would be nice to simply import LOCALDISKS from defines.js, that merely defines the *default*
-         * value of the global variable 'LOCALDISKS'; since imported values are immutable, we must look at the global
-         * variable, since that's the only one that *might* have been changed at runtime.
-         */
-        if (globals.window['LOCALDISKS'] && WebLib.getHostName().match(/^(.+\.local|localhost|0\.0\.0\.0|pcjs)$/)) {
-            sURL = sURL.replace(/^\/(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "/disks/$1/").replace(/^\/discs\/([^/]*)\//, "/disks/cdroms/$1/");
-        } else {
-            sURL = sURL.replace(/^\/(disks\/|)(diskettes|gamedisks|miscdisks|harddisks|decdisks|pcsigdisks|pcsig[0-9a-z]*-disks|private)\//, "https://$2.pcjs.org/").replace(/^\/(disks\/cdroms|discs)\/([^/]*)\//, "https://$2.pcjs.org/");
-        }
+        sURL = WebLib.getDiskURL(sURL);
 
         Component.printf(MESSAGE.DEBUG, "getResource(%s)\n", sURL);
 
@@ -59263,7 +59327,10 @@ class Videox86 extends Component {
          * Similarly, the foreground is NEVER black UNLESS attribute & 0x77 == 0x00 (ie, the attribute is one
          * of 0x00, 0x08, 0x80, or 0x88).
          */
-        let xDst, yDst, cxDst, cyDst;
+        let xDst;
+        let yDst;
+        let cxDst;
+        let cyDst;
         let iFgnd = bAttr & 0x0f;
         let iBgnd = (bAttr >> 4) & 0x0f;
         if (font.aColorMap) {
@@ -60744,6 +60811,29 @@ class Videox86 extends Component {
     }
 
     /**
+     * inDACWrite(port, addrFrom)
+     *
+     * The DAC's address register is readable on a VGA: it's the next color to write, or while the DAC is
+     * reading, the next color after the one being read (the DAC reads a color as soon as its address is set).
+     *
+     * @this {Videox86}
+     * @param {number} port (0x3C8)
+     * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
+     * @returns {number}
+     */
+    inDACWrite(port, addrFrom)
+    {
+        let b = this.cardEGA.regDACAddr;
+        if (this.cardEGA.regDACState == Card.DAC.STATE.MODE_READ) {
+            b = (b + 1) & (Card.DAC.TOTAL_REGS-1);
+        }
+        if (!addrFrom || this.messageEnabled()) {
+            this.printIO(Card.DAC.ADDR.PORT_WRITE, undefined, addrFrom, "DAC.WRITE", b, true);
+        }
+        return b;
+    }
+
+    /**
      * outDACRead(port, bOut, addrFrom)
      *
      * @this {Videox86}
@@ -61731,6 +61821,7 @@ class Videox86 extends Component {
         0x3C3: Videox86.prototype.inVGAEnable,
         0x3C6: Videox86.prototype.inDACMask,
         0x3C7: Videox86.prototype.inDACState,
+        0x3C8: Videox86.prototype.inDACWrite,
         0x3C9: Videox86.prototype.inDACData,
         0x3CA: Videox86.prototype.inVGAFeat,
         0x3CC: Videox86.prototype.inVGAMisc
@@ -72019,6 +72110,7 @@ class FDC extends Component {
             }
         }
         if (controlDisks1 && controlDisks2) {           // swap controlDisks1 and controlDisks2
+            let width = controlDisks1.scrollWidth;      // (measured first, since the swap may hide controlDisks1)
             let next2 = controlDisks2.nextSibling;      // save the location of controlDisks2
             let parent2 = controlDisks2.parentNode;
             if (next2 === controlDisks1) {              // if controlDisks1 is the next sibling of controlDisks2,
@@ -72039,7 +72131,7 @@ class FDC extends Component {
              * Propagate the actual width (scrollWidth) of the currently visible control to the control we're
              * about to make visible in its place, so that there's no discernable change in the overall layout.
              */
-            controlDisks2.style.width = controlDisks1.scrollWidth + "px";
+            controlDisks2.style.width = width + "px";
             controlDisks1.style.display = "none";
             controlDisks2.style.display = "inline-block";
             controlDisks1 = controlDisks2;
@@ -73789,6 +73881,17 @@ class HDC extends Component {
                 RW_ERRREC:      0x01,   // Read-Write Error Recovery Page
                 CD_STATUS:      0x2A    // CD Capabilities and Mechanical Status Page
             },
+            /**
+             * Sense keys (and their Additional Sense Codes) that REQUEST SENSE returns after an error; the sense
+             * key also appears in bits 7-4 of the error register.
+             */
+            SENSE: {
+                NONE:           0x0,
+                NOT_READY:      0x2,    // ASC 0x3A: medium not present
+                MEDIUM_ERROR:   0x3,    // ASC 0x11: unrecovered read error
+                ILLEGAL_REQ:    0x5,    // ASC 0x20: invalid command operation code
+                UNIT_ATTENTION: 0x6     // ASC 0x28: not ready to ready change, medium may have changed
+            },
             ADR: {                      // ADR Q sub-channel values (0x4-0xF reserved)
                 NONE:           0x0,
                 CUR_POS:        0x1,
@@ -74709,6 +74812,8 @@ class HDC extends Component {
         drive.useBuffer = false;
         drive.chunksCached = [];
         drive.chunksMRU = [];
+        drive.sense = [0, 0];                   // sense key and ASC from the last packet command (see REQUEST SENSE)
+        drive.fMediaChanged = false;
 
         if (drive.disk) {
             let deltas = data[i];
@@ -74984,6 +75089,7 @@ class HDC extends Component {
         drive.sDiskPath = controlDisks.options[controlDisks.selectedIndex].value;
         drive.chunksCached = [];
         drive.chunksMRU = [];
+        drive.fMediaChanged = true;     // the next packet command (see processPacket()) reports UNIT ATTENTION
     }
 
     /**
@@ -76624,6 +76730,10 @@ class HDC extends Component {
                 return false;
             }
 
+            /**
+             * Both IDENTIFY commands return one 512-byte block, regardless of the sector count register.
+             */
+            drive.nBytes = drive.cbTransfer = 512;
             this.initBuffer(drive);
 
             /**
@@ -76726,13 +76836,21 @@ class HDC extends Component {
             setWordBE(offset, value >> 16);
             setWordBE(offset + 2, value);
         };
+        let setSense = function(key, asc) {
+            drive.sense = [key, asc];
+            return -1;
+        };
         let done = function(fData, error=0) {
             /**
-             * TODO: Deal with errors.  In addition, if nChunkErrors is non-zero, then at least one of the
-             * requested chunks returned an error (or simply failed to return any data), so deal with that, too.
+             * If nChunkErrors is non-zero, then at least one of the requested chunks returned an error (or simply
+             * failed to return any data), which we report as an unrecovered read error, unless the error already
+             * set other sense data.  The error register gets the sense key, and the command ends (no data).
              */
-            if (error) {
-                hdc.regStatus = HDC.ATC.STATUS.ERROR;
+            if (error || nChunkErrors) {
+                if (!drive.sense[0]) setSense(HDC.ATC.PACKET.SENSE.MEDIUM_ERROR, 0x11);
+                hdc.regError = (drive.sense[0] << 4) | HDC.ATC.ERROR.CMD_ABORT;
+                hdc.regStatus = HDC.ATC.STATUS.READY | HDC.ATC.STATUS.ERROR;
+                hdc.regSecCnt = HDC.ATC.SECCNT.PACKET_IO | HDC.ATC.SECCNT.PACKET_CD;
             }
             else if (!fData) {
                 hdc.regStatus = HDC.ATC.STATUS.READY;
@@ -76742,7 +76860,7 @@ class HDC extends Component {
                 drive.nBytes = drive.cbTransfer = limit;
                 hdc.regCylLo = limit & 0xff;
                 hdc.regCylHi = (limit >> 8) & 0xff;
-                hdc.regStatus = (hdc.regStatus & ~HDC.ATC.STATUS.BUSY) | HDC.ATC.STATUS.DATA_REQ;
+                hdc.regStatus = HDC.ATC.STATUS.READY | HDC.ATC.STATUS.SEEK_OK | HDC.ATC.STATUS.DATA_REQ;
                 hdc.regSecCnt = HDC.ATC.SECCNT.PACKET_IO;
             }
             hdc.setATCIRR(true);
@@ -76755,16 +76873,22 @@ class HDC extends Component {
                 if (!dataCached) return false;
                 data = dataCached;
             }
-            let i = -1;
             if (dataCached) {
-                i = drive.chunksMRU.indexOf(iChunk);
+                let i = drive.chunksMRU.indexOf(iChunk);
 
-                if (i > 0) drive.chunksMRU.splice(i, 1);
+                if (i > 0) {
+                    drive.chunksMRU.splice(i, 1);
+                    drive.chunksMRU.unshift(iChunk);
+                }
             } else {
+                /**
+                 * Cache the new chunk, and if that makes more than 128 (4Mb), discard the least-recently-used one.
+                 */
                 drive.chunksCached[iChunk] = data;
+                if (drive.chunksMRU.unshift(iChunk) > 128) {
+                    delete drive.chunksCached[drive.chunksMRU.pop()];
+                }
             }
-            if (drive.chunksMRU.length >= 128) drive.chunksMRU.pop();
-            if (i) drive.chunksMRU.unshift(iChunk);
             let bytes = new Uint8Array(data);
             while (offChunk < bytes.byteLength && lenChunk--) {
                 setByte(offBuffer++, bytes[offChunk++]);
@@ -76772,22 +76896,51 @@ class HDC extends Component {
             if (!--nChunks) done(true);
             return true;
         };
+        /**
+         * A disc is either an ISO image (a path or URL ending with ".iso"), which we read 32Kb at a time
+         * (see WebLib.getRange()), or a folder of 32Kb chunk files (x00000, x00001, etc).
+         */
         let readChunk = function(iChunk, offChunk, lenChunk, offBuffer) {
             nChunks++;
             if (copyChunk(null, iChunk, offChunk, lenChunk, offBuffer)) return;
-            WebLib.getResource(StrLib.sprintf("%s/x%05d", drive.sDiskPath, iChunk), "arraybuffer", true, function(url, data, error) {
+            let doneChunk = function(url, data, error) {
                 if (data && !error) {
                     copyChunk(data, iChunk, offChunk, lenChunk, offBuffer);
                     return;
                 }
                 nChunkErrors++;
                 if (!--nChunks) done(false, error);
-            });
+            };
+            if (/\.iso$/i.test(drive.sDiskPath)) {
+                WebLib.getRange(drive.sDiskPath, iChunk * 32768, 32768, doneChunk);
+            } else {
+                WebLib.getResource(StrLib.sprintf("%s/x%05d", drive.sDiskPath, iChunk), "arraybuffer", true, doneChunk);
+            }
         };
 
         bPacketCmd = getByte(0);
 
         this.printf(MESSAGE.HDC, "%s.packet(%#04x): %s (drive %d)\n", this.idComponent, bPacketCmd, HDC.aATAPICommands[bPacketCmd], drive.iDrive);
+
+        /**
+         * Every command except REQUEST SENSE replaces the sense data, and every command except INQUIRY and REQUEST
+         * SENSE fails if there's no disc (NOT READY), or once after the disc has been changed (UNIT ATTENTION).
+         */
+        if (bPacketCmd != HDC.ATC.PACKET.COMMAND.REQ_SENSE) {
+            setSense(HDC.ATC.PACKET.SENSE.NONE, 0);
+            if (bPacketCmd != HDC.ATC.PACKET.COMMAND.INQUIRY) {
+                if (!drive.sDiskPath) {
+                    error = setSense(HDC.ATC.PACKET.SENSE.NOT_READY, 0x3A);
+                } else if (drive.fMediaChanged) {
+                    drive.fMediaChanged = false;
+                    error = setSense(HDC.ATC.PACKET.SENSE.UNIT_ATTENTION, 0x28);
+                }
+                if (error) {
+                    done(false, error);
+                    return;
+                }
+            }
+        }
 
         switch(bPacketCmd) {
         case HDC.ATC.PACKET.COMMAND.TEST_UNIT:  // 0x00
@@ -76804,7 +76957,15 @@ class HDC extends Component {
             break;
 
         case HDC.ATC.PACKET.COMMAND.REQ_SENSE:  // 0x03
-            limit = 0;                          // TODO
+            /**
+             * Return the sense data (in "fixed" format) from the previous command, and then clear it.
+             */
+            limit = Math.min(getByte(4), 18);
+            setByte(0, 0x70);                   // 0x70: current error, fixed format
+            setByte(2, drive.sense[0]);         // sense key
+            setByte(7, 10);                     // number of additional bytes following this one
+            setByte(12, drive.sense[1]);        // ASC (Additional Sense Code)
+            setSense(HDC.ATC.PACKET.SENSE.NONE, 0);
             break;
 
         case HDC.ATC.PACKET.COMMAND.INQUIRY:    // 0x12
@@ -76832,6 +76993,12 @@ class HDC extends Component {
             offChunk = off & 0x7fff;            // offChunk is the starting offset within that chunk
             lenTotal = limit;                   // lenTotal is number of bytes left to read
             offBuffer = 0;
+            /**
+             * The drive is BUSY until done() is called, which may not happen until any chunks we don't
+             * have arrive.  Note that BUSY must be the only status bit, since reading the status clears
+             * BUSY if READY is also set (see inATCStatus()).
+             */
+            this.regStatus = HDC.ATC.STATUS.BUSY;
             while (lenTotal > 0) {
                 lenChunk = 32768 - offChunk;
                 if (lenChunk > lenTotal) lenChunk = lenTotal;
@@ -76989,8 +77156,13 @@ class HDC extends Component {
             break;
 
         default:
+            /**
+             * An unsupported command fails with ILLEGAL REQUEST (instead of never completing).
+             */
+            this.printf(MESSAGE.HDC, "%s.packet(%#04x): unsupported command\n", this.idComponent, bPacketCmd);
             if (MAXDEBUG) this.dbg.stopCPU();
-            bPacketCmd = -1;            // TODO: Not sure what to do, so currently we choose to do nothing
+            error = setSense(HDC.ATC.PACKET.SENSE.ILLEGAL_REQ, 0x20);
+            bPacketCmd = 0;
             break;
         }
         if (bPacketCmd >= 0) done(bPacketCmd > 0, error);

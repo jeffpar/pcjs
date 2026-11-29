@@ -6293,7 +6293,10 @@ export default class Videox86 extends Component {
          * Similarly, the foreground is NEVER black UNLESS attribute & 0x77 == 0x00 (ie, the attribute is one
          * of 0x00, 0x08, 0x80, or 0x88).
          */
-        let xDst, yDst, cxDst, cyDst;
+        let xDst;
+        let yDst;
+        let cxDst;
+        let cyDst;
         let iFgnd = bAttr & 0x0f;
         let iBgnd = (bAttr >> 4) & 0x0f;
         if (font.aColorMap) {
@@ -7774,6 +7777,29 @@ export default class Videox86 extends Component {
     }
 
     /**
+     * inDACWrite(port, addrFrom)
+     *
+     * The DAC's address register is readable on a VGA: it's the next color to write, or while the DAC is
+     * reading, the next color after the one being read (the DAC reads a color as soon as its address is set).
+     *
+     * @this {Videox86}
+     * @param {number} port (0x3C8)
+     * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
+     * @returns {number}
+     */
+    inDACWrite(port, addrFrom)
+    {
+        let b = this.cardEGA.regDACAddr;
+        if (this.cardEGA.regDACState == Card.DAC.STATE.MODE_READ) {
+            b = (b + 1) & (Card.DAC.TOTAL_REGS-1);
+        }
+        if (!addrFrom || this.messageEnabled()) {
+            this.printIO(Card.DAC.ADDR.PORT_WRITE, undefined, addrFrom, "DAC.WRITE", b, true);
+        }
+        return b;
+    }
+
+    /**
      * outDACRead(port, bOut, addrFrom)
      *
      * @this {Videox86}
@@ -8761,6 +8787,7 @@ export default class Videox86 extends Component {
         0x3C3: Videox86.prototype.inVGAEnable,
         0x3C6: Videox86.prototype.inDACMask,
         0x3C7: Videox86.prototype.inDACState,
+        0x3C8: Videox86.prototype.inDACWrite,
         0x3C9: Videox86.prototype.inDACData,
         0x3CA: Videox86.prototype.inVGAFeat,
         0x3CC: Videox86.prototype.inVGAMisc
