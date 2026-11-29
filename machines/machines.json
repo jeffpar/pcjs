@@ -24,7 +24,7 @@
   },
   "pcx86": {
     "name": "PCx86",
-    "version": "2.26",
+    "version": "2.30",
     "defines": [
       "APPVERSION",
       "DEBUGGER",
@@ -138,7 +138,7 @@
   },
   "c1p": {
     "name": "C1Pjs",
-    "version": "2.26",
+    "version": "2.30",
     "folder": "osi/c1p",
     "defines": [
       "APPVERSION",
@@ -185,7 +185,7 @@
   },
   "pcx80": {
     "name": "PCx80",
-    "version": "2.26",
+    "version": "2.30",
     "defines": [
       "APPVERSION",
       "DEBUGGER",
@@ -241,7 +241,7 @@
   },
   "pdp10": {
     "name": "PDPjs",
-    "version": "2.26",
+    "version": "2.30",
     "folder": "dec/pdp10",
     "defines": [
       "APPVERSION",
@@ -296,7 +296,7 @@
   },
   "pdp11": {
     "name": "PDPjs",
-    "version": "2.26",
+    "version": "2.30",
     "folder": "dec/pdp11",
     "defines": [
       "APPVERSION",
@@ -576,7 +576,7 @@
     ]
   },
   "shared": {
-    "version": "2.26",
+    "version": "2.30",
     "externs": [
       "./machines/modules/v2/externs.js"
     ]

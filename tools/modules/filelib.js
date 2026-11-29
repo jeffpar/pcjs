@@ -64,6 +64,28 @@ export default class FileLib {
     }
 
     /**
+     * readRangeSync(sFile, offset, length)
+     *
+     * Reads length bytes at offset in the file (fewer if the file ends first), without reading the rest of it.
+     *
+     * @param {string} sFile
+     * @param {number} offset
+     * @param {number} length
+     * @returns {ArrayBuffer}
+     */
+    static readRangeSync(sFile, offset, length)
+    {
+        let bytes = new Uint8Array(length);
+        let fd = node.fs.openSync(FileLib.getLocalPath(sFile), "r");
+        try {
+            length = node.fs.readSync(fd, bytes, 0, length, offset);
+        } finally {
+            node.fs.closeSync(fd);
+        }
+        return bytes.buffer.slice(0, length);
+    }
+
+    /**
      * setRootDir(sRoot, sHome, fLocalDisks)
      *
      * @param {string} sRoot
@@ -79,3 +101,4 @@ export default class FileLib {
 }
 
 globals.node.readFileSync = FileLib.readFileSync;
+globals.node.readRangeSync = FileLib.readRangeSync;

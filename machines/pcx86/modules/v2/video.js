@@ -6293,7 +6293,10 @@ export default class Videox86 extends Component {
          * Similarly, the foreground is NEVER black UNLESS attribute & 0x77 == 0x00 (ie, the attribute is one
          * of 0x00, 0x08, 0x80, or 0x88).
          */
-        let xDst, yDst, cxDst, cyDst;
+        let xDst;
+        let yDst;
+        let cxDst;
+        let cyDst;
         let iFgnd = bAttr & 0x0f;
         let iBgnd = (bAttr >> 4) & 0x0f;
         if (font.aColorMap) {
