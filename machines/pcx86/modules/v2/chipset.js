@@ -6391,7 +6391,7 @@ export default class ChipSet extends Component {
      *
      * If an INT 0x13 read into 0:7C00h succeeded and loaded a BASIC-DOS boot sector (its system file names
      * follow its BPB at offset 0x2B), save the current date and time in vectors 0x58-0x5B, in the format that
-     * BASIC-DOS's CLOCK$ driver uses (see INT_CLKDATA in its bios.inc), so that it needn't prompt for them:
+     * BASIC-DOS's CLOCK driver uses (see INT_CLKDATA in its bios.inc), so that it needn't prompt for them:
      *
      *      0x160: "PCJS"
      *      0x164: day (1-31) and month (1-12) bytes
@@ -6399,7 +6399,7 @@ export default class ChipSet extends Component {
      *      0x168: ticks since midnight (dword; 0x1800B0 ticks per day)
      *      0x16C: BIOS tick count (TIMER_LOW and TIMER_HIGH)
      *
-     * CLOCK$ adds the difference between the BIOS tick count then and when it initializes to the saved time.
+     * CLOCK adds the difference between the BIOS tick count then and when it initializes to the saved time.
      *
      * @this {ChipSet}
      * @param {number} nLevel
