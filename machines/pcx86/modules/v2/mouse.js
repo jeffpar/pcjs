@@ -501,11 +501,11 @@ export default class Mouse extends Component {
      */
     captureAll()
     {
-        if (!this.fCaptured) {
-            for (let i = 0; i < this.aScreens.length; i++) {
-                if (this.captureMouse(this.aScreens[i])) this.fCaptured = true;
-            }
+        let fCaptured = false;
+        for (let i = 0; i < this.aScreens.length; i++) {
+            if (this.captureMouse(this.aScreens[i])) fCaptured = true;
         }
+        if (fCaptured) this.fCaptured = true;
     }
 
     /**
@@ -517,13 +517,23 @@ export default class Mouse extends Component {
     {
         if (this.fCaptured) {
             for (let i = 0; i < this.aScreens.length; i++) {
-                if (this.releaseMouse(this.aScreens[i])) this.fCaptured = false;
+                this.releaseMouse(this.aScreens[i]);
             }
+        }
+        /**
+         * Software that powers the mouse off (eg, BASIC-DOS's INT 33h function 1Fh) is done with it, so we also
+         * release the browser's pointer, if we locked it.
+         */
+        if (this.fLocked && this.aVideo.length) {
+            this.aVideo[0].lockPointer(false);
         }
     }
 
     /**
      * captureMouse(control)
+     *
+     * The event handlers are added only once (fCaptured is set after the first capture, and releaseMouse() leaves
+     * them in place), but the browser's pointer is hidden again every time the mouse becomes active.
      *
      * NOTE: addEventListener() wasn't supported in Internet Explorer until IE9, but that's OK, because
      * IE9 is the oldest IE we support anyway (since versions prior to IE9 lack the necessary HTML5 support).
@@ -535,6 +545,10 @@ export default class Mouse extends Component {
     captureMouse(control)
     {
         if (control) {
+            if (this.fCaptured) {
+                control['style']['cursor'] = "none";
+                return true;
+            }
             let mouse = this;
             control.addEventListener(
                 'mousemove',
@@ -583,14 +597,12 @@ export default class Mouse extends Component {
      *
      * @this {Mouse}
      * @param {HTMLElement} control from the HTML DOM
-     * @returns {boolean} true if event handlers were actually released, false if not
      */
     releaseMouse(control)
     {
         if (control) {
             control['style']['cursor'] = "auto";
         }
-        return false;
     }
 
     /**
@@ -603,10 +615,13 @@ export default class Mouse extends Component {
     processMouseEvent(event, fDown)
     {
         if (fDown !== undefined) {
-            if (this.fLocked === false) {
+            if (this.fLocked === false && this.fActive) {
                 /**
                  * If there's no support for automatic pointer locking in the Video component, notifyPointerActive()
                  * will return false, and we will set fLocked to null, ensuring that we never attempt this again.
+                 *
+                 * The pointer is locked only while the mouse is active (ie, after software has powered it on), so a
+                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone.
                  */
                 if (!this.aVideo.length || !this.aVideo[0].notifyPointerActive(true)) {
                     this.fLocked = null;

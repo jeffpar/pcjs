@@ -2747,6 +2747,16 @@ export default class Keyboardx86 extends Component {
             return false;
         }
 
+        /**
+         * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
+         * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
+         */
+        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & Keyboardx86.STATE.CTRLS) && (this.bitsState & Keyboardx86.STATE.ALTS)) {
+            if (fDown) this.cmp.toggleDiagnostics();
+            event.preventDefault();
+            return false;
+        }
+
         if (fDown) {
             this.cKeysPressed++;
             this.sInjectBuffer = "";                    // actual key DOWN (not UP) events should also stop any injection in progress
