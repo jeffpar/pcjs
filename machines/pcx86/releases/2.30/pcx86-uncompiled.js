@@ -48067,7 +48067,7 @@ class ChipSet extends Component {
      *
      * If an INT 0x13 read into 0:7C00h succeeded and loaded a BASIC-DOS boot sector (its system file names
      * follow its BPB at offset 0x2B), save the current date and time in vectors 0x58-0x5B, in the format that
-     * BASIC-DOS's CLOCK$ driver uses (see INT_CLKDATA in its bios.inc), so that it needn't prompt for them:
+     * BASIC-DOS's CLOCK driver uses (see INT_CLKDATA in its bios.inc), so that it needn't prompt for them:
      *
      *      0x160: "PCJS"
      *      0x164: day (1-31) and month (1-12) bytes
@@ -48075,7 +48075,7 @@ class ChipSet extends Component {
      *      0x168: ticks since midnight (dword; 0x1800B0 ticks per day)
      *      0x16C: BIOS tick count (TIMER_LOW and TIMER_HIGH)
      *
-     * CLOCK$ adds the difference between the BIOS tick count then and when it initializes to the saved time.
+     * CLOCK adds the difference between the BIOS tick count then and when it initializes to the saved time.
      *
      * @this {ChipSet}
      * @param {number} nLevel
@@ -73628,7 +73628,7 @@ WebLib.onInit(FDC.init);
 /** @typedef {{ name: string, path: string, type: number, size: number, mode: string }} */
 let DriveConfig;
 
-/** @typedef {{ iDrive: number, errorCode: number, senseCode: number, fRemovable: boolean, abDriveParms: Array.<number>, buffer: Array.<number>, bHead: number, nHeads: number, wCylinder: number, nCylinders: number, bSector: number, bSectorEnd: number, nBytes: number, bSectorBias: number, name: string, path: string, mode: string, type: number, sDiskPath: string, nSectors: number, cbSector: number, cbTransfer: number, disk: (Disk|null), sector: (Sector|null), iByte: number, useBuffer: boolean, chunksCached: Array, chunksMRU: Array }} */
+/** @typedef {{ iDrive: number, errorCode: number, senseCode: number, fRemovable: boolean, abDriveParms: Array.<number>, buffer: Array.<number>, bHead: number, nHeads: number, wCylinder: number, nCylinders: number, bSector: number, bSectorEnd: number, nBytes: number, bSectorBias: number, name: string, path: string, mode: string, type: number, sDiskPath: string, nSectors: number, cbSector: number, cbTransfer: number, disk: (Disk|null), sector: (Sector|null), iByte: number, useBuffer: boolean, iChunkLast: number }} */
 let Drive;
 
 /**
@@ -73642,6 +73642,22 @@ class HDC extends Component {
      * HDC defaults, in case drive parameters weren't specified
      */
     static DEFAULT_DRIVE_NAME = "Hard Drive";
+
+    /**
+     * CD-ROM data is read in 32Kb chunks (see fetchChunk()), which every drive shares a cache of, keyed by
+     * disc path and chunk number (eg, "https://.../TNCD1-9612.iso#17"), so a disc's chunks survive disc changes,
+     * and the Map's insertion order is the most-recently-used order (the first is the least-recently-used).
+     * CHUNK_CACHE_MAX chunks (16Mb) keeps memory use modest.  chunkRequests holds the callbacks waiting for each
+     * chunk being fetched, READAHEAD is the number of chunks fetched ahead of a sequential read (with one request,
+     * from an ISO image), and CHUNK_TRIES and CHUNK_WAIT (in milliseconds) control how a chunk that fails (or is slow
+     * to arrive) is requested again.
+     */
+    static CHUNK_CACHE_MAX = 512;
+    static READAHEAD = 4;
+    static CHUNK_TRIES = 3;
+    static CHUNK_WAIT = 10000;
+    static chunkCache = new Map();
+    static chunkRequests = new Map();
 
     /**
      * ATC (AT Controller) Registers
@@ -74262,6 +74278,7 @@ class HDC extends Component {
          * "listDisks" binding accordingly.
          */
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
+        this.sDiskURL = "";                     // the last disc URL entered (see loadSelectedDisk())
 
         /**
          * The remainder of HDC initialization now takes place in our initBus() handler.
@@ -74810,8 +74827,7 @@ class HDC extends Component {
         drive.iByte = data[i++];                // location of the next byte to be accessed in the above sector
         drive.sector = null;                    // initialized to null by worker, and then set to the next sector satisfying the request
         drive.useBuffer = false;
-        drive.chunksCached = [];
-        drive.chunksMRU = [];
+        drive.iChunkLast = -1;
         drive.sense = [0, 0];                   // sense key and ASC from the last packet command (see REQUEST SENSE)
         drive.fMediaChanged = false;
 
@@ -75079,6 +75095,10 @@ class HDC extends Component {
     /**
      * loadSelectedDisk(iDrive, controlDisks)
      *
+     * A disc list can include a "URL..." option, whose value is "url:" plus the CORS proxy's archive.org download
+     * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
+     * download URL (or "ia:identifier/file"), is read through the proxy, and the disc is then added to the list.
+     *
      * @this {HDC}
      * @param {number} iDrive
      * @param {HTMLSelectElement} controlDisks
@@ -75086,9 +75106,32 @@ class HDC extends Component {
     loadSelectedDisk(iDrive, controlDisks)
     {
         let drive = this.aDrives[iDrive];
-        drive.sDiskPath = controlDisks.options[controlDisks.selectedIndex].value;
-        drive.chunksCached = [];
-        drive.chunksMRU = [];
+        let option = controlDisks.options[controlDisks.selectedIndex];
+        if (!option) return;
+        let sDiskPath = option.value;
+        if (sDiskPath.indexOf("url:") == 0) {
+            let sProxy = sDiskPath.slice(4);
+            let sURL = globals.window.prompt(
+                "Enter the URL of an ISO file (eg, https://archive.org/download/item/file.iso):", this.sDiskURL
+            );
+            if (!sURL || !(sURL = sURL.trim())) return;
+            this.sDiskURL = sURL;
+            let match = sURL.match(/^(?:ia:|https?:\/\/(?:www\.)?archive\.org\/download\/)(.+)$/i);
+            sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
+            let i, index = controlDisks.selectedIndex + 1;
+            for (i = 0; i < controlDisks.options.length; i++) {
+                if (controlDisks.options[i].value == sDiskPath) break;
+            }
+            if (i == controlDisks.options.length) {
+                option = /** @type {HTMLOptionElement} */ (document.createElement("option"));
+                option.value = sDiskPath;
+                option.text = sURL.replace(/^.*\//, "") || sURL;
+                controlDisks.add(option, controlDisks.options[index] || null);
+                i = index;
+            }
+            controlDisks.selectedIndex = i;
+        }
+        drive.sDiskPath = sDiskPath;
         drive.fMediaChanged = true;     // the next packet command (see processPacket()) reports UNIT ATTENTION
     }
 
@@ -76792,7 +76835,7 @@ class HDC extends Component {
         let hdc = this;
         let limit = drive.buffer.length, error = 0;
         let format, lba, num, page = 0, pageCode, pageControl;
-        let bPacketCmd, off, iChunk, offChunk, lenChunk, lenTotal, offBuffer, nChunks, nChunkErrors;
+        let bPacketCmd, off, iChunk, offChunk, lenChunk, lenTotal, offBuffer, nChunks, nChunkErrors, nAhead;
         /**
          * NOTE: Packet data is typically stored big-endian, and since BE is not normally assumed,
          * we include BE in the appropriate function signatures.
@@ -76865,57 +76908,24 @@ class HDC extends Component {
             }
             hdc.setATCIRR(true);
         };
-        let copyChunk = function(data, iChunk, offChunk, lenChunk, offBuffer) {
-            let dataCached = drive.chunksCached[iChunk];
-            if (data) {
-
-            } else {
-                if (!dataCached) return false;
-                data = dataCached;
-            }
-            if (dataCached) {
-                let i = drive.chunksMRU.indexOf(iChunk);
-
-                if (i > 0) {
-                    drive.chunksMRU.splice(i, 1);
-                    drive.chunksMRU.unshift(iChunk);
-                }
-            } else {
-                /**
-                 * Cache the new chunk, and if that makes more than 128 (4Mb), discard the least-recently-used one.
-                 */
-                drive.chunksCached[iChunk] = data;
-                if (drive.chunksMRU.unshift(iChunk) > 128) {
-                    delete drive.chunksCached[drive.chunksMRU.pop()];
-                }
-            }
-            let bytes = new Uint8Array(data);
-            while (offChunk < bytes.byteLength && lenChunk--) {
-                setByte(offBuffer++, bytes[offChunk++]);
-            }
-            if (!--nChunks) done(true);
-            return true;
-        };
         /**
-         * A disc is either an ISO image (a path or URL ending with ".iso"), which we read 32Kb at a time
-         * (see WebLib.getRange()), or a folder of 32Kb chunk files (x00000, x00001, etc).
+         * readChunk() copies part of a chunk to the buffer, as soon as fetchChunk() has it (immediately, if it's
+         * cached), and has fetchChunk() fetch nAhead chunks after it, too, if any.
          */
-        let readChunk = function(iChunk, offChunk, lenChunk, offBuffer) {
+        let readChunk = function(iChunk, offChunk, lenChunk, offBuffer, nAhead) {
             nChunks++;
-            if (copyChunk(null, iChunk, offChunk, lenChunk, offBuffer)) return;
-            let doneChunk = function(url, data, error) {
+            HDC.fetchChunk(drive.sDiskPath, iChunk, function(data, error) {
                 if (data && !error) {
-                    copyChunk(data, iChunk, offChunk, lenChunk, offBuffer);
+                    let bytes = new Uint8Array(data);
+                    while (offChunk < bytes.byteLength && lenChunk--) {
+                        setByte(offBuffer++, bytes[offChunk++]);
+                    }
+                    if (!--nChunks) done(true);
                     return;
                 }
                 nChunkErrors++;
                 if (!--nChunks) done(false, error);
-            };
-            if (/\.iso$/i.test(drive.sDiskPath)) {
-                WebLib.getRange(drive.sDiskPath, iChunk * 32768, 32768, doneChunk);
-            } else {
-                WebLib.getResource(StrLib.sprintf("%s/x%05d", drive.sDiskPath, iChunk), "arraybuffer", true, doneChunk);
-            }
+            }, nAhead);
         };
 
         bPacketCmd = getByte(0);
@@ -76999,15 +77009,22 @@ class HDC extends Component {
              * BUSY if READY is also set (see inATCStatus()).
              */
             this.regStatus = HDC.ATC.STATUS.BUSY;
+            /**
+             * If this read moves into the next chunk (ie, the disc is being read sequentially), then its last chunk
+             * also fetches the READAHEAD chunks after it (see fetchChunk()), so that they'll probably have arrived by
+             * the time they're needed.
+             */
+            nAhead = ((off >>> 15) == drive.iChunkLast + 1)? HDC.READAHEAD : 0;
             while (lenTotal > 0) {
                 lenChunk = 32768 - offChunk;
                 if (lenChunk > lenTotal) lenChunk = lenTotal;
-                readChunk(iChunk, offChunk, lenChunk, offBuffer);
+                readChunk(iChunk, offChunk, lenChunk, offBuffer, lenTotal > lenChunk? 0 : nAhead);
                 offBuffer += lenChunk;
                 lenTotal -= lenChunk;
                 offChunk = 0;
                 iChunk++;
             }
+            drive.iChunkLast = iChunk - 1;
             if (!--nChunks) done(true);         // if chunk request count drops to zero immediately, all chunks must have been cached
             bPacketCmd = -1;
             break;
@@ -77347,6 +77364,120 @@ class HDC extends Component {
     //     }
     //     done(drive.errorCode? HDC.XTC.DATA.STATUS.ERROR : HDC.XTC.DATA.STATUS.OK);
     // }
+
+    /**
+     * fetchChunk(sDiskPath, iChunk, done, nAhead)
+     *
+     * Gets 32Kb chunk iChunk of a CD-ROM disc, which is either an ISO image (a path or URL ending with ".iso", or
+     * with ".cdr" or ".img", which some archive.org ISO images use), which we read with a Range request (see
+     * WebLib.getRange()), or a folder of 32Kb chunk files (x00000, x00001, etc), and calls done(data, error), if any:
+     * immediately, if the chunk is cached, or else once it arrives, along with any other callers waiting for the same
+     * chunk (eg, a read that needs a chunk that read-ahead requested).
+     *
+     * If nAhead is set (see READAHEAD), up to that many of the chunks that follow are fetched as well, as long as
+     * we don't have them or haven't requested them already; from an ISO image, one request gets all the chunks.
+     *
+     * @param {string} sDiskPath
+     * @param {number} iChunk
+     * @param {function(ArrayBuffer,number)|null} [done]
+     * @param {number} [nAhead]
+     */
+    static fetchChunk(sDiskPath, iChunk, done, nAhead = 0)
+    {
+        let cache = HDC.chunkCache, requests = HDC.chunkRequests;
+        let key = sDiskPath + '#' + iChunk;
+        let iFirst = iChunk, nChunks = 1 + nAhead, n = 0;
+        let data = cache.get(key);
+        if (data) {
+            cache.delete(key);                  // make it the most-recently-used (the last in insertion order)
+            cache.set(key, data);
+            if (done) done(data, 0);
+            iFirst++; nChunks--;
+        } else {
+            let callers = requests.get(key);
+            if (callers) {
+                if (done) callers.push(done);
+                iFirst++; nChunks--;
+            }
+        }
+        while (n < nChunks && !cache.has(key = sDiskPath + '#' + (iFirst + n)) && !requests.has(key)) n++;
+        if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
+            if (n) HDC.requestChunks(sDiskPath, iFirst, n, iFirst == iChunk? done : null);
+        } else {
+            for (let i = 0; i < n; i++) HDC.requestChunks(sDiskPath, iFirst + i, 1, iFirst + i == iChunk? done : null);
+        }
+    }
+
+    /**
+     * requestChunks(sDiskPath, iFirst, n, done)
+     *
+     * Requests n chunks of a disc, starting with iFirst (n must be 1 for a folder of chunk files), caches them, and
+     * calls the callers waiting for each one (starting with done, if any, for the first).
+     *
+     * Network hiccups shouldn't become disc errors, so a request that fails is retried (after a short pause), and
+     * one that hasn't been answered after CHUNK_WAIT milliseconds is sent again (whichever answer arrives first wins),
+     * up to CHUNK_TRIES requests in all; the chunks fail only when every request has failed.
+     *
+     * @param {string} sDiskPath
+     * @param {number} iFirst
+     * @param {number} n
+     * @param {function(ArrayBuffer,number)|null} [done]
+     */
+    static requestChunks(sDiskPath, iFirst, n, done)
+    {
+        let cache = HDC.chunkCache, requests = HDC.chunkRequests, lists = [];
+        for (let i = 0; i < n; i++) {
+            let callers = (!i && done)? [done] : [];
+            requests.set(sDiskPath + '#' + (iFirst + i), callers);
+            lists.push(callers);
+        }
+        let tries = 0, outstanding = 0, fDone = false, timer = null;
+        let finish = function(data, error) {
+            fDone = true;
+            clearTimeout(timer);
+            for (let i = 0; i < n; i++) {
+                let key = sDiskPath + '#' + (iFirst + i), chunk = null;
+                requests.delete(key);
+                if (data && data.byteLength > i * 32768) {
+                    chunk = (n == 1)? data : data.slice(i * 32768, (i + 1) * 32768);
+                    /**
+                     * If the cache now holds more than CHUNK_CACHE_MAX chunks, discard the least-recently-used one.
+                     */
+                    if (cache.set(key, chunk).size > HDC.CHUNK_CACHE_MAX) {
+                        cache.delete(cache.keys().next().value);
+                    }
+                }
+                let callers = lists[i];
+                for (let j = 0; j < callers.length; j++) callers[j](chunk, chunk? 0 : (error || -1));
+            }
+        };
+        let doneChunk = function(url, data, error) {
+            outstanding--;
+            if (fDone) return;
+            if (data && !error) {
+                finish(data, 0);
+            } else if (!outstanding) {
+                if (tries < HDC.CHUNK_TRIES) {
+                    clearTimeout(timer);
+                    timer = setTimeout(request, 500);
+                } else {
+                    finish(null, error || -1);
+                }
+            }
+        };
+        let request = function() {
+            tries++;
+            outstanding++;
+            clearTimeout(timer);
+            if (tries < HDC.CHUNK_TRIES) timer = setTimeout(request, HDC.CHUNK_WAIT);
+            if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
+                WebLib.getRange(sDiskPath, iFirst * 32768, n * 32768, doneChunk);
+            } else {
+                WebLib.getResource(StrLib.sprintf("%s/x%05d", sDiskPath, iFirst), "arraybuffer", true, doneChunk);
+            }
+        };
+        request();
+    }
 
     /**
      * HDC.init()
@@ -80376,7 +80507,7 @@ class Debuggerx86 extends DbgLib {
      * is in it).
      *
      * BASIC-DOS stores the real-mode address of its arena in CPU_ARENA (0:0514h): either its first MCB (when the
-     * 8086 CPU$ driver manages memory, whose offset is always zero) or its first PMB (when the 80386 CPU$ driver
+     * 8086 CPU driver manages memory, whose offset is always zero) or its first PMB (when the 80386 CPU driver
      * does, with a table of PMBs at a nonzero offset in its system area).  All of those addresses are physical,
      * so we read physical memory, and with paging, BASIC-DOS maps physical memory at linear address LIN_BASE, so
      * we convert the linear addresses of its selectors to physical addresses, too.  The driver chain starts at DD_LIST (0:050Ah), and its links are segments in real
@@ -80413,12 +80544,12 @@ class Debuggerx86 extends DbgLib {
             return s;
         };
         /**
-         * Gather the blocks, describing each MCB the way the 8086 CPU$ driver's CPU_QUERY function does.
+         * Gather the blocks, describing each MCB the way the 8086 CPU driver's CPU_QUERY function does.
          */
         let aBlocks = [];
         let addr = (getShort(Debuggerx86.BASICDOS.CPU_ARENA + 2) << 4) + getShort(Debuggerx86.BASICDOS.CPU_ARENA);
         let fPMB = (getShort(Debuggerx86.BASICDOS.CPU_ARENA) != 0);
-        while (addr && aBlocks.length < 1024) {     // (CPU_ARENA is zero until CPU$ sets it, if RAM was zeroed)
+        while (addr && aBlocks.length < 1024) {     // (CPU_ARENA is zero until CPU sets it, if RAM was zeroed)
             let sig = getByte(addr), block;
             if (sig != 0x4D && sig != 0x5A) break;
             if (fPMB) {
@@ -86051,7 +86182,7 @@ if (DEBUGGER) {
         PMB_USED:   0x01,
         OWNER_SYS:  0x08,
         TYPES: {
-            0x00: "FREE", 0x02: "CPU$", 0x03: "RSVD", 0x08: "SYS", 0x41: "ARR", 0x43: "CODE", 0x45: "ENV",
+            0x00: "FREE", 0x02: "CPU", 0x03: "RSVD", 0x08: "SYS", 0x41: "ARR", 0x43: "CODE", 0x45: "ENV",
             0x46: "FUNC", 0x53: "STR", 0x54: "TEXT", 0x56: "VAR", 0xFF: "DATA"
         }
     };
