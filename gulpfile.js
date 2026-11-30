@@ -57,6 +57,7 @@
 
 import fs from "fs";
 import path from "path";
+import { spawn } from "child_process";
 import { Transform, Readable } from "stream";
 import gulp from "gulp";
 import gulpNewer from "gulp-newer";
@@ -256,10 +257,13 @@ aMachines.forEach(function(machineID)
     let dstFile = path.join(machineReleaseDir, machineReleaseFile);
     try {
         let srcStat = fs.statSync(srcFile);
-        let dstStat = fs.statSync(dstFile);
         let srcTime = new Date(srcStat.mtime);
-        let dstTime = new Date(dstStat.mtime);
-        if (dstTime < srcTime || argv['rebuild']) aMachinesOutdated.push(machineID);
+        /**
+         * If the source file exists but the destination file doesn't (eg, the machine's version was just changed,
+         * so its release folder is new), then the machine is outdated, too.
+         */
+        let dstTime = fs.existsSync(dstFile)? new Date(fs.statSync(dstFile).mtime) : null;
+        if (!dstTime || dstTime < srcTime || argv['rebuild']) aMachinesOutdated.push(machineID);
     } catch(err) {
         // console.log(err.message);
     }
@@ -416,6 +420,35 @@ gulp.task("copyright", function(done) {
 
 gulp.task("default", combineTask? gulp.series("combine", "concat", "compile") : gulp.series("concat", "compile"));
 
+/**
+ * Everything above (machine versions, release folders, module lists, etc) is read from machines.json only once,
+ * when gulp starts, so a long-running watcher would keep building the old version after a version change.  To avoid
+ * that, the "watch" task runs the actual watcher in a child process, and restarts the child whenever machines.json
+ * (or this file) changes; a restarted child also runs the "default" task once, so that the new version gets built.
+ */
 gulp.task("watch", function() {
-    return gulp.watch(aWatchedFiles, gulp.series("default"));
+    let childEnv = process.env['PCJS_GULP_WATCH'];
+    if (childEnv) {
+        if (childEnv == "restart") gulp.series("default")(() => {});
+        return gulp.watch(aWatchedFiles, gulp.series("default"));
+    }
+    let child = null, restarting = false;
+    let startChild = function(mode) {
+        child = spawn(process.execPath, process.argv.slice(1), {stdio: "inherit", env: {...process.env, PCJS_GULP_WATCH: mode}});
+        child.on("exit", function(code, signal) {
+            if (restarting) {
+                restarting = false;
+                startChild("restart");
+            } else {
+                process.exit(code ?? (signal? 1 : 0));
+            }
+        });
+    };
+    startChild("start");
+    return gulp.watch(["./machines/machines.json", "./gulpfile.js"], function restartWatch(done) {
+        console.log("machines.json or gulpfile.js changed, restarting watch");
+        restarting = true;
+        child.kill();
+        done();
+    });
 });
