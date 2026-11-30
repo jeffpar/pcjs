@@ -197,6 +197,7 @@ export default class Computer extends Component {
         }
 
         this.cDiagnosticScreens = 0;
+        this.fShowDiagnostics = false;
         if (!this.controlPanel && this.nDiagnostics) {
             this.enableDiagnostics();
         }
@@ -430,13 +431,17 @@ export default class Computer extends Component {
     /**
      * outputDiagnostics(sMessage, bitsMessage)
      *
+     * Messages go to the Video textarea overlay whenever there's no Control Panel (which has its own textarea),
+     * even after the startup display has been hidden, so that toggleDiagnostics() can show all of them.  While
+     * the overlay is hidden after startup, all its text must remain selected (see Keyboard.start()).
+     *
      * @this {Computer}
      * @param {string} sMessage
      * @param {number} [bitsMessage]
      */
     outputDiagnostics(sMessage, bitsMessage = 0)
     {
-        if (this.cDiagnosticScreens) {
+        if (this.cDiagnosticScreens || !this.controlPanel) {
             for (let i = 0; i < this.aVideo.length; i++) {
                 let video = this.aVideo[i];
                 if (video) {
@@ -447,8 +452,38 @@ export default class Computer extends Component {
                         } else {
                             Component.appendControl(control, sMessage);
                         }
+                        if (!this.cDiagnosticScreens && !this.fShowDiagnostics) {
+                            control.setSelectionRange(0, control.value.length);
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * toggleDiagnostics()
+     *
+     * Shows or hides the Video textarea overlay after startup (the Keyboard calls this for CTRL-ALT-SLASH), so that
+     * the machine's messages can be reviewed.  The overlay still receives keyboard and mouse events while it's shown,
+     * so the machine keeps running as usual.  While it's shown, nothing is selected (so the text isn't highlighted)
+     * and its caret is transparent; while it's hidden, all its text is selected again (see Keyboard.start()).
+     *
+     * @this {Computer}
+     */
+    toggleDiagnostics()
+    {
+        if (this.cDiagnosticScreens || this.controlPanel) return;   // the startup display is still up, or there's a Control Panel
+        this.fShowDiagnostics = !this.fShowDiagnostics;
+        for (let i = 0; i < this.aVideo.length; i++) {
+            let video = this.aVideo[i];
+            let control = video && video.getTextArea();
+            if (control) {
+                let len = control.value.length;
+                control.style.opacity = this.fShowDiagnostics? "1" : "0";
+                control.style['caretColor'] = this.fShowDiagnostics? "transparent" : "";
+                control.setSelectionRange(this.fShowDiagnostics? len : 0, len);
+                control.scrollTop = control.scrollHeight;
             }
         }
     }

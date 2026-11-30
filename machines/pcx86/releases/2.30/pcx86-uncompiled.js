@@ -52619,6 +52619,16 @@ class Keyboardx86 extends Component {
             return false;
         }
 
+        /**
+         * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
+         * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
+         */
+        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & Keyboardx86.STATE.CTRLS) && (this.bitsState & Keyboardx86.STATE.ALTS)) {
+            if (fDown) this.cmp.toggleDiagnostics();
+            event.preventDefault();
+            return false;
+        }
+
         if (fDown) {
             this.cKeysPressed++;
             this.sInjectBuffer = "";                    // actual key DOWN (not UP) events should also stop any injection in progress
@@ -56176,7 +56186,10 @@ class Videox86 extends Component {
                 return video.onFocusChange(false);
             };
             this.inputScreen.lockPointer = (sProp = WebLib.findProperty(this.inputScreen, 'requestPointerLock')) && this.inputScreen[sProp];
-            this.inputScreen.unlockPointer = (sProp = WebLib.findProperty(this.inputScreen, 'exitPointerLock')) && this.inputScreen[sProp];
+            /**
+             * Unlike requestPointerLock(), exitPointerLock() is a Document method (not an Element method).
+             */
+            this.inputScreen.unlockPointer = (sProp = WebLib.findProperty(document, 'exitPointerLock')) && document[sProp].bind(document);
             if (this.inputScreen.lockPointer) {
                 sEvent = WebLib.findProperty(document, 'on', 'pointerlockchange');
                 if (sEvent) {
@@ -67487,11 +67500,11 @@ class Mouse extends Component {
      */
     captureAll()
     {
-        if (!this.fCaptured) {
-            for (let i = 0; i < this.aScreens.length; i++) {
-                if (this.captureMouse(this.aScreens[i])) this.fCaptured = true;
-            }
+        let fCaptured = false;
+        for (let i = 0; i < this.aScreens.length; i++) {
+            if (this.captureMouse(this.aScreens[i])) fCaptured = true;
         }
+        if (fCaptured) this.fCaptured = true;
     }
 
     /**
@@ -67503,13 +67516,23 @@ class Mouse extends Component {
     {
         if (this.fCaptured) {
             for (let i = 0; i < this.aScreens.length; i++) {
-                if (this.releaseMouse(this.aScreens[i])) this.fCaptured = false;
+                this.releaseMouse(this.aScreens[i]);
             }
+        }
+        /**
+         * Software that powers the mouse off (eg, BASIC-DOS's INT 33h function 1Fh) is done with it, so we also
+         * release the browser's pointer, if we locked it.
+         */
+        if (this.fLocked && this.aVideo.length) {
+            this.aVideo[0].lockPointer(false);
         }
     }
 
     /**
      * captureMouse(control)
+     *
+     * The event handlers are added only once (fCaptured is set after the first capture, and releaseMouse() leaves
+     * them in place), but the browser's pointer is hidden again every time the mouse becomes active.
      *
      * NOTE: addEventListener() wasn't supported in Internet Explorer until IE9, but that's OK, because
      * IE9 is the oldest IE we support anyway (since versions prior to IE9 lack the necessary HTML5 support).
@@ -67521,6 +67544,10 @@ class Mouse extends Component {
     captureMouse(control)
     {
         if (control) {
+            if (this.fCaptured) {
+                control['style']['cursor'] = "none";
+                return true;
+            }
             let mouse = this;
             control.addEventListener(
                 'mousemove',
@@ -67569,14 +67596,12 @@ class Mouse extends Component {
      *
      * @this {Mouse}
      * @param {HTMLElement} control from the HTML DOM
-     * @returns {boolean} true if event handlers were actually released, false if not
      */
     releaseMouse(control)
     {
         if (control) {
             control['style']['cursor'] = "auto";
         }
-        return false;
     }
 
     /**
@@ -67589,10 +67614,13 @@ class Mouse extends Component {
     processMouseEvent(event, fDown)
     {
         if (fDown !== undefined) {
-            if (this.fLocked === false) {
+            if (this.fLocked === false && this.fActive) {
                 /**
                  * If there's no support for automatic pointer locking in the Video component, notifyPointerActive()
                  * will return false, and we will set fLocked to null, ensuring that we never attempt this again.
+                 *
+                 * The pointer is locked only while the mouse is active (ie, after software has powered it on), so a
+                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone.
                  */
                 if (!this.aVideo.length || !this.aVideo[0].notifyPointerActive(true)) {
                     this.fLocked = null;
@@ -68503,10 +68531,14 @@ class Disk extends Component {
                 }
             }
         }
+        /**
+         * An auto-mounted disk (eg, one loaded at startup) gets no "Loading" progress message, since its controller
+         * reports it as "Mounted" once it's loaded, and the progress dots only clutter the startup messages.
+         */
         let sProgress = "Loading " + sDiskURL + "...";
         return !!WebLib.getResource(sDiskURL, this.sFormat, true, function loadDone(sURL, sResponse, nErrorCode) {
             disk.doneLoad(sURL, sResponse, nErrorCode);
-        }, function(nState) {
+        }, this.drive && this.drive.fAutoMount? undefined : function(nState) {
             disk.printf(MESSAGE.PROGRESS, "%s\n", sProgress);
         });
     }
@@ -71078,7 +71110,11 @@ class DiskMenu {
             let waiters = entry.waiters;
             entry.waiters = null;
             for (let i = 0; i < waiters.length; i++) waiters[i](entry.data);
-        }, function(nState) {
+        }, component.cmp && !component.cmp.flags.powered? undefined : function(nState) {
+            /**
+             * Lists fetched before the machine is powered (ie, during startup) don't report their progress,
+             * so that they don't clutter the startup messages.
+             */
             component.printf(MESSAGE.PROGRESS, "Loading %s...\n", url);
         });
     }
@@ -88548,6 +88584,7 @@ class Computer extends Component {
         }
 
         this.cDiagnosticScreens = 0;
+        this.fShowDiagnostics = false;
         if (!this.controlPanel && this.nDiagnostics) {
             this.enableDiagnostics();
         }
@@ -88781,13 +88818,17 @@ class Computer extends Component {
     /**
      * outputDiagnostics(sMessage, bitsMessage)
      *
+     * Messages go to the Video textarea overlay whenever there's no Control Panel (which has its own textarea),
+     * even after the startup display has been hidden, so that toggleDiagnostics() can show all of them.  While
+     * the overlay is hidden after startup, all its text must remain selected (see Keyboard.start()).
+     *
      * @this {Computer}
      * @param {string} sMessage
      * @param {number} [bitsMessage]
      */
     outputDiagnostics(sMessage, bitsMessage = 0)
     {
-        if (this.cDiagnosticScreens) {
+        if (this.cDiagnosticScreens || !this.controlPanel) {
             for (let i = 0; i < this.aVideo.length; i++) {
                 let video = this.aVideo[i];
                 if (video) {
@@ -88798,8 +88839,38 @@ class Computer extends Component {
                         } else {
                             Component.appendControl(control, sMessage);
                         }
+                        if (!this.cDiagnosticScreens && !this.fShowDiagnostics) {
+                            control.setSelectionRange(0, control.value.length);
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * toggleDiagnostics()
+     *
+     * Shows or hides the Video textarea overlay after startup (the Keyboard calls this for CTRL-ALT-SLASH), so that
+     * the machine's messages can be reviewed.  The overlay still receives keyboard and mouse events while it's shown,
+     * so the machine keeps running as usual.  While it's shown, nothing is selected (so the text isn't highlighted)
+     * and its caret is transparent; while it's hidden, all its text is selected again (see Keyboard.start()).
+     *
+     * @this {Computer}
+     */
+    toggleDiagnostics()
+    {
+        if (this.cDiagnosticScreens || this.controlPanel) return;   // the startup display is still up, or there's a Control Panel
+        this.fShowDiagnostics = !this.fShowDiagnostics;
+        for (let i = 0; i < this.aVideo.length; i++) {
+            let video = this.aVideo[i];
+            let control = video && video.getTextArea();
+            if (control) {
+                let len = control.value.length;
+                control.style.opacity = this.fShowDiagnostics? "1" : "0";
+                control.style['caretColor'] = this.fShowDiagnostics? "transparent" : "";
+                control.setSelectionRange(this.fShowDiagnostics? len : 0, len);
+                control.scrollTop = control.scrollHeight;
             }
         }
     }

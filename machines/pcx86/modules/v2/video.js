@@ -3093,7 +3093,10 @@ export default class Videox86 extends Component {
                 return video.onFocusChange(false);
             };
             this.inputScreen.lockPointer = (sProp = WebLib.findProperty(this.inputScreen, 'requestPointerLock')) && this.inputScreen[sProp];
-            this.inputScreen.unlockPointer = (sProp = WebLib.findProperty(this.inputScreen, 'exitPointerLock')) && this.inputScreen[sProp];
+            /**
+             * Unlike requestPointerLock(), exitPointerLock() is a Document method (not an Element method).
+             */
+            this.inputScreen.unlockPointer = (sProp = WebLib.findProperty(document, 'exitPointerLock')) && document[sProp].bind(document);
             if (this.inputScreen.lockPointer) {
                 sEvent = WebLib.findProperty(document, 'on', 'pointerlockchange');
                 if (sEvent) {

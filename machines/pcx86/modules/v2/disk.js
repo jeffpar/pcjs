@@ -606,10 +606,14 @@ export default class Disk extends Component {
                 }
             }
         }
+        /**
+         * An auto-mounted disk (eg, one loaded at startup) gets no "Loading" progress message, since its controller
+         * reports it as "Mounted" once it's loaded, and the progress dots only clutter the startup messages.
+         */
         let sProgress = "Loading " + sDiskURL + "...";
         return !!WebLib.getResource(sDiskURL, this.sFormat, true, function loadDone(sURL, sResponse, nErrorCode) {
             disk.doneLoad(sURL, sResponse, nErrorCode);
-        }, function(nState) {
+        }, this.drive && this.drive.fAutoMount? undefined : function(nState) {
             disk.printf(MESSAGE.PROGRESS, "%s\n", sProgress);
         });
     }
