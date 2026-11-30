@@ -1,0 +1,20 @@
+{
+  "@menus": {
+    "Archives and BBS Collections": "internet-archive/archives.json",
+    "Business and Home": "internet-archive/business.json",
+    "Doom, Quake and Duke Nukem": "internet-archive/doom.json",
+    "Education and Reference": "internet-archive/education.json",
+    "Games": "internet-archive/games.json",
+    "Graphics, Clip Art and Fonts": "internet-archive/graphics.json",
+    "Internet and Communications": "internet-archive/internet.json",
+    "Magazines and Cover Discs": "internet-archive/magazines.json",
+    "OS/2": "internet-archive/os2.json",
+    "Programming": "internet-archive/programming.json",
+    "Shareware Collections (1985-1993)": "internet-archive/shareware-1993.json",
+    "Shareware Collections (1994-1995)": "internet-archive/shareware-1995.json",
+    "Shareware Collections (1996-1999)": "internet-archive/shareware-1999.json",
+    "Sound and Music": "internet-archive/sound.json",
+    "Utilities": "internet-archive/utilities.json",
+    "Windows": "internet-archive/windows.json"
+  }
+}

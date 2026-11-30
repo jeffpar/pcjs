@@ -81,6 +81,7 @@
       "./machines/pcx86/modules/v2/testmon.js",
       "./machines/pcx86/modules/v2/mouse.js",
       "./machines/pcx86/modules/v2/disk.js",
+      "./machines/pcx86/modules/v2/diskmenu.js",
       "./machines/pcx86/modules/v2/fdc.js",
       "./machines/pcx86/modules/v2/hdc.js",
       "./machines/modules/v2/dbglib.js",

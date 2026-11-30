@@ -1,0 +1,10 @@
+{
+	"@menus": {
+		"Assembly Language": "languages/assembly.json",
+		"BASIC": "languages/basic.json",
+		"C": "languages/c.json",
+		"COBOL and FORTRAN": "languages/cobol-fortran.json",
+		"Pascal": "languages/pascal.json",
+		"Miscellaneous": "languages/misc.json"
+	}
+}

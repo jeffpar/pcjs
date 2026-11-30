@@ -1,0 +1,12 @@
+{
+	"@menus": {
+		"Microsoft C 1.03-3.00": "c/c-1.json",
+		"Microsoft C 4.00": "c/c-4.json",
+		"Microsoft C 5.00": "c/c-5.json",
+		"Microsoft C 5.10": "c/c-5.1.json",
+		"Microsoft C 5.10 for OS/2": "c/c-5.1-os2.json",
+		"Microsoft C 6.00a": "c/c-6.json",
+		"Microsoft C 7.00": "c/c-7.json",
+		"Microsoft QuickC for Windows": "c/quickc-windows.json"
+	}
+}

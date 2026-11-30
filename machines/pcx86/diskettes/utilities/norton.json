@@ -1,0 +1,236 @@
+{
+	"util": {
+		"@title": "Utilities",
+		"norton": {
+			"@title": "Norton Utilities",
+			"@versions": {
+				"2.00": {
+					"@title": "Norton Utilities 2.00",
+					"@media": [
+						{
+							"@title": "Norton Utilities 2.00 (Side A)",
+							"@diskette": "NU200-SIDEA.json",
+							"@photo": "jpg",
+							"@format": "PC160K"
+						},
+						{
+							"@title": "Norton Utilities 2.00 (Side B)",
+							"@diskette": "NU200-SIDEB.json",
+							"@photo": "jpg",
+							"@format": "PC160K"
+						}
+					]
+				},
+				"2.01": {
+					"@title": "Norton Utilities 2.01",
+					"@media": [
+						{
+							"@title": "Norton Utilities 2.01 (1983-07-04-A)",
+							"@diskette": "NU201-1983-07-04-SIDEA.json",
+							"@format": "PC160K"
+						},
+						{
+							"@title": "Norton Utilities 2.01 (1983-07-04-B)",
+							"@diskette": "NU201-1983-07-04-SIDEB.json",
+							"@format": "PC160K"
+						},
+						{
+							"@title": "Norton Utilities 2.01 (1983-11-03-A)",
+							"@diskette": "NU201-1983-11-03-SIDEA.json",
+							"@photo": "jpg",
+							"@format": "PC160K"
+						},
+						{
+							"@title": "Norton Utilities 2.01 (1983-11-03-B)",
+							"@diskette": "NU201-1983-11-03-SIDEB.json",
+							"@photo": "jpg",
+							"@format": "PC160K"
+						}
+					]
+				},
+				"3.00": {
+					"@title": "Norton Utilities 3.00",
+					"@media": [
+						{
+							"@title": "Norton Utilities 3.00 (1984-12-07)",
+							"@diskette": "NU300-1984-12-07.json",
+							"@photo": "jpg",
+							"@format": "PC160K"
+						},
+						{
+							"@title": "Norton Utilities 3.00 (1985-01-14)",
+							"@diskette": "NU300-1985-01-14.json",
+							"@format": "PC160K",
+							"@archive": "NU30-850114"
+						},
+						{
+							"@title": "Norton Utilities 3.00 (1985-01-21)",
+							"@diskette": "NU300-1985-01-21.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"3.10": {
+					"@title": "Norton Utilities 3.10",
+					"@media": [
+						{
+							"@title": "Norton Utilities 3.10 (1985-11-01)",
+							"@diskette": "NU310-1985-11-01.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 3.10 (1986-01-21)",
+							"@diskette": "NU310-1986-01-21.json",
+							"@format": "PC320K"
+						}
+					]
+				},
+				"4.00": {
+					"@title": "Norton Utilities 4.00",
+					"@media": [
+						{
+							"@title": "Norton Utilities 4.00 (1987-03-01 #1)",
+							"@diskette": "NU400-1987-03-01-DISK1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.00 (1987-03-01 #2)",
+							"@diskette": "NU400-1987-03-01-DISK2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.00 (1987-05-15 #1)",
+							"@diskette": "NU400-1987-05-15-DISK1.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.00 (1987-05-15 #2)",
+							"@diskette": "NU400-1987-05-15-DISK2.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"4.00/advanced": {
+					"@title": "Norton Utilities 4.00 (Adv)",
+					"@media": [
+						{
+							"@title": "Norton Utilities 4.00 (Adv 1)",
+							"@diskette": "NU400-ADV-DISK1.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.00 (Adv 2)",
+							"@diskette": "NU400-ADV-DISK2.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"4.50/advanced": {
+					"@title": "Norton Utilities 4.50 (Adv)",
+					"@media": [
+						{
+							"@title": "Norton Utilities 4.50 (Adv 1)",
+							"@diskette": "NU450-ADV-DISK1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.50 (Adv 2)",
+							"@diskette": "NU450-ADV-DISK2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 4.50 (Adv 3)",
+							"@diskette": "NU450-ADV-DISK3.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"5.00": {
+					"@title": "Norton Utilities 5.00",
+					"@media": [
+						{
+							"@title": "Norton Utilities 5.00 (Disk 1)",
+							"@diskette": "NU500-DISK1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 5.00 (Disk 2)",
+							"@diskette": "NU500-DISK2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 5.00 (Disk 3)",
+							"@diskette": "NU500-DISK3.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 5.00 (Disk 4)",
+							"@diskette": "NU500-DISK4.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 5.00 (Disk 5)",
+							"@diskette": "NU500-DISK5.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 5.00 (Install)",
+							"@diskette": "NU500-DISK6-INSTALL.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"6.01": {
+					"@title": "Norton Utilities 6.01",
+					"@media": [
+						{
+							"@title": "Norton Utilities 6.01 (Install)",
+							"@diskette": "NU601-DISK1OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Emergency 1)",
+							"@diskette": "NU601-DISK2OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Emergency 2)",
+							"@diskette": "NU601-DISK3OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Utility 1)",
+							"@diskette": "NU601-DISK4OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Utility 2)",
+							"@diskette": "NU601-DISK5OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Utility 3)",
+							"@diskette": "NU601-DISK6OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Utility 4)",
+							"@diskette": "NU601-DISK7OF8.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Norton Utilities 6.01 (Utility 5)",
+							"@diskette": "NU601-DISK8OF8.json",
+							"@format": "PC360K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

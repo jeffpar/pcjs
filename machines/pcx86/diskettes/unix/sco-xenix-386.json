@@ -1,0 +1,162 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"unix": {
+			"@title": "UNIX",
+			"sco": {
+				"@title": "SCO",
+				"xenix/386": {
+					"@title": "Xenix 386",
+					"@versions": {
+						"2.2.3b": {
+							"@title": "Xenix 386 2.2.3b",
+							"@media": [
+								{
+									"@title": "SCO Xenix 386 2.2.3b (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (N3)",
+									"@diskette": "N3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.2.3b (GAMES)",
+									"@diskette": "GAMES.json",
+									"@format": "PC1200K"
+								}
+							]
+						},
+						"2.3.2f": {
+							"@title": "Xenix 386 2.3.2f",
+							"@media": [
+								{
+									"@title": "SCO Xenix 386 2.3.2f (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (N3)",
+									"@diskette": "N3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (B2)",
+									"@diskette": "B2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (X4)",
+									"@diskette": "X4.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.2f (GAMES)",
+									"@diskette": "GAMES.json",
+									"@format": "PC1200K"
+								}
+							]
+						},
+						"2.3.4h": {
+							"@title": "Xenix 386 2.3.4h",
+							"@media": [
+								{
+									"@title": "SCO Xenix 386 2.3.4h (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (X4)",
+									"@diskette": "X4.json",
+									"@format": "PC1440K"
+								},
+								{
+									"@title": "SCO Xenix 386 2.3.4h (GAMES)",
+									"@diskette": "GAMES.json",
+									"@format": "PC1440K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

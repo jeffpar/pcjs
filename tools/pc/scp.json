@@ -33,7 +33,7 @@
     "id": "fdc",
     "name": "",
     "model": "4FDC",
-    "diskettes": "/machines/pcx86/diskettes.json,/disks/pcsigdisks/pcx86/diskettes.json"
+    "diskettes": "/machines/pcx86/diskettes.json"
   },
   "chipset": {
     "id": "chipset",

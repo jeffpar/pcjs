@@ -1,0 +1,9 @@
+{
+	"@menus": {
+		"COMPAQ DOS": "dos/compaq.json",
+		"DR DOS": "dos/dr-dos.json",
+		"MS-DOS": "dos/ms-dos.json",
+		"PC DOS": "dos/pc-dos.json",
+		"Miscellaneous": "dos/misc.json"
+	}
+}

@@ -1,0 +1,202 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"os2": {
+			"@title": "OS/2",
+			"microsoft": {
+				"@title": "MS OS/2",
+				"@versions": {
+					"1.0": {
+						"@title": "MS OS/2 1.0",
+						"@media": [
+							{
+								"@title": "MS OS/2 1.0 (1.2M Install)",
+								"@diskette": "MSOS210-INSTALL.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS OS/2 1.0 (1.2M Program)",
+								"@diskette": "MSOS210-PROGRAM.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS OS/2 1.0 (1.2M Supplemental)",
+								"@diskette": "MSOS210-SUPP.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"1.1": {
+						"@title": "MS OS/2 1.1",
+						"@hidden": true,
+						"@media": [
+							{
+								"@title": "MS OS/2 1.1 (Disk 1)",
+								"@diskette": "MSOS211-DISK01.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Disk 2)",
+								"@diskette": "MSOS211-DISK02.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Disk 3)",
+								"@diskette": "MSOS211-DISK03.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Disk 4)",
+								"@diskette": "MSOS211-DISK04.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Drivers)",
+								"@diskette": "MSOS211-DISK05-DRIVERS.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Dual Boot)",
+								"@diskette": "MSOS211-DISK06-DUALBOOT.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (Install)",
+								"@diskette": "MSOS211-DISK07-INSTALL.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.1 (LanMan DOS)",
+								"@diskette": "MSOS211-DISK08-LANMAN-DOS.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (LanMan OS/2 1)",
+								"@diskette": "MSOS211-DISK09-LANMAN-OS2-1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (LanMan OS/2 2)",
+								"@diskette": "MSOS211-DISK10-LANMAN-OS2-2.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"1.2": {
+						"@title": "MS OS/2 1.21",
+						"@hidden": true,
+						"@media": [
+							{
+								"@title": "MS OS/2 1.21 (Disk 1)",
+								"@diskette": "MSOS2121-DISK01.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Disk 2)",
+								"@diskette": "MSOS2121-DISK02.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Disk 3)",
+								"@diskette": "MSOS2121-DISK03.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Disk 4)",
+								"@diskette": "MSOS2121-DISK04.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Disk 5)",
+								"@diskette": "MSOS2121-DISK05.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Install A)",
+								"@diskette": "MSOS2121-DISK06-INSTALLA.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Install B)",
+								"@diskette": "MSOS2121-DISK07-INSTALLB.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Driver 1)",
+								"@diskette": "MSOS2121-DISK08-DRIVER1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.21 (Driver 2)",
+								"@diskette": "MSOS2121-DISK09-DRIVER2.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"1.3": {
+						"@title": "MS OS/2 1.3",
+						"@hidden": true,
+						"@media": [
+							{
+								"@title": "MS OS/2 1.3 (Disk 1)",
+								"@diskette": "MSOS213-DISK01.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Disk 2)",
+								"@diskette": "MSOS213-DISK02.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Disk 3)",
+								"@diskette": "MSOS213-DISK03.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Disk 4)",
+								"@diskette": "MSOS213-DISK04.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Disk 5)",
+								"@diskette": "MSOS213-DISK05.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Install A)",
+								"@diskette": "MSOS213-DISK06-INSTALLA.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Install B)",
+								"@diskette": "MSOS213-DISK07-INSTALLB.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Supplemental)",
+								"@diskette": "MSOS213-DISK08-SUPP.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Driver 1)",
+								"@diskette": "MSOS213-DISK09-DRIVER1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Driver 2)",
+								"@diskette": "MSOS213-DISK10-DRIVER2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 1.3 (Font)",
+								"@diskette": "MSOS213-DISK11-FONT.json",
+								"@format": "PC1440K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

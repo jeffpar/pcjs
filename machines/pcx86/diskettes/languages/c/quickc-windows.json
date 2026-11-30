@@ -1,0 +1,48 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"qcwin": {
+						"@title": "Microsoft QuickC for Windows 1.00",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/ega/1024kb/rev3/machine.xml",
+							"drives": "[{name:\"20Mb Hard Disk\",type:2,path:\"/harddisks/pcx86/20mb/PCDOS320-WIN300-EGA.json\"}]"
+						},
+						"@media": [
+							{
+								"@title": "MS QuickC for Windows (1 of 5)",
+								"@diskette": "MSQCWIN-DISK1.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS QuickC for Windows (2 of 5)",
+								"@diskette": "MSQCWIN-DISK2.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS QuickC for Windows (3 of 5)",
+								"@diskette": "MSQCWIN-DISK3.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS QuickC for Windows (4 of 5)",
+								"@diskette": "MSQCWIN-DISK4.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS QuickC for Windows (5 of 5)",
+								"@diskette": "MSQCWIN-DISK5.json",
+								"@format": "PC1200K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

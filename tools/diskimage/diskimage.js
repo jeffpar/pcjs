@@ -701,7 +701,10 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
                     let sDiskettes = "";
                     let diskMatch = diskFile.match(/\/pcsig\/([0-9])[0-9]+-/);
                     if (diskMatch) {
-                        sDiskettes = "    diskettes: /machines/pcx86/diskettes.json,/disks/pcsigdisks/pcx86/diskettes.json\n";
+                        /**
+                         * The PC-SIG library is one of the menus of diskettes.json (see tools/misc/diskmenus.js).
+                         */
+                        sDiskettes = "    diskettes: /machines/pcx86/diskettes.json\n";
                     }
                     if (diskette.bootable) {
                         bootDisk = demoDisk;

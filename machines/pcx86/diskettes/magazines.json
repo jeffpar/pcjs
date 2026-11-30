@@ -1,0 +1,7 @@
+{
+	"@menus": {
+		"PC Disk Magazine": "magazines/pc-disk-magazine.json",
+		"PC Magazine": "magazines/pc-magazine.json",
+		"PC Tech Journal": "magazines/pc-tech-journal.json"
+	}
+}

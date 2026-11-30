@@ -1,0 +1,252 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"unix": {
+			"@title": "UNIX",
+			"sco": {
+				"@title": "SCO",
+				"xenix/286": {
+					"@title": "Xenix 286",
+					"@versions": {
+						"2.1.3": {
+							"@title": "Xenix 286 2.1.3",
+							"@media": [
+								{
+									"@title": "SCO Xenix 286 2.1.3 (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (N3)",
+									"@diskette": "N3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (N4)",
+									"@diskette": "N4.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (N5)",
+									"@diskette": "N5.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (B2)",
+									"@diskette": "B2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (B3)",
+									"@diskette": "B3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X4)",
+									"@diskette": "X4.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X5)",
+									"@diskette": "X5.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.1.3 (X6)",
+									"@diskette": "X6.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"2.2.1e": {
+							"@title": "Xenix 286 2.2.1e",
+							"@media": [
+								{
+									"@title": "SCO Xenix 286 2.2.1e (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.1e (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.1e (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.1e (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.1e (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.1e (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1200K"
+								}
+							]
+						},
+						"2.2.3b": {
+							"@title": "Xenix 286 2.2.3b",
+							"@media": [
+								{
+									"@title": "SCO Xenix 286 2.2.3b (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (D1)",
+									"@diskette": "D1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (D2)",
+									"@diskette": "D2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (D3)",
+									"@diskette": "D3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (D4)",
+									"@diskette": "D4.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (GAMES)",
+									"@diskette": "GAMES.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (GSS-CGI2)",
+									"@diskette": "GSS-CGI2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.2.3b (GSS-CGI3)",
+									"@diskette": "GSS-CGI3.json",
+									"@format": "PC1200K"
+								}
+							]
+						},
+						"2.3.2d": {
+							"@title": "Xenix 286 2.3.2d",
+							"@media": [
+								{
+									"@title": "SCO Xenix 286 2.3.2d (N1-BOOT)",
+									"@diskette": "N1-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (N2)",
+									"@diskette": "N2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (N3)",
+									"@diskette": "N3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (B1)",
+									"@diskette": "B1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (B2)",
+									"@diskette": "B2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (X1)",
+									"@diskette": "X1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (X2)",
+									"@diskette": "X2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (X3)",
+									"@diskette": "X3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (X4)",
+									"@diskette": "X4.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "SCO Xenix 286 2.3.2d (GAMES)",
+									"@diskette": "GAMES.json",
+									"@format": "PC1200K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

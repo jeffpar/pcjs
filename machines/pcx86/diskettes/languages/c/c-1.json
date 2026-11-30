@@ -1,0 +1,86 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"1.03": {
+						"@title": "Microsoft C Compiler 1.03",
+						"@hardware": {
+							"options": "ibm,5160",
+							"drives": "[{name:\"PC-DOS 2.00 w/Tools (10Mb)\",type:3,path:\"/harddisks/pcx86/10mb/PCDOS200-C400.json\"}]",
+							"autoType": "$date\\r$time\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS C 1.03 Beta (Disk 1)",
+								"@diskette": "MSC103-BETA-DISK1.json",
+								"@format": "PC160K",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS C 1.03 Beta (Disk 2)",
+								"@diskette": "MSC103-BETA-DISK2.json",
+								"@format": "PC160K",
+								"@kryoflux": true
+							}
+						]
+					},
+					"1.04": {
+						"@title": "Microsoft C Compiler 1.04",
+						"@hardware": {
+							"options": "ibm,5160",
+							"drives": "[{name:\"PC-DOS 2.00 w/Tools (10Mb)\",type:3,path:\"/harddisks/pcx86/10mb/PCDOS200-C400.json\"}]",
+							"autoType": "$date\\r$time\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS C 1.04 (Disk 1)",
+								"@diskette": "MSC104-DISK1.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "MS C 1.04 (Disk 2)",
+								"@diskette": "MSC104-DISK2.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"2.03": {
+						"@title": "Microsoft C Compiler 2.03",
+						"@media": [
+							{
+								"@title": "MS C 2.03 (Installed)",
+								"@diskette": "MSC203-INSTALLED.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.00": {
+						"@title": "Microsoft C Compiler 3.00",
+						"@media": [
+							{
+								"@title": "MS C 3.00 (Disk 1)",
+								"@diskette": "MSC300-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 3.00 (Disk 2)",
+								"@diskette": "MSC300-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 3.00 (Disk 3)",
+								"@diskette": "MSC300-DISK3.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

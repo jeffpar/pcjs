@@ -31,6 +31,14 @@ export default class JSONLib {
                 continue;
             }
             let group = library[category];
+            /**
+             * A string is a diskette (or disc) listed by path and title, as in the simpler lists that disk menus
+             * use (eg, "/disks/current/BASICDOS-360K.json": "BASIC-DOS"); see DiskMenu.
+             */
+            if (typeof group == "string") {
+                aDiskettes.push({'name': group, 'path': category});
+                continue;
+            }
             let products = group['@products'];
             if (products) {
                 JSONLib.parseDiskettes(aDiskettes, products, propPath + '/' + category, server, hostName, limits);
@@ -171,5 +179,46 @@ export default class JSONLib {
             if (category[0] == '@') continue;
             JSONLib.parseDiskettes(aDiskettes, group, propPath + '/' + category, group['@server'] || server, hostName, limits);
         }
+    }
+
+    /**
+     * selectLibrary(library, select)
+     *
+     * Returns a copy of the library that keeps only what select names (eg, "sw/magazines/bbd"), a path of keys
+     * through its categories, products, and versions, any of which can end with "*" to match every key that starts
+     * with what precedes it (eg, "sw/misc/pcsig/0001-0999/DISK00*"); every property (eg, '@server' and '@title') of
+     * the nodes along the way is kept, so parseDiskettes() derives the same diskette paths from the copy as from the
+     * library.
+     *
+     * @param {Object} library
+     * @param {string} [select]
+     * @returns {Object}
+     */
+    static selectLibrary(library, select)
+    {
+        if (!select) return library;
+        let keys = select.split('/');
+        let key = keys.shift();
+        let rest = keys.join('/');
+        let prefix = key.slice(-1) == '*'? key.slice(0, -1) : null;
+        let copy = {};
+        for (let prop in library) {
+            if (prop[0] != '@') {
+                if (prefix != null? !prop.indexOf(prefix) : prop == key) {
+                    copy[prop] = JSONLib.selectLibrary(library[prop], rest);
+                }
+            } else if (prop == '@products' || prop == '@versions') {
+                let items = library[prop], selected = {};
+                for (let item in items) {
+                    if (prefix != null? !item.indexOf(prefix) : item == key) {
+                        selected[item] = prop == '@products'? JSONLib.selectLibrary(items[item], rest) : items[item];
+                    }
+                }
+                copy[prop] = selected;
+            } else {
+                copy[prop] = library[prop];
+            }
+        }
+        return copy;
     }
 }

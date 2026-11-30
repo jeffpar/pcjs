@@ -1,0 +1,54 @@
+{
+	"pcjs": {
+		"@title": "PCjs Archives",
+		"@hidden": true,
+		"@versions": {
+			"jeffpar": {
+				"@media": [
+					{
+						"@title": "Jeff's Misc Disk #1",
+						"@diskette": "JEFFPAR-MISCDISK1.json",
+						"@format": "PC1200K",
+						"@label": "JEFF 1"
+					},
+					{
+						"@title": "Jeff's Misc Disk #2",
+						"@diskette": "JEFFPAR-MISCDISK2.json",
+						"@format": "PC360K"
+					},
+					{
+						"@title": "Jeff's Misc Disk #3",
+						"@diskette": "JEFFPAR-MISCDISK3.json",
+						"@format": "PC360K"
+					},
+					{
+						"@title": "Jeff's MS-DOS 3.20 Tools",
+						"@diskette": "JEFFPAR-MSDOS320-TOOLS.json",
+						"@format": "PC360K"
+					},
+					{
+						"@title": "WOW Reversi MIPS Demo (Disk 1)",
+						"@diskette": "JEFFPAR-WOW-REVERSI-MIPS-DISK1.json",
+						"@format": "PC1200K"
+					},
+					{
+						"@title": "WOW Reversi MIPS Demo (Disk 2)",
+						"@diskette": "JEFFPAR-WOW-REVERSI-MIPS-DISK2.json",
+						"@format": "PC1200K"
+					},
+					{
+						"@title": "WOW Reversi MIPS Demo (Disk 3)",
+						"@diskette": "JEFFPAR-WOW-REVERSI-MIPS-DISK3.json",
+						"@format": "PC1200K"
+					},
+					{
+						"@title": "X86 Emulator Source Code (1990-1996)",
+						"@diskette": "JEFFPAR-X86SRC.json",
+						"@format": "PC1440K"
+					}
+				]
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

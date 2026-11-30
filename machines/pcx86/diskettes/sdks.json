@@ -1,0 +1,6 @@
+{
+	"@menus": {
+		"OS/2 SDKs": "sdks/os2.json",
+		"Windows SDKs": "sdks/windows.json"
+	}
+}

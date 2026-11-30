@@ -1,0 +1,71 @@
+{
+	"dev": {
+		"@title": "Devices",
+		"cdrom": {
+			"@title": "CD-ROM",
+			"@hidden": true,
+			"@versions": {
+				"dos": {
+					"@title": "CD-ROM DOS Drivers",
+					"@media": [
+						{
+							"@title": "DOS Drivers: ATAPI Boot",
+							"@diskette": "ATAPI-CDROM-BOOT.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "DOS Drivers: ATAPI CD-ROM",
+							"@diskette": "ATAPI-CDROM-DRIVERS.json",
+							"@format": "PC360K",
+							"@archive": "folder"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	},
+	"test": {
+		"@title": "Tests",
+		"@versions": {
+			"cpu": {
+				"@title": "PCx86 CPU Tests",
+				"@media": [
+					{
+						"@diskette": "CPUTESTS.json",
+						"@format": "PC160K",
+						"@archive": "CPUTESTS"
+					}
+				]
+			},
+			"testmon": {
+				"@title": "PCx86 TestMonitor",
+				"@media": [
+					{
+						"@diskette": "INT14.json",
+						"@format": "PC160K",
+						"@archive": "INT14"
+					}
+				]
+			},
+			"vga/blackbook": {
+				"@title": "VGA \"Black Book\" Tests",
+				"@media": [
+					{
+						"@title": "VGA Black Book Binaries",
+						"@diskette": "VGABIN.json",
+						"@format": "PC160K",
+						"@archive": "folder"
+					},
+					{
+						"@title": "VGA Black Book Sources",
+						"@diskette": "VGASRC.json",
+						"@format": "PC320K",
+						"@archive": "folder"
+					}
+				]
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

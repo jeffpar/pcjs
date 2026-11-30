@@ -1,0 +1,105 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"ibm": {
+			"@title": "IBM",
+			"apl": {
+				"@title": "APL",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM APL 1.00",
+						"@media": [
+							{
+								"@title": "IBM APL 1.00",
+								"@diskette": "APL-100.json",
+								"@format": "PC320K"
+							}
+						]
+					}
+				}
+			},
+			"logo": {
+				"@title": "LOGO",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM LOGO 1.00",
+						"@media": [
+							{
+								"@title": "IBM LOGO 1.00",
+								"@diskette": "LOGO-100.json",
+								"@format": "PC180K",
+								"@source": "https://winworldpc.com/product/ibm-logo/100",
+								"@photo": "jpg"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "IBM LOGO 1.00 (1983)",
+								"@file": "IBM_LOGO_100_1983-08.pdf",
+								"@link": "https://archive.org/details/ibm_logo_manual",
+								"@cover": "jpg"
+							}
+						]
+					}
+				}
+			}
+		},
+		"logitech": {
+			"@title": "Logitech",
+			"modula2": {
+				"@title": "Modula-2/86",
+				"@versions": {
+					"1.00": {
+						"@title": "Modula-2/86 1.00",
+						"@media": [
+							{
+								"@title": "Modula-2/86 1.00 (1-System)",
+								"@diskette": "LOGITECH-MODULA2-DISK1-SYSTEM.json",
+								"@format": "PC320K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "Modula-2/86 1.00 (2-Linker)",
+								"@diskette": "LOGITECH-MODULA2-DISK2-LINKER.json",
+								"@format": "PC360K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "Modula-2/86 1.00 (3-Compiler)",
+								"@diskette": "LOGITECH-MODULA2-DISK3-COMPILER.json",
+								"@format": "PC360K",
+								"@archive": "folder"
+							}
+						]
+					},
+					"1.10": {
+						"@title": "Modula-2/86 1.10",
+						"@media": [
+							{
+								"@title": "Modula-2/86 1.10 (1-System)",
+								"@diskette": "LOGITECH-MODULA2-DISK1-SYSTEM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Modula-2/86 1.10 (2-Compiler)",
+								"@diskette": "LOGITECH-MODULA2-DISK2-COMPILER.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Modula-2/86 1.10 (3-Linker)",
+								"@diskette": "LOGITECH-MODULA2-DISK3-LINKER.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Modula-2/86 1.10 (4-Debugger)",
+								"@diskette": "LOGITECH-MODULA2-DISK4-DEBUGGER.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

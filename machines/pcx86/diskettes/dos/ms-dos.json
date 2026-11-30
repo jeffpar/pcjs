@@ -1,0 +1,415 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"dos": {
+			"@title": "DOS",
+			"microsoft": {
+				"@title": "Microsoft",
+				"@versions": {
+					"2.00": {
+						"@title": "MS-DOS 2.00",
+						"@media": [
+							{
+								"@title": "MS-DOS 2.00 OEM (Disk 1)",
+								"@diskette": "MSDOS200-OEM-DISK1.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "MS-DOS 2.00 OEM (Disk 2)",
+								"@diskette": "MSDOS200-OEM-DISK2.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "MS-DOS 2.00 OEM (Disk 3)",
+								"@diskette": "MSDOS200-OEM-DISK3.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "MS-DOS 2.00 OEM (Disk 4)",
+								"@diskette": "MSDOS200-OEM-DISK4.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "MS-DOS 2.00 OEM (Disk 5)",
+								"@diskette": "MSDOS200-OEM-DISK5.json",
+								"@format": "PC160K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "Microsoft MS-DOS 2.00 User's Guide",
+								"@file": "MSDOS_200_USERS_GUIDE-1983.pdf",
+								"@link": "https://archive.org/details/msdos-200-users-guide-1983",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"3.20": {
+						"@title": "MS-DOS 3.20",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 3.20 (Disk 1)",
+								"@diskette": "MSDOS320-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 3.20 (Disk 2)",
+								"@diskette": "MSDOS320-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 3.20 (ProgRef 1)",
+								"@diskette": "MSDOS320-DISK3-PROGREF1.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 3.20 (ProgRef 2)",
+								"@diskette": "MSDOS320-DISK4-PROGREF2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.21": {
+						"@title": "MS-DOS 3.21",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 3.21 (Disk 1)",
+								"@diskette": "MSDOS321-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 3.21 (Disk 2)",
+								"@diskette": "MSDOS321-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.30": {
+						"@title": "MS-DOS 3.30",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 3.30 (Disk 1)",
+								"@diskette": "MSDOS330-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 3.30 (Disk 2)",
+								"@diskette": "MSDOS330-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.31": {
+						"@title": "MS-DOS 3.31",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 3.31 (1.44M Disk)",
+								"@diskette": "MSDOS331-1440K.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"4.00": {
+						"@title": "MS-DOS 4.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 4.00 (Disk 1)",
+								"@diskette": "MSDOS400-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.00 (Disk 2)",
+								"@diskette": "MSDOS400-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.00 (Disk 3)",
+								"@diskette": "MSDOS400-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.00 (Disk 4)",
+								"@diskette": "MSDOS400-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.00 (Disk 5)",
+								"@diskette": "MSDOS400-DISK5.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.00 (Disk 6)",
+								"@diskette": "MSDOS400-DISK6.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"4.01": {
+						"@title": "MS-DOS 4.01",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 1)",
+								"@diskette": "MSDOS401-360K-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 2)",
+								"@diskette": "MSDOS401-360K-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 3)",
+								"@diskette": "MSDOS401-360K-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 4)",
+								"@diskette": "MSDOS401-360K-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 5)",
+								"@diskette": "MSDOS401-360K-DISK5.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (360K Disk 6)",
+								"@diskette": "MSDOS401-360K-DISK6.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (720K Disk 1)",
+								"@diskette": "MSDOS401-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (720K Disk 2)",
+								"@diskette": "MSDOS401-720K-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS-DOS 4.01 (720K Disk 3)",
+								"@diskette": "MSDOS401-720K-DISK3.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"4.0M": {
+						"@title": "MS-DOS 4.0M",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 4.0M (Disk 1)",
+								"@diskette": "MSDOS400M-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 4.0M (Disk 2)",
+								"@diskette": "MSDOS400M-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "MS-DOS 5.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 5.00 (360K Disk 1)",
+								"@diskette": "MSDOS500-360K-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (360K Disk 2)",
+								"@diskette": "MSDOS500-360K-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (360K Disk 3)",
+								"@diskette": "MSDOS500-360K-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (360K Disk 4)",
+								"@diskette": "MSDOS500-360K-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (360K Disk 5)",
+								"@diskette": "MSDOS500-360K-DISK5.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (720K Disk 1)",
+								"@diskette": "MSDOS500-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (720K Disk 2)",
+								"@diskette": "MSDOS500-720K-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS-DOS 5.00 (720K Disk 3)",
+								"@diskette": "MSDOS500-720K-DISK3.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"6.00": {
+						"@title": "MS-DOS 6.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 6.00 (1.2M Disk 1)",
+								"@diskette": "MSDOS600-1200K-DISK1.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.2M Disk 2)",
+								"@diskette": "MSDOS600-1200K-DISK2.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.2M Disk 3)",
+								"@diskette": "MSDOS600-1200K-DISK3.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.2M Disk 4)",
+								"@diskette": "MSDOS600-1200K-DISK4.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.44M Disk 1)",
+								"@diskette": "MSDOS600-1440K-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.44M Disk 2)",
+								"@diskette": "MSDOS600-1440K-DISK2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.00 (1.44M Disk 3)",
+								"@diskette": "MSDOS600-1440K-DISK3.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"6.20": {
+						"@title": "MS-DOS 6.20",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 6.20 (1.2M Disk 1)",
+								"@diskette": "MSDOS620-1200K-DISK1.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.2M Disk 2)",
+								"@diskette": "MSDOS620-1200K-DISK2.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.2M Disk 3)",
+								"@diskette": "MSDOS620-1200K-DISK3.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.2M Disk 4)",
+								"@diskette": "MSDOS620-1200K-DISK4.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.2M Supp)",
+								"@diskette": "MSDOS620-1200K-SUPPDISK.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.44M Disk 1)",
+								"@diskette": "MSDOS620-1440K-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.44M Disk 2)",
+								"@diskette": "MSDOS620-1440K-DISK2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.44M Disk 3)",
+								"@diskette": "MSDOS620-1440K-DISK3.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.20 (1.44M Supp)",
+								"@diskette": "MSDOS620-1440K-SUPPDISK.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"6.22": {
+						"@title": "MS-DOS 6.22",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "MS-DOS 6.22 (1.2M Boot)",
+								"@diskette": "MSDOS622-1200K-BOOT.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.2M Disk 1)",
+								"@diskette": "MSDOS622-1200K-DISK1.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.2M Disk 2)",
+								"@diskette": "MSDOS622-1200K-DISK2.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.2M Disk 3)",
+								"@diskette": "MSDOS622-1200K-DISK3.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.2M Disk 4)",
+								"@diskette": "MSDOS622-1200K-DISK4.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.44M Disk 1)",
+								"@diskette": "MSDOS622-1440K-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.44M Disk 2)",
+								"@diskette": "MSDOS622-1440K-DISK2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.44M Disk 3)",
+								"@diskette": "MSDOS622-1440K-DISK3.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS-DOS 6.22 (1.44M Supp)",
+								"@diskette": "MSDOS622-1440K-SUPPDISK.json",
+								"@format": "PC1440K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

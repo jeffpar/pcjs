@@ -130,6 +130,9 @@
 .pcjs-control {
   float: left;
 }
+.pcx86-fdc .pcx86-control + .pcx86-control {
+  margin-left: 4px;
+}
 .pcjs-control-title {
   font-size: small;
   line-height: 20px;

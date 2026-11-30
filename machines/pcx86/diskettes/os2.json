@@ -1,0 +1,7 @@
+{
+	"@menus": {
+		"IBM OS/2": "os2/ibm.json",
+		"MS OS/2": "os2/microsoft.json",
+		"Miscellaneous": "os2/misc.json"
+	}
+}

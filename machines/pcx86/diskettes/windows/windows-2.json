@@ -1,0 +1,195 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"windows": {
+			"@title": "Windows",
+			"@versions": {
+				"2.03": {
+					"@title": "Microsoft Windows 2.03",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 2.03 (SETUP)",
+							"@diskette": "WIN203-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (BUILD)",
+							"@diskette": "WIN203-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (DISPLAYS)",
+							"@diskette": "WIN203-DISK3-DISPLAYS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (UTILS 1)",
+							"@diskette": "WIN203-DISK4-UTILS1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (UTILS 2)",
+							"@diskette": "WIN203-DISK5-UTILS2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (FONTS 1)",
+							"@diskette": "WIN203-DISK6-FONTS1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (FONTS 2)",
+							"@diskette": "WIN203-DISK7-FONTS2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (APPS)",
+							"@diskette": "WIN203-DISK8-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 2.03 (PROGRAM)",
+							"@diskette": "WIN203-DISK9-PROGRAM.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"2.0x": {
+					"@title": "Microsoft Windows/386 2.0x",
+					"@media": [
+						{
+							"@title": "Windows/386 2.01 (Disk 1)",
+							"@diskette": "WIN201-386-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.01 (Disk 2)",
+							"@diskette": "WIN201-386-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.01 (Disk 3)",
+							"@diskette": "WIN201-386-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.03 (SETUP)",
+							"@diskette": "WIN203-386-DISK1.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows/386 2.03 (UTILITY)",
+							"@diskette": "WIN203-386-DISK2.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows/386 2.03 (FONTS)",
+							"@diskette": "WIN203-386-DISK3.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows/386 2.03 (PROGRAM)",
+							"@diskette": "WIN203-386-DISK4.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows/386 2.03 (UTILITY 2)",
+							"@diskette": "WIN203-386-DISK5.json",
+							"@format": "PC720K"
+						}
+					]
+				},
+				"2.10": {
+					"@title": "Microsoft Windows/386 2.10",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows/386 2.10 (SETUP)",
+							"@diskette": "WIN210-386-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.10 (UTILS 1)",
+							"@diskette": "WIN210-386-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.10 (UTILS 2)",
+							"@diskette": "WIN210-386-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.10 (DISPLAYS)",
+							"@diskette": "WIN210-386-DISK4.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.10 (FONTS)",
+							"@diskette": "WIN210-386-DISK5.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.10 (APPS)",
+							"@diskette": "WIN210-386-DISK6.json",
+							"@format": "PC1200K"
+						}
+					]
+				},
+				"2.11": {
+					"@title": "Microsoft Windows 2.11",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows/286 2.11 (SETUP)",
+							"@diskette": "WIN211-286-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/286 2.11 (UTIL 1)",
+							"@diskette": "WIN211-286-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/286 2.11 (UTIL 2)",
+							"@diskette": "WIN211-286-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/286 2.11 (APPS)",
+							"@diskette": "WIN211-286-DISK4.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.11 (SETUP)",
+							"@diskette": "WIN211-386-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.11 (UTIL 1)",
+							"@diskette": "WIN211-386-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.11 (UTIL 2)",
+							"@diskette": "WIN211-386-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows/386 2.11 (APPS)",
+							"@diskette": "WIN211-386-DISK4.json",
+							"@format": "PC1200K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

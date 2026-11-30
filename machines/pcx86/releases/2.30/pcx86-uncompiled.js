@@ -5763,6 +5763,14 @@ class JSONLib {
                 continue;
             }
             let group = library[category];
+            /**
+             * A string is a diskette (or disc) listed by path and title, as in the simpler lists that disk menus
+             * use (eg, "/disks/current/BASICDOS-360K.json": "BASIC-DOS"); see DiskMenu.
+             */
+            if (typeof group == "string") {
+                aDiskettes.push({'name': group, 'path': category});
+                continue;
+            }
             let products = group['@products'];
             if (products) {
                 JSONLib.parseDiskettes(aDiskettes, products, propPath + '/' + category, server, hostName, limits);
@@ -5903,6 +5911,47 @@ class JSONLib {
             if (category[0] == '@') continue;
             JSONLib.parseDiskettes(aDiskettes, group, propPath + '/' + category, group['@server'] || server, hostName, limits);
         }
+    }
+
+    /**
+     * selectLibrary(library, select)
+     *
+     * Returns a copy of the library that keeps only what select names (eg, "sw/magazines/bbd"), a path of keys
+     * through its categories, products, and versions, any of which can end with "*" to match every key that starts
+     * with what precedes it (eg, "sw/misc/pcsig/0001-0999/DISK00*"); every property (eg, '@server' and '@title') of
+     * the nodes along the way is kept, so parseDiskettes() derives the same diskette paths from the copy as from the
+     * library.
+     *
+     * @param {Object} library
+     * @param {string} [select]
+     * @returns {Object}
+     */
+    static selectLibrary(library, select)
+    {
+        if (!select) return library;
+        let keys = select.split('/');
+        let key = keys.shift();
+        let rest = keys.join('/');
+        let prefix = key.slice(-1) == '*'? key.slice(0, -1) : null;
+        let copy = {};
+        for (let prop in library) {
+            if (prop[0] != '@') {
+                if (prefix != null? !prop.indexOf(prefix) : prop == key) {
+                    copy[prop] = JSONLib.selectLibrary(library[prop], rest);
+                }
+            } else if (prop == '@products' || prop == '@versions') {
+                let items = library[prop], selected = {};
+                for (let item in items) {
+                    if (prefix != null? !item.indexOf(prefix) : item == key) {
+                        selected[item] = prop == '@products'? JSONLib.selectLibrary(items[item], rest) : items[item];
+                    }
+                }
+                copy[prop] = selected;
+            } else {
+                copy[prop] = library[prop];
+            }
+        }
+        return copy;
     }
 }
 
@@ -70108,6 +70157,943 @@ class FileInfo {
 }
 
 /**
+ * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/diskmenu.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * A disk list (eg, "/machines/pcx86/diskettes.json") is a JSON object that can contain any of:
+ *
+ *      "@menus": an object whose properties are the titles of other lists (menus), in the order they're listed,
+ *      each of which is the URL of a list (relative to this one, unless it starts with "/" or a scheme), or an
+ *      object with an "@menu" URL and optionally:
+ *
+ *          "@select": the part of the list to use (eg, "sw/misc/pcsig/0001-0999"; see JSONLib.selectLibrary())
+ *          "@prefix": the start of the path of every disk in the list (eg, "/disks/pcsigdisks/"), which lets a
+ *          search for a path skip the list (and avoid loading it) if the path doesn't start with it
+ *
+ *      "path": "title" properties, one per disk (eg, "/disks/current/BASICDOS-360K.json": "BASIC-DOS 2.13")
+ *
+ *      library properties (categories, '@versions', '@media', etc), as in the original diskettes.json
+ *
+ A drop-down list (a <select> control) opens a panel (see openPanel()) in place of its own list, which shows the
+ * menus of its top-level lists, and only one path through the menus is open at a time: clicking a menu opens it
+ * (loading its list, if it hasn't been loaded yet) and closes any other, clicking an open menu closes it, and the
+ * panel stays open until a disk is clicked.  An open menu's menus and disks are listed below it, indented.  A disk
+ * that's mounted (or shown) opens the menus that contain it, and a search for a disk by path or name (eg, to
+ * auto-mount it) loads the lists, in the order they're listed, until it's found.
+ *
+ * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
+ * tells the user to use "Choose File" and "Mount") and "Remote Disk" or "Disc" (any other value starting with "?",
+ * which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces any menu with the
+ * same title in the lists), and any other option is a disk listed after the top-level menus.  The control itself
+ * keeps only those first options and the selected disk.
+ */
+
+/** @typedef {{ id: number, title: string, url: string, select: string, prefix: string, parent: (MenuNode|null), menus: Array.<MenuNode>, disks: Array.<Object>, state: number, waiters: Array.<function()> }} */
+let MenuNode;
+
+/**
+ * @class DiskMenu
+ * @unrestricted
+ */
+class DiskMenu {
+
+    static localFiles = new Map();      // local disk images (Files) by path (see addLocalFile())
+    /**
+     * DiskMenu(component, control, server, limits, sortBy, aliases)
+     *
+     * @this {DiskMenu}
+     * @param {Component} component (for messages)
+     * @param {HTMLSelectElement|null|undefined} control
+     * @param {string} [server] (default server of diskettes in library lists)
+     * @param {Array} [limits] (drive limits from FDC.getDriveLimits())
+     * @param {string|null} [sortBy] ("name", "path", or null to keep list order)
+     * @param {Object} [aliases] (path prefixes to replace; eg, {"ia:": "https://proxy/?url=https://archive.org/download/"})
+     */
+    constructor(component, control, server = "", limits = [], sortBy = "name", aliases = {})
+    {
+        this.component = component;
+        this.control = control || null;
+        this.server = server;
+        this.limits = limits;
+        this.sortBy = sortBy;
+        this.aliases = aliases;
+        this.hostName = WebLib.getHostName();
+        this.nodes = [];
+        this.root = this.newNode("", "", null);
+        this.root.state = DiskMenu.LOADED;
+        this.open = this.root;
+        this.aDisks = [];               // every disk in every loaded list
+        this.top = [];                  // [name, value] options listed first (see addFixed())
+        this.pending = "";              // the path that show() is still searching for
+        this.panel = null;              // the panel element, while it's open (see openPanel())
+        this.rows = [];                 // the panel's rows (see renderPanel())
+        this.iCursor = -1;              // the index of the panel row with the cursor
+        this.typed = "";                // the characters typed to find a row (see onKey())
+        this.msTyped = 0;               // and when the last one was typed
+        this.onResize = null;           // the window "resize" listener, while the panel is open
+        if (this.control) {
+            let children = this.control.children;
+            for (let i = 0; i < children.length; i++) {
+                let child = /** @type {HTMLElement} */ (children[i]);
+                if (child.tagName == "OPTGROUP") {
+                    let menu = this.newNode(child.getAttribute("label") || "", "", this.root);
+                    menu.state = DiskMenu.LOADED;
+                    let options = child.children;
+                    for (let j = 0; j < options.length; j++) {
+                        let option = /** @type {HTMLOptionElement} */ (options[j]);
+                        this.addDisk(menu, {'name': option.text, 'path': option.value});
+                    }
+                    this.sortDisks(menu);
+                    this.root.menus.push(menu);
+                } else {
+                    let option = /** @type {HTMLOptionElement} */ (child);
+                    if (!this.addFixed(option.text, option.value)) {
+                        this.addDisk(this.root, {'name': option.text, 'path': option.value});
+                    }
+                }
+            }
+            if (this.control.addEventListener) this.initPanel();
+        }
+    }
+
+    /**
+     * newNode(title, url, parent)
+     *
+     * @this {DiskMenu}
+     * @param {string} title
+     * @param {string} url
+     * @param {MenuNode|null} parent
+     * @returns {MenuNode}
+     */
+    newNode(title, url, parent)
+    {
+        let node = {
+            id: this.nodes.length, title, url, select: "", prefix: "", parent,
+            menus: [], disks: [], state: DiskMenu.UNLOADED, waiters: []
+        };
+        this.nodes.push(node);
+        return node;
+    }
+
+    /**
+     * addFixed(name, value)
+     *
+     * Adds an option that's always listed first, if value is one: "None" (value "") comes first, then "Local Disk"
+     * ("?"), and then "Remote Disk" (eg, "??"), whatever order they're added in.
+     *
+     * @this {DiskMenu}
+     * @param {string} name
+     * @param {string} value
+     * @returns {boolean} true if value is a fixed option's value
+     */
+    addFixed(name, value)
+    {
+        if (!DiskMenu.isFixed(value)) return false;
+        for (let i = 0; i < this.top.length; i++) if (this.top[i][1] == value) return true;
+        let rank = (v) => !v? 0 : (v == "?"? 1 : 2);
+        let j = this.top.length;
+        while (j > 0 && rank(this.top[j - 1][1]) > rank(value)) j--;
+        this.top.splice(j, 0, [name, value]);
+        return true;
+    }
+
+    /**
+     * isFixed(value)
+     *
+     * @param {string} value
+     * @returns {boolean} true if value is the value of an option that's always listed (eg, "None")
+     */
+    static isFixed(value)
+    {
+        return !value || value[0] == '?';
+    }
+
+    /**
+     * addLocalFile(file)
+     *
+     * Records a local disk image (a File from the "Mount" button), so that the disk can be listed by name and loaded
+     * again from the list, and returns its path ("local:" plus its name, size, and time, so that a different file
+     * with the same name gets a different path).
+     *
+     * @param {File} file
+     * @returns {string}
+     */
+    static addLocalFile(file)
+    {
+        let path = "local:" + file.name + ":" + file.size + ":" + file.lastModified;
+        DiskMenu.localFiles.set(path, file);
+        return path;
+    }
+
+    /**
+     * addDisk(node, disk)
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     * @param {Object} disk
+     */
+    addDisk(node, disk)
+    {
+        let path = disk['path'];
+        for (let prefix in this.aliases) {
+            if (path.indexOf(prefix) == 0) {
+                disk['path'] = path = this.aliases[prefix] + path.slice(prefix.length);
+                break;
+            }
+        }
+        for (let i = 0; i < node.disks.length; i++) {
+            if (node.disks[i]['path'] == path) return;
+        }
+        node.disks.push(disk);
+        this.aDisks.push(disk);
+    }
+
+    /**
+     * add(name, path)
+     *
+     * Adds a disk (eg, one that was mounted by path) after the top-level menus, unless it's already listed, or
+     * an option that's always listed (see addFixed()).
+     *
+     * @this {DiskMenu}
+     * @param {string} name
+     * @param {string} path
+     */
+    add(name, path)
+    {
+        if (!this.addFixed(name, path)) {
+            if (this.find(DiskMenu.byPath(path))) return;
+            this.addDisk(this.root, {'name': name, 'path': path});
+            this.sortDisks(this.root);
+        }
+        this.render();
+    }
+
+    /**
+     * sortDisks(node)
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     */
+    sortDisks(node)
+    {
+        let sortBy = this.sortBy;
+        if (sortBy) {
+            node.disks.sort(function(a, b) {
+                return sortBy != "path"? a['name'].localeCompare(b['name']) : a['path'].localeCompare(b['path']);
+            });
+        }
+    }
+
+    /**
+     * isAllowed(url)
+     *
+     * @this {DiskMenu}
+     * @param {string} url
+     * @returns {boolean} false if url is private and we're not on a local server
+     */
+    isAllowed(url)
+    {
+        return this.hostName == "localhost" || url.indexOf("private") < 0;
+    }
+
+    /**
+     * load(lists, done)
+     *
+     * Loads the top-level lists (a comma-separated list of URLs, or an array of disks), and then calls done.
+     *
+     * @this {DiskMenu}
+     * @param {Array|string|undefined} lists
+     * @param {function()} done
+     */
+    load(lists, done)
+    {
+        let menu = this;
+        let urls = [];
+        if (Array.isArray(lists)) {
+            for (let i = 0; i < lists.length; i++) this.addDisk(this.root, lists[i]);
+            this.sortDisks(this.root);
+        } else if (lists) {
+            urls = lists.split(',').map((url) => url.trim()).filter((url) => url && menu.isAllowed(url));
+        }
+        let results = [], cLoaded = 0;
+        let loaded = function() {
+            for (let i = 0; i < urls.length; i++) {
+                if (results[i]) menu.parse(menu.root, results[i], urls[i]);
+            }
+            menu.render();
+            done();
+        };
+        if (!urls.length) {
+            loaded();
+            return;
+        }
+        for (let i = 0; i < urls.length; i++) {
+            DiskMenu.fetch(this.component, urls[i], function(data) {
+                results[i] = data;
+                if (++cLoaded == urls.length) loaded();
+            });
+        }
+    }
+
+    /**
+     * parse(node, data, url)
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     * @param {Object} data
+     * @param {string} url (of the list, for resolving relative URLs)
+     */
+    parse(node, data, url)
+    {
+        let menus = data['@menus'];
+        if (menus) {
+            for (let title in menus) {
+                let entry = menus[title];
+                let sURL = typeof entry == "string"? entry : entry['@menu'];
+                if (!sURL || !this.isAllowed(sURL)) continue;
+                let i;
+                for (i = 0; i < node.menus.length; i++) {
+                    if (node.menus[i].title == title) break;
+                }
+                if (i < node.menus.length) continue;
+                if (!/^(\/|[a-z]+:)/i.test(sURL)) sURL = url.replace(/[^/]*$/, "") + sURL;
+                let menu = this.newNode(title, sURL, node);
+                if (typeof entry == "object") {
+                    menu.select = entry['@select'] || "";
+                    menu.prefix = entry['@prefix'] || "";
+                    for (let prefix in this.aliases) {
+                        if (menu.prefix.indexOf(prefix) == 0) {
+                            menu.prefix = this.aliases[prefix] + menu.prefix.slice(prefix.length);
+                        }
+                    }
+                }
+                node.menus.push(menu);
+            }
+        }
+        let disks = [];
+        JSONLib.parseDiskettes(disks, JSONLib.selectLibrary(data, node.select), "/pcx86", this.server, this.hostName, this.limits);
+        for (let i = 0; i < disks.length; i++) this.addDisk(node, disks[i]);
+        this.sortDisks(node);
+    }
+
+    /**
+     * expand(node, done)
+     *
+     * Loads the node's list, if it hasn't been loaded yet, and then calls done.
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     * @param {function()} done
+     */
+    expand(node, done)
+    {
+        if (node.state == DiskMenu.LOADED) {
+            done();
+            return;
+        }
+        node.waiters.push(done);
+        if (node.state == DiskMenu.LOADING) return;
+        node.state = DiskMenu.LOADING;
+        let menu = this;
+        DiskMenu.fetch(this.component, node.url, function(data) {
+            if (data) menu.parse(node, data, node.url);
+            node.state = DiskMenu.LOADED;
+            let waiters = node.waiters;
+            node.waiters = [];
+            for (let i = 0; i < waiters.length; i++) waiters[i]();
+        });
+    }
+
+    /**
+     * byName(name)
+     *
+     * @param {string} name
+     * @returns {function(Object):boolean}
+     */
+    static byName(name)
+    {
+        return function(disk) { return disk['name'] == name; };
+    }
+
+    /**
+     * byPath(path)
+     *
+     * @param {string} path
+     * @returns {function(Object):boolean}
+     */
+    static byPath(path)
+    {
+        return function(disk) { return disk['path'] == path; };
+    }
+
+    /**
+     * find(test, node)
+     *
+     * Finds a disk in the lists loaded so far (each list's disks before those of its menus).
+     *
+     * @this {DiskMenu}
+     * @param {function(Object):boolean} test
+     * @param {MenuNode} [node]
+     * @returns {Object|null} ({node, disk}) if found
+     */
+    find(test, node = this.root)
+    {
+        for (let i = 0; i < node.disks.length; i++) {
+            if (test(node.disks[i])) return {node, disk: node.disks[i]};
+        }
+        for (let i = 0; i < node.menus.length; i++) {
+            if (node.menus[i].state == DiskMenu.LOADED) {
+                let result = this.find(test, node.menus[i]);
+                if (result) return result;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * search(test, path, done, node)
+     *
+     * Like find(), but loads lists as needed (skipping any whose "@prefix" path doesn't match), and calls done
+     * with the result.
+     *
+     * @this {DiskMenu}
+     * @param {function(Object):boolean} test
+     * @param {string} path (the path being searched for, if any)
+     * @param {function((Object|null))} done
+     * @param {MenuNode} [node]
+     */
+    search(test, path, done, node = this.root)
+    {
+        for (let i = 0; i < node.disks.length; i++) {
+            if (test(node.disks[i])) {
+                done({node, disk: node.disks[i]});
+                return;
+            }
+        }
+        let menu = this, i = 0;
+        let ignore = function() {};
+        /**
+         * Start loading every list that might be searched now (except those with a "@prefix", like the ranges of
+         * a large list, which are loaded only if a path matches it, or else in turn), so that each list's menus are
+         * loaded in parallel, and then search them in order.
+         */
+        for (let j = 0; j < node.menus.length; j++) {
+            let child = node.menus[j];
+            if (!child.prefix || path && !path.indexOf(child.prefix)) this.expand(child, ignore);
+        }
+        let next = function() {
+            while (i < node.menus.length) {
+                let child = node.menus[i++];
+                if (path && child.prefix && path.indexOf(child.prefix) != 0) continue;
+                menu.expand(child, function() {
+                    menu.search(test, path, function(result) {
+                        if (result) done(result); else next();
+                    }, child);
+                });
+                return;
+            }
+            done(null);
+        };
+        next();
+    }
+
+    /**
+     * loadAll(done)
+     *
+     * Loads every list (eg, for a machine without a disk list control, so that aDisks lists every disk).
+     *
+     * @this {DiskMenu}
+     * @param {function()} done
+     */
+    loadAll(done)
+    {
+        this.search(function(disk) { return false; }, "", function(result) { done(); });
+    }
+
+    /**
+     * getName(path)
+     *
+     * @this {DiskMenu}
+     * @param {string} path
+     * @returns {string|null}
+     */
+    getName(path)
+    {
+        let result = this.find(DiskMenu.byPath(path));
+        return result? result.disk['name'] : null;
+    }
+
+    /**
+     * isOpen(node)
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     * @returns {boolean}
+     */
+    isOpen(node)
+    {
+        for (let open = this.open; open; open = open.parent) {
+            if (open == node) return true;
+        }
+        return false;
+    }
+
+    /**
+     * show(path)
+     *
+     * Selects the disk with the given path, and opens the menus that contain it (loading lists until it's found, if
+     * necessary); a path that isn't a disk (eg, "" for "None") closes all the menus.
+     *
+     * @this {DiskMenu}
+     * @param {string} path
+     */
+    show(path)
+    {
+        let result = path && this.find(DiskMenu.byPath(path));
+        this.pending = "";
+        if (result || DiskMenu.isFixed(path)) {
+            this.open = result? result.node : this.root;
+            this.render(path);
+            return;
+        }
+        this.render(path);
+        this.pending = path;
+        let menu = this;
+        this.search(DiskMenu.byPath(path), path, function(result) {
+            if (result && menu.pending == path) {
+                menu.pending = "";
+                menu.open = result.node;
+                menu.render(path);
+            }
+        });
+    }
+
+    /**
+     * render(value)
+     *
+     * Rebuilds the control's options, which are only the options that are always listed (see addFixed()) and the
+     * selected disk (since the panel lists the menus and disks), and selects the option with the given value (or
+     * else the first option).
+     *
+     * @this {DiskMenu}
+     * @param {string} [value] (default is the current value)
+     */
+    render(value)
+    {
+        let control = this.control;
+        if (!control) return;
+        if (value === undefined) value = control.value;
+        let fragment = document.createDocumentFragment();
+        let addOption = function(text, value) {
+            let option = document.createElement("option");
+            option.text = text;
+            option.value = value;
+            fragment.appendChild(option);
+        };
+        for (let i = 0; i < this.top.length; i++) addOption(this.top[i][0], this.top[i][1]);
+        let name = DiskMenu.isFixed(value)? null : this.getName(value);
+        if (name != null) addOption(name, value);
+        control.textContent = "";
+        control.appendChild(fragment);
+        control.value = value;
+        if (control.selectedIndex < 0) control.selectedIndex = 0;
+        if (this.panel) this.renderPanel();
+    }
+
+    /**
+     * initPanel()
+     *
+     * Replaces the control's own drop-down list with a panel (see openPanel()) that lists the menus and disks, so
+     * that opening or closing a menu doesn't close the list.  The control still shows (and holds) the selected disk,
+     * and selecting a disk (or a fixed option, like "None") in the panel fires the control's "change" event.
+     *
+     * @this {DiskMenu}
+     */
+    initPanel()
+    {
+        let menu = this, control = this.control;
+        let onPress = function(event) {
+            event.preventDefault();
+            if (menu.panel) menu.closePanel(); else menu.openPanel();
+            control.focus();
+        };
+        control.addEventListener("mousedown", onPress);
+        control.addEventListener("touchend", onPress);
+        control.addEventListener("keydown", function(event) {
+            if (menu.onKey(/** @type {KeyboardEvent} */ (event))) event.preventDefault();
+        });
+        control.addEventListener("blur", function(event) {
+            menu.closePanel();
+        });
+    }
+
+    /**
+     * openPanel()
+     *
+     * @this {DiskMenu}
+     */
+    openPanel()
+    {
+        let menu = this, control = this.control, win = globals.window;
+        let style = win.getComputedStyle(control);
+        let rect = control.getBoundingClientRect();
+        let panel = this.panel = document.createElement("div");
+        let background = style.backgroundColor;
+        if (!background || background == "transparent" || background == "rgba(0, 0, 0, 0)") background = "Canvas";
+        panel.style.cssText = "position:absolute;z-index:1000;box-sizing:border-box;overflow:auto;padding:2px 0;" +
+            "border:1px solid GrayText;box-shadow:0 2px 6px rgba(0,0,0,0.3);cursor:default;user-select:none";
+        panel.style.font = style.font;
+        panel.style.color = style.color;
+        panel.style.backgroundColor = background;
+        panel.style.left = (rect.left + win.scrollX) + "px";
+        panel.style.minWidth = rect.width + "px";
+        panel.style.maxWidth = Math.max(rect.width, win.innerWidth - rect.left - 8) + "px";
+        let below = win.innerHeight - rect.bottom - 8, above = rect.top - 8;
+        let fBelow = (below >= 240 || below >= above);
+        panel.style.maxHeight = Math.min(Math.max(fBelow? below : above, 120), 480) + "px";
+        panel.setAttribute("role", "listbox");
+        panel.addEventListener("mousedown", function(event) {
+            event.preventDefault();             // keep the focus on the control
+        });
+        panel.addEventListener("click", function(event) {
+            let i = DiskMenu.getRow(event.target);
+            if (i >= 0) menu.activate(i);
+        });
+        panel.addEventListener("mousemove", function(event) {
+            let i = DiskMenu.getRow(event.target);
+            if (i >= 0 && i != menu.iCursor && !menu.rows[i].fInfo) menu.setCursor(i, false);
+        });
+        document.body.appendChild(panel);
+        this.renderPanel(control.value);
+        panel.style.top = (fBelow? rect.bottom + win.scrollY : rect.top + win.scrollY - panel.offsetHeight) + "px";
+        this.onResize = function() { menu.closePanel(); };
+        win.addEventListener("resize", this.onResize);
+    }
+
+    /**
+     * closePanel()
+     *
+     * @this {DiskMenu}
+     */
+    closePanel()
+    {
+        if (this.panel) {
+            this.panel.parentNode.removeChild(this.panel);
+            this.panel = null;
+            globals.window.removeEventListener("resize", this.onResize);
+        }
+    }
+
+    /**
+     * getRow(element)
+     *
+     * @param {EventTarget} element
+     * @returns {number} index of the panel row containing element (or -1)
+     */
+    static getRow(element)
+    {
+        for (let e = /** @type {Element} */ (element); e && e.getAttribute; e = e.parentElement) {
+            let row = e.getAttribute("data-row");
+            if (row != null) return +row;
+        }
+        return -1;
+    }
+
+    /**
+     * renderPanel(key)
+     *
+     * Rebuilds the panel's rows (one for each fixed option, open menu, and disk in an open menu), and puts the cursor
+     * on the row for key (a menu or a value; default is the row the cursor is on, if any, else the selected disk).
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode|string} [key]
+     */
+    renderPanel(key)
+    {
+        let menu = this, panel = this.panel;
+        if (!panel) return;
+        if (key === undefined) {
+            let row = this.rows[this.iCursor];
+            key = row? (row.node || row.value) : this.control.value;
+        }
+        let rows = this.rows = [];
+        let addRow = function(text, value, level, parent, node, fInfo) {
+            rows.push({text, value, level, parent, node, fInfo});
+        };
+        let addNode = function(node, level) {
+            for (let i = 0; i < node.menus.length; i++) {
+                let child = node.menus[i];
+                addRow(child.title, "", level, node, child, false);
+                if (menu.isOpen(child)) {
+                    if (child.state != DiskMenu.LOADED) {
+                        addRow("Loading...", "", level + 1, child, null, true);
+                    } else {
+                        addNode(child, level + 1);
+                        if (!child.menus.length && !child.disks.length) addRow("(none)", "", level + 1, child, null, true);
+                    }
+                }
+            }
+            for (let i = 0; i < node.disks.length; i++) {
+                addRow(node.disks[i]['name'], node.disks[i]['path'], level, node, null, false);
+            }
+        };
+        for (let i = 0; i < this.top.length; i++) addRow(this.top[i][0], this.top[i][1], 0, this.root, null, false);
+        addNode(this.root, 0);
+        let value = this.control.value, iCursor = -1;
+        let fragment = document.createDocumentFragment();
+        for (let i = 0; i < rows.length; i++) {
+            let row = rows[i];
+            let element = document.createElement("div");
+            element.setAttribute("data-row", i.toString());
+            element.setAttribute("role", "option");
+            element.textContent = (row.node? (this.isOpen(row.node)? "▾ " : "▸ ") : "") + row.text;
+            element.style.cssText = "padding:1px 8px 1px " + (8 + row.level * 16) + "px;white-space:nowrap;" +
+                "overflow:hidden;text-overflow:ellipsis";
+            if (row.node) {
+                element.setAttribute("aria-expanded", this.isOpen(row.node)? "true" : "false");
+            } else if (row.fInfo) {
+                element.style.fontStyle = "italic";
+                element.style.opacity = "0.6";
+            } else if (row.value == value) {
+                element.style.fontWeight = "bold";
+                element.setAttribute("aria-selected", "true");
+            }
+            if (iCursor < 0 && !row.fInfo && (row.node? row.node == key : row.value == key)) iCursor = i;
+            fragment.appendChild(element);
+        }
+        let scrollTop = panel.scrollTop;
+        panel.textContent = "";
+        panel.appendChild(fragment);
+        panel.scrollTop = scrollTop;
+        this.iCursor = -1;
+        this.setCursor(iCursor >= 0? iCursor : 0, true);
+    }
+
+    /**
+     * setCursor(i, fScroll)
+     *
+     * @this {DiskMenu}
+     * @param {number} i (row index)
+     * @param {boolean} fScroll (true to scroll the row into view)
+     */
+    setCursor(i, fScroll)
+    {
+        let panel = this.panel;
+        let elements = panel.children;
+        let element = elements[this.iCursor];
+        if (element) element.style.backgroundColor = element.style.color = "";
+        this.iCursor = i;
+        element = elements[i];
+        if (element) {
+            element.style.backgroundColor = "Highlight";
+            element.style.color = "HighlightText";
+            if (fScroll) {
+                if (element.offsetTop < panel.scrollTop) {
+                    panel.scrollTop = element.offsetTop;
+                } else if (element.offsetTop + element.offsetHeight > panel.scrollTop + panel.clientHeight) {
+                    panel.scrollTop = element.offsetTop + element.offsetHeight - panel.clientHeight;
+                }
+            }
+        }
+    }
+
+    /**
+     * moveCursor(delta)
+     *
+     * Moves the cursor by delta rows (skipping rows like "Loading..."), stopping at the first or last row.
+     *
+     * @this {DiskMenu}
+     * @param {number} delta
+     */
+    moveCursor(delta)
+    {
+        let i = this.iCursor, iLast = i, step = delta < 0? -1 : 1;
+        for (let n = Math.abs(delta); n > 0; ) {
+            i += step;
+            if (i < 0 || i >= this.rows.length) break;
+            if (!this.rows[i].fInfo) {
+                iLast = i;
+                n--;
+            }
+        }
+        this.setCursor(iLast, true);
+    }
+
+    /**
+     * activate(i)
+     *
+     * Opens or closes the menu in row i, or selects the disk (or fixed option) in row i and closes the panel.
+     *
+     * @this {DiskMenu}
+     * @param {number} i
+     */
+    activate(i)
+    {
+        let row = this.rows[i];
+        if (!row || row.fInfo) return;
+        if (row.node) {
+            this.toggle(row.node);
+            return;
+        }
+        this.closePanel();
+        if (this.control.value != row.value) {
+            this.render(row.value);
+            this.control.dispatchEvent(new Event("change"));
+        }
+    }
+
+    /**
+     * toggle(node)
+     *
+     * Opens the menu (loading its list, if necessary) and closes any other, or closes it, if it's open.
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     */
+    toggle(node)
+    {
+        let menu = this;
+        if (this.isOpen(node)) {
+            this.open = node.parent || this.root;
+        } else {
+            this.open = node;
+            this.expand(node, function() {
+                if (menu.open == node) menu.renderPanel();
+            });
+        }
+        this.renderPanel(node);
+    }
+
+    /**
+     * onKey(event)
+     *
+     * Handles the control's keys: while the panel is closed, the keys that would change the selection or open the
+     * control's list open the panel instead; while it's open, Up, Down, Page Up, Page Down, Home, and End move the
+     * cursor, Right opens a menu, Left closes one (or moves to the menu containing the row), Enter or Space opens or
+     * closes a menu or selects a disk, Escape closes the panel, and other characters move the cursor to the next row
+     * that starts with the characters typed (within the last second).
+     *
+     * @this {DiskMenu}
+     * @param {KeyboardEvent} event
+     * @returns {boolean} true if the key was handled
+     */
+    onKey(event)
+    {
+        let key = event.key;
+        if (event.ctrlKey || event.metaKey) return false;
+        if (!this.panel) {
+            if (key == "Tab" || key == "Escape" || key.length > 1 && key.indexOf("Arrow") && key != "Enter" && key != "F4") {
+                return false;
+            }
+            this.openPanel();
+            if (key.length > 1 || key == " ") return true;
+        }
+        let row = this.rows[this.iCursor];
+        switch (key) {
+        case "ArrowDown":
+            this.moveCursor(1);
+            break;
+        case "ArrowUp":
+            this.moveCursor(-1);
+            break;
+        case "PageDown":
+            this.moveCursor(10);
+            break;
+        case "PageUp":
+            this.moveCursor(-10);
+            break;
+        case "Home":
+            this.setCursor(0, true);
+            break;
+        case "End":
+            this.moveCursor(this.rows.length);
+            break;
+        case "ArrowRight":
+            if (row && row.node && !this.isOpen(row.node)) this.toggle(row.node);
+            break;
+        case "ArrowLeft":
+            if (row && row.node && this.isOpen(row.node)) {
+                this.toggle(row.node);
+            } else if (row && row.parent != this.root) {
+                for (let i = 0; i < this.rows.length; i++) {
+                    if (this.rows[i].node == row.parent) this.setCursor(i, true);
+                }
+            }
+            break;
+        case "Enter":
+        case " ":
+            this.activate(this.iCursor);
+            break;
+        case "Escape":
+        case "Tab":
+            this.closePanel();
+            return key == "Escape";
+        default:
+            if (key.length != 1) return false;
+            let now = Date.now();
+            this.typed = (now - this.msTyped < 1000? this.typed : "") + key.toLowerCase();
+            this.msTyped = now;
+            for (let n = 0; n < this.rows.length; n++) {
+                let i = (this.iCursor + n + (this.typed.length == 1? 1 : 0)) % this.rows.length;
+                if (!this.rows[i].fInfo && !this.rows[i].text.toLowerCase().indexOf(this.typed)) {
+                    this.setCursor(i, true);
+                    break;
+                }
+            }
+            break;
+        }
+        return true;
+    }
+
+    /**
+     * fetch(component, url, done)
+     *
+     * Loads the list at url (each list is loaded only once, however many menus or machines use it), and then calls
+     * done with its data (or null, if it couldn't be loaded).
+     *
+     * @param {Component} component (for messages)
+     * @param {string} url
+     * @param {function((Object|null))} done
+     */
+    static fetch(component, url, done)
+    {
+        let entry = DiskMenu.lists[url];
+        if (entry) {
+            if (entry.waiters) entry.waiters.push(done); else done(entry.data);
+            return;
+        }
+        entry = DiskMenu.lists[url] = {data: null, waiters: [done]};
+        WebLib.getResource(url, "json", true, function(sURL, sResponse, nErrorCode) {
+            let privateURL = url.indexOf("private") >= 0;
+            if (sResponse && !nErrorCode) {
+                try {
+                    entry.data = /** @type {Object} */ (JSON.parse(sResponse));
+                } catch(err) {
+                    if (!privateURL || sResponse[0] != '<') component.printf(MESSAGE.WARNING, "Unable to parse %s: %s\n", url, err.message);
+                }
+            } else {
+                if (!privateURL) component.printf(MESSAGE.WARNING, "Unable to open %s (%d)\n", url, nErrorCode);
+            }
+            let waiters = entry.waiters;
+            entry.waiters = null;
+            for (let i = 0; i < waiters.length; i++) waiters[i](entry.data);
+        }, function(nState) {
+            component.printf(MESSAGE.PROGRESS, "Loading %s...\n", url);
+        });
+    }
+}
+
+DiskMenu.UNLOADED = 0;
+DiskMenu.LOADING = 1;
+DiskMenu.LOADED = 2;
+
+/**
+ * Every list loaded so far, by URL (each an object with 'data' and, while it's loading, 'waiters').
+ */
+DiskMenu.lists = {};
+
+/**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/fdc.js (C) 2012-2026 Jeff Parsons
  */
 
@@ -70518,9 +71504,10 @@ class FDC extends Component {
         if (this.sortBy == "none") this.sortBy = null;
 
         /**
-         * Set once addDiskettes() has added the "None", "Local Disk" and "Remote Disk" entries (and auto-mounted).
+         * The diskette lists (see DiskMenu), which initBus() loads, and the lists of the drive that the "listDrives"
+         * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
          */
-        this.fDisksAdded = false;
+        this.menu = this.menuActive = null;
 
         /**
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -70590,7 +71577,12 @@ class FDC extends Component {
         case "listDisks":
             this.bindings[sBinding] = controlSelect;
             controlSelect.onchange = function onChangeListDisks(event) {
+                /**
+                 * Selecting a diskette (which the disk list's panel does only when one is clicked or Enter is
+                 * pressed; see DiskMenu) loads it, as the "Load" button does, which is still useful to reload it.
+                 */
                 fdc.updateSelectedDiskette();
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -70611,12 +71603,7 @@ class FDC extends Component {
         case "loadDisk":
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDisk(event) {
-                if (!fdc.externalActive) {
-                    fdc.loadSelectedDisk();
-                } else {
-                    let externalDrive = fdc.externalDrives[fdc.externalActive];
-                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
-                }
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -70690,11 +71677,16 @@ class FDC extends Component {
             };
             controlForm.onsubmit = function onSubmitMountDisk(event) {
                 let file = event.currentTarget[1].files[0];
-                if (file) {
-                    let sDiskPath = file.name;
-                    let sDiskName = StrLib.getBaseName(sDiskPath, true);
-                    fdc.loadSelectedDrive(sDiskName, sDiskPath, file);
+                if (file && fdc.externalActive) {
+                    /**
+                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file.
+                     */
+                    let externalDrive = fdc.externalDrives[fdc.externalActive];
+                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                } else if (file) {
+                    fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
+                if (fdc.cmp) fdc.cmp.updateFocus();
                 /**
                  * Prevent reloading of web page after form submission
                  */
@@ -70764,59 +71756,24 @@ class FDC extends Component {
         /**
          * We now allow the FDC's 'diskettes' parameter to be overridden with a machine parameter;
          * fortunately, that's not a problem, since we weren't doing anything with the parameter until
-         * this point (initBus()) anyway, and it's just a comma-delimited list of "diskettes.json" files,
-         * the default one being "/machines/pcx86/diskettes.json".
+         * this point (initBus()) anyway, and it's just a comma-delimited list of disk lists, the default
+         * one being "/machines/pcx86/diskettes.json", whose menus list the other lists (see DiskMenu).
+         *
+         * Only the top-level lists are loaded now; the others are loaded as their menus are opened, or as
+         * they're searched for a diskette to auto-mount by name (or to show one that was mounted by path).
+         * Without a "listDisks" control (eg, in pc.js), every list is loaded, so that aDiskettes lists them all.
          */
-        this.aDiskettes = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
-
-        if (this.aDiskettes && typeof this.aDiskettes == "string") {
-            let fdc = this;
-            let hostName = WebLib.getHostName();
-            let limits = fdc.getDriveLimits();
-            let urls = fdc.aDiskettes.split(',');
-            let cLoaded = 0, cSuccessful = 0;
-            /**
-             * Preprocess the list of URLs, removing any that are not appropriate for the current host.
-             */
-            for (let i = 0; i < urls.length; i++) {
-                if (hostName != "localhost" && urls[i].indexOf("private") >= 0) {
-                    urls.splice(i--, 1);
-                }
+        let fdc = this;
+        let lists = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
+        this.menu = new DiskMenu(this, this.bindings["listDisks"], this.sDisketteServer, this.getDriveLimits(), this.sortBy);
+        this.aDiskettes = this.menu.aDisks;
+        this.menu.load(lists, function() {
+            if (fdc.bindings["listDisks"]) {
+                fdc.addDiskettes();
+            } else {
+                fdc.menu.loadAll(function() { fdc.addDiskettes(); });
             }
-            fdc.aDiskettes = [];
-            for (let i = 0; i < urls.length; i++) {
-                let url = urls[i];
-                let sProgress = "Loading " + url + "...";
-                WebLib.getResource(url, "json", true, function loadDone(url, sResponse, nErrorCode) {
-                    let privateURL = url.indexOf("private") >= 0;
-                    if (sResponse && !nErrorCode) {
-                        try {
-                            JSONLib.parseDiskettes(fdc.aDiskettes, /** @type {Object} */ (JSON.parse(sResponse)), "/pcx86", fdc.sDisketteServer, hostName, limits);
-                            cSuccessful++;
-                        } catch(err) {
-                            if (!privateURL || sResponse[0] != '<') fdc.printf(MESSAGE.WARNING, "Unable to parse %s: %s\n", url, err.message);
-                        }
-                    } else {
-                        if (!privateURL) fdc.printf(MESSAGE.WARNING, "Unable to open %s (%d)\n", url, nErrorCode);
-                    }
-                    if (++cLoaded == urls.length) fdc.addDiskettes(!cSuccessful);
-                }, function(nState) {
-                    fdc.printf(MESSAGE.PROGRESS, "%s\n", sProgress);
-                });
-            }
-            /**
-             * Don't make the machine wait for the diskette libraries unless an auto-mount name can't be found
-             * without them; addDiskettes() will merge the libraries into the diskette list whenever they arrive.
-             */
-            let fWait = false;
-            for (let sDrive in this.configMount) {
-                let configDrive = this.configMount[sDrive];
-                if (!configDrive['path'] && !this.findDisketteByName(configDrive['name'], true)) fWait = true;
-            }
-            if (!fWait && !this.fDisksAdded) this.addDiskettes();
-            return;
-        }
-        this.addDiskettes();
+        });
     }
 
     /**
@@ -71614,6 +72571,26 @@ class FDC extends Component {
     }
 
     /**
+     * loadActiveDisk()
+     *
+     * Loads the disk selected in the disk list into the drive selected in the drive list (which may be another
+     * controller's drive, like the HDC's "CD"; see getDiskList()), and then returns the focus to the machine, so that
+     * typing goes to it rather than to the button or list.
+     *
+     * @this {FDC}
+     */
+    loadActiveDisk()
+    {
+        if (!this.externalActive) {
+            this.loadSelectedDisk();
+        } else {
+            let externalDrive = this.externalDrives[this.externalActive];
+            externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
+        }
+        if (this.cmp) this.cmp.updateFocus();
+    }
+
+    /**
      * loadSelectedDisk(...args)
      *
      * NOTE: Since this can be called via script command (eg, 'loadDisk FDC'), additional parameters can be
@@ -71626,9 +72603,9 @@ class FDC extends Component {
     loadSelectedDisk(...args)
     {
         let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            let sDiskName = controlDisks.options[controlDisks.selectedIndex].text;
+        if (controlDisks && controlDisks.selectedIndex >= 0) {
             let sDiskPath = controlDisks.value;
+            let sDiskName = this.menu.getName(sDiskPath) || controlDisks.options[controlDisks.selectedIndex].text;
             this.fAutoScroll = (args[0] == "scroll");
             return this.loadSelectedDrive(sDiskName, sDiskPath);
         }
@@ -71658,6 +72635,18 @@ class FDC extends Component {
             if (sDiskPath == "?") {
                 this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disk\n");
                 return false;
+            }
+
+            /**
+             * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page
+             * no longer has.
+             */
+            if (sDiskPath.indexOf("local:") == 0 && !file) {
+                file = DiskMenu.localFiles.get(sDiskPath);
+                if (!file) {
+                    this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", sDiskName);
+                    return false;
+                }
             }
 
             /**
@@ -71818,25 +72807,12 @@ class FDC extends Component {
             drive.sDiskPath = sDiskPath;
 
             /**
-             * Since we allow a diskette image to be auto-mounted even if it isn't in the machine's list of disks,
-             * let's add it to the list now, since the disk apparently exists.
+             * A diskette that isn't in the machine's list of disks (eg, an auto-mounted path, a remote disk, or a
+             * local disk; see DiskMenu.addLocalFile()) is added to the list now, since it apparently exists.
              */
             if (!this.findDisketteByPath(sDiskPath)) {
                 this.addDiskette(sDiskName, sDiskPath);
             }
-
-            /**
-             * Adding local disk image names to the disk list seems like a nice idea, but it's too confusing,
-             * because then it looks like the "Mount" button should be able to (re)load them, and that can NEVER
-             * happen, for security reasons; local disk images can ONLY be loaded via the "Mount" button after
-             * the user has selected them via the "Choose File" button.
-             *
-             *      this.addDiskette(sDiskName, sDiskPath);
-             *
-             * So we're going to take a different approach: when displayDiskette() is asked to display the name
-             * of a local disk image, it will map all such disks to "Local Disk", and any attempt to "Mount" such
-             * a disk, will essentially result in a "Disk not found" error.
-             */
             this.addDiskHistory(sDiskName, sDiskPath, disk);
 
             /**
@@ -71900,104 +72876,61 @@ class FDC extends Component {
     }
 
     /**
-     * addDiskette(sName, sPath, fTop)
+     * addDiskette(sName, sPath)
+     *
+     * Adds a diskette to the list (after the top-level menus), unless it's already listed, or an option that's
+     * always listed (eg, "None", "Local Disk", or "Remote Disk"; see DiskMenu.addFixed()).
      *
      * @this {FDC}
      * @param {string} sName
      * @param {string} sPath
-     * @param {boolean} [fTop] (default is bottom)
      */
-    addDiskette(sName, sPath, fTop)
+    addDiskette(sName, sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options) {
-            for (let i = 0; i < controlDisks.options.length; i++) {
-                if (controlDisks.options[i].value == sPath) return;
-            }
-            let controlOption = document.createElement("option");
-            controlOption.text = sName;
-            controlOption.value = sPath;
-            if (fTop && controlDisks.childNodes[0]) {
-                controlDisks.insertBefore(controlOption, controlDisks.childNodes[0]);
-            } else {
-                controlDisks.appendChild(controlOption);
-            }
-        }
+        this.menu.add(sName, sPath);
     }
 
     /**
-     * addDiskettes(fSilent)
+     * addDiskettes()
      *
-     * Merges aDiskettes into the "listDisks" control; the first call also adds the "None", "Local Disk" and
-     * "Remote Disk" entries and performs any auto-mounts.  Later calls (eg, after the diskette libraries have
-     * loaded) only merge.
+     * Called once the top-level diskette lists have loaded: adds the "None", "Local Disk", and "Remote Disk"
+     * entries, finds the paths of any diskettes to auto-mount by name (loading other lists as needed), and then
+     * performs the auto-mounts.
      *
      * @this {FDC}
-     * @param {boolean} [fSilent]
      */
-    addDiskettes(fSilent)
+    addDiskettes()
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options && this.aDiskettes) {
-            /**
-             * Existing options are divided into "None" (top), "Local Disk" and "Remote Disk" (bottom), and
-             * everything else (aOptions), which is merged with any new aDiskettes, sorted, and then reinserted.
-             * A path lookup table replaces the per-diskette scan that addDiskette() performs, because scanning
-             * thousands of options for each of thousands of diskettes took several seconds.
-             */
-            let i;
-            let paths = {};
-            let aTop = [], aOptions = [], aBottom = [];
-            let sValue = controlDisks.value, fdc = this;
-            for (i = 0; i < controlDisks.options.length; i++) {
-                let option = controlDisks.options[i];
-                paths[option.value] = true;
-                (option.value? (option.value[0] == '?'? aBottom : aOptions) : aTop).push(option);
-            }
-            let cOptions = aOptions.length;
-            for (i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (paths[diskette['path']]) continue;
-                paths[diskette['path']] = true;
-                let option = document.createElement("option");
-                option.text = diskette['name'];
-                option.value = diskette['path'];
-                aOptions.push(option);
-            }
-            /**
-             * Rebuild the control only if there are new options (or, on the first call, options to sort).
-             */
-            if (aOptions.length > cOptions || !this.fDisksAdded) {
-                if (this.sortBy) {
-                    aOptions.sort(function(a, b) {
-                        /**
-                         * I've switched to localeCompare() because it offers case-insensitivity by default.
-                         */
-                        return fdc.sortBy != "path"? a.text.localeCompare(b.text) : a.value.localeCompare(b.value);
-                    });
-                }
-                let fragment = document.createDocumentFragment();
-                aOptions = aTop.concat(aOptions, aBottom);
-                for (i = 0; i < aOptions.length; i++) fragment.appendChild(aOptions[i]);
-                controlDisks.textContent = "";
-                controlDisks.appendChild(fragment);
-                controlDisks.value = sValue;
+        let fdc = this;
+        this.addDiskette("None", "");
+        if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
+        this.addDiskette("Remote Disk", "??");
+        let configDrives = [];
+        for (let sDrive in this.configMount) {
+            let configDrive = this.configMount[sDrive];
+            if (!configDrive['path'] && configDrive['name'] && configDrive['name'] != "None") {
+                configDrives.push(configDrive);
             }
         }
-        if (!this.fDisksAdded) {
-            this.fDisksAdded = true;
-            this.addDiskette("None", "", true);
-            if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
-            this.addDiskette("Remote Disk", "??");
-            if (fSilent || !this.autoMount()) this.setReady();
-        }
+        let next = function() {
+            let configDrive = configDrives.shift();
+            if (!configDrive) {
+                if (!fdc.autoMount()) fdc.setReady();
+                return;
+            }
+            fdc.menu.search(DiskMenu.byName(configDrive['name']), "", function(result) {
+                if (result) configDrive['path'] = result.disk['path'];
+                next();
+            });
+        };
+        next();
     }
 
     /**
      * findDisketteByPath(sPath)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a path without a name;
-     * if we can find the path in the "listDisks" control, then we return the associated disk name.
+     * if we can find the path in the diskette lists loaded so far, then we return the associated disk name.
      *
      * @this {FDC}
      * @param {string} sPath
@@ -72005,28 +72938,14 @@ class FDC extends Component {
      */
     findDisketteByPath(sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            if (controlDisks.options) {
-                for (let i = 0; i < controlDisks.options.length; i++) {
-                    let control = controlDisks.options[i];
-                    if (control.value == sPath) return control.text;
-                }
-            }
-        } else if (this.aDiskettes) {
-            for (let i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (diskette['path'] == sPath) return diskette['name'];
-            }
-        }
-        return null;
+        return this.menu? this.menu.getName(sPath) : null;
     }
 
     /**
      * findDisketteByName(sName)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a name without a path;
-     * if we can find the name in the "listDisks" control, then we return the associated disk path.
+     * if we can find the name in the diskette lists loaded so far, then we return the associated disk path.
      *
      * @this {FDC}
      * @param {string|undefined} sName
@@ -72036,20 +72955,8 @@ class FDC extends Component {
     findDisketteByName(sName, fQuiet)
     {
         if (sName && sName != "None") {
-            let controlDisks = this.bindings["listDisks"];
-            if (controlDisks) {
-                if (controlDisks.options) {
-                    for (let i = 0; i < controlDisks.options.length; i++) {
-                        let control = controlDisks.options[i];
-                        if (control.text == sName) return control.value;
-                    }
-                }
-            } else if (this.aDiskettes) {
-                for (let i = 0; i < this.aDiskettes.length; i++) {
-                    let diskette = this.aDiskettes[i];
-                    if (diskette['name'] == sName) return diskette['path'];
-                }
-            }
+            let result = this.menu && this.menu.find(DiskMenu.byName(sName));
+            if (result) return result.disk['path'];
             if (!fQuiet) this.printf(MESSAGE.NOTICE, "Unable to find diskette \"%s\"\n", sName);
         }
         return "";
@@ -72093,7 +73000,9 @@ class FDC extends Component {
             if (option) {
                 let driveName = option.textContent;
                 controlDisks1 = this.bindings["listDisks"];
+                this.menuActive = this.menu;
                 if (this.externalDrives[driveName]) {
+                    this.menuActive = this.externalDrives[driveName].controller.menu || null;
                     if (!this.externalActive) {
                         controlDisks2 = this.externalDrives[driveName].controlDisks;
                         this.externalActive = driveName;
@@ -72110,7 +73019,6 @@ class FDC extends Component {
             }
         }
         if (controlDisks1 && controlDisks2) {           // swap controlDisks1 and controlDisks2
-            let width = controlDisks1.scrollWidth;      // (measured first, since the swap may hide controlDisks1)
             let next2 = controlDisks2.nextSibling;      // save the location of controlDisks2
             let parent2 = controlDisks2.parentNode;
             if (next2 === controlDisks1) {              // if controlDisks1 is the next sibling of controlDisks2,
@@ -72128,10 +73036,10 @@ class FDC extends Component {
                 }
             }
             /**
-             * Propagate the actual width (scrollWidth) of the currently visible control to the control we're
-             * about to make visible in its place, so that there's no discernable change in the overall layout.
+             * A disk list's control lists only its selected disk (and options like "None"; see DiskMenu.render()),
+             * so the control we're about to make visible sizes itself to show the whole name of its selected disk.
              */
-            controlDisks2.style.width = width + "px";
+            controlDisks2.style.width = "";
             controlDisks1.style.display = "none";
             controlDisks2.style.display = "inline-block";
             controlDisks1 = controlDisks2;
@@ -72168,17 +73076,21 @@ class FDC extends Component {
             let drive = this.driveActive;
             let controlDrives = this.bindings["listDrives"];
             let i, iDriveSelected = StrLib.parseInt(controlDrives.value, 10);
-            let sTargetPath = (drive.fLocal? "?" : drive.sDiskPath);
+            let sTargetPath = drive.sDiskPath;
             if (!isNaN(iDriveSelected) && iDriveSelected == iDrive) {
-                for (i = 0; i < controlDisks.options.length; i++) {
-                    if (controlDisks.options[i].value == sTargetPath) {
-                        if (controlDisks.selectedIndex != i) {
-                            controlDisks.selectedIndex = i;
+                if (this.menuActive) {
+                    this.menuActive.show(sTargetPath);
+                } else {
+                    for (i = 0; i < controlDisks.options.length; i++) {
+                        if (controlDisks.options[i].value == sTargetPath) {
+                            if (controlDisks.selectedIndex != i) {
+                                controlDisks.selectedIndex = i;
+                            }
+                            break;
                         }
-                        break;
                     }
+                    if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
                 }
-                if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
             }
             if (fDriveChange === false) {
                 /**
@@ -73651,6 +74563,9 @@ class HDC extends Component {
      * chunk being fetched, READAHEAD is the number of chunks fetched ahead of a sequential read (with one request,
      * from an ISO image), and CHUNK_TRIES and CHUNK_WAIT (in milliseconds) control how a chunk that fails (or is slow
      * to arrive) is requested again.
+     *
+     * A disc image can also be a local file (see loadSelectedDisk() and DiskMenu.addLocalFile()), and discSkips
+     * records where the data in each sector of an image starts (see getSkip()).
      */
     static CHUNK_CACHE_MAX = 512;
     static READAHEAD = 4;
@@ -73658,6 +74573,7 @@ class HDC extends Component {
     static CHUNK_WAIT = 10000;
     static chunkCache = new Map();
     static chunkRequests = new Map();
+    static discSkips = new Map();
 
     /**
      * ATC (AT Controller) Registers
@@ -74281,6 +75197,13 @@ class HDC extends Component {
         this.sDiskURL = "";                     // the last disc URL entered (see loadSelectedDisk())
 
         /**
+         * A CD-ROM drive's disc lists (eg, "/machines/pcx86/discs.json"), which initBus() loads into its "listDisks"
+         * control (see DiskMenu), and which the FDC shows when the drive is selected (see FDC.getDiskList()).
+         */
+        this.sDiscs = parmsHDC['discs'] || "";
+        this.menu = null;
+
+        /**
          * The remainder of HDC initialization now takes place in our initBus() handler.
          */
     }
@@ -74303,6 +75226,12 @@ class HDC extends Component {
 
         case "listDisks":
             this.bindings[sBinding] = control;
+            control.onchange = function onChangeListDisks(event) {
+                /**
+                 * Selecting a disc loads it, as the FDC's "Load" button does (see FDC.loadActiveDisk()).
+                 */
+                if (hdc.fdc) hdc.fdc.loadActiveDisk();
+            };
             break;
 
         case "saveHD0":
@@ -74435,6 +75364,22 @@ class HDC extends Component {
          * in that case, all we'd need to do here is call setReady().
          */
         this.reset();
+
+        /**
+         * A disc list's "Remote Disc" option (see loadSelectedDisk()) has the CORS proxy's archive.org download
+         * prefix after its "??", which replaces "ia:" at the start of any Internet Archive disc's path in the lists.
+         */
+        let controlDisks = this.bindings["listDisks"];
+        if (this.fATAPI && controlDisks) {
+            let aliases = {};
+            for (let i = 0; i < controlDisks.options.length; i++) {
+                let value = controlDisks.options[i].value;
+                if (value.indexOf("??") == 0 && value.length > 2) aliases["ia:"] = value.slice(2);
+            }
+            this.menu = new DiskMenu(this, controlDisks, "", [], "name", aliases);
+            if (this.fLocalDisks) this.menu.add("Local Disc", "?");
+            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {});
+        }
 
         this.fdc = cmp.getMachineComponent("FDC");
         if (this.fdc && this.fATAPI && this.bindings["listDisks"]) {
@@ -75093,41 +76038,67 @@ class HDC extends Component {
     }
 
     /**
-     * loadSelectedDisk(iDrive, controlDisks)
+     * loadSelectedDisk(iDrive, controlDisks, file)
      *
-     * A disc list can include a "URL..." option, whose value is "url:" plus the CORS proxy's archive.org download
+     * A disc list can include a "Remote Disc" option, whose value is "??" plus the CORS proxy's archive.org download
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
-     * download URL (or "ia:identifier/file"), is read through the proxy, and the disc is then added to the list.
+     * download URL (or "ia:identifier/file"), is read through the proxy.
+     *
+     * If file is set, the FDC's "Mount" button is loading a local disc image (an ISO file, or a raw image like a BIN
+     * file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be loaded again.
      *
      * @this {HDC}
      * @param {number} iDrive
      * @param {HTMLSelectElement} controlDisks
+     * @param {File} [file]
      */
-    loadSelectedDisk(iDrive, controlDisks)
+    loadSelectedDisk(iDrive, controlDisks, file)
     {
         let drive = this.aDrives[iDrive];
         let option = controlDisks.options[controlDisks.selectedIndex];
-        if (!option) return;
-        let sDiskPath = option.value;
-        if (sDiskPath.indexOf("url:") == 0) {
-            let sProxy = sDiskPath.slice(4);
-            let sURL = globals.window.prompt(
-                "Enter the URL of an ISO file (eg, https://archive.org/download/item/file.iso):", this.sDiskURL
-            );
-            if (!sURL || !(sURL = sURL.trim())) return;
-            this.sDiskURL = sURL;
-            let match = sURL.match(/^(?:ia:|https?:\/\/(?:www\.)?archive\.org\/download\/)(.+)$/i);
-            sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
-            let i, index = controlDisks.selectedIndex + 1;
+        let sDiskPath, sName;
+        if (file) {
+            if (/\.cue$/i.test(file.name)) {
+                this.printf(MESSAGE.NOTICE, "Choose the BIN file that %s names\n", file.name);
+                return;
+            }
+            sDiskPath = DiskMenu.addLocalFile(file);
+            sName = file.name;
+        } else {
+            if (!option) return;
+            sDiskPath = option.value;
+            if (sDiskPath == "?") {
+                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disc\n");
+                return;
+            }
+            if (sDiskPath.indexOf("??") == 0) {
+                let sProxy = sDiskPath.slice(2);
+                let sURL = globals.window.prompt(
+                    "Enter the URL of an ISO or BIN file (eg, https://archive.org/download/item/file.iso):", this.sDiskURL
+                );
+                if (!sURL || !(sURL = sURL.trim())) return;
+                this.sDiskURL = sURL;
+                let match = sURL.match(/^(?:ia:|https?:\/\/(?:www\.)?archive\.org\/download\/)(.+)$/i);
+                sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
+                sName = sURL.replace(/^.*\//, "") || sURL;
+            } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
+                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", option.text);
+                return;
+            }
+        }
+        if (sName && this.menu) {
+            this.menu.add(sName, sDiskPath);
+            this.menu.show(sDiskPath);
+        } else if (sName) {
+            let i;
             for (i = 0; i < controlDisks.options.length; i++) {
                 if (controlDisks.options[i].value == sDiskPath) break;
             }
             if (i == controlDisks.options.length) {
                 option = /** @type {HTMLOptionElement} */ (document.createElement("option"));
                 option.value = sDiskPath;
-                option.text = sURL.replace(/^.*\//, "") || sURL;
-                controlDisks.add(option, controlDisks.options[index] || null);
-                i = index;
+                option.text = sName;
+                controlDisks.add(option);
             }
             controlDisks.selectedIndex = i;
         }
@@ -77368,14 +78339,13 @@ class HDC extends Component {
     /**
      * fetchChunk(sDiskPath, iChunk, done, nAhead)
      *
-     * Gets 32Kb chunk iChunk of a CD-ROM disc, which is either an ISO image (a path or URL ending with ".iso", or
-     * with ".cdr" or ".img", which some archive.org ISO images use), which we read with a Range request (see
-     * WebLib.getRange()), or a folder of 32Kb chunk files (x00000, x00001, etc), and calls done(data, error), if any:
+     * Gets 32Kb chunk iChunk of a CD-ROM disc, which is either an image (see isImage()), which we read with a Range
+     * request (see readImage()), or a folder of 32Kb chunk files (x00000, x00001, etc), and calls done(data, error), if any:
      * immediately, if the chunk is cached, or else once it arrives, along with any other callers waiting for the same
      * chunk (eg, a read that needs a chunk that read-ahead requested).
      *
      * If nAhead is set (see READAHEAD), up to that many of the chunks that follow are fetched as well, as long as
-     * we don't have them or haven't requested them already; from an ISO image, one request gets all the chunks.
+     * we don't have them or haven't requested them already; from an image, one request gets all the chunks.
      *
      * @param {string} sDiskPath
      * @param {number} iChunk
@@ -77401,7 +78371,7 @@ class HDC extends Component {
             }
         }
         while (n < nChunks && !cache.has(key = sDiskPath + '#' + (iFirst + n)) && !requests.has(key)) n++;
-        if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
+        if (HDC.isImage(sDiskPath)) {
             if (n) HDC.requestChunks(sDiskPath, iFirst, n, iFirst == iChunk? done : null);
         } else {
             for (let i = 0; i < n; i++) HDC.requestChunks(sDiskPath, iFirst + i, 1, iFirst + i == iChunk? done : null);
@@ -77470,13 +78440,104 @@ class HDC extends Component {
             outstanding++;
             clearTimeout(timer);
             if (tries < HDC.CHUNK_TRIES) timer = setTimeout(request, HDC.CHUNK_WAIT);
-            if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
-                WebLib.getRange(sDiskPath, iFirst * 32768, n * 32768, doneChunk);
+            if (HDC.isImage(sDiskPath)) {
+                HDC.getSkip(sDiskPath, function(skip, error) {
+                    if (error) {
+                        doneChunk(sDiskPath, null, error);
+                    } else if (!skip) {
+                        HDC.readImage(sDiskPath, iFirst * 32768, n * 32768, doneChunk);
+                    } else {
+                        /**
+                         * A raw image has 2352-byte sectors, so we read the same 16 sectors per chunk and keep
+                         * just the 2Kb of data in each.
+                         */
+                        HDC.readImage(sDiskPath, iFirst * 16 * 2352, n * 16 * 2352, function(url, data, error) {
+                            if (data && !error) {
+                                let raw = new Uint8Array(data), c = Math.floor(raw.length / 2352);
+                                let bytes = new Uint8Array(c * 2048);
+                                for (let i = 0; i < c; i++) {
+                                    bytes.set(raw.subarray(i * 2352 + skip, i * 2352 + skip + 2048), i * 2048);
+                                }
+                                data = bytes.buffer;
+                            }
+                            doneChunk(url, data, error);
+                        });
+                    }
+                });
             } else {
                 WebLib.getResource(StrLib.sprintf("%s/x%05d", sDiskPath, iFirst), "arraybuffer", true, doneChunk);
             }
         };
         request();
+    }
+
+    /**
+     * isImage(sDiskPath)
+     *
+     * A disc is an image (rather than a folder of chunk files) if it's a local file or a path or URL that ends with
+     * ".iso", ".bin" (a raw image), or ".cdr" or ".img" (which some archive.org images use).
+     *
+     * @param {string} sDiskPath
+     * @returns {boolean}
+     */
+    static isImage(sDiskPath)
+    {
+        return DiskMenu.localFiles.has(sDiskPath) || /\.(iso|cdr|img|bin)$/i.test(sDiskPath);
+    }
+
+    /**
+     * readImage(sDiskPath, offset, length, done)
+     *
+     * Reads length bytes at offset in a disc image (fewer if it ends first) and calls done(sDiskPath, data, error),
+     * as WebLib.getRange() does.
+     *
+     * @param {string} sDiskPath
+     * @param {number} offset
+     * @param {number} length
+     * @param {function(string,ArrayBuffer,number)} done
+     */
+    static readImage(sDiskPath, offset, length, done)
+    {
+        let file = DiskMenu.localFiles.get(sDiskPath);
+        if (!file) {
+            WebLib.getRange(sDiskPath, offset, length, done);
+            return;
+        }
+        file.slice(offset, offset + length).arrayBuffer().then(
+            (data) => done(sDiskPath, data, 0), () => done(sDiskPath, null, -1)
+        );
+    }
+
+    /**
+     * getSkip(sDiskPath, done)
+     *
+     * Calls done(skip, error) with the offset of the 2Kb of data in each sector of a disc image: 0 if its sectors
+     * are 2Kb, or if it's a raw image of 2352-byte sectors (eg, a BIN file), which begin with a sync pattern (00h,
+     * ten FFh, 00h) and a header whose last byte is the mode, 16 for mode 1, or 24 for mode 2 (form 1, which has
+     * an 8-byte subheader).  An ISO file's sectors are always 2Kb, so only other images are checked (once).
+     *
+     * @param {string} sDiskPath
+     * @param {function(number,number)} done
+     */
+    static getSkip(sDiskPath, done)
+    {
+        let skip = HDC.discSkips.get(sDiskPath);
+        if (skip === undefined && /\.iso$/i.test(sDiskPath)) skip = 0;
+        if (skip !== undefined) {
+            done(skip, 0);
+            return;
+        }
+        HDC.readImage(sDiskPath, 0, 16, function(url, data, error) {
+            if (!data || error) {
+                done(0, error || -1);
+                return;
+            }
+            let b = new Uint8Array(data), i = 1;
+            while (i < 11 && b[i] == 0xff) i++;
+            skip = (b.length == 16 && !b[0] && i == 11 && !b[11])? (b[15] == 2? 24 : 16) : 0;
+            HDC.discSkips.set(sDiskPath, skip);
+            done(skip, 0);
+        });
     }
 
     /**

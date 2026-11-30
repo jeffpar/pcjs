@@ -1,0 +1,244 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"dos": {
+			"@title": "DOS",
+			"dresearch": {
+				"@title": "Digital Research",
+				"@versions": {
+					"3.31": {
+						"@title": "DR DOS 3.31",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.31",
+								"@diskette": "DRDOS331.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.32": {
+						"@title": "DR DOS 3.32",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.32",
+								"@diskette": "DRDOS332.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.33": {
+						"@title": "DR DOS 3.33",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.33",
+								"@diskette": "DRDOS333.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.34": {
+						"@title": "DR DOS 3.34",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.34",
+								"@diskette": "DRDOS334.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.40": {
+						"@title": "DR DOS 3.40",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.40 (Disk 1)",
+								"@diskette": "DRDOS340-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 3.40 (Disk 2)",
+								"@diskette": "DRDOS340-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.41": {
+						"@title": "DR DOS 3.41",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 3.41 (Disk 1)",
+								"@diskette": "DRDOS341-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 3.41 (Disk 2)",
+								"@diskette": "DRDOS341-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "DR DOS 5.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 5.00 (1990-06 Disk 1)",
+								"@diskette": "DRDOS500-1990-06-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1990-06 Disk 2)",
+								"@diskette": "DRDOS500-1990-06-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1990-06 Disk 3)",
+								"@diskette": "DRDOS500-1990-06-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1990-06 Disk 4)",
+								"@diskette": "DRDOS500-1990-06-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1991-02 Disk 1)",
+								"@diskette": "DRDOS500-1991-02-DISK1.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1991-02 Disk 2)",
+								"@diskette": "DRDOS500-1991-02-DISK2.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1991-02 Disk 3)",
+								"@diskette": "DRDOS500-1991-02-DISK3.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 5.00 (1991-02 Disk 4)",
+								"@diskette": "DRDOS500-1991-02-DISK4.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "DR DOS 5.0 User Guide (1990)",
+								"@link": "https://archive.org/details/dr-dos-5.0-user-guide-1990-05/DR_DOS_5.0_User_Guide-1990-05.pdf",
+								"@cover": "DR_DOS_5.0_User_Guide-1990-05.jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "DR DOS 5.0 ViewMAX User Guide (1990)",
+								"@link": "https://archive.org/details/dr-dos-5.0-user-guide-1990-05/DR_DOS_5.0_ViewMAX_User_Guide-1990-05.pdf",
+								"@cover": "DR_DOS_5.0_ViewMAX_User_Guide-1990-05.jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "DR DOS 5.0 Release Notes (1990)",
+								"@link": "https://archive.org/details/dr-dos-5.0-user-guide-1990-05/DR_DOS_5.0_Release_Notes-1990-08.pdf",
+								"@cover": "DR_DOS_5.0_Release_Notes-1990-08.jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "DR DOS 5.0 Inserts (1991)",
+								"@link": "https://archive.org/details/dr-dos-5.0-user-guide-1990-05/DR_DOS_5.0_Inserts.pdf",
+								"@cover": "DR_DOS_5.0_Inserts.jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "DR DOS 5.0 Quick Reference Card",
+								"@link": "https://archive.org/details/dr-dos-5.0-user-guide-1990-05/DR_DOS_5.0_Quick_Reference_Card-1990-05.pdf",
+								"@cover": "DR_DOS_5.0_Quick_Reference_Card-1990-05.jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"6.00": {
+						"@title": "DR DOS 6.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "DR DOS 6.00 (360K Disk 1)",
+								"@diskette": "DRDOS600-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (360K Disk 2)",
+								"@diskette": "DRDOS600-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (360K Disk 3)",
+								"@diskette": "DRDOS600-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (360K Disk 4)",
+								"@diskette": "DRDOS600-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (360K Disk 5)",
+								"@diskette": "DRDOS600-DISK5.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (360K Disk 6)",
+								"@diskette": "DRDOS600-DISK6.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1.2M StartUp)",
+								"@diskette": "DRDOS600-STARTUP.json",
+								"@photo": "jpg",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1.2M ViewMAX)",
+								"@diskette": "DRDOS600-VIEWMAX.json",
+								"@photo": "jpg",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1991 Update 1)",
+								"@diskette": "DRDOS600-UPDATE-1991-12-DISK1.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1991 Update 2)",
+								"@diskette": "DRDOS600-UPDATE-1991-12-DISK2.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1992 Update 1)",
+								"@diskette": "DRDOS600-UPDATE-1992-04-DISK1.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "DR DOS 6.00 (1992 Update 2)",
+								"@diskette": "DRDOS600-UPDATE-1992-04-DISK2.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

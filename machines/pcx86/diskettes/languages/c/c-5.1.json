@@ -1,0 +1,74 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"5.10": {
+						"@title": "Microsoft C Compiler 5.10",
+						"@media": [
+							{
+								"@title": "MS C 5.10 (SETUP)",
+								"@diskette": "MSC510-01521-SETUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (COMPILER1)",
+								"@diskette": "MSC510-01522-COMPILER1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (COMPILER2)",
+								"@diskette": "MSC510-01523-COMPILER2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (UTILITY1)",
+								"@diskette": "MSC510-01524-UTILITIES1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (UTILITY2)",
+								"@diskette": "MSC510-01525-UTILITIES2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (INCLUDE)",
+								"@diskette": "MSC510-01526-INCLUDE.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (LIBSM)",
+								"@diskette": "MSC510-01527-LIBSM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (LIBLC)",
+								"@diskette": "MSC510-01528-LIBLC.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (LIBFP)",
+								"@diskette": "MSC510-01529-LIBFP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (CODEVIEW)",
+								"@diskette": "MSC510-01532-CODEVIEW.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10 (QUICKC)",
+								"@diskette": "MSC510-01534-QUICKC.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

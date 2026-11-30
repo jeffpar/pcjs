@@ -1,0 +1,236 @@
+{
+	"app": {
+		"@title": "Applications",
+		"ibm": {
+			"@title": "IBM",
+			"multiplan": {
+				"@title": "Multiplan",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM Multiplan 1.00",
+						"@media": [
+							{
+								"@title": "IBM Multiplan 1.00 (Program)",
+								"@diskette": "MULTIPLAN-IBM100-PROGRAM.json",
+								"@photo": "jpg",
+								"@format": "PC160K",
+								"@args": "--sectorID=11:0:8:61",
+								"@kryoflux": true,
+								"@archive": "MULTIPLAN-IBM100-PROGRAM-BACKUP.img"
+							},
+							{
+								"@title": "IBM Multiplan 1.00 (Tutorial)",
+								"@diskette": "MULTIPLAN-IBM100-TUTORIAL.json",
+								"@photo": "jpg",
+								"@format": "PC160K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"microsoft": {
+			"@title": "Microsoft",
+			"multiplan": {
+				"@title": "Microsoft Multiplan",
+				"@versions": {
+					"1.06": {
+						"@title": "Microsoft Multiplan 1.06",
+						"@media": [
+							{
+								"@title": "MS Multiplan 1.06 (Modified)",
+								"@diskette": "MULTIPLAN106.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"2.00": {
+						"@title": "Microsoft Multiplan 2.00",
+						"@media": [
+							{
+								"@title": "MS Multiplan 2.00 (Modified)",
+								"@diskette": "MULTIPLAN200.json",
+								"@format": "PC320K",
+								"@archive": "folder"
+							}
+						]
+					},
+					"2.01": {
+						"@title": "Microsoft Multiplan 2.01",
+						"@media": [
+							{
+								"@title": "MS Multiplan 2.01 (INSTALL)",
+								"@diskette": "MULTIPLAN201-INSTALL.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "MP201INST"
+							},
+							{
+								"@title": "MS Multiplan 2.01 (PROGRAM)",
+								"@diskette": "MULTIPLAN201-PROGRAM.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "MP201PROG"
+							}
+						]
+					},
+					"3.00": {
+						"@title": "Microsoft Multiplan 3.00",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/ega/1024kb/rev3/machine.xml",
+							"autoType": "\\r\\rSYS C:\\rCOPY COMMAND.COM C:\\rB:\\rDIR\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS Multiplan 3.00 (PROGRAM)",
+								"@diskette": "MULTIPLAN300-DISK1.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 3.00 (INSTALL)",
+								"@diskette": "MULTIPLAN300-DISK2.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 3.00 (TEMPLATE)",
+								"@diskette": "MULTIPLAN300-DISK3.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							}
+						],
+						"@source": "PCjs"
+					},
+					"4.00": {
+						"@title": "Microsoft Multiplan 4.00",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/ega/1024kb/rev3/machine.xml",
+							"autoType": "\\r\\rSYS C:\\rCOPY COMMAND.COM C:\\rB:\\rDIR\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS Multiplan 4.00 (SETUP)",
+								"@diskette": "MULTIPLAN400-DISK1.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.00 (PROGRAM1)",
+								"@diskette": "MULTIPLAN400-DISK2.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.00 (PROGRAM2)",
+								"@diskette": "MULTIPLAN400-DISK3.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.00 (UTILITIES)",
+								"@diskette": "MULTIPLAN400-DISK4.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true,
+								"@source": "https://winworldpc.com/product/multiplan/40"
+							}
+						]
+					},
+					"4.01": {
+						"@title": "Microsoft Multiplan 4.01",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/ega/1024kb/rev3/machine.xml",
+							"autoType": "\\r\\rSYS C:\\rCOPY COMMAND.COM C:\\rB:\\rDIR\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS Multiplan 4.01 (SETUP)",
+								"@diskette": "MULTIPLAN401-DISK1.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.01 (PROGRAM1)",
+								"@diskette": "MULTIPLAN401-DISK2.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.01 (UTILITIES)",
+								"@diskette": "MULTIPLAN401-DISK3.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true,
+								"@source": "https://winworldpc.com/product/multiplan/40"
+							}
+						]
+					},
+					"4.20": {
+						"@title": "Microsoft Multiplan 4.20",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/ega/1024kb/rev3/machine.xml",
+							"autoType": "\\r\\rSYS C:\\rCOPY COMMAND.COM C:\\rB:\\rDIR\\r"
+						},
+						"@media": [
+							{
+								"@title": "MS Multiplan 4.20 (SETUP)",
+								"@diskette": "MULTIPLAN420-DISK1.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.20 (PROGRAM)",
+								"@diskette": "MULTIPLAN420-DISK2.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							},
+							{
+								"@title": "MS Multiplan 4.20 (UTILITIES)",
+								"@diskette": "MULTIPLAN420-DISK3.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@kryoflux": true
+							}
+						],
+						"@documents": [
+							{
+								"@title": "Microsoft Multiplan v4.20 Quick Reference Guide (1989)",
+								"@file": "Microsoft_Multiplan_v420_Quick_Reference_Guide-1989.pdf",
+								"@embed": "https://archive.org/embed/microsoft-multiplan-v-420-quick-reference-guide-1989",
+								"@link": "https://archive.org/details/microsoft-multiplan-v-420-quick-reference-guide-1989",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "Microsoft Multiplan v4.20 User's Guide (1989)",
+								"@file": "Microsoft_Multiplan_v420_Users_Guide-1989.pdf",
+								"@embed": "https://archive.org/embed/microsoft-multiplan-v-420-users-guide-1989",
+								"@link": "https://archive.org/details/microsoft-multiplan-v-420-users-guide-1989",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						],
+						"@source": "PCjs"
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

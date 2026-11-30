@@ -1,0 +1,101 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"magazines": {
+			"@title": "Magazines",
+			"@versions": {
+				"bbd": {
+					"@title": "Big Blue Disk",
+					"@media": [
+						{
+							"@title": "Big Blue Disk #1",
+							"@diskette": "BBD01.json",
+							"@photo": "jpg",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd01_201608"
+						},
+						{
+							"@title": "Big Blue Disk #2",
+							"@diskette": "BBD02.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/msdos_bbd02"
+						},
+						{
+							"@title": "Big Blue Disk #3",
+							"@diskette": "BBD03.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd03_201608"
+						},
+						{
+							"@title": "Big Blue Disk #4",
+							"@diskette": "BBD04.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd04"
+						},
+						{
+							"@title": "Big Blue Disk #5",
+							"@diskette": "BBD05.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd05"
+						},
+						{
+							"@title": "Big Blue Disk #8",
+							"@diskette": "BBD08.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd08"
+						},
+						{
+							"@title": "Big Blue Disk #10",
+							"@diskette": "BBD10.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd10"
+						},
+						{
+							"@title": "Big Blue Disk #11",
+							"@diskette": "BBD11.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd11"
+						},
+						{
+							"@title": "Big Blue Disk #15",
+							"@diskette": "BBD15.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd15"
+						},
+						{
+							"@title": "Big Blue Disk #16",
+							"@diskette": "BBD16.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd16"
+						},
+						{
+							"@title": "Big Blue Disk #17",
+							"@diskette": "BBD17.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd17"
+						},
+						{
+							"@title": "Big Blue Disk #18",
+							"@diskette": "BBD18.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd18"
+						},
+						{
+							"@title": "Big Blue Disk #19",
+							"@diskette": "BBD19.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd19"
+						},
+						{
+							"@title": "Big Blue Disk #20",
+							"@diskette": "BBD20.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/bbd20"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

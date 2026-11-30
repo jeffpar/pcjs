@@ -1,0 +1,28 @@
+{
+	"@menus": {
+		"Windows 1.0x": "windows/windows-1.json",
+		"Windows 2.x": "windows/windows-2.json",
+		"Windows 3.x": "windows/windows-3.json",
+		"Windows 95": "windows/windows-95.json"
+	},
+	"dev": {
+		"@title": "Devices",
+		"windows": {
+			"@title": "Windows",
+			"@hidden": true,
+			"@versions": {
+				"wincomm/1985": {
+					"@title": "Windows COMM Driver (1985)",
+					"@media": [
+						{
+							"@title": "WINCOMM",
+							"@diskette": "WINCOMM.json",
+							"@format": "PC360K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

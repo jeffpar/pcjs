@@ -1,0 +1,121 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"unix": {
+			"@title": "UNIX",
+			"ibm": {
+				"@title": "IBM",
+				"xenix": {
+					"@title": "XENIX",
+					"@versions": {
+						"1.0": {
+							"@title": "XENIX 1.0",
+							"@media": [
+								{
+									"@title": "IBM XENIX 1.0 (BOOT)",
+									"@diskette": "IBM-XENIX-100-BOOT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (BASE1)",
+									"@diskette": "IBM-XENIX-100-BASE1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (BASE2)",
+									"@diskette": "IBM-XENIX-100-BASE2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (BASE3)",
+									"@diskette": "IBM-XENIX-100-BASE3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (SDK1)",
+									"@diskette": "IBM-XENIX-100-SDK1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (SDK2)",
+									"@diskette": "IBM-XENIX-100-SDK2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (SDK3)",
+									"@diskette": "IBM-XENIX-100-SDK3.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (TEXT)",
+									"@diskette": "IBM-XENIX-100-TEXT.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (EXT1)",
+									"@diskette": "IBM-XENIX-100-EXT1.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 1.0 (EXT2)",
+									"@diskette": "IBM-XENIX-100-EXT2.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								}
+							]
+						},
+						"2.0": {
+							"@title": "XENIX 2.0",
+							"@media": [
+								{
+									"@title": "IBM XENIX 2.0 (INSTALL)",
+									"@diskette": "IBM-XENIX-200-INSTALL.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (DISK1)",
+									"@diskette": "IBM-XENIX-200-DISK1.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (DISK2)",
+									"@diskette": "IBM-XENIX-200-DISK2.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (DISK3)",
+									"@diskette": "IBM-XENIX-200-DISK3.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (SDK1)",
+									"@diskette": "IBM-XENIX-200-SDK1.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (SDK2)",
+									"@diskette": "IBM-XENIX-200-SDK2.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "IBM XENIX 2.0 (SDK3)",
+									"@diskette": "IBM-XENIX-200-SDK3.json",
+									"@photo": "jpg",
+									"@format": "PC1200K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

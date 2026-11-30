@@ -7,7 +7,7 @@ machines:
   - id: pcsig
     type: pcx86
     config: /machines/pcx86/ibm/5160/ega/512kb/debugger/machine.xml
-    diskettes: /machines/pcx86/diskettes.json,/disks/pcsigdisks/pcx86/diskettes.json
+    diskettes: /machines/pcx86/diskettes.json
     autoMount:
       A: "PC DOS 1.00"
       B: "PC-SIG Library Disk #0011"

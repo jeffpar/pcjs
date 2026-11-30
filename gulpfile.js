@@ -68,6 +68,7 @@ import gulpReplace from "gulp-replace";
 import {gulp as closureCompiler} from "google-closure-compiler";
 import gulpSourceMaps from "gulp-sourcemaps";
 import pcjslib from "./tools/modules/pcjslib.js";
+import { writeMenus } from "./tools/misc/diskmenus.js";
 
 let argv = pcjslib.getArgs()[1];
 let gulpClosureCompiler = closureCompiler;
@@ -149,17 +150,19 @@ let siteHost = "https://www.pcjs.org";
  * Anyway, one problem with this arrangement is that the PCjs website page templates (_includes/explorer/software.html)
  * need access to ALL the collections, and being spread across multiple repos makes that difficult.  So we solve the
  * problem by automatically combining all the "src" collections into a single "dst" collection located in the main repo,
- * at /machines/pcx86/diskettes.json.
+ * at /machines/pcx86/library.json.
  *
- * Another advantage of the combined file is the PCx86 FDC can now choose to load the combined file at runtime as well,
- * instead of using the separate files, and speed up machine page loads slightly.
+ * The combined library is then divided into the tiered diskette lists that the PCx86 FDC loads: /machines/pcx86/diskettes.json
+ * and the lists in /machines/pcx86/diskettes, which tools/misc/diskmenus.js writes (see "combine/menus").  None of these
+ * includes the private collection, which machines on a local server can list separately.
  */
 let aSrcDiskCollections = [
     "./disks/diskettes/pcx86/diskettes.json",
     "./disks/gamedisks/pcx86/diskettes.json",
     "./disks/miscdisks/pcx86/diskettes.json"
 ];
-let sDstDiskCollection = "./machines/pcx86/diskettes.json";
+let sDstDiskCollection = "./machines/pcx86/library.json";
+let sDstDiskMenus = "./machines/pcx86/diskettes.json";
 
 if (pkg.homepage) {
     let match = pkg.homepage.match(/^(https?:\/\/[^/]*)(.*)/);
@@ -349,8 +352,7 @@ for (let i = 0; i < aSrcDiskCollections.length; i++) {
     }
 }
 if (combineTask) {
-    gulp.task("combine", function() {
-        if (!combineTask) return;
+    gulp.task("combine/library", function() {
         let baseDir = "./";
         let mergeOptions = {
             fileName: sDstDiskCollection,
@@ -373,12 +375,21 @@ if (combineTask) {
                 return collection;
             }
         };
-        fs.chmodSync(sDstDiskCollection, 0o644);
+        if (fs.existsSync(sDstDiskCollection)) fs.chmodSync(sDstDiskCollection, 0o644);
         return gulp.src(aSrcDiskCollections)
             .pipe(gulpNewer(sDstDiskCollection))
             .pipe(gulpMergeJSON(mergeOptions))
             .pipe(gulp.dest(baseDir, {'mode': 0o444}));
     });
+    /**
+     * Rewrites the tiered diskette lists whenever the combined library (or the tool that divides it) is newer.
+     */
+    gulp.task("combine/menus", function(done) {
+        let mtime = (file) => fs.existsSync(file)? fs.statSync(file).mtimeMs : 0;
+        if (mtime(sDstDiskMenus) < Math.max(mtime(sDstDiskCollection), mtime("./tools/misc/diskmenus.js"))) writeMenus();
+        done();
+    });
+    gulp.task("combine", gulp.series("combine/library", "combine/menus"));
 }
 
 gulp.task("concat", gulp.parallel(...aConcatTasks));

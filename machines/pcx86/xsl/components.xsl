@@ -1122,10 +1122,16 @@
 				<xsl:otherwise>XT</xsl:otherwise>
 			</xsl:choose>
 		</xsl:variable>
+		<xsl:variable name="discs">
+			<xsl:choose>
+				<xsl:when test="@discs"><xsl:value-of select="@discs"/></xsl:when>
+				<xsl:otherwise/>
+			</xsl:choose>
+		</xsl:variable>
 		<xsl:call-template name="component">
 			<xsl:with-param name="machine" select="$machine"/>
 			<xsl:with-param name="class">hdc</xsl:with-param>
-			<xsl:with-param name="parms">,drives:'<xsl:value-of select="$drives"/>',type:'<xsl:value-of select="$type"/>'</xsl:with-param>
+			<xsl:with-param name="parms">,drives:'<xsl:value-of select="$drives"/>',type:'<xsl:value-of select="$type"/>',discs:'<xsl:value-of select="$discs"/>'</xsl:with-param>
 		</xsl:call-template>
 	</xsl:template>
 

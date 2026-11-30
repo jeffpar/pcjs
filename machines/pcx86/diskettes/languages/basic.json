@@ -1,0 +1,230 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"ibm": {
+			"@title": "IBM",
+			"basic": {
+				"@title": "BASIC",
+				"compiler": {
+					"@title": "Compiler",
+					"@versions": {
+						"1.00": {
+							"@title": "IBM BASIC Compiler 1.00",
+							"@media": [
+								{
+									"@title": "IBM BASIC Compiler 1.00 (Disk 1)",
+									"@diskette": "BASCOM100-DISK1.json",
+									"@format": "PC160K"
+								},
+								{
+									"@title": "IBM BASIC Compiler 1.00 (Disk 2)",
+									"@diskette": "BASCOM100-DISK2.json",
+									"@format": "PC160K"
+								}
+							]
+						},
+						"2.00": {
+							"@title": "IBM BASIC Compiler 2.00",
+							"@media": [
+								{
+									"@title": "IBM BASIC Compiler 2.00",
+									"@diskette": "BASCOM200-DISK1.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"microsoft": {
+			"@title": "Microsoft",
+			"basic": {
+				"@title": "BASIC",
+				"compiler": {
+					"@title": "Compiler",
+					"@versions": {
+						"5.36": {
+							"@title": "Microsoft BASIC Compiler 5.36",
+							"@media": [
+								{
+									"@title": "MS BASIC Compiler 5.36",
+									"@diskette": "BASCOM536.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				},
+				"qbasic": {
+					"@title": "QBasic",
+					"@versions": {
+						"1.10": {
+							"@title": "QBasic 1.10",
+							"@media": [
+								{
+									"@title": "MS QBasic 1.10",
+									"@diskette": "QBASIC110.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								}
+							]
+						}
+					}
+				},
+				"quickbasic": {
+					"@title": "QuickBASIC",
+					"@versions": {
+						"1.00": {
+							"@title": "QuickBASIC 1.00",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 1.00",
+									"@diskette": "MS-QUICKBASIC-100.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"2.00": {
+							"@title": "QuickBASIC 2.00",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 2.00 (Disk 1)",
+									"@diskette": "MS-QUICKBASIC-200-DISK1.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickBASIC 2.00 (Personal)",
+									"@diskette": "MS-QUICKBASIC-200-JP.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"2.01": {
+							"@title": "QuickBASIC 2.01",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 2.01 (Disk 1)",
+									"@diskette": "MS-QUICKBASIC-201-DISK1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickBASIC 2.01 (Disk 2)",
+									"@diskette": "MS-QUICKBASIC-201-DISK2.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"3.00": {
+							"@title": "QuickBASIC 3.00",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 3.00 (Disk 1)",
+									"@diskette": "MS-QUICKBASIC-300-DISK1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickBASIC 3.00 (Disk 2)",
+									"@diskette": "MS-QUICKBASIC-300-DISK2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickBASIC 3.00 (Disk 3)",
+									"@diskette": "MS-QUICKBASIC-300-DISK3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickBASIC 3.00 (Disk 4)",
+									"@diskette": "MS-QUICKBASIC-300-DISK4.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"4.00": {
+							"@title": "QuickBASIC 4.00",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 4.00 (Disk 1)",
+									"@diskette": "MS-QUICKBASIC-400-DISK1.json",
+									"@format": "PC720K"
+								},
+								{
+									"@title": "MS QuickBASIC 4.00 (Disk 2)",
+									"@diskette": "MS-QUICKBASIC-400-DISK2.json",
+									"@format": "PC720K"
+								}
+							]
+						},
+						"4.50": {
+							"@title": "QuickBASIC 4.50",
+							"@media": [
+								{
+									"@title": "MS QuickBASIC 4.50 (Disk 1)",
+									"@diskette": "MS-QUICKBASIC-450-DISK1.json",
+									"@format": "PC720K"
+								},
+								{
+									"@title": "MS QuickBASIC 4.50 (Disk 2)",
+									"@diskette": "MS-QUICKBASIC-450-DISK2.json",
+									"@format": "PC720K"
+								}
+							]
+						}
+					}
+				},
+				"vb": {
+					"@title": "Visual Basic",
+					"@versions": {
+						"1.00": {
+							"@title": "Visual Basic 1.00",
+							"@media": [
+								{
+									"@title": "MS Visual Basic 1.00 (Disk 1)",
+									"@diskette": "VB100-DISK1.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "MS Visual Basic 1.00 (Disk 2)",
+									"@diskette": "VB100-DISK2.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "MS Visual Basic 1.00 (Disk 3)",
+									"@diskette": "VB100-DISK3.json",
+									"@format": "PC1200K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"other": {
+			"@title": "Other",
+			"ratbas": {
+				"@title": "RatBas",
+				"@versions": {
+					"1982": {
+						"@title": "RatBas (1982)",
+						"@media": [
+							{
+								"@title": "RatBas (1982)",
+								"@diskette": "RATBAS-213.json",
+								"@format": "PC160K"
+							}
+						],
+						"@author": [
+							"William F. Sharpe",
+							"Brent D. Weaver"
+						],
+						"@publisher": "Wells Fargo Investment Advisors",
+						"@version": "2.13"
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

@@ -1,0 +1,229 @@
+{
+	"sdk": {
+		"@title": "SDKs",
+		"os2": {
+			"@title": "OS/2 SDKs",
+			"microsoft": {
+				"@title": "Microsoft",
+				"@versions": {
+					"1.02": {
+						"@title": "MS OS/2 SDK 1.02",
+						"@media": [
+							{
+								"@title": "MS OS/2 SDK 1.02 (INSTALL)",
+								"@diskette": "MSOS2-SDK102-DISK01.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (PROGRAM)",
+								"@diskette": "MSOS2-SDK102-DISK02.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (SUPP)",
+								"@diskette": "MSOS2-SDK102-DISK03.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (TOOLKIT1)",
+								"@diskette": "MSOS2-SDK102-DISK04.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (TOOLKIT2)",
+								"@diskette": "MSOS2-SDK102-DISK05.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (UTILITY1)",
+								"@diskette": "MSOS2-SDK102-DISK06.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (UTILITY2)",
+								"@diskette": "MSOS2-SDK102-DISK07.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (CBIN1)",
+								"@diskette": "MSOS2-SDK102-DISK08.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (CBIN2)",
+								"@diskette": "MSOS2-SDK102-DISK09.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (CLIB1)",
+								"@diskette": "MSOS2-SDK102-DISK10.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (CLIB2)",
+								"@diskette": "MSOS2-SDK102-DISK11.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (MASM)",
+								"@diskette": "MSOS2-SDK102-DISK12.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (EXAMPLE1)",
+								"@diskette": "MSOS2-SDK102-DISK13.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (EXAMPLE2)",
+								"@diskette": "MSOS2-SDK102-DISK14.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "MS OS/2 SDK 1.02 (NETWORK)",
+								"@diskette": "MSOS2-SDK102-DISK15.json",
+								"@format": "PC360K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "MS OS/2 Programmer's Guide (1987 PRE)",
+								"@file": "MSOS2-1X-PROG-GUIDE-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heByLK4yD3LMUrUZeg?e=ZDS8vx",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/prog-guide-pre-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 Programmer's Reference (1987 PRE)",
+								"@file": "MSOS2-1X-PROG-REF-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBkzN9GkH4pGKLGUQ?e=fnCCp0",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/prog-ref-pre-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 Programmer's Reference (1987 UPD)",
+								"@file": "MSOS2-1X-PROG-REF-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB4uBFyjS8qbAlE4Q?e=1FeQKt",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/prog-ref-upd-1987.pdf"
+							},
+							{
+								"@title": "Mixed-Language Programming Guide (1987)",
+								"@file": "MSOS2-1X-MIXED-LANG-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB-zQ8KvVCz72fa5A?e=ghjkZ9",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-rtl-os2-upd-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Utilities (1987 PRE)",
+								"@file": "MSOS2-1X-SDK-UTILS-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBxzQFYAMgKkv0mAw?e=3DlK1z",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/codeview-tools-pre-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Utilities (1987 PRE UPD)",
+								"@file": "MSOS2-1X-SDK-UTILS-PRE-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB84U7oa6yvxEPDtA?e=0cdxuL",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/sdk-utils-pre-upd-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Utilities (1987)",
+								"@file": "MSOS2-1X-SDK-UTILS-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBoqwgG7GICG1lOhQ?e=OTpGqS",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/codeview-tools-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Utilities (1987 UPD)",
+								"@file": "MSOS2-1X-SDK-UTILS-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBq44aXH4eNRAsPng?e=Vacg3z",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/sdk-utils-upd-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Utilities (1988 UPD)",
+								"@file": "MSOS2-1X-SDK-UTILS-UPD-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBp1qtO5yK6MkUiYA?e=Tq2D9J",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/sdk-utils-upd-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Editor (1987 PRE)",
+								"@file": "MSOS2-1X-SDKED-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBrl3fCpQI7o_CQwg?e=xHCqkn",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/sdked-pre-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Editor (1987)",
+								"@file": "MSOS2-1X-SDKED-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBhiFg-xpbBxixJ5g?e=S2x5pU",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/sdked-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 SDK Editor User's Guide (1988)",
+								"@file": "MSOS2-1X-MSED-UGUIDE-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBwZpUd3NsdaT-o0A?e=cUh5tH",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/msed-ug-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 Toolkit Welcome (1988)",
+								"@file": "MSOS2-1X-TOOLKIT-WELCOME-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBhiFg-xpbBxixJ5g?e=hSG6kG",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210ptk/os2-1.0-ptk-welcome-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 Toolkit Tools (1988)",
+								"@file": "MSOS2-1X-TOOLKIT-TOOLS-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBc72s8FJGmaDswYA?e=Jdf7O6",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210ptk/os2-1.0-ptk-tools-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 Toolkit Learning Guide (1988)",
+								"@file": "MSOS2-1X-TOOLKIT-LGUIDE-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBbjwpQwUBA27h4Yg?e=TuJ18b",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210ptk/os2-1.0-ptk-lguide-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 Toolkit Reference (1988)",
+								"@file": "MSOS2-1X-TOOLKIT-PRGREF-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBdhrbD40X4SFWKAw?e=UB7mdb",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210ptk/os2-1.0-ptk-prgref-1988.pdf"
+							},
+							{
+								"@title": "MS OS/2 Device Drivers Guide (1987 PRE)",
+								"@file": "MSOS2-1X-DDK-GUIDE-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB_E2rigeNegTPjAw?e=c3S8RL",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/os2-1.0-ddk-pre-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 Device Drivers Guide (1987)",
+								"@file": "MSOS2-1X-DDK-GUIDE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBed0ezBU5eN2z2jg?e=6lqfrD",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/os2-1.0-ddk-guide-1987.pdf"
+							},
+							{
+								"@title": "MS OS/2 Device Drivers Guide (1987 UPD)",
+								"@file": "MSOS2-1X-DDK-GUIDE-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBmG1h1dzstiTa0GA?e=KUf0UQ",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/os2-1.0-ddk-upd-1987.pdf"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}
