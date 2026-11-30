@@ -1,0 +1,265 @@
+{
+	"util": {
+		"@title": "Utilities",
+		"borland": {
+			"@title": "Borland",
+			"sidekick": {
+				"@title": "Sidekick",
+				"@versions": {
+					"1.11c": {
+						"@title": "Sidekick 1.11C",
+						"@media": [
+							{
+								"@title": "Borland Sidekick 1.11C",
+								"@diskette": "SIDEKICK-111C.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"1.56": {
+						"@title": "Sidekick 1.56",
+						"@media": [
+							{
+								"@title": "Borland Sidekick 1.56",
+								"@diskette": "SIDEKICK-156.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"skplus": {
+				"@title": "SideKick Plus",
+				"@versions": {
+					"1.00a": {
+						"@title": "SideKick Plus 1.00A",
+						"@media": [
+							{
+								"@title": "Borland SideKick Plus 1.00A (Disk 1)",
+								"@diskette": "SIDEKICK-PLUS-100A-INSTALL1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland SideKick Plus 1.00A (Disk 2)",
+								"@diskette": "SIDEKICK-PLUS-100A-INSTALL2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland SideKick Plus 1.00A (Disk 3)",
+								"@diskette": "SIDEKICK-PLUS-100A-HELP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland SideKick Plus 1.00A (Disk 4)",
+								"@diskette": "SIDEKICK-PLUS-100A-EXAMPLES.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"ibm": {
+			"@title": "IBM",
+			"prodebug": {
+				"@title": "IBM Professional Debug",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM Professional Debug 1.00",
+						"@media": [
+							{
+								"@title": "IBM Professional Debug Facility 1.00",
+								"@diskette": "IBM-DEBUG-100.json",
+								"@format": "PC180K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"microsoft": {
+			"@title": "Microsoft",
+			"unfiled": {
+				"@title": "Unfiled",
+				"@versions": {
+					"": {
+						"@title": "MS Unfiled Utilities",
+						"@media": [
+							{
+								"@diskette": "MSUTIL-UNFILED.json",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			}
+		},
+		"other": {
+			"@title": "Other",
+			"enhdebug": {
+				"@title": "Enhanced DEBUG",
+				"@versions": {
+					"1.32b": {
+						"@title": "Enhanced DEBUG 1.32b",
+						"@media": [
+							{
+								"@title": "Enhanced DEBUG 1.32b",
+								"@diskette": "ENHDEBUG.json",
+								"@format": "PC360K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			},
+			"flickerfree": {
+				"@title": "FlickerFree",
+				"@versions": {
+					"1.0": {
+						"@title": "FlickerFree 1.0",
+						"@media": [
+							{
+								"@title": "FlickerFree 1.0",
+								"@diskette": "FLICKERFREE.json",
+								"@format": "PC180K"
+							}
+						]
+					}
+				}
+			},
+			"objasm": {
+				"@title": "OBJASM",
+				"@versions": {
+					"2.0": {
+						"@title": "OBJASM 2.0",
+						"@media": [
+							{
+								"@title": "OBJASM 2.0 (Bin)",
+								"@diskette": "OBJASM_BIN.json",
+								"@format": "PC320K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "OBJASM 2.0 (Src)",
+								"@diskette": "OBJASM_SRC.json",
+								"@format": "PC320K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			},
+			"pathminder": {
+				"@title": "PathMinder",
+				"@versions": {
+					"2.11": {
+						"@title": "PathMinder 2.11",
+						"@media": [
+							{
+								"@title": "PathMinder 2.11",
+								"@diskette": "PATHMINDER-211.json",
+								"@format": "PC180K"
+							}
+						]
+					}
+				}
+			},
+			"pctools": {
+				"@title": "PC Tools",
+				"@versions": {
+					"1.03": {
+						"@title": "PC Tools 1.03",
+						"@media": [
+							{
+								"@title": "Central Point PC Tools 1.03",
+								"@diskette": "PCTOOLS103.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"4.30": {
+						"@title": "PC Tools 4.30",
+						"@media": [
+							{
+								"@title": "Central Point PC Tools 4.30",
+								"@diskette": "PCTOOLS430.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"pfm": {
+				"@title": "PFM (Paul's File Manager)",
+				"@versions": {
+					"3.14": {
+						"@title": "PFM 3.14",
+						"@media": [
+							{
+								"@title": "PFM (Paul's File Manager) 3.14",
+								"@diskette": "COMPAQ-PFM.json",
+								"@format": "PC320K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			},
+			"spacemaker": {
+				"@title": "Spacemaker",
+				"@versions": {
+					"1.06": {
+						"@title": "Spacemaker 1.06",
+						"@media": [
+							{
+								"@title": "Realia Spacemaker 1.06",
+								"@diskette": "SM106.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			},
+			"spy": {
+				"@title": "SPY",
+				"@versions": {
+					"0.1": {
+						"@title": "SPY 0.1",
+						"@media": [
+							{
+								"@title": "SPY 386 Monitor 0.1",
+								"@diskette": "SPY01.json",
+								"@format": "PC1200K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			},
+			"unp": {
+				"@title": "UNP",
+				"@versions": {
+					"4.11": {
+						"@title": "UNP 4.11",
+						"@media": [
+							{
+								"@title": "UNP (Executable Unpacker) 4.11",
+								"@diskette": "UNP411_BIN.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "UNP (Executable Unpacker) Source",
+								"@diskette": "UNP411_SRC.json",
+								"@format": "PC1200K",
+								"@archive": "folder"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

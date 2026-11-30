@@ -1,0 +1,157 @@
+{
+	"diag": {
+		"@title": "Diagnostics",
+		"ibm": {
+			"5150": {
+				"@title": "IBM PC",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM PC Diagnostics 1.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-100.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"1.02": {
+						"@title": "IBM PC Diagnostics 1.02",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-102.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"1.02A": {
+						"@title": "IBM PC Diagnostics 1.02 (Adv)",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-102A.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"2.02": {
+						"@title": "IBM PC Diagnostics 2.02",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-202.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"2.05": {
+						"@title": "IBM PC Diagnostics 2.05",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-205.json",
+								"@photo": "jpg",
+								"@format": "PC180K"
+							}
+						]
+					},
+					"2.05A": {
+						"@title": "IBM PC Diagnostics 2.05 (Adv)",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-205A.json",
+								"@photo": "jpg",
+								"@format": "PC180K"
+							}
+						]
+					},
+					"2.07": {
+						"@title": "IBM PC Diagnostics 2.07",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-DIAG-207.json",
+								"@format": "PC180K"
+							}
+						]
+					},
+					"2.20A": {
+						"@title": "IBM PC Diagnostics 2.20 (Adv)",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5150-5155-5160-DIAG-220A.json",
+								"@format": "PC180K"
+							}
+						]
+					}
+				}
+			},
+			"5170": {
+				"@title": "IBM PC AT",
+				"@versions": {
+					"1.01A": {
+						"@title": "IBM PC AT Diagnostics 1.01 (Adv)",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5170-DIAG-101A.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"1.02": {
+						"@title": "IBM PC AT Diagnostics 1.02",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5170-DIAG-102.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"2.00": {
+						"@title": "IBM PC AT Diagnostics 2.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5170-DIAG-200.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"2.07A": {
+						"@title": "IBM PC AT Diagnostics 2.07 (Adv)",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "5170-DIAG-207A.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"P70": {
+				"@title": "IBM PS/2 Model P70",
+				"@versions": {
+					"1.01": {
+						"@title": "IBM PS/2 Model P70 Reference 1.01",
+						"@media": [
+							{
+								"@diskette": "IBM-PS2-P70-REF-101.json",
+								"@photo": "jpg",
+								"@format": "PC1440K"
+							}
+						]
+					}
+				}
+			},
+			"@title": "IBM Diagnostics"
+		},
+		"@server": "/disks/diskettes"
+	}
+}

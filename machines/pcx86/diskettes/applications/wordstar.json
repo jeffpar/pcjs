@@ -1,0 +1,192 @@
+{
+	"app": {
+		"@title": "Applications",
+		"other": {
+			"@title": "Other",
+			"wordstar": {
+				"@title": "WordStar",
+				"@versions": {
+					"3.20": {
+						"@title": "WordStar 3.20",
+						"@media": [
+							{
+								"@title": "WordStar 3.20 (Original)",
+								"@diskette": "WS320-ORIG.json",
+								"@photo": "png",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.20 (MailMerge)",
+								"@diskette": "MM320-ORIG.json",
+								"@photo": "png",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.20 (MailMerge Demo)",
+								"@diskette": "MM320-DEMO.json",
+								"@photo": "jpg",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.20 (SpellStar Demo)",
+								"@diskette": "SS120-DEMO.json",
+								"@photo": "jpg",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.20 (Backup)",
+								"@diskette": "WS320-BACKUP.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.20 (Recreated)",
+								"@diskette": "WS320-RECREATED.json",
+								"@format": "PC160K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "WordStar Binder",
+								"@file": "WordStar_3.2_Binder.png",
+								"@link": "https://1drv.ms/u/s!ArcO_mFRe1Z9gqlTMVtF-s8OxtSNpA",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "WordStar 3.0 Training Guide",
+								"@file": "WordStar_3.0_Training_Guide.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqlYINZ_GQ3Y6NVSUA?e=cUZyft",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "WordStar 3.2 General Information",
+								"@file": "WordStar_3.2_General_Information.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqkVkrQ_SzATTmls_Q?e=D3kVDU",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "WordStar 3.2 Reference Manual",
+								"@file": "WordStar_3.2_Reference_Manual.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqkWhsTCHW7gkQ2W7A?e=VLlYyf",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "WordStar 3.2 Technical Information",
+								"@file": "WordStar_3.2_Technical_Information.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqkUQdVG_FL8aYm3fg?e=yffrXl",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "WordStar 3.0 Reference Card",
+								"@file": "WordStar_3.0_Reference_Card.png",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqkTDr8PVob3Mpvnxg?e=XPFAEC",
+								"@cover": "png",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"3.24": {
+						"@title": "WordStar 3.24",
+						"@media": [
+							{
+								"@title": "WordStar 3.24",
+								"@diskette": "WS324-MOUNTABLE.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"3.30": {
+						"@title": "WordStar 3.30",
+						"@media": [
+							{
+								"@title": "WordStar 3.30 (Disk 1)",
+								"@diskette": "WS330-DISK1-INST.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.30 (Disk 2)",
+								"@diskette": "WS330-DISK2-PROG.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.30 (Disk 3)",
+								"@diskette": "WS330-DISK3-SPELL.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.30 (Disk 4)",
+								"@diskette": "WS330-DISK4-STIDX.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "WordStar 3.30 (Disk 5)",
+								"@diskette": "WS330-DISK5-MMRG.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"4.00": {
+						"@title": "WordStar 4.00",
+						"@media": [
+							{
+								"@title": "WordStar 4.00 (INSTALL)",
+								"@diskette": "WS400-DISK1-INST.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar 4.00 (PROGRAM)",
+								"@diskette": "WS400-DISK2-PROG.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar 4.00 (DICTIONARY)",
+								"@diskette": "WS400-DISK3-DICT.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar 4.00 (TUTOR)",
+								"@diskette": "WS400-DISK4-TUTOR.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar 4.00 (WORD FINDER1)",
+								"@diskette": "WS400-DISK5-WORDFINDER1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar 4.00 (WORD FINDER2)",
+								"@diskette": "WS400-DISK6-WORDFINDER2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"pcjr": {
+						"@title": "WordStar for PCjr",
+						"@media": [
+							{
+								"@title": "WordStar for PCjr (Disk 1)",
+								"@diskette": "WSPCJR100-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar for PCjr (Disk 2)",
+								"@diskette": "WSPCJR100-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "WordStar for PCjr (Disk 3)",
+								"@diskette": "WSPCJR100-DISK3.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

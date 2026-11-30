@@ -1,0 +1,69 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"os2": {
+			"@title": "OS/2",
+			"misc": {
+				"@title": "OS/2 Prototype Disks",
+				"@versions": {
+					"86295": {
+						"@title": "OS/2 CP-DOS (v7.68)",
+						"@media": [
+							{
+								"@title": "OS/2 CP-DOS (v7.68)",
+								"@diskette": "286DOS-76800.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"87007": {
+						"@title": "OS/2 SIZZLE (v7.68.18)",
+						"@media": [
+							{
+								"@title": "OS/2 SIZZLE (v7.68.18)",
+								"@diskette": "SIZZLE-76818-19870107.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "OS/2 SIZZLE (v7.68.18 DEBUG)",
+								"@diskette": "SIZZLE-76818-19870107-DEBUG.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"87058": {
+						"@title": "OS/2 FOOTBALL (v7.68.17)",
+						"@media": [
+							{
+								"@title": "OS/2 FOOTBALL (v7.68.17)",
+								"@diskette": "FOOTBALL-76817.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"87357": {
+						"@title": "OS/2 FOOTBALL (v4.41.00)",
+						"@media": [
+							{
+								"@title": "OS/2 FOOTBALL (v4.41.00)",
+								"@diskette": "FOOTBALL-44100.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"88286": {
+						"@title": "OS/2 1.0 Debugger (1988)",
+						"@media": [
+							{
+								"@title": "OS/2 1.0 Debugger (1988)",
+								"@diskette": "OS210-88286.json",
+								"@format": "PC1200K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

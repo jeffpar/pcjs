@@ -1,0 +1,9 @@
+{
+  "@menus": {
+    "PCjs": "discs/pcjs.json",
+    "Internet Archive": {
+      "@menu": "discs/internet-archive.json",
+      "@prefix": "ia:"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+	"app": {
+		"@title": "Applications",
+		"other": {
+			"@title": "Other",
+			"dbase2": {
+				"@title": "dBASE II",
+				"@versions": {
+					"2.4": {
+						"@title": "dBASE II 2.4",
+						"@media": [
+							{
+								"@title": "dBASE II 2.4 (PROGRAM)",
+								"@diskette": "DBII-240-PROG.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (DEMO)",
+								"@diskette": "DBII-240-DEMO.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (TUTORIAL1)",
+								"@diskette": "DBII-240-ODT1.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (TUTORIAL2)",
+								"@diskette": "DBII-240-ODT2.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (TUTORIAL3)",
+								"@diskette": "DBII-240-ODT3.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (SAMPLES)",
+								"@diskette": "DBII-240-SAMP.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "dBASE II 2.4 (EDITOR)",
+								"@diskette": "DBII-240-SCED.json",
+								"@format": "PC160K"
+							}
+						]
+					}
+				}
+			},
+			"dbase3": {
+				"@title": "dBASE III",
+				"@versions": {
+					"1.0": {
+						"@title": "dBASE III 1.0",
+						"@media": [
+							{
+								"@title": "dBASE III 1.0 (Disk 1)",
+								"@diskette": "DBIII-100-DISK1-KF.json",
+								"@format": "PC360K",
+								"@args": "--sectorError=39:0:5:272",
+								"@kryoflux": true
+							},
+							{
+								"@title": "dBASE III 1.0 (Disk 2)",
+								"@diskette": "DBIII-100-DISK2.json",
+								"@format": "PC360K",
+								"@kryoflux": true
+							},
+							{
+								"@title": "dBASE III 1.0 (Locked)",
+								"@diskette": "DBIII-100-LOCKED.json",
+								"@format": "PC360K",
+								"@args": "--sectorError=39:0:2:204"
+							},
+							{
+								"@title": "dBASE III 1.0 (Patched)",
+								"@diskette": "DBIII-100-PATCHED.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "dBASE III 1.0 (Samples)",
+								"@diskette": "DBIII-100-SAMPLES.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

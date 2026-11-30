@@ -9,12 +9,12 @@
 
 import ChipSet from "./chipset.js";
 import Disk from "./disk.js";
+import DiskMenu from "./diskmenu.js";
 import Errors from "./errors.js";
 import MESSAGE from "./message.js";
 import Panel from "./panel.js";
 import Component from "../../../modules/v2/component.js";
 import DiskAPI from "../../../modules/v2/diskapi.js";
-import JSONLib from "../../../modules/v2/jsonlib.js";
 import State from "../../../modules/v2/state.js";
 import StrLib from "../../../modules/v2/strlib.js";
 import WebLib from "../../../modules/v2/weblib.js";
@@ -457,9 +457,10 @@ export default class FDC extends Component {
         if (this.sortBy == "none") this.sortBy = null;
 
         /**
-         * Set once addDiskettes() has added the "None", "Local Disk" and "Remote Disk" entries (and auto-mounted).
+         * The diskette lists (see DiskMenu), which initBus() loads, and the lists of the drive that the "listDrives"
+         * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
          */
-        this.fDisksAdded = false;
+        this.menu = this.menuActive = null;
 
         /**
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -529,7 +530,12 @@ export default class FDC extends Component {
         case "listDisks":
             this.bindings[sBinding] = controlSelect;
             controlSelect.onchange = function onChangeListDisks(event) {
+                /**
+                 * Selecting a diskette (which the disk list's panel does only when one is clicked or Enter is
+                 * pressed; see DiskMenu) loads it, as the "Load" button does, which is still useful to reload it.
+                 */
                 fdc.updateSelectedDiskette();
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -550,12 +556,7 @@ export default class FDC extends Component {
         case "loadDisk":
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDisk(event) {
-                if (!fdc.externalActive) {
-                    fdc.loadSelectedDisk();
-                } else {
-                    let externalDrive = fdc.externalDrives[fdc.externalActive];
-                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
-                }
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -629,11 +630,16 @@ export default class FDC extends Component {
             };
             controlForm.onsubmit = function onSubmitMountDisk(event) {
                 let file = event.currentTarget[1].files[0];
-                if (file) {
-                    let sDiskPath = file.name;
-                    let sDiskName = StrLib.getBaseName(sDiskPath, true);
-                    fdc.loadSelectedDrive(sDiskName, sDiskPath, file);
+                if (file && fdc.externalActive) {
+                    /**
+                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file.
+                     */
+                    let externalDrive = fdc.externalDrives[fdc.externalActive];
+                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                } else if (file) {
+                    fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
+                if (fdc.cmp) fdc.cmp.updateFocus();
                 /**
                  * Prevent reloading of web page after form submission
                  */
@@ -703,59 +709,24 @@ export default class FDC extends Component {
         /**
          * We now allow the FDC's 'diskettes' parameter to be overridden with a machine parameter;
          * fortunately, that's not a problem, since we weren't doing anything with the parameter until
-         * this point (initBus()) anyway, and it's just a comma-delimited list of "diskettes.json" files,
-         * the default one being "/machines/pcx86/diskettes.json".
+         * this point (initBus()) anyway, and it's just a comma-delimited list of disk lists, the default
+         * one being "/machines/pcx86/diskettes.json", whose menus list the other lists (see DiskMenu).
+         *
+         * Only the top-level lists are loaded now; the others are loaded as their menus are opened, or as
+         * they're searched for a diskette to auto-mount by name (or to show one that was mounted by path).
+         * Without a "listDisks" control (eg, in pc.js), every list is loaded, so that aDiskettes lists them all.
          */
-        this.aDiskettes = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
-
-        if (this.aDiskettes && typeof this.aDiskettes == "string") {
-            let fdc = this;
-            let hostName = WebLib.getHostName();
-            let limits = fdc.getDriveLimits();
-            let urls = fdc.aDiskettes.split(',');
-            let cLoaded = 0, cSuccessful = 0;
-            /**
-             * Preprocess the list of URLs, removing any that are not appropriate for the current host.
-             */
-            for (let i = 0; i < urls.length; i++) {
-                if (hostName != "localhost" && urls[i].indexOf("private") >= 0) {
-                    urls.splice(i--, 1);
-                }
+        let fdc = this;
+        let lists = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
+        this.menu = new DiskMenu(this, this.bindings["listDisks"], this.sDisketteServer, this.getDriveLimits(), this.sortBy);
+        this.aDiskettes = this.menu.aDisks;
+        this.menu.load(lists, function() {
+            if (fdc.bindings["listDisks"]) {
+                fdc.addDiskettes();
+            } else {
+                fdc.menu.loadAll(function() { fdc.addDiskettes(); });
             }
-            fdc.aDiskettes = [];
-            for (let i = 0; i < urls.length; i++) {
-                let url = urls[i];
-                let sProgress = "Loading " + url + "...";
-                WebLib.getResource(url, "json", true, function loadDone(url, sResponse, nErrorCode) {
-                    let privateURL = url.indexOf("private") >= 0;
-                    if (sResponse && !nErrorCode) {
-                        try {
-                            JSONLib.parseDiskettes(fdc.aDiskettes, /** @type {Object} */ (JSON.parse(sResponse)), "/pcx86", fdc.sDisketteServer, hostName, limits);
-                            cSuccessful++;
-                        } catch(err) {
-                            if (!privateURL || sResponse[0] != '<') fdc.printf(MESSAGE.WARNING, "Unable to parse %s: %s\n", url, err.message);
-                        }
-                    } else {
-                        if (!privateURL) fdc.printf(MESSAGE.WARNING, "Unable to open %s (%d)\n", url, nErrorCode);
-                    }
-                    if (++cLoaded == urls.length) fdc.addDiskettes(!cSuccessful);
-                }, function(nState) {
-                    fdc.printf(MESSAGE.PROGRESS, "%s\n", sProgress);
-                });
-            }
-            /**
-             * Don't make the machine wait for the diskette libraries unless an auto-mount name can't be found
-             * without them; addDiskettes() will merge the libraries into the diskette list whenever they arrive.
-             */
-            let fWait = false;
-            for (let sDrive in this.configMount) {
-                let configDrive = this.configMount[sDrive];
-                if (!configDrive['path'] && !this.findDisketteByName(configDrive['name'], true)) fWait = true;
-            }
-            if (!fWait && !this.fDisksAdded) this.addDiskettes();
-            return;
-        }
-        this.addDiskettes();
+        });
     }
 
     /**
@@ -1553,6 +1524,26 @@ export default class FDC extends Component {
     }
 
     /**
+     * loadActiveDisk()
+     *
+     * Loads the disk selected in the disk list into the drive selected in the drive list (which may be another
+     * controller's drive, like the HDC's "CD"; see getDiskList()), and then returns the focus to the machine, so that
+     * typing goes to it rather than to the button or list.
+     *
+     * @this {FDC}
+     */
+    loadActiveDisk()
+    {
+        if (!this.externalActive) {
+            this.loadSelectedDisk();
+        } else {
+            let externalDrive = this.externalDrives[this.externalActive];
+            externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
+        }
+        if (this.cmp) this.cmp.updateFocus();
+    }
+
+    /**
      * loadSelectedDisk(...args)
      *
      * NOTE: Since this can be called via script command (eg, 'loadDisk FDC'), additional parameters can be
@@ -1565,9 +1556,9 @@ export default class FDC extends Component {
     loadSelectedDisk(...args)
     {
         let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            let sDiskName = controlDisks.options[controlDisks.selectedIndex].text;
+        if (controlDisks && controlDisks.selectedIndex >= 0) {
             let sDiskPath = controlDisks.value;
+            let sDiskName = this.menu.getName(sDiskPath) || controlDisks.options[controlDisks.selectedIndex].text;
             this.fAutoScroll = (args[0] == "scroll");
             return this.loadSelectedDrive(sDiskName, sDiskPath);
         }
@@ -1597,6 +1588,18 @@ export default class FDC extends Component {
             if (sDiskPath == "?") {
                 this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disk\n");
                 return false;
+            }
+
+            /**
+             * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page
+             * no longer has.
+             */
+            if (sDiskPath.indexOf("local:") == 0 && !file) {
+                file = DiskMenu.localFiles.get(sDiskPath);
+                if (!file) {
+                    this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", sDiskName);
+                    return false;
+                }
             }
 
             /**
@@ -1757,25 +1760,12 @@ export default class FDC extends Component {
             drive.sDiskPath = sDiskPath;
 
             /**
-             * Since we allow a diskette image to be auto-mounted even if it isn't in the machine's list of disks,
-             * let's add it to the list now, since the disk apparently exists.
+             * A diskette that isn't in the machine's list of disks (eg, an auto-mounted path, a remote disk, or a
+             * local disk; see DiskMenu.addLocalFile()) is added to the list now, since it apparently exists.
              */
             if (!this.findDisketteByPath(sDiskPath)) {
                 this.addDiskette(sDiskName, sDiskPath);
             }
-
-            /**
-             * Adding local disk image names to the disk list seems like a nice idea, but it's too confusing,
-             * because then it looks like the "Mount" button should be able to (re)load them, and that can NEVER
-             * happen, for security reasons; local disk images can ONLY be loaded via the "Mount" button after
-             * the user has selected them via the "Choose File" button.
-             *
-             *      this.addDiskette(sDiskName, sDiskPath);
-             *
-             * So we're going to take a different approach: when displayDiskette() is asked to display the name
-             * of a local disk image, it will map all such disks to "Local Disk", and any attempt to "Mount" such
-             * a disk, will essentially result in a "Disk not found" error.
-             */
             this.addDiskHistory(sDiskName, sDiskPath, disk);
 
             /**
@@ -1839,104 +1829,61 @@ export default class FDC extends Component {
     }
 
     /**
-     * addDiskette(sName, sPath, fTop)
+     * addDiskette(sName, sPath)
+     *
+     * Adds a diskette to the list (after the top-level menus), unless it's already listed, or an option that's
+     * always listed (eg, "None", "Local Disk", or "Remote Disk"; see DiskMenu.addFixed()).
      *
      * @this {FDC}
      * @param {string} sName
      * @param {string} sPath
-     * @param {boolean} [fTop] (default is bottom)
      */
-    addDiskette(sName, sPath, fTop)
+    addDiskette(sName, sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options) {
-            for (let i = 0; i < controlDisks.options.length; i++) {
-                if (controlDisks.options[i].value == sPath) return;
-            }
-            let controlOption = document.createElement("option");
-            controlOption.text = sName;
-            controlOption.value = sPath;
-            if (fTop && controlDisks.childNodes[0]) {
-                controlDisks.insertBefore(controlOption, controlDisks.childNodes[0]);
-            } else {
-                controlDisks.appendChild(controlOption);
-            }
-        }
+        this.menu.add(sName, sPath);
     }
 
     /**
-     * addDiskettes(fSilent)
+     * addDiskettes()
      *
-     * Merges aDiskettes into the "listDisks" control; the first call also adds the "None", "Local Disk" and
-     * "Remote Disk" entries and performs any auto-mounts.  Later calls (eg, after the diskette libraries have
-     * loaded) only merge.
+     * Called once the top-level diskette lists have loaded: adds the "None", "Local Disk", and "Remote Disk"
+     * entries, finds the paths of any diskettes to auto-mount by name (loading other lists as needed), and then
+     * performs the auto-mounts.
      *
      * @this {FDC}
-     * @param {boolean} [fSilent]
      */
-    addDiskettes(fSilent)
+    addDiskettes()
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options && this.aDiskettes) {
-            /**
-             * Existing options are divided into "None" (top), "Local Disk" and "Remote Disk" (bottom), and
-             * everything else (aOptions), which is merged with any new aDiskettes, sorted, and then reinserted.
-             * A path lookup table replaces the per-diskette scan that addDiskette() performs, because scanning
-             * thousands of options for each of thousands of diskettes took several seconds.
-             */
-            let i;
-            let paths = {};
-            let aTop = [], aOptions = [], aBottom = [];
-            let sValue = controlDisks.value, fdc = this;
-            for (i = 0; i < controlDisks.options.length; i++) {
-                let option = controlDisks.options[i];
-                paths[option.value] = true;
-                (option.value? (option.value[0] == '?'? aBottom : aOptions) : aTop).push(option);
-            }
-            let cOptions = aOptions.length;
-            for (i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (paths[diskette['path']]) continue;
-                paths[diskette['path']] = true;
-                let option = document.createElement("option");
-                option.text = diskette['name'];
-                option.value = diskette['path'];
-                aOptions.push(option);
-            }
-            /**
-             * Rebuild the control only if there are new options (or, on the first call, options to sort).
-             */
-            if (aOptions.length > cOptions || !this.fDisksAdded) {
-                if (this.sortBy) {
-                    aOptions.sort(function(a, b) {
-                        /**
-                         * I've switched to localeCompare() because it offers case-insensitivity by default.
-                         */
-                        return fdc.sortBy != "path"? a.text.localeCompare(b.text) : a.value.localeCompare(b.value);
-                    });
-                }
-                let fragment = document.createDocumentFragment();
-                aOptions = aTop.concat(aOptions, aBottom);
-                for (i = 0; i < aOptions.length; i++) fragment.appendChild(aOptions[i]);
-                controlDisks.textContent = "";
-                controlDisks.appendChild(fragment);
-                controlDisks.value = sValue;
+        let fdc = this;
+        this.addDiskette("None", "");
+        if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
+        this.addDiskette("Remote Disk", "??");
+        let configDrives = [];
+        for (let sDrive in this.configMount) {
+            let configDrive = this.configMount[sDrive];
+            if (!configDrive['path'] && configDrive['name'] && configDrive['name'] != "None") {
+                configDrives.push(configDrive);
             }
         }
-        if (!this.fDisksAdded) {
-            this.fDisksAdded = true;
-            this.addDiskette("None", "", true);
-            if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
-            this.addDiskette("Remote Disk", "??");
-            if (fSilent || !this.autoMount()) this.setReady();
-        }
+        let next = function() {
+            let configDrive = configDrives.shift();
+            if (!configDrive) {
+                if (!fdc.autoMount()) fdc.setReady();
+                return;
+            }
+            fdc.menu.search(DiskMenu.byName(configDrive['name']), "", function(result) {
+                if (result) configDrive['path'] = result.disk['path'];
+                next();
+            });
+        };
+        next();
     }
 
     /**
      * findDisketteByPath(sPath)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a path without a name;
-     * if we can find the path in the "listDisks" control, then we return the associated disk name.
+     * if we can find the path in the diskette lists loaded so far, then we return the associated disk name.
      *
      * @this {FDC}
      * @param {string} sPath
@@ -1944,28 +1891,14 @@ export default class FDC extends Component {
      */
     findDisketteByPath(sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            if (controlDisks.options) {
-                for (let i = 0; i < controlDisks.options.length; i++) {
-                    let control = controlDisks.options[i];
-                    if (control.value == sPath) return control.text;
-                }
-            }
-        } else if (this.aDiskettes) {
-            for (let i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (diskette['path'] == sPath) return diskette['name'];
-            }
-        }
-        return null;
+        return this.menu? this.menu.getName(sPath) : null;
     }
 
     /**
      * findDisketteByName(sName)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a name without a path;
-     * if we can find the name in the "listDisks" control, then we return the associated disk path.
+     * if we can find the name in the diskette lists loaded so far, then we return the associated disk path.
      *
      * @this {FDC}
      * @param {string|undefined} sName
@@ -1975,20 +1908,8 @@ export default class FDC extends Component {
     findDisketteByName(sName, fQuiet)
     {
         if (sName && sName != "None") {
-            let controlDisks = this.bindings["listDisks"];
-            if (controlDisks) {
-                if (controlDisks.options) {
-                    for (let i = 0; i < controlDisks.options.length; i++) {
-                        let control = controlDisks.options[i];
-                        if (control.text == sName) return control.value;
-                    }
-                }
-            } else if (this.aDiskettes) {
-                for (let i = 0; i < this.aDiskettes.length; i++) {
-                    let diskette = this.aDiskettes[i];
-                    if (diskette['name'] == sName) return diskette['path'];
-                }
-            }
+            let result = this.menu && this.menu.find(DiskMenu.byName(sName));
+            if (result) return result.disk['path'];
             if (!fQuiet) this.printf(MESSAGE.NOTICE, "Unable to find diskette \"%s\"\n", sName);
         }
         return "";
@@ -2032,7 +1953,9 @@ export default class FDC extends Component {
             if (option) {
                 let driveName = option.textContent;
                 controlDisks1 = this.bindings["listDisks"];
+                this.menuActive = this.menu;
                 if (this.externalDrives[driveName]) {
+                    this.menuActive = this.externalDrives[driveName].controller.menu || null;
                     if (!this.externalActive) {
                         controlDisks2 = this.externalDrives[driveName].controlDisks;
                         this.externalActive = driveName;
@@ -2049,7 +1972,6 @@ export default class FDC extends Component {
             }
         }
         if (controlDisks1 && controlDisks2) {           // swap controlDisks1 and controlDisks2
-            let width = controlDisks1.scrollWidth;      // (measured first, since the swap may hide controlDisks1)
             let next2 = controlDisks2.nextSibling;      // save the location of controlDisks2
             let parent2 = controlDisks2.parentNode;
             if (next2 === controlDisks1) {              // if controlDisks1 is the next sibling of controlDisks2,
@@ -2067,10 +1989,10 @@ export default class FDC extends Component {
                 }
             }
             /**
-             * Propagate the actual width (scrollWidth) of the currently visible control to the control we're
-             * about to make visible in its place, so that there's no discernable change in the overall layout.
+             * A disk list's control lists only its selected disk (and options like "None"; see DiskMenu.render()),
+             * so the control we're about to make visible sizes itself to show the whole name of its selected disk.
              */
-            controlDisks2.style.width = width + "px";
+            controlDisks2.style.width = "";
             controlDisks1.style.display = "none";
             controlDisks2.style.display = "inline-block";
             controlDisks1 = controlDisks2;
@@ -2107,17 +2029,21 @@ export default class FDC extends Component {
             let drive = this.driveActive;
             let controlDrives = this.bindings["listDrives"];
             let i, iDriveSelected = StrLib.parseInt(controlDrives.value, 10);
-            let sTargetPath = (drive.fLocal? "?" : drive.sDiskPath);
+            let sTargetPath = drive.sDiskPath;
             if (!isNaN(iDriveSelected) && iDriveSelected == iDrive) {
-                for (i = 0; i < controlDisks.options.length; i++) {
-                    if (controlDisks.options[i].value == sTargetPath) {
-                        if (controlDisks.selectedIndex != i) {
-                            controlDisks.selectedIndex = i;
+                if (this.menuActive) {
+                    this.menuActive.show(sTargetPath);
+                } else {
+                    for (i = 0; i < controlDisks.options.length; i++) {
+                        if (controlDisks.options[i].value == sTargetPath) {
+                            if (controlDisks.selectedIndex != i) {
+                                controlDisks.selectedIndex = i;
+                            }
+                            break;
                         }
-                        break;
                     }
+                    if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
                 }
-                if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
             }
             if (fDriveChange === false) {
                 /**

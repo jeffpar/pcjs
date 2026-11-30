@@ -1,0 +1,96 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"4.00": {
+						"@title": "Microsoft C Compiler 4.00",
+						"@media": [
+							{
+								"@title": "MS C 4.00 (Disk 1)",
+								"@diskette": "MSC-048014-400-DISK1-COMPILER.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 2)",
+								"@diskette": "MSC-048014-400-DISK2-UTILITIES.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 3)",
+								"@diskette": "MSC-048014-400-DISK3-LIBSMALL.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 4)",
+								"@diskette": "MSC-048014-400-DISK4-LIBMEDIUM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 5)",
+								"@diskette": "MSC-048014-400-DISK5-LIBLARGE.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 6)",
+								"@diskette": "MSC-048014-400-DISK6-STARTUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 7)",
+								"@diskette": "MSC-048014-400-DISK7-CODEVIEW.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 4.00 (Disk 8)",
+								"@diskette": "MSC-048014-400-DISK8-DEVKIT.json",
+								"@format": "PC360K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "About Leaflet",
+								"@file": "MSC400-1986-ABOUT.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFP5vwCuIxIAxJoRQ?e=4n7LG8",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/msc40/ms-c-4.0-about-1986.pdf"
+							},
+							{
+								"@title": "C Compiler User's Guide",
+								"@file": "MSC400-1986-UGUIDE.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFWpIc8MH4i6ZF_rQ?e=sI7bfC",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/msc40/ms-c-4.0-uguide-1986.pdf"
+							},
+							{
+								"@title": "CodeView Debugger",
+								"@file": "MSC400-1986-CODEVIEW.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFR869lAzrhBEyvqA?e=R8GTis",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/msc40/ms-c-4.0-codeview-1986.pdf"
+							},
+							{
+								"@title": "C Language Reference",
+								"@file": "MSC400-1986-CLR.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFQQtXhdBT9dmTdWg?e=ApXnCC",
+								"@cover": "jpg",
+								"@source": ""
+							},
+							{
+								"@title": "Run-Time Library Reference",
+								"@file": "MSC400-1986-RTLREF.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFTv-HXbZG3BMdQMQ?e=DbCWgk",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/msc40/ms-c-4.0-rtlref-1986.pdf"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

@@ -1,0 +1,115 @@
+{
+	"demo": {
+		"@title": "Demos",
+		"ibm": {
+			"@title": "IBM",
+			"dealer": {
+				"@title": "Dealer Demos",
+				"@versions": {
+					"": {
+						"@title": "IBM PC Dealer Demos",
+						"@hardware": {
+							"autoType": "$date\\r$time\\rB:\\rDIR\\rDEMMEN\\r"
+						},
+						"@media": [
+							{
+								"@title": "IBM PC Dealer Demo (1982)",
+								"@diskette": "IBMPC-DEALER-DEMO1.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "P160K"
+							}
+						]
+					}
+				}
+			},
+			"exploring": {
+				"@title": "Exploring the IBM PC",
+				"@versions": {
+					"1.00-CGA": {
+						"@title": "Exploring the IBM PC (CGA)",
+						"@bootable": true,
+						"@hardware": {
+							"machine": "/machines/pcx86/ibm/5150/cga/",
+							"options": "5150,cga"
+						},
+						"@media": [
+							{
+								"@diskette": "EXPLORING-THE-IBM-PC-100-CGA.json",
+								"@format": "PC160K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"1.00-MDA": {
+						"@title": "Exploring the IBM PC (MDA)",
+						"@bootable": true,
+						"@hardware": {
+							"machine": "/machines/pcx86/ibm/5150/mda/",
+							"options": "5150,mda"
+						},
+						"@media": [
+							{
+								"@diskette": "EXPLORING-THE-IBM-PC-100-MDA.json",
+								"@format": "PC160K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"1.00-AT": {
+						"@title": "Exploring the IBM PC AT 1.00",
+						"@bootable": true,
+						"@hardware": {
+							"machine": "/machines/pcx86/ibm/5170/cga/",
+							"options": "5170,cga"
+						},
+						"@media": [
+							{
+								"@diskette": "EXPLORING-THE-IBM-PC-AT-100.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"2.00-AT": {
+						"@title": "Exploring the IBM PC AT 2.00",
+						"@bootable": true,
+						"@hardware": {
+							"machine": "/machines/pcx86/ibm/5170/cga/",
+							"options": "5170,cga"
+						},
+						"@media": [
+							{
+								"@diskette": "EXPLORING-THE-IBM-PC-AT-200.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					}
+				}
+			},
+			"ega": {
+				"@title": "IBM EGA Demos and Utilities",
+				"@versions": {
+					"": {
+						"@title": "Fantasy Land",
+						"@media": [
+							{
+								"@title": "IBM EGA Fantasy Land Demo",
+								"@diskette": "EGA-FLAND.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "IBM EGA Utilities",
+								"@diskette": "EGA-UTILS.json",
+								"@format": "PC320K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

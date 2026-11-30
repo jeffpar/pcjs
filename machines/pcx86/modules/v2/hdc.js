@@ -9,6 +9,7 @@
 
 import ChipSet from "./chipset.js";
 import Disk from "./disk.js";
+import DiskMenu from "./diskmenu.js";
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
 import Component from "../../../modules/v2/component.js";
@@ -79,6 +80,9 @@ export default class HDC extends Component {
      * chunk being fetched, READAHEAD is the number of chunks fetched ahead of a sequential read (with one request,
      * from an ISO image), and CHUNK_TRIES and CHUNK_WAIT (in milliseconds) control how a chunk that fails (or is slow
      * to arrive) is requested again.
+     *
+     * A disc image can also be a local file (see loadSelectedDisk() and DiskMenu.addLocalFile()), and discSkips
+     * records where the data in each sector of an image starts (see getSkip()).
      */
     static CHUNK_CACHE_MAX = 512;
     static READAHEAD = 4;
@@ -86,6 +90,7 @@ export default class HDC extends Component {
     static CHUNK_WAIT = 10000;
     static chunkCache = new Map();
     static chunkRequests = new Map();
+    static discSkips = new Map();
 
     /**
      * ATC (AT Controller) Registers
@@ -709,6 +714,13 @@ export default class HDC extends Component {
         this.sDiskURL = "";                     // the last disc URL entered (see loadSelectedDisk())
 
         /**
+         * A CD-ROM drive's disc lists (eg, "/machines/pcx86/discs.json"), which initBus() loads into its "listDisks"
+         * control (see DiskMenu), and which the FDC shows when the drive is selected (see FDC.getDiskList()).
+         */
+        this.sDiscs = parmsHDC['discs'] || "";
+        this.menu = null;
+
+        /**
          * The remainder of HDC initialization now takes place in our initBus() handler.
          */
     }
@@ -731,6 +743,12 @@ export default class HDC extends Component {
 
         case "listDisks":
             this.bindings[sBinding] = control;
+            control.onchange = function onChangeListDisks(event) {
+                /**
+                 * Selecting a disc loads it, as the FDC's "Load" button does (see FDC.loadActiveDisk()).
+                 */
+                if (hdc.fdc) hdc.fdc.loadActiveDisk();
+            };
             break;
 
         case "saveHD0":
@@ -863,6 +881,22 @@ export default class HDC extends Component {
          * in that case, all we'd need to do here is call setReady().
          */
         this.reset();
+
+        /**
+         * A disc list's "Remote Disc" option (see loadSelectedDisk()) has the CORS proxy's archive.org download
+         * prefix after its "??", which replaces "ia:" at the start of any Internet Archive disc's path in the lists.
+         */
+        let controlDisks = this.bindings["listDisks"];
+        if (this.fATAPI && controlDisks) {
+            let aliases = {};
+            for (let i = 0; i < controlDisks.options.length; i++) {
+                let value = controlDisks.options[i].value;
+                if (value.indexOf("??") == 0 && value.length > 2) aliases["ia:"] = value.slice(2);
+            }
+            this.menu = new DiskMenu(this, controlDisks, "", [], "name", aliases);
+            if (this.fLocalDisks) this.menu.add("Local Disc", "?");
+            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {});
+        }
 
         this.fdc = cmp.getMachineComponent("FDC");
         if (this.fdc && this.fATAPI && this.bindings["listDisks"]) {
@@ -1521,41 +1555,67 @@ export default class HDC extends Component {
     }
 
     /**
-     * loadSelectedDisk(iDrive, controlDisks)
+     * loadSelectedDisk(iDrive, controlDisks, file)
      *
-     * A disc list can include a "URL..." option, whose value is "url:" plus the CORS proxy's archive.org download
+     * A disc list can include a "Remote Disc" option, whose value is "??" plus the CORS proxy's archive.org download
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
-     * download URL (or "ia:identifier/file"), is read through the proxy, and the disc is then added to the list.
+     * download URL (or "ia:identifier/file"), is read through the proxy.
+     *
+     * If file is set, the FDC's "Mount" button is loading a local disc image (an ISO file, or a raw image like a BIN
+     * file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be loaded again.
      *
      * @this {HDC}
      * @param {number} iDrive
      * @param {HTMLSelectElement} controlDisks
+     * @param {File} [file]
      */
-    loadSelectedDisk(iDrive, controlDisks)
+    loadSelectedDisk(iDrive, controlDisks, file)
     {
         let drive = this.aDrives[iDrive];
         let option = controlDisks.options[controlDisks.selectedIndex];
-        if (!option) return;
-        let sDiskPath = option.value;
-        if (sDiskPath.indexOf("url:") == 0) {
-            let sProxy = sDiskPath.slice(4);
-            let sURL = globals.window.prompt(
-                "Enter the URL of an ISO file (eg, https://archive.org/download/item/file.iso):", this.sDiskURL
-            );
-            if (!sURL || !(sURL = sURL.trim())) return;
-            this.sDiskURL = sURL;
-            let match = sURL.match(/^(?:ia:|https?:\/\/(?:www\.)?archive\.org\/download\/)(.+)$/i);
-            sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
-            let i, index = controlDisks.selectedIndex + 1;
+        let sDiskPath, sName;
+        if (file) {
+            if (/\.cue$/i.test(file.name)) {
+                this.printf(MESSAGE.NOTICE, "Choose the BIN file that %s names\n", file.name);
+                return;
+            }
+            sDiskPath = DiskMenu.addLocalFile(file);
+            sName = file.name;
+        } else {
+            if (!option) return;
+            sDiskPath = option.value;
+            if (sDiskPath == "?") {
+                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disc\n");
+                return;
+            }
+            if (sDiskPath.indexOf("??") == 0) {
+                let sProxy = sDiskPath.slice(2);
+                let sURL = globals.window.prompt(
+                    "Enter the URL of an ISO or BIN file (eg, https://archive.org/download/item/file.iso):", this.sDiskURL
+                );
+                if (!sURL || !(sURL = sURL.trim())) return;
+                this.sDiskURL = sURL;
+                let match = sURL.match(/^(?:ia:|https?:\/\/(?:www\.)?archive\.org\/download\/)(.+)$/i);
+                sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
+                sName = sURL.replace(/^.*\//, "") || sURL;
+            } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
+                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", option.text);
+                return;
+            }
+        }
+        if (sName && this.menu) {
+            this.menu.add(sName, sDiskPath);
+            this.menu.show(sDiskPath);
+        } else if (sName) {
+            let i;
             for (i = 0; i < controlDisks.options.length; i++) {
                 if (controlDisks.options[i].value == sDiskPath) break;
             }
             if (i == controlDisks.options.length) {
                 option = /** @type {HTMLOptionElement} */ (document.createElement("option"));
                 option.value = sDiskPath;
-                option.text = sURL.replace(/^.*\//, "") || sURL;
-                controlDisks.add(option, controlDisks.options[index] || null);
-                i = index;
+                option.text = sName;
+                controlDisks.add(option);
             }
             controlDisks.selectedIndex = i;
         }
@@ -3796,14 +3856,13 @@ export default class HDC extends Component {
     /**
      * fetchChunk(sDiskPath, iChunk, done, nAhead)
      *
-     * Gets 32Kb chunk iChunk of a CD-ROM disc, which is either an ISO image (a path or URL ending with ".iso", or
-     * with ".cdr" or ".img", which some archive.org ISO images use), which we read with a Range request (see
-     * WebLib.getRange()), or a folder of 32Kb chunk files (x00000, x00001, etc), and calls done(data, error), if any:
+     * Gets 32Kb chunk iChunk of a CD-ROM disc, which is either an image (see isImage()), which we read with a Range
+     * request (see readImage()), or a folder of 32Kb chunk files (x00000, x00001, etc), and calls done(data, error), if any:
      * immediately, if the chunk is cached, or else once it arrives, along with any other callers waiting for the same
      * chunk (eg, a read that needs a chunk that read-ahead requested).
      *
      * If nAhead is set (see READAHEAD), up to that many of the chunks that follow are fetched as well, as long as
-     * we don't have them or haven't requested them already; from an ISO image, one request gets all the chunks.
+     * we don't have them or haven't requested them already; from an image, one request gets all the chunks.
      *
      * @param {string} sDiskPath
      * @param {number} iChunk
@@ -3829,7 +3888,7 @@ export default class HDC extends Component {
             }
         }
         while (n < nChunks && !cache.has(key = sDiskPath + '#' + (iFirst + n)) && !requests.has(key)) n++;
-        if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
+        if (HDC.isImage(sDiskPath)) {
             if (n) HDC.requestChunks(sDiskPath, iFirst, n, iFirst == iChunk? done : null);
         } else {
             for (let i = 0; i < n; i++) HDC.requestChunks(sDiskPath, iFirst + i, 1, iFirst + i == iChunk? done : null);
@@ -3898,13 +3957,104 @@ export default class HDC extends Component {
             outstanding++;
             clearTimeout(timer);
             if (tries < HDC.CHUNK_TRIES) timer = setTimeout(request, HDC.CHUNK_WAIT);
-            if (/\.(iso|cdr|img)$/i.test(sDiskPath)) {
-                WebLib.getRange(sDiskPath, iFirst * 32768, n * 32768, doneChunk);
+            if (HDC.isImage(sDiskPath)) {
+                HDC.getSkip(sDiskPath, function(skip, error) {
+                    if (error) {
+                        doneChunk(sDiskPath, null, error);
+                    } else if (!skip) {
+                        HDC.readImage(sDiskPath, iFirst * 32768, n * 32768, doneChunk);
+                    } else {
+                        /**
+                         * A raw image has 2352-byte sectors, so we read the same 16 sectors per chunk and keep
+                         * just the 2Kb of data in each.
+                         */
+                        HDC.readImage(sDiskPath, iFirst * 16 * 2352, n * 16 * 2352, function(url, data, error) {
+                            if (data && !error) {
+                                let raw = new Uint8Array(data), c = Math.floor(raw.length / 2352);
+                                let bytes = new Uint8Array(c * 2048);
+                                for (let i = 0; i < c; i++) {
+                                    bytes.set(raw.subarray(i * 2352 + skip, i * 2352 + skip + 2048), i * 2048);
+                                }
+                                data = bytes.buffer;
+                            }
+                            doneChunk(url, data, error);
+                        });
+                    }
+                });
             } else {
                 WebLib.getResource(StrLib.sprintf("%s/x%05d", sDiskPath, iFirst), "arraybuffer", true, doneChunk);
             }
         };
         request();
+    }
+
+    /**
+     * isImage(sDiskPath)
+     *
+     * A disc is an image (rather than a folder of chunk files) if it's a local file or a path or URL that ends with
+     * ".iso", ".bin" (a raw image), or ".cdr" or ".img" (which some archive.org images use).
+     *
+     * @param {string} sDiskPath
+     * @returns {boolean}
+     */
+    static isImage(sDiskPath)
+    {
+        return DiskMenu.localFiles.has(sDiskPath) || /\.(iso|cdr|img|bin)$/i.test(sDiskPath);
+    }
+
+    /**
+     * readImage(sDiskPath, offset, length, done)
+     *
+     * Reads length bytes at offset in a disc image (fewer if it ends first) and calls done(sDiskPath, data, error),
+     * as WebLib.getRange() does.
+     *
+     * @param {string} sDiskPath
+     * @param {number} offset
+     * @param {number} length
+     * @param {function(string,ArrayBuffer,number)} done
+     */
+    static readImage(sDiskPath, offset, length, done)
+    {
+        let file = DiskMenu.localFiles.get(sDiskPath);
+        if (!file) {
+            WebLib.getRange(sDiskPath, offset, length, done);
+            return;
+        }
+        file.slice(offset, offset + length).arrayBuffer().then(
+            (data) => done(sDiskPath, data, 0), () => done(sDiskPath, null, -1)
+        );
+    }
+
+    /**
+     * getSkip(sDiskPath, done)
+     *
+     * Calls done(skip, error) with the offset of the 2Kb of data in each sector of a disc image: 0 if its sectors
+     * are 2Kb, or if it's a raw image of 2352-byte sectors (eg, a BIN file), which begin with a sync pattern (00h,
+     * ten FFh, 00h) and a header whose last byte is the mode, 16 for mode 1, or 24 for mode 2 (form 1, which has
+     * an 8-byte subheader).  An ISO file's sectors are always 2Kb, so only other images are checked (once).
+     *
+     * @param {string} sDiskPath
+     * @param {function(number,number)} done
+     */
+    static getSkip(sDiskPath, done)
+    {
+        let skip = HDC.discSkips.get(sDiskPath);
+        if (skip === undefined && /\.iso$/i.test(sDiskPath)) skip = 0;
+        if (skip !== undefined) {
+            done(skip, 0);
+            return;
+        }
+        HDC.readImage(sDiskPath, 0, 16, function(url, data, error) {
+            if (!data || error) {
+                done(0, error || -1);
+                return;
+            }
+            let b = new Uint8Array(data), i = 1;
+            while (i < 11 && b[i] == 0xff) i++;
+            skip = (b.length == 16 && !b[0] && i == 11 && !b[11])? (b[15] == 2? 24 : 16) : 0;
+            HDC.discSkips.set(sDiskPath, skip);
+            done(skip, 0);
+        });
     }
 
     /**

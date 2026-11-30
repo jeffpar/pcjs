@@ -1,0 +1,48 @@
+{
+	"empty": {
+		"@hidden": true,
+		"@title": "Empty Diskettes",
+		"@versions": {
+			"": {
+				"@media": [
+					{
+						"@title": "Empty Diskette (160K)",
+						"@diskette": "EMPTY-160K.json",
+						"@format": "PC160K"
+					},
+					{
+						"@title": "Empty Diskette (320K)",
+						"@diskette": "EMPTY-320K.json",
+						"@format": "PC320K"
+					},
+					{
+						"@title": "Empty Diskette (180K)",
+						"@diskette": "EMPTY-180K.json",
+						"@format": "PC180K"
+					},
+					{
+						"@title": "Empty Diskette (360K)",
+						"@diskette": "EMPTY-360K.json",
+						"@format": "PC360K"
+					},
+					{
+						"@title": "Empty Diskette (720K)",
+						"@diskette": "EMPTY-720K.json",
+						"@format": "PC720K"
+					},
+					{
+						"@title": "Empty Diskette (1.2M)",
+						"@diskette": "EMPTY-1200K.json",
+						"@format": "PC1200K"
+					},
+					{
+						"@title": "Empty Diskette (1.44M)",
+						"@diskette": "EMPTY-1440K.json",
+						"@format": "PC1440K"
+					}
+				]
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

@@ -1,0 +1,161 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"windows": {
+			"@title": "Windows",
+			"@versions": {
+				"3.00": {
+					"@title": "Microsoft Windows 3.00",
+					"@media": [
+						{
+							"@title": "Windows 3.00 (Disk 1)",
+							"@diskette": "WIN300-1200K-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.00 (Disk 2)",
+							"@diskette": "WIN300-1200K-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.00 (Disk 3)",
+							"@diskette": "WIN300-1200K-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.00 (Disk 4)",
+							"@diskette": "WIN300-1200K-DISK4.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.00 (Disk 5)",
+							"@diskette": "WIN300-1200K-DISK5.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 1)",
+							"@diskette": "WIN300-720K-DISK1.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 2)",
+							"@diskette": "WIN300-720K-DISK2.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 3)",
+							"@diskette": "WIN300-720K-DISK3.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 4)",
+							"@diskette": "WIN300-720K-DISK4.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 5)",
+							"@diskette": "WIN300-720K-DISK5.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 6)",
+							"@diskette": "WIN300-720K-DISK6.json",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "Windows 3.00 (720K Disk 7)",
+							"@diskette": "WIN300-720K-DISK7.json",
+							"@format": "PC720K"
+						}
+					]
+				},
+				"3.10": {
+					"@title": "Microsoft Windows 3.10",
+					"@media": [
+						{
+							"@title": "Windows 3.10 (Disk 1)",
+							"@diskette": "WIN310-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 2)",
+							"@diskette": "WIN310-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 3)",
+							"@diskette": "WIN310-DISK3.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 4)",
+							"@diskette": "WIN310-DISK4.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 5)",
+							"@diskette": "WIN310-DISK5.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 6)",
+							"@diskette": "WIN310-DISK6.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows 3.10 (Disk 7)",
+							"@diskette": "WIN310-DISK7.json",
+							"@format": "PC1200K"
+						}
+					]
+				},
+				"3.11": {
+					"@title": "Windows for Workgroups 3.11",
+					"@media": [
+						{
+							"@title": "Windows 3.11 (Disk 1)",
+							"@diskette": "WFW311_DISK1.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 2)",
+							"@diskette": "WFW311_DISK2.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 3)",
+							"@diskette": "WFW311_DISK3.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 4)",
+							"@diskette": "WFW311_DISK4.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 5)",
+							"@diskette": "WFW311_DISK5.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 6)",
+							"@diskette": "WFW311_DISK6.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 7)",
+							"@diskette": "WFW311_DISK7.json",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "Windows 3.11 (Disk 8)",
+							"@diskette": "WFW311_DISK8.json",
+							"@format": "PC1440K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

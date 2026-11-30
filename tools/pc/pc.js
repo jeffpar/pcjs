@@ -3835,12 +3835,21 @@ export default class PC extends PCJSLib {
         this.serial = PC.removeFlag(argv, 'serial', defaults['serial'] || this.serial);
         this.com2 = PC.removeArg(argv, 'com2', defaults['com2'] || this.com2);
         /**
-         * --cdrom accepts an ISO file or a folder of 32Kb chunk files (see HDC.processPacket()), either local or
-         * an http(s) URL; a local path is relative to the current directory.
+         * --cdrom accepts an ISO file, a raw image (eg, a BIN file), or a folder of 32Kb chunk files (see
+         * HDC.processPacket()), either local or an http(s) URL; a local path is relative to the current directory.
+         * A local CUE file is replaced by the first file it names (relative to the CUE file), which is the data track.
          */
         this.cdrom = PC.removeArg(argv, 'cdrom', defaults['cdrom'] || this.cdrom);
         if (this.cdrom && !this.cdrom.match(/^https?:/i)) {
             this.cdrom = node.path.resolve(this.cdrom);
+            if (this.cdrom.match(/\.cue$/i) && node.fs.existsSync(this.cdrom)) {
+                let match = node.fs.readFileSync(this.cdrom, "utf8").match(/^\s*FILE\s+(?:"([^"]*)"|(\S+))/im);
+                if (!match) {
+                    printf("error: no FILE in %s\n", this.cdrom);
+                    this.exit(1);
+                }
+                this.cdrom = node.path.resolve(node.path.dirname(this.cdrom), match[1] || match[2]);
+            }
             if (!node.fs.existsSync(this.cdrom)) {
                 printf("error: unable to find %s\n", this.cdrom);
                 this.exit(1);
@@ -4265,7 +4274,7 @@ export default class PC extends PCJSLib {
                 "--boot=[drive]":           "\tselect boot drive (A, C, or none)",
                 "--commands[=...]":         "execute commands, separated by semicolons",
                 "--com2=[command]":         "connect COM2 to a program's input and output",
-                "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO file, chunk folder, or URL",
+                "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO, BIN, or CUE file, chunk folder, or URL",
                 "--select=[machine]":       "select machine configuration file",
                 "--speed=[multiplier]":     "set CPU speed multiplier (eg, 4 for 4x)",
                 "--ram=[nK]":               "\tset RAM size in 16K steps, or 64K on a PC AT (eg, 640K or 2M)",

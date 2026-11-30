@@ -1,0 +1,60 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"magazines": {
+			"@title": "Magazines",
+			"@versions": {
+				"pcm": {
+					"@title": "PC Magazine Diskettes",
+					"@media": [
+						{
+							"@title": "PC Magazine (Vol. 14 No. 01)",
+							"@diskette": "PCMAG-VOL14N01.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 14 No. 02)",
+							"@diskette": "PCMAG-VOL14N02.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 14 No. 03)",
+							"@diskette": "PCMAG-VOL14N03.json",
+							"@format": "PC320K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 14 No. 04)",
+							"@diskette": "PCMAG-VOL14N04.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 14 No. 05)",
+							"@diskette": "PCMAG-VOL14N05.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 14 No. 06)",
+							"@diskette": "PCMAG-VOL14N06.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "PC Magazine Utilities Disk Library - User Handbook (1989)",
+							"@link": "https://miscdisks.pcjs.org/pcx86/sw/magazines/pcm/PCMAG-UTIL-BOOKLET-1989.pdf",
+							"@cover": "PCMAG-UTIL-BOOKLET-1989.jpg",
+							"@source": "PCjs"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

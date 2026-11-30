@@ -1,0 +1,114 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"magazines": {
+			"@title": "Magazines",
+			"@versions": {
+				"pcm": {
+					"@title": "PC Magazine Diskettes",
+					"@media": [
+						{
+							"@title": "PC Magazine (Vol. 06 No. 08)",
+							"@diskette": "PCMAG-VOL06N08.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 09)",
+							"@diskette": "PCMAG-VOL06N09.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 10)",
+							"@diskette": "PCMAG-VOL06N10.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 11)",
+							"@diskette": "PCMAG-VOL06N11.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 12)",
+							"@diskette": "PCMAG-VOL06N12.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 13)",
+							"@diskette": "PCMAG-VOL06N13.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 14)",
+							"@diskette": "PCMAG-VOL06N14.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 15)",
+							"@diskette": "PCMAG-VOL06N15.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 16)",
+							"@diskette": "PCMAG-VOL06N16.json",
+							"@format": "PC320K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 17)",
+							"@diskette": "PCMAG-VOL06N17.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 18)",
+							"@diskette": "PCMAG-VOL06N18.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 19)",
+							"@diskette": "PCMAG-VOL06N19.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 20)",
+							"@diskette": "PCMAG-VOL06N20.json",
+							"@format": "PC320K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 21)",
+							"@diskette": "PCMAG-VOL06N21.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Magazine (Vol. 06 No. 22)",
+							"@diskette": "PCMAG-VOL06N22.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "PC Magazine Utilities Disk Library - User Handbook (1989)",
+							"@link": "https://miscdisks.pcjs.org/pcx86/sw/magazines/pcm/PCMAG-UTIL-BOOKLET-1989.pdf",
+							"@cover": "PCMAG-UTIL-BOOKLET-1989.jpg",
+							"@source": "PCjs"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

@@ -1,0 +1,76 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"magazines": {
+			"@title": "Magazines",
+			"@versions": {
+				"bbd": {
+					"@title": "Big Blue Disk",
+					"@media": [
+						{
+							"@title": "Big Blue Disk #81",
+							"@diskette": "ODM81.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm81"
+						},
+						{
+							"@title": "Big Blue Disk #82",
+							"@diskette": "ODM82.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm82"
+						},
+						{
+							"@title": "Big Blue Disk #83",
+							"@diskette": "ODM83.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm83"
+						},
+						{
+							"@title": "Big Blue Disk #84",
+							"@diskette": "ODM84.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm84"
+						},
+						{
+							"@title": "Big Blue Disk #85",
+							"@diskette": "ODM85.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm85"
+						},
+						{
+							"@title": "Big Blue Disk #86",
+							"@diskette": "ODM86.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm86"
+						},
+						{
+							"@title": "Big Blue Disk #87",
+							"@diskette": "ODM87.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm87"
+						},
+						{
+							"@title": "Big Blue Disk #88",
+							"@diskette": "ODM88.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm88"
+						},
+						{
+							"@title": "Big Blue Disk #89",
+							"@diskette": "ODM89.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm89"
+						},
+						{
+							"@title": "Big Blue Disk #90",
+							"@diskette": "ODM90.json",
+							"@archive": "folder",
+							"@source": "https://archive.org/details/odm90"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

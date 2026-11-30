@@ -1,0 +1,397 @@
+{
+	"app": {
+		"@title": "Applications",
+		"microsoft": {
+			"@title": "Microsoft",
+			"word": {
+				"@title": "Microsoft Word",
+				"@versions": {
+					"1.10": {
+						"@title": "Microsoft Word 1.10",
+						"@media": [
+							{
+								"@title": "MS Word 1.10",
+								"@diskette": "MSWORD-110.json",
+								"@format": "PC320K",
+								"@kryoflux": true,
+								"@args": "--suppData=/software/pcx86/app/microsoft/word/1.15/README.md"
+							}
+						]
+					},
+					"1.15": {
+						"@title": "Microsoft Word 1.15",
+						"@media": [
+							{
+								"@title": "MS Word 1.15 (Program)",
+								"@diskette": "MSWORD-115-PROGRAM-BACKUP.json",
+								"@format": "PC360K",
+								"@kryoflux": true,
+								"@args": "--suppData=/software/pcx86/app/microsoft/word/1.15/README.md"
+							},
+							{
+								"@title": "MS Word 1.15 (Utilities)",
+								"@diskette": "MSWORD-115-UTILITIES.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 1.15 (Learning)",
+								"@diskette": "MSWORD-100-LEARNING.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"2.00": {
+						"@title": "Microsoft Word 2.00",
+						"@media": [
+							{
+								"@title": "MS Word 2.00 (Disk 1)",
+								"@diskette": "WORD20-DISK1.json",
+								"@format": "PC360K",
+								"@kryoflux": true,
+								"@args": "--suppData=/software/pcx86/app/microsoft/word/2.00/README.md",
+								"@photo": "jpg",
+								"@source": "https://winworldpc.com/product/microsoft-word/2x-dos"
+							},
+							{
+								"@title": "MS Word 2.00 (Disk 1 Backup)",
+								"@diskette": "WORD20-DISK1-BACKUP.json",
+								"@format": "PC360K",
+								"@kryoflux": true,
+								"@args": "--suppData=/software/pcx86/app/microsoft/word/2.00/README.md",
+								"@photo": "jpg",
+								"@source": "https://winworldpc.com/product/microsoft-word/2x-dos"
+							},
+							{
+								"@title": "MS Word 2.00 (Disk 2)",
+								"@diskette": "WORD20-DISK2.json",
+								"@format": "PC360K",
+								"@kryoflux": true,
+								"@photo": "jpg",
+								"@source": "https://winworldpc.com/product/microsoft-word/2x-dos"
+							},
+							{
+								"@title": "MS Word 2.00 (Disk 3)",
+								"@diskette": "WORD20-DISK3.json",
+								"@format": "PC360K",
+								"@kryoflux": true,
+								"@photo": "jpg",
+								"@source": "https://winworldpc.com/product/microsoft-word/2x-dos"
+							},
+							{
+								"@title": "MS Word 2.00 (Disk 4)",
+								"@diskette": "WORD20-DISK4.json",
+								"@format": "PC360K",
+								"@photo": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"3.00": {
+						"@title": "Microsoft Word 3.00",
+						"@media": [
+							{
+								"@title": "MS Word 3.00 (Disk 1)",
+								"@diskette": "WORD30-DISK1-PROGRAM.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.00 (Disk 2)",
+								"@diskette": "WORD30-DISK2-SPELL.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.00 (Disk 3)",
+								"@diskette": "WORD30-DISK3-UTILITIES.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.00 (Disk 4)",
+								"@diskette": "WORD30-DISK4-PRINTER.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.00 (Disk 5)",
+								"@diskette": "WORD30-DISK5-LEARNMOU.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.00 (Disk 6)",
+								"@diskette": "WORD30-DISK6-LEARNKBD.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"3.10": {
+						"@title": "Microsoft Word 3.10",
+						"@media": [
+							{
+								"@title": "MS Word 3.10 (Disk 1)",
+								"@diskette": "WORD31-DISK1-PROGRAM.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 2)",
+								"@diskette": "WORD31-DISK2-SPELL.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 3)",
+								"@diskette": "WORD31-DISK3-THESAURUS.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 4)",
+								"@diskette": "WORD31-DISK4-UTILITIES.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 5)",
+								"@diskette": "WORD31-DISK5-PRINTER.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 6)",
+								"@diskette": "WORD31-DISK6-PRINTER.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 7)",
+								"@diskette": "WORD31-DISK7-LEARNMOU.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Word 3.10 (Disk 8)",
+								"@diskette": "WORD31-DISK8-LEARNKBD.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "Microsoft Word 5.00",
+						"@media": [
+							{
+								"@title": "MS Word 5.00 (Program 1)",
+								"@diskette": "WORD50-PROGRAM1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Program 2)",
+								"@diskette": "WORD50-PROGRAM2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Spell)",
+								"@diskette": "WORD50-SPELL.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Thesaurus)",
+								"@diskette": "WORD50-THESAURUS.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Utilities 1)",
+								"@diskette": "WORD50-UTILITIES1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Utilities 2)",
+								"@diskette": "WORD50-UTILITIES2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Utilities 3)",
+								"@diskette": "WORD50-UTILITIES3.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Utilities/Print)",
+								"@diskette": "WORD50-UTILPRINT.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Printers 1)",
+								"@diskette": "WORD50-PRINTERS1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Printers 2)",
+								"@diskette": "WORD50-PRINTERS2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Learning Kbd)",
+								"@diskette": "WORD50-LEARNKBD.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Learning Mouse)",
+								"@diskette": "WORD50-LEARNMOU.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.00 (Learning Adv)",
+								"@diskette": "WORD50-LEARNADV.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"5.0A": {
+						"@title": "Microsoft Word 5.0A",
+						"@media": [
+							{
+								"@title": "MS Word 5.0A (Program 1)",
+								"@diskette": "WORD50A-PROGRAM1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Program 2)",
+								"@diskette": "WORD50A-PROGRAM2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Spell)",
+								"@diskette": "WORD50A-SPELL.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Thesaurus)",
+								"@diskette": "WORD50A-THESAURUS.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Utilities 1)",
+								"@diskette": "WORD50A-UTILITIES1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Utilities 2)",
+								"@diskette": "WORD50A-UTILITIES2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Utilities 3)",
+								"@diskette": "WORD50A-UTILITIES3.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Utilities/Print)",
+								"@diskette": "WORD50A-UTILPRINT.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Printers 1)",
+								"@diskette": "WORD50A-PRINTERS1.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Printers 2)",
+								"@diskette": "WORD50A-PRINTERS2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Learning Kbd)",
+								"@diskette": "WORD50A-LEARNKBD.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Learning Mouse)",
+								"@diskette": "WORD50A-LEARNMOU.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Word 5.0A (Learning Adv)",
+								"@diskette": "WORD50A-LEARNADV.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					}
+				}
+			},
+			"winword": {
+				"@title": "Word for Windows",
+				"@versions": {
+					"2.0c": {
+						"@title": "Word for Windows 2.0c",
+						"@hardware": {
+							"config": "/machines/pcx86/ibm/5170/vga/2048kb/machine.xml",
+							"drives": "[{name:\"20Mb Hard Disk\",type:2,path:\"/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json\"}]"
+						},
+						"@media": [
+							{
+								"@title": "Word for Windows 2.0c (Disk 1)",
+								"@diskette": "WINWORD20-DISK1.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "Word for Windows 2.0c (Disk 2)",
+								"@diskette": "WINWORD20-DISK2.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "Word for Windows 2.0c (Disk 3)",
+								"@diskette": "WINWORD20-DISK3.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "Word for Windows 2.0c (Disk 4)",
+								"@diskette": "WINWORD20-DISK4.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "Word for Windows 2.0c (Disk 5)",
+								"@diskette": "WINWORD20-DISK5.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "Word for Windows 2.0c (Disk 6)",
+								"@diskette": "WINWORD20-DISK6.json",
+								"@format": "PC1440K",
+								"@photo": "jpg"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}
