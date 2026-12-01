@@ -12092,7 +12092,7 @@ class Busx86 extends Component {
      */
     constructor(parmsBus, cpu, dbg)
     {
-        super("Busx86", parmsBus);
+        super("Bus", parmsBus);
 
         this.cpu = cpu;
         this.dbg = dbg;
@@ -48831,7 +48831,7 @@ class ROMx86 extends Component {
      */
     constructor(parmsROM)
     {
-        super("ROMx86", parmsROM, MESSAGE.MEM);
+        super("ROM", parmsROM, MESSAGE.MEM);
 
         this.abROM = null;
         this.addrROM = +parmsROM['addr'];       // we allow numbers or strings (JSON strings permit hex)
@@ -49240,7 +49240,7 @@ class RAMx86 extends Component {
      */
     constructor(parmsRAM)
     {
-        super("RAMx86", parmsRAM);
+        super("RAM", parmsRAM);
 
         this.addrRAM = +parmsRAM['addr'];       // we allow numbers or strings (JSON strings permit hex)
         this.sizeRAM = +parmsRAM['size'];       // we allow numbers or strings (JSON strings permit hex)
@@ -52905,6 +52905,10 @@ class Keyboardx86 extends Component {
      */
     onCopy(event)
     {
+        /**
+         * While the textarea overlay is shown (the startup messages, or CTRL-ALT-SLASH), copy its selected text instead.
+         */
+        if (this.cmp && (this.cmp.cDiagnosticScreens || this.cmp.fShowDiagnostics)) return;
         if (event.stopPropagation) event.stopPropagation();
         if (event.preventDefault) event.preventDefault();
         var clipboardData = event.clipboardData || window.clipboardData;
@@ -67614,13 +67618,14 @@ class Mouse extends Component {
     processMouseEvent(event, fDown)
     {
         if (fDown !== undefined) {
-            if (this.fLocked === false && this.fActive) {
+            if (this.fLocked === false && this.fActive && !this.cmp.fShowDiagnostics) {
                 /**
                  * If there's no support for automatic pointer locking in the Video component, notifyPointerActive()
                  * will return false, and we will set fLocked to null, ensuring that we never attempt this again.
                  *
                  * The pointer is locked only while the mouse is active (ie, after software has powered it on), so a
-                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone.
+                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone, and
+                 * not while the textarea overlay is shown (see Computer.toggleDiagnostics()), so its text can be selected.
                  */
                 if (!this.aVideo.length || !this.aVideo[0].notifyPointerActive(true)) {
                     this.fLocked = null;
@@ -75414,7 +75419,20 @@ class HDC extends Component {
             }
             this.menu = new DiskMenu(this, controlDisks, "", [], "name", aliases);
             if (this.fLocalDisks) this.menu.add("Local Disc", "?");
-            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {});
+            let hdc = this;
+            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {
+                /**
+                 * Look up the name of each drive's disc now, so that any lists it's in are loaded before the machine
+                 * is powered (ie, without progress messages), and then report the disc.
+                 */
+                for (let iDrive = 0; iDrive < hdc.aDrives.length; iDrive++) {
+                    let sDiskPath = hdc.aDrives[iDrive].sDiskPath;
+                    if (!sDiskPath) continue;
+                    hdc.menu.search(DiskMenu.byPath(sDiskPath), sDiskPath, function(result) {
+                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", result? result.disk['name'] : sDiskPath.replace(/^.*\//, ""), hdc.getDriveLetter(iDrive));
+                    });
+                }
+            });
         }
 
         this.fdc = cmp.getMachineComponent("FDC");
@@ -76140,6 +76158,30 @@ class HDC extends Component {
         }
         drive.sDiskPath = sDiskPath;
         drive.fMediaChanged = true;     // the next packet command (see processPacket()) reports UNIT ATTENTION
+        if (sDiskPath) {
+            this.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName || option.text, this.getDriveLetter(iDrive));
+        } else {
+            this.printf(MESSAGE.STATUS, "Drive %s unloaded\n", this.getDriveLetter(iDrive));
+        }
+    }
+
+    /**
+     * getDriveLetter(iDrive)
+     *
+     * Returns the letter of a CD-ROM drive, which follows the hard disks of the other controllers (as DOS usually
+     * assigns it).
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     * @returns {string}
+     */
+    getDriveLetter(iDrive)
+    {
+        let nDrives = iDrive, controller = null;
+        while ((controller = this.cmp.getMachineComponent("HDC", controller))) {
+            if (!controller.fATAPI) nDrives += controller.aDrives.length;
+        }
+        return String.fromCharCode(0x43 + nDrives);
     }
 
     /**

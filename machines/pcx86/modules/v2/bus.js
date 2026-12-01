@@ -166,7 +166,7 @@ export default class Busx86 extends Component {
      */
     constructor(parmsBus, cpu, dbg)
     {
-        super("Busx86", parmsBus);
+        super("Bus", parmsBus);
 
         this.cpu = cpu;
         this.dbg = dbg;
