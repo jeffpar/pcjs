@@ -71652,6 +71652,7 @@ class FDC extends Component {
             controlSelect.onchange = function onChangeListDrives(event) {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
                 if (iDrive != null) fdc.displayDiskette(iDrive, true);
+                fdc.updateMountFile(true);
             };
             return true;
 
@@ -71722,13 +71723,23 @@ class FDC extends Component {
             }
             this.bindings[sBinding] = controlForm;
             /**
+             * A page can replace the file control's own button and text (eg, "Choose File" and "No file chosen"),
+             * which browsers don't let pages change, with a button that clicks the (hidden) file control and a span
+             * that names the chosen file, or shows its original text (eg, "No image chosen") when none is chosen.
+             */
+            let controlChoose = controlForm.querySelector("button");
+            if (controlChoose) {
+                controlChoose.onclick = function onClickChooseDisk() {
+                    controlForm.querySelector("input[type=file]").click();
+                };
+            }
+            let controlName = controlForm.querySelector("span");
+            if (controlName) this.sNoFile = controlName.textContent;
+            /**
              * Enable "Mount" button only if a file is actually selected
              */
             controlForm.onchange = function onChangeMountDisk() {
-                let fieldset = controlForm.children[0];
-                let files = fieldset.children[0].files;
-                let submit = fieldset.children[1];
-                submit.disabled = !files.length;
+                fdc.updateMountFile();
             };
             controlForm.onsubmit = function onSubmitMountDisk(event) {
                 let file = event.currentTarget[1].files[0];
@@ -71741,6 +71752,7 @@ class FDC extends Component {
                 } else if (file) {
                     fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
+                fdc.updateMountFile(true);
                 if (fdc.cmp) fdc.cmp.updateFocus();
                 /**
                  * Prevent reloading of web page after form submission
@@ -72642,6 +72654,7 @@ class FDC extends Component {
             let externalDrive = this.externalDrives[this.externalActive];
             externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
         }
+        this.updateMountFile(true);
         if (this.cmp) this.cmp.updateFocus();
     }
 
@@ -73177,6 +73190,30 @@ class FDC extends Component {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * updateMountFile(fClear)
+     *
+     * Updates the "Mount" button (enabled only if a file is chosen) and the name of the chosen file, if the page
+     * shows one (see setBinding()).  The choice is cleared (fClear) whenever a disk is mounted or loaded, or the
+     * selected drive changes, so that the control names only a file that's been chosen but not yet mounted; a
+     * mounted file is named by the disk list instead (see DiskMenu.addLocalFile()).
+     *
+     * @this {FDC}
+     * @param {boolean} [fClear]
+     */
+    updateMountFile(fClear)
+    {
+        let controlForm = this.bindings["mountDisk"];
+        if (controlForm) {
+            let input = controlForm.querySelector("input[type=file]");
+            if (fClear) input.value = "";
+            let file = input.files[0];
+            let controlName = controlForm.querySelector("span");
+            if (controlName) controlName.textContent = file? file.name : this.sNoFile;
+            controlForm.querySelector("input[type=submit]").disabled = !file;
         }
     }
 
