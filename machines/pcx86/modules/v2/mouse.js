@@ -615,13 +615,14 @@ export default class Mouse extends Component {
     processMouseEvent(event, fDown)
     {
         if (fDown !== undefined) {
-            if (this.fLocked === false && this.fActive) {
+            if (this.fLocked === false && this.fActive && !this.cmp.fShowDiagnostics) {
                 /**
                  * If there's no support for automatic pointer locking in the Video component, notifyPointerActive()
                  * will return false, and we will set fLocked to null, ensuring that we never attempt this again.
                  *
                  * The pointer is locked only while the mouse is active (ie, after software has powered it on), so a
-                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone.
+                 * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone, and
+                 * not while the textarea overlay is shown (see Computer.toggleDiagnostics()), so its text can be selected.
                  */
                 if (!this.aVideo.length || !this.aVideo[0].notifyPointerActive(true)) {
                     this.fLocked = null;

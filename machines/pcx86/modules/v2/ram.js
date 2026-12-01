@@ -41,7 +41,7 @@ export default class RAMx86 extends Component {
      */
     constructor(parmsRAM)
     {
-        super("RAMx86", parmsRAM);
+        super("RAM", parmsRAM);
 
         this.addrRAM = +parmsRAM['addr'];       // we allow numbers or strings (JSON strings permit hex)
         this.sizeRAM = +parmsRAM['size'];       // we allow numbers or strings (JSON strings permit hex)

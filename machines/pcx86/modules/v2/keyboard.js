@@ -3033,6 +3033,10 @@ export default class Keyboardx86 extends Component {
      */
     onCopy(event)
     {
+        /**
+         * While the textarea overlay is shown (the startup messages, or CTRL-ALT-SLASH), copy its selected text instead.
+         */
+        if (this.cmp && (this.cmp.cDiagnosticScreens || this.cmp.fShowDiagnostics)) return;
         if (event.stopPropagation) event.stopPropagation();
         if (event.preventDefault) event.preventDefault();
         var clipboardData = event.clipboardData || window.clipboardData;

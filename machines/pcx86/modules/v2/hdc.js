@@ -895,7 +895,20 @@ export default class HDC extends Component {
             }
             this.menu = new DiskMenu(this, controlDisks, "", [], "name", aliases);
             if (this.fLocalDisks) this.menu.add("Local Disc", "?");
-            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {});
+            let hdc = this;
+            this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {
+                /**
+                 * Look up the name of each drive's disc now, so that any lists it's in are loaded before the machine
+                 * is powered (ie, without progress messages), and then report the disc.
+                 */
+                for (let iDrive = 0; iDrive < hdc.aDrives.length; iDrive++) {
+                    let sDiskPath = hdc.aDrives[iDrive].sDiskPath;
+                    if (!sDiskPath) continue;
+                    hdc.menu.search(DiskMenu.byPath(sDiskPath), sDiskPath, function(result) {
+                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", result? result.disk['name'] : sDiskPath.replace(/^.*\//, ""), hdc.getDriveLetter(iDrive));
+                    });
+                }
+            });
         }
 
         this.fdc = cmp.getMachineComponent("FDC");
@@ -1621,6 +1634,30 @@ export default class HDC extends Component {
         }
         drive.sDiskPath = sDiskPath;
         drive.fMediaChanged = true;     // the next packet command (see processPacket()) reports UNIT ATTENTION
+        if (sDiskPath) {
+            this.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName || option.text, this.getDriveLetter(iDrive));
+        } else {
+            this.printf(MESSAGE.STATUS, "Drive %s unloaded\n", this.getDriveLetter(iDrive));
+        }
+    }
+
+    /**
+     * getDriveLetter(iDrive)
+     *
+     * Returns the letter of a CD-ROM drive, which follows the hard disks of the other controllers (as DOS usually
+     * assigns it).
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     * @returns {string}
+     */
+    getDriveLetter(iDrive)
+    {
+        let nDrives = iDrive, controller = null;
+        while ((controller = this.cmp.getMachineComponent("HDC", controller))) {
+            if (!controller.fATAPI) nDrives += controller.aDrives.length;
+        }
+        return String.fromCharCode(0x43 + nDrives);
     }
 
     /**

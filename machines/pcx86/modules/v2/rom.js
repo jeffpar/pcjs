@@ -296,7 +296,7 @@ export default class ROMx86 extends Component {
      */
     constructor(parmsROM)
     {
-        super("ROMx86", parmsROM, MESSAGE.MEM);
+        super("ROM", parmsROM, MESSAGE.MEM);
 
         this.abROM = null;
         this.addrROM = +parmsROM['addr'];       // we allow numbers or strings (JSON strings permit hex)
