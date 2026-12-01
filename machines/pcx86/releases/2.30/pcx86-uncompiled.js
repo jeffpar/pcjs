@@ -70269,6 +70269,7 @@ class DiskMenu {
         this.typed = "";                // the characters typed to find a row (see onKey())
         this.msTyped = 0;               // and when the last one was typed
         this.onResize = null;           // the window "resize" listener, while the panel is open
+        this.onTouch = null;            // the document "touchstart" listener, while the panel is open
         if (this.control) {
             let children = this.control.children;
             for (let i = 0; i < children.length; i++) {
@@ -70753,9 +70754,16 @@ class DiskMenu {
         let onPress = function(event) {
             event.preventDefault();
             if (menu.panel) menu.closePanel(); else menu.openPanel();
-            control.focus();
+            /*
+             * On touch devices, focusing a select opens the native picker (eg, iOS Safari), which covers the panel,
+             * and dismissing it blurs the control, which closes the panel; openPanel() closes it on outside touches.
+             */
+            if (event.type != "touchend") control.focus();
         };
         control.addEventListener("mousedown", onPress);
+        control.addEventListener("touchstart", function(event) {
+            event.preventDefault();             // keep the native picker closed
+        });
         control.addEventListener("touchend", onPress);
         control.addEventListener("keydown", function(event) {
             if (menu.onKey(/** @type {KeyboardEvent} */ (event))) event.preventDefault();
@@ -70806,6 +70814,11 @@ class DiskMenu {
         panel.style.top = (fBelow? rect.bottom + win.scrollY : rect.top + win.scrollY - panel.offsetHeight) + "px";
         this.onResize = function() { menu.closePanel(); };
         win.addEventListener("resize", this.onResize);
+        this.onTouch = function(event) {
+            let target = /** @type {Node} */ (event.target);
+            if (!panel.contains(target) && !control.contains(target)) menu.closePanel();
+        };
+        document.addEventListener("touchstart", this.onTouch, true);
     }
 
     /**
@@ -70819,6 +70832,7 @@ class DiskMenu {
             this.panel.parentNode.removeChild(this.panel);
             this.panel = null;
             globals.window.removeEventListener("resize", this.onResize);
+            document.removeEventListener("touchstart", this.onTouch, true);
         }
     }
 
