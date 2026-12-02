@@ -32,7 +32,8 @@ import { globals } from "./defines.js";
  * (loading its list, if it hasn't been loaded yet) and closes any other, clicking an open menu closes it, and the
  * panel stays open until a disk is clicked.  An open menu's menus and disks are listed below it, indented.  A disk
  * that's mounted (or shown) opens the menus that contain it, and a search for a disk by path or name (eg, to
- * auto-mount it) loads the lists, in the order they're listed, until it's found.
+ * auto-mount it) checks the lists already loaded (eg, an <optgroup>'s), and then loads the others, in the order
+ * they're listed, until it's found.
  *
  * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
  * tells the user to use "Choose File" and "Mount") and "Remote Disk" or "Disc" (any other value starting with "?",
@@ -455,7 +456,8 @@ export default class DiskMenu {
      * search(test, path, done, node)
      *
      * Like find(), but loads lists as needed (skipping any whose "@prefix" path doesn't match), and calls done
-     * with the result.
+     * with the result.  The lists already loaded (eg, an <optgroup>'s) are checked first, so that finding a disk in
+     * one of them loads no other lists.
      *
      * @this {DiskMenu}
      * @param {function(Object):boolean} test
@@ -465,11 +467,10 @@ export default class DiskMenu {
      */
     search(test, path, done, node = this.root)
     {
-        for (let i = 0; i < node.disks.length; i++) {
-            if (test(node.disks[i])) {
-                done({node, disk: node.disks[i]});
-                return;
-            }
+        let result = this.find(test, node);
+        if (result) {
+            done(result);
+            return;
         }
         let menu = this, i = 0;
         let ignore = function() {};

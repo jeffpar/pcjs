@@ -86,6 +86,7 @@
  */
 .pcjs-monitor-border {
   padding: 4px; /* black border around the canvas */
+  box-sizing: border-box; /* the border is inside the 100% width, so the chassis never scrolls */
 }
 .pcjs-monitor-border .pcjs-surface {
   display: block; /* no descender gap below the canvas, so the border stays even */
@@ -175,6 +176,7 @@
   float: left;
   text-align: right;
   font-size: small;
+  line-height: 16px; /* the VT100 LEDs' height, which centers the capitals on them */
 }
 .pcjs-controls textarea {
   font-family: Monaco, monospace;
@@ -337,7 +339,7 @@
   float: left;
   width: 8px;
   height: 8px;
-  margin: 4px;
+  margin: 5px 4px 3px; /* 1px lower, centering it on its label's text */
   border: 1px solid black;
   text-align: center;
   vertical-align: middle;
