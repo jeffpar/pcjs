@@ -1632,13 +1632,57 @@ export default class HDC extends Component {
             }
             controlDisks.selectedIndex = i;
         }
+        this.mountDisc(iDrive, sDiskPath, sName || option.text);
+    }
+
+    /**
+     * mountDisc(iDrive, sDiskPath, sName)
+     *
+     * Puts the disc at sDiskPath (or none, if it's empty) in the drive, which reads it as it's needed.
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     * @param {string} sDiskPath
+     * @param {string} sName
+     */
+    mountDisc(iDrive, sDiskPath, sName)
+    {
+        let drive = this.aDrives[iDrive];
         drive.sDiskPath = sDiskPath;
         drive.fMediaChanged = true;     // the next packet command (see processPacket()) reports UNIT ATTENTION
         if (sDiskPath) {
-            this.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName || option.text, this.getDriveLetter(iDrive));
+            this.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName, this.getDriveLetter(iDrive));
         } else {
             this.printf(MESSAGE.STATUS, "Drive %s unloaded\n", this.getDriveLetter(iDrive));
         }
+    }
+
+    /**
+     * loadNamedDisk(iDrive, sName, done)
+     *
+     * Puts a disc in the drive, by name (in any case) from the drive's disc lists, or by path or URL (see
+     * DiskMenu.findDisk()), for a request from a program in the machine (see FDC.intDOS()).
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     * @param {string} sName
+     * @param {function(number)} done (called with 0 if successful, or 2 if the disc wasn't found)
+     */
+    loadNamedDisk(iDrive, sName, done)
+    {
+        let hdc = this;
+        DiskMenu.findDisk(this.menu, sName, function(sDiskPath, sDiskName) {
+            if (sDiskPath == null) {
+                done(2);
+                return;
+            }
+            if (hdc.menu) {
+                if (sDiskPath) hdc.menu.add(sDiskName, sDiskPath);
+                hdc.menu.show(sDiskPath);
+            }
+            hdc.mountDisc(iDrive, sDiskPath, sDiskName);
+            done(0);
+        });
     }
 
     /**

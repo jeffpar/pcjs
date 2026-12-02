@@ -392,6 +392,42 @@ export default class DiskMenu {
     }
 
     /**
+     * findDisk(menu, sName, done)
+     *
+     * Finds a disk by name (in any case) in a menu's lists, loading them as needed, or by path, if the name
+     * has a "/" (eg, a URL, whose alias prefix, like "ia:", is replaced), and calls done with its path and name.
+     * The name "None" gives an empty path, and a disk that isn't found gives a null path.
+     *
+     * @param {DiskMenu|null} menu
+     * @param {string} sName
+     * @param {function((string|null),string)} done
+     */
+    static findDisk(menu, sName, done)
+    {
+        if (sName.toUpperCase() == "NONE") {
+            done("", "");
+        } else if (sName.indexOf('/') >= 0) {
+            let sDiskPath = sName;
+            if (menu) {
+                for (let prefix in menu.aliases) {
+                    if (!sDiskPath.indexOf(prefix)) {
+                        sDiskPath = menu.aliases[prefix] + sDiskPath.slice(prefix.length);
+                        break;
+                    }
+                }
+            }
+            done(sDiskPath, sName.replace(/^.*\//, ""));
+        } else if (menu) {
+            let sUpper = sName.toUpperCase();
+            menu.search(function(disk) { return disk['name'].toUpperCase() == sUpper; }, "", function(result) {
+                done(result? result.disk['path'] : null, result? result.disk['name'] : sName);
+            });
+        } else {
+            done(null, sName);
+        }
+    }
+
+    /**
      * find(test, node)
      *
      * Finds a disk in the lists loaded so far (each list's disks before those of its menus).
