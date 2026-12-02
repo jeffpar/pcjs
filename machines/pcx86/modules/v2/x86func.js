@@ -1318,10 +1318,13 @@ X86.fnLFS = function(dst, src)
 X86.fnLGDT = function(dst, src)
 {
     /**
-     * TODO: Consider swapping out this function whenever setProtMode() changes the mode to V86-mode.
+     * NOTE: The following code shouldn't need to also test X86.PS.VM, because V86-mode is CPL 3 (and LGDT and
+     * LIDT cause a GP fault there, not an invalid opcode fault).
      */
-    if (this.regEA === X86.ADDR_INVALID || I386 && (this.regPS & X86.PS.VM)) {
+    if (this.regEA === X86.ADDR_INVALID) {
         X86.opInvalid.call(this);
+    } else if (this.nCPL) {
+        X86.helpFault.call(this, X86.EXCEPTION.GP_FAULT, 0);
     } else {
         /**
          * Hopefully it won't hurt to always fetch a 32-bit base address (even on an 80286), which we then
@@ -1380,10 +1383,13 @@ X86.fnLGS = function(dst, src)
 X86.fnLIDT = function(dst, src)
 {
     /**
-     * TODO: Consider swapping out this function whenever setProtMode() changes the mode to V86-mode.
+     * NOTE: The following code shouldn't need to also test X86.PS.VM, because V86-mode is CPL 3 (and LGDT and
+     * LIDT cause a GP fault there, not an invalid opcode fault).
      */
-    if (this.regEA === X86.ADDR_INVALID || I386 && (this.regPS & X86.PS.VM)) {
+    if (this.regEA === X86.ADDR_INVALID) {
         X86.opInvalid.call(this);
+    } else if (this.nCPL) {
+        X86.helpFault.call(this, X86.EXCEPTION.GP_FAULT, 0);
     } else {
         /**
          * Hopefully it won't hurt to always fetch a 32-bit base address (even on an 80286), which we then
@@ -1433,10 +1439,11 @@ X86.fnLLDT = function(dst, src)
 X86.fnLMSW = function(dst, src)
 {
     /**
-     * TODO: Consider swapping out this function whenever setProtMode() changes the mode to V86-mode.
+     * NOTE: The following code shouldn't need to also test X86.PS.VM, because V86-mode is CPL 3 (and LMSW
+     * causes a GP fault there, not an invalid opcode fault).
      */
-    if (I386 && (this.regPS & X86.PS.VM)) {
-        X86.opInvalid.call(this);
+    if (this.nCPL) {
+        X86.helpFault.call(this, X86.EXCEPTION.GP_FAULT, 0);
     } else {
         this.setMSW(dst);
         this.nStepCycles -= (this.regEA === X86.ADDR_INVALID? 3 : 6);

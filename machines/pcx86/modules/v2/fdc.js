@@ -11,6 +11,7 @@ import ChipSet from "./chipset.js";
 import Disk from "./disk.js";
 import DiskMenu from "./diskmenu.js";
 import Errors from "./errors.js";
+import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
 import Panel from "./panel.js";
 import Component from "../../../modules/v2/component.js";
@@ -461,6 +462,7 @@ export default class FDC extends Component {
          * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
          */
         this.menu = this.menuActive = null;
+        this.request = null;                    // a pending request from a program in the machine (see intDOS())
 
         /**
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -680,6 +682,7 @@ export default class FDC extends Component {
         this.cpu = cpu;
         this.dbg = dbg;
         this.cmp = cmp;
+        cpu.addIntNotify(Interrupts.DOS, this.intDOS.bind(this));
 
         let aDriveTypes = cmp.getMachineParm('floppyDrives');
         if (aDriveTypes) {
@@ -1733,6 +1736,95 @@ export default class FDC extends Component {
             done(drive && drive.disk, result);
         }
         return result;
+    }
+
+    /**
+     * intDOS(addr)
+     *
+     * Handles a request to PCjs from a program in the machine: an INT 21h with AX = 7F00h (a function that DOS
+     * doesn't have), BX:CX = "PCJS" (BX = 4350h, CX = 534Ah), and DS:DX -> the request (a null-terminated string);
+     * eg, in BASIC-DOS:
+     *
+     *      DOS &H7F00, &H4350, &H534A, "LOAD D: PC-SIG Library CD-ROM 8th Edition (April 1990)"
+     *
+     * The only request is "LOAD drive: disk", which puts the named disk (from the drive's lists, in any case, or
+     * a path or URL, which needs a "/"), or none, if the name is "None", in a diskette drive (A: is our drive 0)
+     * or in another controller's drive with that letter (eg, a CD-ROM drive; see HDC.getDriveLetter()).  We skip
+     * the INT, with AX = 0 and carry clear if successful, or carry set and AX = 2 (ERR_NOFILE) if the disk wasn't
+     * found or loaded, or 15 (ERR_BADDRIVE) if there's no such drive.  Until the result is known (eg, while lists
+     * are fetched, or a diskette is loaded), we back up IP to the INT, so the program waits.  Without PCjs (or for
+     * any other request), DOS fails the function (eg, with ERR_INVALID).
+     *
+     * @this {FDC}
+     * @param {number} addr
+     * @returns {boolean} true to proceed with the INT 21h software interrupt, false to skip it
+     */
+    intDOS(addr)
+    {
+        let cpu = this.cpu;
+        if ((cpu.regEAX & 0xffff) != 0x7F00 || (cpu.regEBX & 0xffff) != 0x4350 || (cpu.regECX & 0xffff) != 0x534A) {
+            return true;
+        }
+        let sRequest = "";
+        for (let off = cpu.regEDX & 0xffff, b; sRequest.length < 256 && (b = cpu.getSOByte(cpu.segDS, off)); off++) {
+            sRequest += String.fromCharCode(b);
+        }
+        let request = this.request;
+        if (!request || request.sRequest != sRequest) {
+            let match = sRequest.match(/^\s*LOAD\s+([A-Z]):?\s+"?(.*?)"?\s*$/i);
+            if (!match) return true;
+            this.request = request = {sRequest, result: -1};
+            let done = function(result) { request.result = result; };
+            let sLetter = match[1].toUpperCase(), iDrive = sLetter.charCodeAt(0) - 0x41;
+            if (iDrive < this.nDrives) {
+                this.loadNamedDisk(iDrive, match[2], done);
+            } else {
+                let external = null;
+                for (let name in this.externalDrives) {
+                    let drive = this.externalDrives[name];
+                    if (drive.controller.getDriveLetter(drive.drive.iDrive) == sLetter) external = drive;
+                }
+                if (external) {
+                    external.controller.loadNamedDisk(external.drive.iDrive, match[2], done);
+                } else {
+                    done(15);                       // ERR_BADDRIVE
+                }
+            }
+        }
+        if (request.result < 0) {
+            cpu.setIP(cpu.getIP() - 2);
+        } else {
+            cpu.regEAX = (cpu.regEAX & ~0xffff) | request.result;
+            if (request.result) cpu.setCF(); else cpu.clearCF();
+            this.request = null;
+        }
+        return false;
+    }
+
+    /**
+     * loadNamedDisk(iDrive, sName, done)
+     *
+     * Puts a diskette in the drive, by name (in any case) from our diskette lists, or by path or URL (see
+     * DiskMenu.findDisk()), for a request from a program in the machine (see intDOS()).
+     *
+     * @this {FDC}
+     * @param {number} iDrive
+     * @param {string} sName
+     * @param {function(number)} done (called with 0 if successful, or 2 if the diskette wasn't found or loaded)
+     */
+    loadNamedDisk(iDrive, sName, done)
+    {
+        let fdc = this;
+        DiskMenu.findDisk(this.menu, sName, function(sDiskPath, sDiskName) {
+            if (sDiskPath == null) {
+                done(2);
+            } else if (!sDiskPath) {
+                fdc.unloadDrive(iDrive, false, true);
+                done(0);
+            } else {
+                fdc.loadDrive(iDrive, sDiskName, sDiskPath, false, null, function(disk) { done(disk? 0 : 2); });
+            }
+        });
     }
 
     /**
