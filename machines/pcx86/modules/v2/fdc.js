@@ -462,7 +462,8 @@ export default class FDC extends Component {
          * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
          */
         this.menu = this.menuActive = null;
-        this.request = null;                    // a pending request from a program in the machine (see intDOS())
+        this.requests = {};                     // requests from programs in the machine, by function and text (see intDOS())
+        this.lists = {};                        // each drive letter's last list of matches (see doRequest())
 
         /**
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -1741,19 +1742,23 @@ export default class FDC extends Component {
     /**
      * intDOS(addr)
      *
-     * Handles a request to PCjs from a program in the machine: an INT 21h with AX = 7F00h (a function that DOS
-     * doesn't have), BX:CX = "PCJS" (BX = 4350h, CX = 534Ah), and DS:DX -> the request (a null-terminated string);
-     * eg, in BASIC-DOS:
+     * Handles a request to PCjs from a program in the machine: an INT 21h with AX = 7F00h or 7F01h (a function that
+     * DOS doesn't have), BX:CX = "PCJS" (BX = 4350h, CX = 534Ah), and DS:DX -> the request (a string that ends with
+     * a null or a CR); with AX = 7F01h, ES:DI -> a buffer of SI bytes for our reply (a null-terminated string of
+     * CR LF lines).  For example, in BASIC-DOS:
      *
      *      DOS &H7F00, &H4350, &H534A, "LOAD D: PC-SIG Library CD-ROM 8th Edition (April 1990)"
      *
-     * The only request is "LOAD drive: disk", which puts the named disk (from the drive's lists, in any case, or
-     * a path or URL, which needs a "/"), or none, if the name is "None", in a diskette drive (A: is our drive 0)
-     * or in another controller's drive with that letter (eg, a CD-ROM drive; see HDC.getDriveLetter()).  We skip
-     * the INT, with AX = 0 and carry clear if successful, or carry set and AX = 2 (ERR_NOFILE) if the disk wasn't
-     * found or loaded, or 15 (ERR_BADDRIVE) if there's no such drive.  Until the result is known (eg, while lists
-     * are fetched, or a diskette is loaded), we back up IP to the INT, so the program waits.  Without PCjs (or for
-     * any other request), DOS fails the function (eg, with ERR_INVALID).
+     * The only request is "LOAD drive: [spec]", which puts a disk in a diskette drive (A: is our drive 0) or in
+     * another controller's drive with that letter (eg, a CD-ROM drive; see HDC.getDriveLetter()); see doRequest().
+     * We skip the INT, with carry clear and AX = 0 if a disk was loaded (or removed), or AX = the number of matches
+     * (2 or more) if the spec matched several disks (none of which was loaded), or with carry set and AX = 2
+     * (ERR_NOFILE) if no disk matched or it couldn't be loaded, or 15 (ERR_BADDRIVE) if there's no such drive.
+     * Until the result is known (eg, while lists are fetched, or a diskette is loaded), we back up IP to the INT,
+     * so the program waits.  Without PCjs (or for any other request), DOS fails the function (eg, with ERR_INVALID).
+     *
+     * Requests are recognized by their function and text, so different programs can make requests at the same time;
+     * a result that isn't collected within 10 seconds (eg, because the program ended) is discarded.
      *
      * @this {FDC}
      * @param {number} addr
@@ -1762,69 +1767,161 @@ export default class FDC extends Component {
     intDOS(addr)
     {
         let cpu = this.cpu;
-        if ((cpu.regEAX & 0xffff) != 0x7F00 || (cpu.regEBX & 0xffff) != 0x4350 || (cpu.regECX & 0xffff) != 0x534A) {
+        let ax = cpu.regEAX & 0xffff;
+        if ((ax & ~1) != 0x7F00 || (cpu.regEBX & 0xffff) != 0x4350 || (cpu.regECX & 0xffff) != 0x534A) {
             return true;
         }
         let sRequest = "";
-        for (let off = cpu.regEDX & 0xffff, b; sRequest.length < 256 && (b = cpu.getSOByte(cpu.segDS, off)); off++) {
+        for (let off = cpu.regEDX & 0xffff, b; sRequest.length < 256 && (b = cpu.getSOByte(cpu.segDS, off)) && b != 0x0D; off++) {
             sRequest += String.fromCharCode(b);
         }
-        let request = this.request;
-        if (!request || request.sRequest != sRequest) {
-            let match = sRequest.match(/^\s*LOAD\s+([A-Z]):?\s+"?(.*?)"?\s*$/i);
+        let key = ax + ":" + sRequest, now = Date.now();
+        let request = this.requests[key];
+        if (request && request.time && now - request.time > 10000) request = null;
+        if (!request) {
+            let match = sRequest.match(/^\s*LOAD\s+([A-Z]):?(?:\s+(.*?))?\s*$/i);
             if (!match) return true;
-            this.request = request = {sRequest, result: -1};
-            let done = function(result) { request.result = result; };
-            let sLetter = match[1].toUpperCase(), iDrive = sLetter.charCodeAt(0) - 0x41;
-            if (iDrive < this.nDrives) {
-                this.loadNamedDisk(iDrive, match[2], done);
-            } else {
-                let external = null;
-                for (let name in this.externalDrives) {
-                    let drive = this.externalDrives[name];
-                    if (drive.controller.getDriveLetter(drive.drive.iDrive) == sLetter) external = drive;
-                }
-                if (external) {
-                    external.controller.loadNamedDisk(external.drive.iDrive, match[2], done);
-                } else {
-                    done(15);                       // ERR_BADDRIVE
-                }
-            }
+            this.requests[key] = request = {result: -1, items: null, sLoaded: "", time: 0};
+            this.doRequest(match[1].toUpperCase(), match[2] || "", function(result, items, sLoaded) {
+                request.result = result;
+                request.items = items;
+                request.sLoaded = sLoaded;
+                request.time = Date.now();
+            });
         }
         if (request.result < 0) {
             cpu.setIP(cpu.getIP() - 2);
-        } else {
-            cpu.regEAX = (cpu.regEAX & ~0xffff) | request.result;
-            if (request.result) cpu.setCF(); else cpu.clearCF();
-            this.request = null;
+            return false;
         }
+        delete this.requests[key];
+        if (ax & 1) {
+            let off = cpu.regEDI & 0xffff, len = cpu.regESI & 0xffff;
+            if (len) {
+                let s = FDC.getReply(request.items, request.sLoaded, len - 1);
+                for (let i = 0; i < s.length; i++) {
+                    let c = s.charCodeAt(i);
+                    cpu.setSOByte(cpu.segES, off + i, c < 0x7F? c : 0x3F);
+                }
+                cpu.setSOByte(cpu.segES, off + s.length, 0);
+            }
+        }
+        /*
+         * A list of matches (whose number could be mistaken for an error code, eg, 2) returns its number with carry clear.
+         */
+        let count = request.items && request.items.length > 1? Math.min(request.items.length, 0xffff) : 0;
+        let error = count? 0 : request.result;
+        cpu.regEAX = (cpu.regEAX & ~0xffff) | (count || error);
+        if (error) cpu.setCF(); else cpu.clearCF();
         return false;
     }
 
     /**
-     * loadNamedDisk(iDrive, sName, done)
+     * doRequest(sLetter, sSpec, done)
      *
-     * Puts a diskette in the drive, by name (in any case) from our diskette lists, or by path or URL (see
-     * DiskMenu.findDisk()), for a request from a program in the machine (see intDOS()).
+     * Carries out a "LOAD drive: [spec]" request (see intDOS()):
+     *
+     *      no spec reports the disk in the drive (or "None");
+     *      a number picks that item from the drive's last list of matches (see below);
+     *      any other spec is searched for in the drive's lists (see DiskMenu.searchDisks()), and if exactly one disk
+     *      matches, it's loaded (or the disk is removed, for "None"), and if several match, they're the drive's list.
+     *
+     * done is called with 0 (success) or an error (2 or 15), and the items to report: the disk loaded (or in the drive),
+     * or the matches (in which case the result is their number), and if a disk was loaded or removed, the drive letter.
      *
      * @this {FDC}
-     * @param {number} iDrive
-     * @param {string} sName
-     * @param {function(number)} done (called with 0 if successful, or 2 if the diskette wasn't found or loaded)
+     * @param {string} sLetter
+     * @param {string} sSpec
+     * @param {function(number,Array.<Object>,string=)} done
      */
-    loadNamedDisk(iDrive, sName, done)
+    doRequest(sLetter, sSpec, done)
     {
-        let fdc = this;
-        DiskMenu.findDisk(this.menu, sName, function(sDiskPath, sDiskName) {
-            if (sDiskPath == null) {
-                done(2);
-            } else if (!sDiskPath) {
-                fdc.unloadDrive(iDrive, false, true);
-                done(0);
-            } else {
-                fdc.loadDrive(iDrive, sDiskName, sDiskPath, false, null, function(disk) { done(disk? 0 : 2); });
+        let fdc = this, target = null;
+        let iDrive = sLetter.charCodeAt(0) - 0x41;
+        if (iDrive < this.nDrives) {
+            let drive = this.aDrives[iDrive];
+            target = {menu: this.menu, name: drive.disk? drive.sDiskName : "", load: function(item, loaded) {
+                if (!item['path']) {
+                    fdc.unloadDrive(iDrive, false, true);
+                    loaded(0);
+                } else {
+                    fdc.loadDrive(iDrive, item['name'], item['path'], false, null, function(disk) { loaded(disk? 0 : 2); });
+                }
+            }};
+        } else {
+            for (let name in this.externalDrives) {
+                let external = this.externalDrives[name], controller = external.controller, i = external.drive.iDrive;
+                if (controller.getDriveLetter(i) != sLetter) continue;
+                target = {menu: controller.menu, name: controller.getDiscName(i), load: function(item, loaded) {
+                    controller.mountNamedDisc(i, item['name'], item['path']);
+                    loaded(0);
+                }};
             }
-        });
+        }
+        if (!target) {
+            done(15, null);
+            return;
+        }
+        let load = function(item) {
+            target.load(item, function(result) { done(result, result? null : [item], sLetter); });
+        };
+        let list = this.lists[sLetter];
+        if (!sSpec) {
+            done(0, [{'name': target.name || "None"}]);
+        } else if (/^\d+$/.test(sSpec) && list && +sSpec >= 1 && +sSpec <= list.length) {
+            load(list[+sSpec - 1]);
+        } else if (!target.menu) {
+            done(2, null);
+        } else {
+            target.menu.searchDisks(sSpec, function(items) {
+                if (!items.length) {
+                    done(2, null);
+                } else if (items.length == 1) {
+                    load(items[0]);
+                } else {
+                    fdc.lists[sLetter] = items;
+                    done(Math.min(items.length, 0xffff), items);
+                }
+            });
+        }
+    }
+
+    /**
+     * getReply(items, sLoaded, max)
+     *
+     * Returns the text of the reply to a request (see intDOS()), at most max characters: the disk that was loaded (and
+     * any file that it was found by), or a numbered line for each match, as many as fit, how many more there are, and
+     * how to load one.
+     *
+     * @param {Array.<Object>|null} items
+     * @param {string|undefined} sLoaded (the drive letter, if the disk in items was loaded or removed)
+     * @param {number} max
+     * @returns {string}
+     */
+    static getReply(items, sLoaded, max)
+    {
+        let describe = function(item) {
+            return item['name'] + (item['file']? " (" + item['file'] + (item['date']? ", " + item['date'] : "") + ")" : "");
+        };
+        if (!items) return "";
+        if (items.length == 1) {
+            let item = items[0], s = describe(item);
+            if (sLoaded && item['path']) {
+                s = "Loaded \"" + item['name'] + "\" in " + sLoaded + ":" + s.slice(item['name'].length);
+            } else if (sLoaded) {
+                s = "Removed the disk in " + sLoaded + ":";
+            }
+            return (s + "\r\n").slice(0, max);
+        }
+        let s = "", sUse = "Use \"LOAD [drive] [number]\" to load one of the numbered disks above\r\n";
+        for (let i = 0; i < items.length; i++) {
+            let line = (i + 1) + ": " + describe(items[i]) + "\r\n";
+            if (s.length + line.length + (i < items.length - 1? 24 : 0) + sUse.length > max) {
+                s += ("and " + (items.length - i) + " more\r\n");
+                break;
+            }
+            s += line;
+        }
+        return (s + sUse).slice(0, max);
     }
 
     /**
