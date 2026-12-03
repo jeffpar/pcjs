@@ -23,6 +23,9 @@ import { globals } from "./defines.js";
  *          "@prefix": the start of the path of every disk in the list (eg, "/disks/pcsigdisks/"), which lets a
  *          search for a path skip the list (and avoid loading it) if the path doesn't start with it
  *
+ *      "@files": the URL of the lists' file index (relative to this list, unless it starts with "/" or a scheme; see
+ *      getFiles()), which only a top-level list should name
+ *
  *      "path": "title" properties, one per disk (eg, "/disks/current/BASICDOS-360K.json": "BASIC-DOS 2.13")
  *
  *      library properties (categories, '@versions', '@media', etc), as in the original diskettes.json
@@ -88,6 +91,7 @@ export default class DiskMenu {
         this.root.state = DiskMenu.LOADED;
         this.open = this.root;
         this.aDisks = [];               // every disk in every loaded list
+        this.filesURL = "";             // the file index that the lists name, if any (see getFiles())
         this.top = [];                  // [name, value] options listed first (see addFixed())
         this.pending = "";              // the path that show() is still searching for
         this.panel = null;              // the panel element, while it's open (see openPanel())
@@ -311,6 +315,10 @@ export default class DiskMenu {
      */
     parse(node, data, url)
     {
+        let files = data['@files'];
+        if (files && !this.filesURL) {
+            this.filesURL = /^(\/|[a-z]+:)/i.test(files)? files : url.replace(/[^/]*$/, "") + files;
+        }
         let menus = data['@menus'];
         if (menus) {
             for (let title in menus) {
@@ -393,39 +401,194 @@ export default class DiskMenu {
     }
 
     /**
-     * findDisk(menu, sName, done)
+     * expandPath(path)
      *
-     * Finds a disk by name (in any case) in a menu's lists, loading them as needed, or by path, if the name
-     * has a "/" (eg, a URL, whose alias prefix, like "ia:", is replaced), and calls done with its path and name.
-     * The name "None" gives an empty path, and a disk that isn't found gives a null path.
-     *
-     * @param {DiskMenu|null} menu
-     * @param {string} sName
-     * @param {function((string|null),string)} done
+     * @this {DiskMenu}
+     * @param {string} path
+     * @returns {string} (the path with any alias prefix, like "ia:", replaced)
      */
-    static findDisk(menu, sName, done)
+    expandPath(path)
     {
+        for (let prefix in this.aliases) {
+            if (!path.indexOf(prefix)) return this.aliases[prefix] + path.slice(prefix.length);
+        }
+        return path;
+    }
+
+    /**
+     * searchDisks(sSpec, done)
+     *
+     * Finds the disks that match sSpec, for a request from a program in the machine (see FDC.intDOS()), and calls
+     * done with an array of matches, each with 'name' and 'path' properties (and, for a file match, 'file' and 'date'
+     * properties), sorted by name (or by file):
+     *
+     *      "None" matches no disk (an empty path, to remove the disk);
+     *      a spec containing "/" is a path or URL (whose alias prefix, like "ia:", is replaced);
+     *      a disk's name (in any case) matches that disk, loading lists only until it's found;
+     *      otherwise, the spec's words (a quoted phrase is one word) must all appear in a disk's name, in any order,
+     *      except for file names (words with a wildcard, or "name.ext" with a letter in it), which match the disks
+     *      that have a file of that name in the file index (see getFiles()), if the other words match their names.
+     *
+     * If no file matches, the file names are treated as ordinary words.
+     *
+     * @this {DiskMenu}
+     * @param {string} sSpec
+     * @param {function(Array.<Object>)} done
+     */
+    searchDisks(sSpec, done)
+    {
+        let menu = this;
+        let sName = sSpec.trim().replace(/^"(.*)"$/, "$1");
         if (sName.toUpperCase() == "NONE") {
-            done("", "");
-        } else if (sName.indexOf('/') >= 0) {
-            let sDiskPath = sName;
-            if (menu) {
-                for (let prefix in menu.aliases) {
-                    if (!sDiskPath.indexOf(prefix)) {
-                        sDiskPath = menu.aliases[prefix] + sDiskPath.slice(prefix.length);
-                        break;
+            done([{'name': "None", 'path': ""}]);
+            return;
+        }
+        if (sName.indexOf('/') >= 0) {
+            done([{'name': sName.replace(/^.*\//, ""), 'path': this.expandPath(sName)}]);
+            return;
+        }
+        let words = [];
+        sSpec.replace(/"([^"]*)"?|(\S+)/g, function(s, quoted, word) {
+            word = (quoted !== undefined? quoted : word).trim().toUpperCase();
+            if (word) words.push(word);
+            return s;
+        });
+        let sUpper = sName.toUpperCase();
+        let byName = function(a, b) { return a['name'].localeCompare(b['name']); };
+        let matchWords = function(disk, words) {
+            let name = disk['name'].toUpperCase();
+            for (let i = 0; i < words.length; i++) {
+                if (name.indexOf(words[i]) < 0) return false;
+            }
+            return true;
+        };
+        let searchNames = function() {
+            let items = [], paths = {};
+            for (let i = 0; i < menu.aDisks.length; i++) {
+                let disk = menu.aDisks[i];
+                if (paths[disk['path']] || !matchWords(disk, words)) continue;
+                paths[disk['path']] = true;
+                items.push({'name': disk['name'], 'path': disk['path']});
+            }
+            done(items.sort(byName));
+        };
+        this.search(function(disk) { return disk['name'].toUpperCase() == sUpper; }, "", function(result) {
+            if (result) {
+                done([{'name': result.disk['name'], 'path': result.disk['path']}]);
+                return;
+            }
+            menu.loadAll(function() {
+                let files = words.filter(DiskMenu.isFileName);
+                if (!files.length) {
+                    searchNames();
+                    return;
+                }
+                let others = words.filter((word) => !DiskMenu.isFileName(word));
+                menu.getFiles(files, function(entries) {
+                    let items = [], disks = {};
+                    for (let i = 0; i < menu.aDisks.length; i++) disks[menu.aDisks[i]['path']] = menu.aDisks[i];
+                    for (let i = 0; i < entries.length; i++) {
+                        let entry = entries[i];
+                        let disk = disks[menu.expandPath(entry.path)];
+                        if (!disk || !matchWords(disk, others)) continue;
+                        items.push({
+                            'name': disk['name'], 'path': disk['path'],
+                            'file': "\\" + (entry.dir? entry.dir.replace(/\//g, "\\") + "\\" : "") + entry.file,
+                            'date': entry.date
+                        });
                     }
+                    if (!items.length) {
+                        searchNames();
+                        return;
+                    }
+                    done(items.sort(function(a, b) {
+                        return a['file'].localeCompare(b['file']) || a['date'].localeCompare(b['date']) || byName(a, b);
+                    }));
+                });
+            });
+        });
+    }
+
+    /**
+     * isFileName(word)
+     *
+     * @param {string} word
+     * @returns {boolean} true if word has a wildcard, or is a DOS file name ("name.ext") with a letter in it
+     */
+    static isFileName(word)
+    {
+        return /[*?]/.test(word) || /^[^.]{1,8}\.[^.]{1,3}$/.test(word) && /[A-Z]/i.test(word);
+    }
+
+    /**
+     * getFiles(names, done)
+     *
+     * Looks up file names (in upper case, with DOS wildcards) in the file index that the lists name (see parse()),
+     * and calls done with an array of the files found, each an object with file, path (the disk's path), dir, and
+     * date ("YYYY-MM-DD", or "") properties.  A name without a period matches any extension, as it would in DIR.
+     *
+     * The index is a JSON object (see tools/misc/diskindex.js) with "disks", an array of disk paths, "dirs", an array
+     * of directories (with "/" separators and no leading "/", or "" for the root), and "files", an object whose
+     * properties are file names, each an array of three numbers for each file of that name: an index into "disks",
+     * an index into "dirs", and the file's date (YYYYMMDD, or 0 if unknown).  A large index instead has "@shards",
+     * the folder (relative to the index) of the files that hold its "dirs" and "files", one for each first character
+     * of a file name (eg, "A.json", or "_.json" for a name that doesn't start with a letter or digit), so a name
+     * must start with a letter or digit, not a wildcard, to be looked up in one.
+     *
+     * @this {DiskMenu}
+     * @param {Array.<string>} names
+     * @param {function(Array.<Object>)} done
+     */
+    getFiles(names, done)
+    {
+        let menu = this, found = [];
+        if (!this.filesURL) {
+            done(found);
+            return;
+        }
+        let patterns = names.map(function(name) {
+            if (name.indexOf('.') < 0) name += ".*";
+            return new RegExp("^" + name.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^.]*").replace(/\?/g, "[^.]?") + "$", "i");
+        });
+        let scan = function(index, table) {
+            let disks = index && index['disks'], dirs = table && table['dirs'], files = table && table['files'];
+            if (!disks || !dirs || !files) return;
+            for (let file in files) {
+                if (!patterns.some((re) => re.test(file))) continue;
+                let a = files[file];
+                for (let i = 0; i + 2 < a.length; i += 3) {
+                    let date = a[i + 2]? String(a[i + 2]).replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3") : "";
+                    found.push({file: file, path: disks[a[i]], dir: dirs[a[i + 1]], date: date});
                 }
             }
-            done(sDiskPath, sName.replace(/^.*\//, ""));
-        } else if (menu) {
-            let sUpper = sName.toUpperCase();
-            menu.search(function(disk) { return disk['name'].toUpperCase() == sUpper; }, "", function(result) {
-                done(result? result.disk['path'] : null, result? result.disk['name'] : sName);
-            });
-        } else {
-            done(null, sName);
-        }
+        };
+        DiskMenu.fetch(this.component, this.filesURL, function(index) {
+            let shards = index && index['@shards'];
+            if (!shards) {
+                scan(index, index);
+                done(found);
+                return;
+            }
+            let base = /^(\/|[a-z]+:)/i.test(shards)? shards : menu.filesURL.replace(/[^/]*$/, "") + shards;
+            let keys = [];
+            for (let i = 0; i < names.length; i++) {
+                let ch = names[i][0];
+                if (ch == '*' || ch == '?') continue;
+                let key = /[A-Z0-9]/i.test(ch)? ch.toUpperCase() : "_";
+                if (keys.indexOf(key) < 0) keys.push(key);
+            }
+            let cLoaded = 0;
+            if (!keys.length) {
+                done(found);
+                return;
+            }
+            for (let i = 0; i < keys.length; i++) {
+                DiskMenu.fetch(menu.component, base + keys[i] + ".json", function(shard) {
+                    scan(index, shard);
+                    if (++cLoaded == keys.length) done(found);
+                });
+            }
+        });
     }
 
     /**
@@ -459,6 +622,10 @@ export default class DiskMenu {
      * with the result.  The lists already loaded (eg, an <optgroup>'s) are checked first, so that finding a disk in
      * one of them loads no other lists.
      *
+     * Otherwise, every list that might be searched starts loading now (see prefetch()), and the lists are then
+     * searched in order (see searchMenus()), so a search waits for only as many round trips as the menus are deep,
+     * rather than one for every menu it opens in turn, and it still finds the same disk.
+     *
      * @this {DiskMenu}
      * @param {function(Object):boolean} test
      * @param {string} path (the path being searched for, if any)
@@ -472,23 +639,60 @@ export default class DiskMenu {
             done(result);
             return;
         }
-        let menu = this, i = 0;
-        let ignore = function() {};
-        /**
-         * Start loading every list that might be searched now (except those with a "@prefix", like the ranges of
-         * a large list, which are loaded only if a path matches it, or else in turn), so that each list's menus are
-         * loaded in parallel, and then search them in order.
-         */
-        for (let j = 0; j < node.menus.length; j++) {
-            let child = node.menus[j];
-            if (!child.prefix || path && !path.indexOf(child.prefix)) this.expand(child, ignore);
+        this.prefetch(node, path);
+        this.searchMenus(test, path, done, node);
+    }
+
+    /**
+     * prefetch(node, path)
+     *
+     * Starts loading the lists of the node's menus, and as each one loads, the lists of its menus, and so on, except
+     * for any menu with a "@prefix" (like the ranges of a large list), which is loaded only if path starts with it
+     * (or else in turn, by searchMenus(), when a search without a path reaches it).
+     *
+     * @this {DiskMenu}
+     * @param {MenuNode} node
+     * @param {string} path
+     */
+    prefetch(node, path)
+    {
+        let menu = this;
+        for (let i = 0; i < node.menus.length; i++) {
+            let child = node.menus[i];
+            if (child.prefix && (!path || path.indexOf(child.prefix))) continue;
+            this.expand(child, function() { menu.prefetch(child, path); });
         }
+    }
+
+    /**
+     * searchMenus(test, path, done, node)
+     *
+     * Searches the node's disks, and then its menus in order (loading each one's list, if it hasn't been loaded
+     * yet), and calls done with the first disk found, or null.  Unlike find(), it checks every list in order, not
+     * just those loaded so far, so the disk it finds doesn't depend on which lists that prefetch() started loading
+     * happened to load first.
+     *
+     * @this {DiskMenu}
+     * @param {function(Object):boolean} test
+     * @param {string} path (the path being searched for, if any)
+     * @param {function((Object|null))} done
+     * @param {MenuNode} node
+     */
+    searchMenus(test, path, done, node)
+    {
+        for (let i = 0; i < node.disks.length; i++) {
+            if (test(node.disks[i])) {
+                done({node, disk: node.disks[i]});
+                return;
+            }
+        }
+        let menu = this, i = 0;
         let next = function() {
             while (i < node.menus.length) {
                 let child = node.menus[i++];
                 if (path && child.prefix && path.indexOf(child.prefix) != 0) continue;
                 menu.expand(child, function() {
-                    menu.search(test, path, function(result) {
+                    menu.searchMenus(test, path, function(result) {
                         if (result) done(result); else next();
                     }, child);
                 });

@@ -1658,31 +1658,36 @@ export default class HDC extends Component {
     }
 
     /**
-     * loadNamedDisk(iDrive, sName, done)
+     * mountNamedDisc(iDrive, sName, sDiskPath)
      *
-     * Puts a disc in the drive, by name (in any case) from the drive's disc lists, or by path or URL (see
-     * DiskMenu.findDisk()), for a request from a program in the machine (see FDC.intDOS()).
+     * Puts a disc in the drive (or none, if the path is empty), for a request from a program in the machine (see
+     * FDC.doRequest()), and shows it in the drive's disc list.
      *
      * @this {HDC}
      * @param {number} iDrive
      * @param {string} sName
-     * @param {function(number)} done (called with 0 if successful, or 2 if the disc wasn't found)
+     * @param {string} sDiskPath
      */
-    loadNamedDisk(iDrive, sName, done)
+    mountNamedDisc(iDrive, sName, sDiskPath)
     {
-        let hdc = this;
-        DiskMenu.findDisk(this.menu, sName, function(sDiskPath, sDiskName) {
-            if (sDiskPath == null) {
-                done(2);
-                return;
-            }
-            if (hdc.menu) {
-                if (sDiskPath) hdc.menu.add(sDiskName, sDiskPath);
-                hdc.menu.show(sDiskPath);
-            }
-            hdc.mountDisc(iDrive, sDiskPath, sDiskName);
-            done(0);
-        });
+        if (this.menu) {
+            if (sDiskPath) this.menu.add(sName, sDiskPath);
+            this.menu.show(sDiskPath);
+        }
+        this.mountDisc(iDrive, sDiskPath, sName);
+    }
+
+    /**
+     * getDiscName(iDrive)
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     * @returns {string} (the name of the disc in the drive, or "" if none)
+     */
+    getDiscName(iDrive)
+    {
+        let sDiskPath = this.aDrives[iDrive].sDiskPath;
+        return !sDiskPath? "" : (this.menu && this.menu.getName(sDiskPath)) || sDiskPath.replace(/^.*\//, "");
     }
 
     /**
