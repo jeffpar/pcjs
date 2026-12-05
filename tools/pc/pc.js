@@ -2064,8 +2064,8 @@ export default class PC extends PCJSLib {
                     /*
                      * A system's "attrs" (if any) give the attributes of its system files, as DiskInfo.ATTR names
                      * separated by "|" (eg, BASIC-DOS's BASDEV.COM and BASDOS.COM are "HIDDEN | SYSTEM | READONLY",
-                     * and its COMMAND.COM is "SYSTEM | READONLY", so DIR still lists it, since in BASIC-DOS, only
-                     * HIDDEN keeps a file out of DIR); otherwise, the files of a "custom" system have no attributes,
+                     * and its COMMAND.COM is "READONLY", so DIR lists it and COPY *.* copies it, as in PC DOS, where it's
+                     * a normal file); otherwise, the files of a "custom" system have no attributes,
                      * and those of any other system are read-only hidden system files.
                      */
                     let attrs = this.getSystemValue("attrs");

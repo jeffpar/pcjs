@@ -56023,6 +56023,7 @@ class Videox86 extends Component {
         this.sSwitches = parmsVideo['switches'];
         this.nRandomize = parmsVideo['randomize'];
         if (this.nRandomize == null) this.nRandomize = 1;
+        this.fRandomized = false;           // true while the screen still shows the random contents from reset()
 
         /**
          * powerUp() uses the default mode ONLY if ChipSet doesn't give us a default.
@@ -57279,6 +57280,7 @@ class Videox86 extends Component {
         this.nMode = null;
         this.setMode(this.nModeDefault);
 
+        this.fRandomized = false;
         if (this.cardActive.addrBuffer && this.nRandomize) {
             /**
              * On the initial power-on, we initialize the video buffer to random characters, as a way of testing
@@ -57317,6 +57319,7 @@ class Videox86 extends Component {
                 this.bus.setShortDirect(addrScreen, bChar | (bAttr << 8));
             }
             this.updateScreen(true);
+            this.fRandomized = true;
         }
     }
 
@@ -59570,6 +59573,25 @@ class Videox86 extends Component {
     }
 
     /**
+     * clearRandomized()
+     *
+     * Blanks the screen if it still shows the random contents from reset(), on the first write to a mode register
+     * (MDA or CGA) or the ATC index register (EGA or VGA), which is how a ROM BIOS typically disables video first
+     * (eg, the PC AT BIOS at POST checkpoint 01, long before it sets a video mode, after sizing and clearing all of
+     * memory).  A real adapter displays nothing while video is disabled, but updateScreen() simply stops updating,
+     * leaving the random characters on the screen until the BIOS sets a mode.
+     *
+     * @this {Videox86}
+     */
+    clearRandomized()
+    {
+        if (this.fRandomized) {
+            this.fRandomized = false;
+            this.blankScreen();
+        }
+    }
+
+    /**
      * updateScreen(fForce)
      *
      * Propagates the video buffer to the cell cache and updates the screen with any changes.  Forced updates
@@ -60526,6 +60548,7 @@ class Videox86 extends Component {
         let card = this.cardEGA;
         let fPalEnabled = (card.regATCIndx & Card.ATC.INDX_PAL_ENABLE);
         if (!card.fATCData) {
+            this.clearRandomized();
             card.regATCIndx = bOut;
             this.printIO(port, bOut, addrFrom, "ATC.INDX");
             card.fATCData = true;
@@ -61487,6 +61510,7 @@ class Videox86 extends Component {
      */
     outCardMode(card, bOut, addrFrom)
     {
+        this.clearRandomized();
         this.printIO(card.port + 4, bOut, addrFrom, "MODE");
         if ((card.regMode ^ bOut) & Card.MDA.MODE.BLINK_ENABLE) {
             card.video.iCellCacheValid = 0;
