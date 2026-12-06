@@ -63519,7 +63519,14 @@ class SerialPort extends Component {
          * No connection until initConnection() is called.
          */
         this.sDataReceived = "";
-        this.connection = this.sendData = this.updateStatus = this.sendBreak = this.getPeerCount = null;
+        /**
+         * updateStatus() is called with the connection as 'this' (see outMCR()), so its type must be declared here;
+         * otherwise, Closure infers it from the modem's function in getModem(), as a function with a SerialPort 'this'.
+         *
+         * @type {function(number)|null}
+         */
+        this.updateStatus = null;
+        this.connection = this.sendData = this.sendBreak = this.getPeerCount = null;
         this.fAutoFlow = false;
         this.fFocusPending = false;
 
@@ -63622,7 +63629,19 @@ class SerialPort extends Component {
             this.connection = this.modem;
             this.sendData = this.modem.receiveByte;
             let modem = this.modem;
-            this.updateStatus = function(pins) { modem.updateDTR(!!(pins & RS232.DTR.MASK)); };
+            /**
+             * The modem uses RTS/CTS flow control (like a Hayes modem after AT&K3) once the PC raises RTS, holding
+             * received data while RTS is low (see advanceRBR()), until DTR drops; a program that never raises RTS
+             * (eg, one that sets only DTR) gets its data regardless.
+             */
+            this.updateStatus = function(pins) {
+                modem.updateDTR(!!(pins & RS232.DTR.MASK));
+                if (pins & RS232.RTS.MASK) {
+                    serial.fAutoFlow = true;
+                } else if (!(pins & RS232.DTR.MASK)) {
+                    serial.fAutoFlow = false;
+                }
+            };
             this.fNullModem = false;
             this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
         }
