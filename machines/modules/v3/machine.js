@@ -288,6 +288,14 @@ export default class Machine extends Device {
             if (!this.whenReady(() => {
                 if (fReset) this.onReset();
                 this.onPower(power);
+                /**
+                 * If the page asked for it (eg, a terminal whose page exists solely to use it), give our Input device
+                 * focus, without scrolling, so that the machine receives keyboard input without having to click it first.
+                 */
+                if (power && this.config['autoFocus']) {
+                    let input = /** @type {Input} */ (this.findDeviceByClass("Input", false));
+                    if (input) input.setFocus(false);
+                }
             })) {
                 this.printf("machine %s not ready to power, waiting for device(s)\n", this.idMachine);
             }

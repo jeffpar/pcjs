@@ -56023,6 +56023,7 @@ class Videox86 extends Component {
         this.sSwitches = parmsVideo['switches'];
         this.nRandomize = parmsVideo['randomize'];
         if (this.nRandomize == null) this.nRandomize = 1;
+        this.fRandomized = false;           // true while the screen still shows the random contents from reset()
 
         /**
          * powerUp() uses the default mode ONLY if ChipSet doesn't give us a default.
@@ -57279,6 +57280,7 @@ class Videox86 extends Component {
         this.nMode = null;
         this.setMode(this.nModeDefault);
 
+        this.fRandomized = false;
         if (this.cardActive.addrBuffer && this.nRandomize) {
             /**
              * On the initial power-on, we initialize the video buffer to random characters, as a way of testing
@@ -57317,6 +57319,7 @@ class Videox86 extends Component {
                 this.bus.setShortDirect(addrScreen, bChar | (bAttr << 8));
             }
             this.updateScreen(true);
+            this.fRandomized = true;
         }
     }
 
@@ -59570,6 +59573,25 @@ class Videox86 extends Component {
     }
 
     /**
+     * clearRandomized()
+     *
+     * Blanks the screen if it still shows the random contents from reset(), on the first write to a mode register
+     * (MDA or CGA) or the ATC index register (EGA or VGA), which is how a ROM BIOS typically disables video first
+     * (eg, the PC AT BIOS at POST checkpoint 01, long before it sets a video mode, after sizing and clearing all of
+     * memory).  A real adapter displays nothing while video is disabled, but updateScreen() simply stops updating,
+     * leaving the random characters on the screen until the BIOS sets a mode.
+     *
+     * @this {Videox86}
+     */
+    clearRandomized()
+    {
+        if (this.fRandomized) {
+            this.fRandomized = false;
+            this.blankScreen();
+        }
+    }
+
+    /**
      * updateScreen(fForce)
      *
      * Propagates the video buffer to the cell cache and updates the screen with any changes.  Forced updates
@@ -60526,6 +60548,7 @@ class Videox86 extends Component {
         let card = this.cardEGA;
         let fPalEnabled = (card.regATCIndx & Card.ATC.INDX_PAL_ENABLE);
         if (!card.fATCData) {
+            this.clearRandomized();
             card.regATCIndx = bOut;
             this.printIO(port, bOut, addrFrom, "ATC.INDX");
             card.fATCData = true;
@@ -61487,6 +61510,7 @@ class Videox86 extends Component {
      */
     outCardMode(card, bOut, addrFrom)
     {
+        this.clearRandomized();
         this.printIO(card.port + 4, bOut, addrFrom, "MODE");
         if ((card.regMode ^ bOut) & Card.MDA.MODE.BLINK_ENABLE) {
             card.video.iCellCacheValid = 0;
@@ -62448,6 +62472,710 @@ class ParallelPort extends Component {
 WebLib.onInit(ParallelPort.init);
 
 /**
+ * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/modem.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * A Modem sits between a SerialPort and the "phone numbers" that other code adds to it (see addNumber()), and
+ * understands enough of the Hayes Smartmodem command set for programs that dial a number, exchange data, escape
+ * to command mode, and hang up:
+ *
+ *      A/          repeat the last command line (no AT or CR)
+ *      ATA         answer (there are never incoming calls, so the result is NO CARRIER)
+ *      ATD...      dial (T, P, W, ",", "-", "(", ")", "@", and "!" are ignored; L redials the last number,
+ *                  and a trailing ";" returns to command mode after dialing); a dial string with a "." or ":"
+ *                  (eg, ATDTbbs.example.com:2023) is a host instead (see addHost())
+ *      ATE0/1      echo commands off/on
+ *      ATH         hang up
+ *      ATI0-9      identify (ATI0 and ATI3 return text; the rest just OK)
+ *      ATO         return online (after an escape)
+ *      ATQ0/1      results on/off
+ *      ATSn=v      set register n (S2 is the escape character, S3 CR, S4 LF, S5 BACKSPACE, S12 the guard time
+ *      ATSn?       in 1/50 seconds); ATSn? displays it
+ *      ATV0/1      numeric/verbose results
+ *      ATX0-4      result set (X0 reports BUSY, NO DIALTONE, and NO ANSWER as NO CARRIER, and CONNECT
+ *                  without a speed)
+ *      ATZ, AT&F   reset (and hang up)
+ *
+ * and accepts (and ignores) the other common settings (B, C, L, M, N, P, T, Y, and &, \, or % followed by a
+ * letter and any digits).  Anything else is an ERROR.  Online, the escape sequence is 3 escape characters
+ * (S2) preceded and followed by at least the guard time (S12) without data; the escape characters are still
+ * sent, as on a real modem.  Dropping DTR hangs up (like AT&D2).
+ *
+ * A number is any string of digits (others are ignored, so "555-0100" and "5550100" are the same number), and
+ * its service is an object with these functions (named with strings, since they're called from outside):
+ *
+ *      'connect'(send, hangup)     the number answered: send(data) sends data (an Array of bytes) to the
+ *                                  serial port, and hangup() ends the call from the service's end
+ *      'receive'(data)             data (an Array of bytes) from the serial port
+ *      'disconnect'()              the call ended (the modem hung up)
+ *
+ * A host is a name or address and an optional port (23 by default, for Telnet), which the service that addHost()
+ * gives the modem connects to, as today's "WiFi modems" for vintage computers do: its 'connect' function gets a
+ * third argument, the host and port (eg, "bbs.example.com:23"), and returns a Promise that resolves once the
+ * connection is open (CONNECT) or rejects if it can't be (NO ANSWER).  Like those modems, the modem speaks Telnet
+ * on the connection: it answers the other end's option requests (letting it echo and suppress go-aheads, and
+ * refusing everything else), removes Telnet commands (and the NUL after a CR) from the data it receives, and
+ * sends a CR as CR NUL and a 0FFh byte as two.
+ *
+ * The SerialPort is the modem's own host, which provides receiveData(data), setCarrier(fOn), getBaud(), and CPU
+ * timers (addTimer and setTimer), so all the modem's times are machine times.
+ *
+ * @class Modem
+ * @unrestricted
+ */
+class Modem {
+
+    static STATE = {
+        COMMAND:    0,              // no call: command mode
+        DIALING:    1,              // waiting for the number to answer
+        ONLINE:     2,              // data mode
+        ESCAPED:    3               // command mode during a call (after the escape sequence)
+    };
+
+    static RESULT = {
+        OK:         0,
+        CONNECT:    1,
+        RING:       2,
+        NO_CARRIER: 3,
+        ERROR:      4,
+        NO_DIALTONE:6,
+        BUSY:       7,
+        NO_ANSWER:  8
+    };
+
+    static TEXT = ["OK", "CONNECT", "RING", "NO CARRIER", "ERROR", "CONNECT 1200", "NO DIALTONE", "BUSY", "NO ANSWER"];
+
+    static REGS = [0, 0, 43, 13, 10, 8, 2, 50, 2, 6, 14, 95, 50];
+
+    static DIAL_TIME = 1000;        // milliseconds of "ringing" before a number answers (or doesn't)
+    static LINE_MAX = 80;           // maximum command line length (after AT), long enough for most host names
+
+    static TELNET = {
+        IAC:        255,
+        DONT:       254,
+        DO:         253,
+        WONT:       252,
+        WILL:       251,
+        SB:         250,
+        SE:         240,
+        ECHO:       1,
+        SGA:        3               // suppress go-ahead
+    };
+
+    /**
+     * constructor(host)
+     *
+     * @this {Modem}
+     * @param {Object} host
+     */
+    constructor(host)
+    {
+        this.host = host;
+        this.numbers = {};
+        this.hostService = null;
+        this.dialHost = "";
+        this.fTelnet = false;
+        this.tnState = 0;
+        this.tnCmd = 0;
+        this.tnCR = false;
+        this.tnReplies = {};
+        this.state = Modem.STATE.COMMAND;
+        this.service = null;
+        this.line = "";
+        this.lastLine = "";
+        this.lastNumber = "";
+        this.dialNumber = "";
+        this.fDialOnly = false;
+        this.fDTR = false;
+        this.nPlus = 0;
+        this.fQuiet = false;
+        this.timerDial = this.timerGuard = -1;
+        this.reset();
+    }
+
+    /**
+     * reset()
+     *
+     * @this {Modem}
+     */
+    reset()
+    {
+        this.fEcho = true;
+        this.fResults = true;
+        this.fVerbose = true;
+        this.nX = 4;
+        this.regs = Modem.REGS.slice();
+    }
+
+    /**
+     * addNumber(number, service)
+     *
+     * @this {Modem}
+     * @param {string} number
+     * @param {Object} service
+     * @returns {boolean} true if added, false if the number is invalid or already taken
+     */
+    addNumber(number, service)
+    {
+        let digits = Modem.getDigits(number);
+        if (!digits || this.numbers[digits]) return false;
+        this.numbers[digits] = service;
+        return true;
+    }
+
+    /**
+     * addHost(service)
+     *
+     * Sets the service that connects to hosts (see Modem).
+     *
+     * @this {Modem}
+     * @param {Object} service
+     */
+    addHost(service)
+    {
+        this.hostService = service;
+    }
+
+    /**
+     * getHost(s)
+     *
+     * Returns the host and port in a dial string (after D), or "" if it's a number (no "." or ":").
+     *
+     * @param {string} s (in upper case, without spaces)
+     * @returns {string} (eg, "bbs.example.com:23")
+     */
+    static getHost(s)
+    {
+        let host = s.replace(/^[TP]/, "").replace(/"/g, "").toLowerCase();
+        let match = host.match(/^([a-z0-9][a-z0-9.-]*)(:([0-9]{1,5}))?$/);
+        if (!match || host.indexOf(".") < 0 && !match[2]) return "";
+        let port = match[3]? +match[3] : 23;
+        return port && port < 65536? match[1] + ":" + port : "";
+    }
+
+    /**
+     * getDigits(s)
+     *
+     * @param {string} s
+     * @returns {string}
+     */
+    static getDigits(s)
+    {
+        return s.replace(/[^0-9*#]/g, "");
+    }
+
+    /**
+     * receiveByte(b)
+     *
+     * Receives a byte that the serial port transmitted.
+     *
+     * @this {Modem}
+     * @param {number} b
+     * @returns {boolean}
+     */
+    receiveByte(b)
+    {
+        switch(this.state) {
+        case Modem.STATE.ONLINE:
+            this.checkEscape(b);
+            if (this.service) {
+                let T = Modem.TELNET;
+                this.service['receive'](!this.fTelnet? [b] : (b == T.IAC? [b, b] : (b == 13? [b, 0] : [b])));
+            }
+            break;
+        case Modem.STATE.DIALING:
+            /**
+             * Like a real modem, any character aborts a dial in progress.
+             */
+            this.hangup();
+            this.sendResult(Modem.RESULT.NO_CARRIER);
+            break;
+        default:
+            this.receiveCommand(b);
+            break;
+        }
+        return true;
+    }
+
+    /**
+     * receiveCommand(b)
+     *
+     * @this {Modem}
+     * @param {number} b
+     */
+    receiveCommand(b)
+    {
+        if (this.fEcho) this.host.receiveData([b]);
+        let c = b & 0x7F;
+        let ch = String.fromCharCode(c).toUpperCase();
+        if (this.line.length < 2) {
+            if (this.line == "A" && ch == "/") {
+                this.line = "";
+                this.execute(this.lastLine);
+            } else if (this.line == "A" && ch == "T") {
+                this.line += ch;
+            } else {
+                this.line = (ch == "A"? ch : "");
+            }
+            return;
+        }
+        if (c == this.regs[3]) {
+            let line = this.line.slice(2);
+            this.line = "";
+            this.lastLine = line;
+            this.execute(line);
+        }
+        else if (c == this.regs[5]) {
+            if (this.line.length > 2) this.line = this.line.slice(0, -1);
+        }
+        else if (c >= 0x20 && this.line.length < Modem.LINE_MAX + 2) {
+            this.line += ch;
+        }
+    }
+
+    /**
+     * execute(line)
+     *
+     * @this {Modem}
+     * @param {string} line (the command line after AT, in upper case)
+     */
+    execute(line)
+    {
+        let s = line.replace(/ /g, "");
+        let i = 0;
+        let getNum = function() {
+            let digits = s.slice(i).match(/^[0-9]*/)[0];
+            i += digits.length;
+            return digits? +digits : 0;
+        };
+        let result = Modem.RESULT.OK, info = [];
+        while (i < s.length && result == Modem.RESULT.OK) {
+            let c = s[i++], n;
+            switch(c) {
+            case 'A':
+                this.hangup();
+                result = Modem.RESULT.NO_CARRIER;
+                break;
+            case 'D':
+                this.sendInfo(info);
+                this.dial(s.slice(i));
+                return;
+            case 'E':
+                this.fEcho = !!getNum();
+                break;
+            case 'H':
+                getNum();
+                this.hangup();
+                break;
+            case 'I':
+                n = getNum();
+                if (n == 0) info.push("PCjs Hayes-compatible modem");
+                if (n == 3) info.push("Phone book: " + (Object.keys(this.numbers).join(", ") || "empty"));
+                break;
+            case 'O':
+                getNum();
+                if (!this.service) {
+                    result = Modem.RESULT.NO_CARRIER;
+                    break;
+                }
+                this.sendInfo(info);
+                this.goOnline();
+                return;
+            case 'Q':
+                this.fResults = !getNum();
+                break;
+            case 'S':
+                n = getNum();
+                if (s[i] == '=') {
+                    i++;
+                    let v = getNum();
+                    if (n < this.regs.length) this.regs[n] = v & 0xff;
+                } else if (s[i] == '?') {
+                    i++;
+                    info.push(("00" + (n < this.regs.length? this.regs[n] : 0)).slice(-3));
+                } else {
+                    result = Modem.RESULT.ERROR;
+                }
+                break;
+            case 'V':
+                this.fVerbose = !!getNum();
+                break;
+            case 'X':
+                n = getNum();
+                if (n > 4) {
+                    result = Modem.RESULT.ERROR;
+                } else {
+                    this.nX = n;
+                }
+                break;
+            case 'Z':
+                getNum();
+                this.hangup();
+                this.reset();
+                break;
+            case 'B': case 'C': case 'L': case 'M': case 'N': case 'P': case 'T': case 'Y':
+                getNum();
+                break;
+            case '&': case '\\': case '%':
+                c = s[i++] || "";
+                if (c < 'A' || c > 'Z') {
+                    result = Modem.RESULT.ERROR;
+                    break;
+                }
+                getNum();
+                if (c == 'F') {
+                    this.hangup();
+                    this.reset();
+                }
+                break;
+            default:
+                result = Modem.RESULT.ERROR;
+                break;
+            }
+        }
+        this.sendInfo(info);
+        this.sendResult(result);
+    }
+
+    /**
+     * dial(s)
+     *
+     * @this {Modem}
+     * @param {string} s (the dial string, after D)
+     */
+    dial(s)
+    {
+        if (this.service) {
+            this.sendResult(Modem.RESULT.ERROR);
+            return;
+        }
+        let host = (s[0] == 'L'? "" : Modem.getHost(s));
+        let number = (s[0] == 'L'? this.lastNumber : (host || Modem.getDigits(s)));
+        if (number) this.lastNumber = number;
+        this.dialNumber = number;
+        this.dialHost = (number.indexOf(":") > 0? number : "");
+        this.fDialOnly = (s.slice(-1) == ';');
+        this.state = Modem.STATE.DIALING;
+        if (this.dialHost && !this.fDialOnly) {
+            this.connectHost();
+            return;
+        }
+        if (this.timerDial < 0) {
+            let modem = this;
+            this.timerDial = this.host.addTimer("modem.dial", function dialTimer() {
+                modem.answer();
+            });
+        }
+        this.host.setTimer(this.timerDial, Modem.DIAL_TIME, true);
+    }
+
+    /**
+     * answer()
+     *
+     * Called when the number being dialed answers (or doesn't).
+     *
+     * @this {Modem}
+     */
+    answer()
+    {
+        if (this.state != Modem.STATE.DIALING) return;
+        if (this.fDialOnly) {
+            this.state = Modem.STATE.COMMAND;
+            this.sendResult(Modem.RESULT.OK);
+            return;
+        }
+        let service = this.numbers[this.dialNumber];
+        if (!service) {
+            this.state = Modem.STATE.COMMAND;
+            this.sendResult(this.dialNumber? Modem.RESULT.NO_ANSWER : Modem.RESULT.NO_CARRIER);
+            return;
+        }
+        this.service = service;
+        this.host.setCarrier(true);
+        this.goOnline();
+        let modem = this;
+        service['connect'](function send(data) {
+            if (modem.service === service && modem.state == Modem.STATE.ONLINE) modem.host.receiveData(data);
+        }, function hangup() {
+            if (modem.service === service) {
+                modem.hangup();
+                modem.sendResult(Modem.RESULT.NO_CARRIER);
+            }
+        });
+    }
+
+    /**
+     * connectHost()
+     *
+     * Asks the host service (if any) to connect to dialHost, and goes online (with Telnet) once it has.
+     *
+     * @this {Modem}
+     */
+    connectHost()
+    {
+        let service = this.hostService;
+        if (!service) {
+            this.state = Modem.STATE.COMMAND;
+            this.sendResult(Modem.RESULT.NO_CARRIER);
+            return;
+        }
+        this.service = service;
+        this.fTelnet = true;
+        this.tnState = 0;
+        this.tnReplies = {};
+        let modem = this;
+        let send = function(data) {
+            if (modem.service === service && modem.state == Modem.STATE.ONLINE) {
+                data = modem.telnetIn(data);
+                if (data.length) modem.host.receiveData(data);
+            }
+        };
+        let hangup = function() {
+            if (modem.service === service) {
+                modem.hangup();
+                modem.sendResult(Modem.RESULT.NO_CARRIER);
+            }
+        };
+        Promise.resolve(service['connect'](send, hangup, this.dialHost)).then(function() {
+            if (modem.service !== service || modem.state != Modem.STATE.DIALING) return;
+            modem.host.setCarrier(true);
+            modem.goOnline();
+        }, function() {
+            if (modem.service !== service || modem.state != Modem.STATE.DIALING) return;
+            modem.service = null;
+            modem.state = Modem.STATE.COMMAND;
+            modem.sendResult(Modem.RESULT.NO_ANSWER);
+        });
+    }
+
+    /**
+     * telnetIn(data)
+     *
+     * Removes the Telnet commands from data received from a host, answering its option requests.
+     *
+     * @this {Modem}
+     * @param {!Array.<number>} data
+     * @returns {Array.<number>}
+     */
+    telnetIn(data)
+    {
+        let T = Modem.TELNET, out = [];
+        for (let b of data) {
+            switch(this.tnState) {
+            case 0:                     // data (and a NUL after a CR is dropped)
+                if (b == T.IAC) {
+                    this.tnState = 1;
+                } else if (b || !this.tnCR) {
+                    out.push(b);
+                }
+                this.tnCR = (b == 13);
+                break;
+            case 1:                     // after IAC
+                this.tnState = 0;
+                if (b == T.IAC) {
+                    out.push(b);
+                } else if (b >= T.WILL && b <= T.DONT) {
+                    this.tnCmd = b;
+                    this.tnState = 2;
+                } else if (b == T.SB) {
+                    this.tnState = 3;
+                }
+                break;
+            case 2:                     // after IAC and WILL, WONT, DO, or DONT
+                this.tnState = 0;
+                this.telnetOption(this.tnCmd, b);
+                break;
+            case 3:                     // in a subnegotiation, which ends with IAC SE
+                if (b == T.IAC) this.tnState = 4;
+                break;
+            case 4:
+                this.tnState = (b == T.SE? 0 : 3);
+                break;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * telnetOption(cmd, option)
+     *
+     * Answers a WILL with DO (for ECHO and SGA) or DONT, and a DO with WILL (for SGA) or WONT, but answers the
+     * same request again only if its answer changed, so that no request goes back and forth forever.
+     *
+     * @this {Modem}
+     * @param {number} cmd
+     * @param {number} option
+     */
+    telnetOption(cmd, option)
+    {
+        let T = Modem.TELNET, reply;
+        if (cmd == T.WILL) {
+            reply = (option == T.ECHO || option == T.SGA)? T.DO : T.DONT;
+        } else if (cmd == T.DO) {
+            reply = (option == T.SGA)? T.WILL : T.WONT;
+        } else {
+            return;
+        }
+        let key = cmd + "." + option;
+        if (this.tnReplies[key] == reply) return;
+        this.tnReplies[key] = reply;
+        if (this.service) this.service['receive']([T.IAC, reply, option]);
+    }
+
+    /**
+     * goOnline()
+     *
+     * @this {Modem}
+     */
+    goOnline()
+    {
+        this.state = Modem.STATE.ONLINE;
+        this.sendResult(Modem.RESULT.CONNECT);
+        this.nPlus = 0;
+        this.fQuiet = false;
+        this.armGuard();
+    }
+
+    /**
+     * hangup()
+     *
+     * @this {Modem}
+     */
+    hangup()
+    {
+        let service = this.service;
+        this.service = null;
+        this.fTelnet = false;
+        this.state = Modem.STATE.COMMAND;
+        if (service) {
+            this.host.setCarrier(false);
+            service['disconnect']();
+        }
+    }
+
+    /**
+     * armGuard()
+     *
+     * @this {Modem}
+     */
+    armGuard()
+    {
+        if (this.timerGuard < 0) {
+            let modem = this;
+            this.timerGuard = this.host.addTimer("modem.guard", function guardTimer() {
+                modem.guardTime();
+            });
+        }
+        this.host.setTimer(this.timerGuard, Math.max(this.regs[12], 1) * 20, true);
+    }
+
+    /**
+     * checkEscape(b)
+     *
+     * Counts escape characters that follow a guard time without data.
+     *
+     * @this {Modem}
+     * @param {number} b
+     */
+    checkEscape(b)
+    {
+        if (b == this.regs[2] && this.nPlus < 3 && (this.nPlus || this.fQuiet)) {
+            this.nPlus++;
+        } else {
+            this.nPlus = 0;
+        }
+        this.fQuiet = false;
+        this.armGuard();
+    }
+
+    /**
+     * guardTime()
+     *
+     * Called when a guard time has passed without data; after 3 escape characters, that's an escape.
+     *
+     * @this {Modem}
+     */
+    guardTime()
+    {
+        this.fQuiet = true;
+        if (this.nPlus == 3 && this.state == Modem.STATE.ONLINE) {
+            this.nPlus = 0;
+            this.state = Modem.STATE.ESCAPED;
+            this.sendResult(Modem.RESULT.OK);
+        }
+    }
+
+    /**
+     * updateDTR(fDTR)
+     *
+     * @this {Modem}
+     * @param {boolean} fDTR
+     */
+    updateDTR(fDTR)
+    {
+        if (this.fDTR && !fDTR && this.state != Modem.STATE.COMMAND) {
+            this.hangup();
+        }
+        this.fDTR = fDTR;
+    }
+
+    /**
+     * sendInfo(info)
+     *
+     * @this {Modem}
+     * @param {!Array.<string>} info
+     */
+    sendInfo(info)
+    {
+        let crlf = String.fromCharCode(this.regs[3], this.regs[4]);
+        for (let s of info) this.sendText(crlf + s);
+        if (info.length) this.sendText(crlf);
+    }
+
+    /**
+     * sendResult(result)
+     *
+     * @this {Modem}
+     * @param {number} result
+     */
+    sendResult(result)
+    {
+        if (!this.fResults) return;
+        if (this.nX == 0 && result > Modem.RESULT.ERROR) {
+            result = Modem.RESULT.NO_CARRIER;
+        }
+        let text = Modem.TEXT[result];
+        if (result == Modem.RESULT.CONNECT && this.nX) {
+            let baud = this.host.getBaud();
+            if (baud == 1200) {
+                result = 5;
+            } else if (baud == 2400) {
+                result = 10;
+            }
+            if (baud > 300) text += " " + baud;
+        }
+        if (this.fVerbose) {
+            let crlf = String.fromCharCode(this.regs[3], this.regs[4]);
+            this.sendText(crlf + text + crlf);
+        } else {
+            this.sendText(result + String.fromCharCode(this.regs[3]));
+        }
+    }
+
+    /**
+     * sendText(s)
+     *
+     * @this {Modem}
+     * @param {string} s
+     */
+    sendText(s)
+    {
+        this.host.receiveData(Array.from(s, (ch) => ch.charCodeAt(0)));
+    }
+}
+
+/**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/serial.js (C) 2012-2026 Jeff Parsons
  */
 
@@ -62607,7 +63335,8 @@ class SerialPort extends Component {
         CTS:            0x10,       // when set, the modem or data set is ready to exchange data (complement of the Clear To Send input signal)
         DSR:            0x20,       // when set, the modem or data set is ready to establish link (complement of the Data Set Ready input signal)
         RI:             0x40,       // complement of the RI (Ring Indicator) input
-        RLSD:           0x80        // complement of the RLSD (Received Line Signal Detect) input
+        RLSD:           0x80,       // complement of the RLSD (Received Line Signal Detect) input
+        DELTAS:         0x0F        // all the "delta" bits above
     };
 
     /**
@@ -62790,15 +63519,29 @@ class SerialPort extends Component {
          * No connection until initConnection() is called.
          */
         this.sDataReceived = "";
-        this.connection = this.sendData = this.updateStatus = this.sendBreak = this.getPeerCount = null;
+        /**
+         * updateStatus() is called with the connection as 'this' (see outMCR()), so its type must be declared here;
+         * otherwise, Closure infers it from the modem's function in getModem(), as a function with a SerialPort 'this'.
+         *
+         * @type {function(number)|null}
+         */
+        this.updateStatus = null;
+        this.connection = this.sendData = this.sendBreak = this.getPeerCount = null;
         this.fAutoFlow = false;
         this.fFocusPending = false;
+
+        /**
+         * modem is a Modem that answers the port's AT commands, once a number is added to it (see addNumber()).
+         */
+        this.modem = null;
 
         /**
          * Export all functions required by bindConnection() or initConnection(), whichever is required.
          */
         this['exports'] = {
             'bind': this.bindConnection,
+            'addNumber': this.addNumber,
+            'addHost': this.addHost,
             'connect': this.initConnection,
             'receiveData': this.receiveData,
             'receiveStatus': this.receiveStatus,
@@ -62827,6 +63570,105 @@ class SerialPort extends Component {
             return true;
         }
         return false;
+    }
+
+    /**
+     * addNumber(number, service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else) and adds a "phone
+     * number" that the modem can dial: when the number answers, the modem calls the service's 'connect' function,
+     * and passes it the data that the port sends until the call ends (see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {string} number (eg, "555-0100")
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addNumber(number, service)
+    {
+        return this.getModem() && this.modem.addNumber(number, service);
+    }
+
+    /**
+     * addHost(service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else), whose service
+     * connects to the hosts that the modem dials (eg, ATDTbbs.example.com:23; see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addHost(service)
+    {
+        if (!this.getModem()) return false;
+        this.modem.addHost(service);
+        return true;
+    }
+
+    /**
+     * getModem()
+     *
+     * Returns the port's modem, connecting one first if the port isn't connected to anything else.
+     *
+     * @this {SerialPort}
+     * @returns {Modem|null}
+     */
+    getModem()
+    {
+        if (!this.modem) {
+            if (this.connection) return null;
+            let serial = this;
+            this.modem = new Modem({
+                receiveData: function(data) { serial.receiveData(data); },
+                setCarrier: function(fOn) { serial.setCarrier(fOn); },
+                getBaud: function() { return Math.round(115200 / (serial.wDL || 1)); },
+                addTimer: function(id, fn) { return serial.cpu.addTimer(serial.id + "." + id, fn); },
+                setTimer: function(iTimer, ms, fReset) { serial.cpu.setTimer(iTimer, ms, fReset); }
+            });
+            this.connection = this.modem;
+            this.sendData = this.modem.receiveByte;
+            let modem = this.modem;
+            /**
+             * The modem uses RTS/CTS flow control (like a Hayes modem after AT&K3) once the PC raises RTS, holding
+             * received data while RTS is low (see advanceRBR()), until DTR drops; a program that never raises RTS
+             * (eg, one that sets only DTR) gets its data regardless.
+             */
+            this.updateStatus = function(pins) {
+                modem.updateDTR(!!(pins & RS232.DTR.MASK));
+                if (pins & RS232.RTS.MASK) {
+                    serial.fAutoFlow = true;
+                } else if (!(pins & RS232.DTR.MASK)) {
+                    serial.fAutoFlow = false;
+                }
+            };
+            this.fNullModem = false;
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+        }
+        return this.modem;
+    }
+
+    /**
+     * setCarrier(fOn)
+     *
+     * Sets (or clears) the Received Line Signal Detector (aka Carrier Detect) input, as a modem does when a call
+     * begins (or ends).
+     *
+     * @this {SerialPort}
+     * @param {boolean} fOn
+     */
+    setCarrier(fOn)
+    {
+        let bMSROld = this.bMSR;
+        if (fOn) {
+            this.bMSR |= SerialPort.MSR.RLSD;
+        } else {
+            this.bMSR &= ~SerialPort.MSR.RLSD;
+        }
+        if (bMSROld != this.bMSR) {
+            this.bMSR |= SerialPort.MSR.DRLSD;
+            this.updateIIR();
+        }
     }
 
     /**
@@ -63190,6 +64032,15 @@ class SerialPort extends Component {
          */
         this.fTHRInt = (this.bIIR & (SerialPort.IIR.NO_INT | SerialPort.IIR.INT_BITS)) == SerialPort.IIR.INT_THR;
         this.fReceiveReady = true;
+        /**
+         * A modem's call doesn't survive a reset (or a restore), and its DTR follows the MCR.
+         */
+        if (this.modem) {
+            this.modem.hangup();
+            this.modem.reset();
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+            this.bMSR &= ~(SerialPort.MSR.RLSD | SerialPort.MSR.DRLSD);
+        }
         return true;
     }
 
@@ -63488,7 +64339,7 @@ class SerialPort extends Component {
     inMSR(port, addrFrom)
     {
         let b = this.bMSR;
-        this.bMSR &= ~(SerialPort.MSR.DCTS | SerialPort.MSR.DDSR);
+        this.bMSR &= ~SerialPort.MSR.DELTAS;
         this.printIO(port, undefined, addrFrom, "MSR", b);
         return b;
     }
@@ -63554,6 +64405,11 @@ class SerialPort extends Component {
                 this.fTHRInt = true;
             }
             this.bIER = bOut;
+            /**
+             * The 8250 signals an interrupt as soon as one is enabled whose condition already exists (eg, a driver that
+             * disables RBR interrupts while it processes data and then reenables them after more data has arrived).
+             */
+            this.updateIIR();
         }
     }
 
@@ -63632,7 +64488,7 @@ class SerialPort extends Component {
         else if (this.fTHRInt && (this.bIER & SerialPort.IER.THR_EMPTY)) {
             bIIR = SerialPort.IIR.INT_THR;
         }
-        else if ((this.bMSR & (SerialPort.MSR.DCTS | SerialPort.MSR.DDSR)) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
+        else if ((this.bMSR & SerialPort.MSR.DELTAS) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
             bIIR = SerialPort.IIR.INT_MSR;
         }
         if (bIIR >= 0) {
@@ -66263,6 +67119,668 @@ class SoundBlaster extends Component {
  * Initialize every SoundBlaster module on the page.
  */
 WebLib.onInit(SoundBlaster.init);
+
+/**
+ * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/ne2000.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * The NE2000 component emulates a Novell NE2000: a National Semiconductor DP8390 network interface controller
+ * (NIC), 16K of buffer memory (at NIC addresses 4000h-7FFFh), and a PROM with the card's Ethernet address,
+ * which the PC reads and writes through the NIC's "remote DMA" data port (16 bits wide if the NIC's DCR selects
+ * word transfers, and 8 bits otherwise, as on an NE1000 or an 8-bit slot).  The registers, at the base port
+ * (300h by default), are:
+ *
+ *      00h         CR (command: STP, STA, TXP, remote DMA command, and register page)
+ *      01h-0Fh     page 0, 1, or 2 registers (see the PAGE tables below)
+ *      10h-17h     data port (remote DMA)
+ *      18h-1Fh     reset port (reading it resets the NIC)
+ *
+ * The "network" is whatever binds to the component's exports (see bindConnection()): it gets every frame that
+ * the PC transmits, and gives the PC frames with receiveFrame(), which the NIC stores in its receive ring (if it's
+ * started and the frame is for us), and then signals with ISR bits (and the IRQ, if IMR enables them).  There's
+ * no CRC, collisions, or timing: a transmission completes immediately.  Its messages are MESSAGE.SERIAL's, since
+ * there's no free message bit for a component of its own.
+ *
+ * @class NE2000
+ * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
+ */
+class NE2000 extends Component {
+
+    static PORT_DEFAULT = 0x300;
+    static IRQ_DEFAULT  = 3;
+    static MAC_DEFAULT  = [0x00, 0x00, 0xE8, 0x50, 0x43, 0x4A];     // a Novell-style address ending in "PCJ"
+
+    static MEM_START    = 0x4000;
+    static MEM_SIZE     = 0x4000;
+    static FRAME_MIN    = 60;
+    static FRAME_MAX    = 1514;
+
+    static CR = {
+        STP:        0x01,
+        STA:        0x02,
+        TXP:        0x04,
+        RD:         0x38,       // remote DMA command
+        RD_READ:    0x08,
+        RD_WRITE:   0x10,
+        RD_SEND:    0x18,
+        RD_ABORT:   0x20,
+        PS:         0xC0        // register page
+    };
+
+    static ISR = {
+        PRX:        0x01,       // packet received
+        PTX:        0x02,       // packet transmitted
+        RXE:        0x04,
+        TXE:        0x08,
+        OVW:        0x10,       // receive buffer overwrite (ring full)
+        CNT:        0x20,
+        RDC:        0x40,       // remote DMA complete
+        RST:        0x80        // reset (or stopped)
+    };
+
+    static RCR = {
+        SEP:        0x01,
+        AR:         0x02,
+        AB:         0x04,       // accept broadcast
+        AM:         0x08,       // accept multicast
+        PRO:        0x10,       // promiscuous
+        MON:        0x20        // monitor (don't store anything)
+    };
+
+    static DCR = {
+        WTS:        0x01        // word transfers
+    };
+
+    static RSR_PRX = 0x01;
+    static RSR_PHY = 0x20;      // multicast or broadcast
+    static TSR_PTX = 0x01;
+
+    /**
+     * NE2000(parms)
+     *
+     * The NE2000 component has the following component-specific (parms) properties:
+     *
+     *      port: base I/O port (default 0x300)
+     *      irq: interrupt (default 3)
+     *      mac: Ethernet address (eg, "00:00:E8:50:43:4A", which is the default)
+     *
+     * @this {NE2000}
+     * @param {Object} parms
+     */
+    constructor(parms)
+    {
+        super("NE2000", parms, MESSAGE.SERIAL);
+        this.portBase = +parms['port'] || NE2000.PORT_DEFAULT;
+        this.nIRQ = +parms['irq'] || NE2000.IRQ_DEFAULT;
+        this.abMAC = NE2000.MAC_DEFAULT.slice();
+        let mac = parms['mac'];
+        if (mac) {
+            let bytes = mac.split(/[:-]/).map((s) => parseInt(s, 16));
+            if (bytes.length == 6 && bytes.every((b) => b >= 0 && b <= 255)) this.abMAC = bytes;
+        }
+        this.abMem = new Array(NE2000.MEM_SIZE).fill(0);
+        this.connection = this.sendFrame = null;
+        this.fIRQ = false;
+        this['exports'] = {
+            'bind': this.bindConnection,
+            'receiveFrame': this.receiveFrame,
+            'getMAC': this.getMAC
+        };
+    }
+
+    /**
+     * initBus(cmp, bus, cpu, dbg)
+     *
+     * @this {NE2000}
+     * @param {Computer} cmp
+     * @param {Busx86} bus
+     * @param {CPUx86} cpu
+     * @param {Debuggerx86} dbg
+     */
+    initBus(cmp, bus, cpu, dbg)
+    {
+        this.cmp = cmp;
+        this.bus = bus;
+        this.cpu = cpu;
+        this.dbg = dbg;
+        this.chipset = cmp.getMachineComponent("ChipSet");
+        let aIn = {}, aOut = {};
+        for (let port = 0x00; port < 0x10; port++) {
+            aIn[port] = function inReg(port, addrFrom) { return this.inReg(port - this.portBase); };
+            aOut[port] = function outReg(port, bOut, addrFrom) { this.outReg(port - this.portBase, bOut); };
+        }
+        for (let port = 0x10; port < 0x18; port++) {
+            aIn[port] = NE2000.prototype.inData;
+            aOut[port] = NE2000.prototype.outData;
+        }
+        for (let port = 0x18; port < 0x20; port++) {
+            aIn[port] = NE2000.prototype.inReset;
+            aOut[port] = NE2000.prototype.outReset;
+        }
+        bus.addPortInputTable(this, aIn, this.portBase);
+        bus.addPortOutputTable(this, aOut, this.portBase);
+        this.printf(MESSAGE.NONE, "NE2000 at port %#06x, IRQ %d, address %s\n", this.portBase, this.nIRQ, this.getMAC().map((b) => ("0" + b.toString(16).toUpperCase()).slice(-2)).join(":"));
+        this.setReady();
+    }
+
+    /**
+     * bindConnection(connection, sendFrame)
+     *
+     * Binds the "network": sendFrame(frame) is called (with this set to connection) for every frame (an Array of
+     * bytes, without CRC) that the PC transmits.
+     *
+     * @this {NE2000}
+     * @param {Object} connection
+     * @param {function(Array.<number>)} sendFrame
+     * @returns {boolean}
+     */
+    bindConnection(connection, sendFrame)
+    {
+        if (this.connection) return false;
+        this.connection = connection;
+        this.sendFrame = sendFrame;
+        return true;
+    }
+
+    /**
+     * getMAC()
+     *
+     * @this {NE2000}
+     * @returns {Array.<number>}
+     */
+    getMAC()
+    {
+        return this.abMAC.slice();
+    }
+
+    /**
+     * powerUp(data, fRepower)
+     *
+     * @this {NE2000}
+     * @param {Object|null} data
+     * @param {boolean} [fRepower]
+     * @returns {boolean} true if successful, false if failure
+     */
+    powerUp(data, fRepower)
+    {
+        if (!fRepower) {
+            if (!data || !this.restore) {
+                this.reset();
+            } else {
+                if (!this.restore(data)) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * powerDown(fSave, fShutdown)
+     *
+     * @this {NE2000}
+     * @param {boolean} [fSave]
+     * @param {boolean} [fShutdown]
+     * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
+     */
+    powerDown(fSave, fShutdown)
+    {
+        return fSave? this.save() : true;
+    }
+
+    /**
+     * reset()
+     *
+     * @this {NE2000}
+     */
+    reset()
+    {
+        this.initState();
+    }
+
+    /**
+     * save()
+     *
+     * @this {NE2000}
+     * @returns {Object}
+     */
+    save()
+    {
+        let state = new State(this);
+        state.set(0, [
+            this.bCR, this.bISR, this.bIMR, this.bDCR, this.bTCR, this.bRCR, this.bPStart, this.bPStop, this.bBnry,
+            this.bCurr, this.bTPSR, this.wTBCR, this.wRSAR, this.wRBCR, this.bRSR, this.bTSR, this.abPAR, this.abMAR,
+            this.abMem.slice()
+        ]);
+        return state.data();
+    }
+
+    /**
+     * restore(data)
+     *
+     * @this {NE2000}
+     * @param {Object} data
+     * @returns {boolean} true if successful, false if failure
+     */
+    restore(data)
+    {
+        return this.initState(data[0]);
+    }
+
+    /**
+     * initState(data)
+     *
+     * @this {NE2000}
+     * @param {Array} [data]
+     * @returns {boolean}
+     */
+    initState(data)
+    {
+        if (!data) {
+            data = [
+                NE2000.CR.STP | NE2000.CR.RD_ABORT, NE2000.ISR.RST, 0, 0, 0, 0, 0x46, 0x80, 0x46,
+                0x47, 0x40, 0, 0, 0, 0, 0, this.abMAC.slice(), new Array(8).fill(0),
+                new Array(NE2000.MEM_SIZE).fill(0)
+            ];
+        }
+        let i = 0;
+        this.bCR = data[i++];
+        this.bISR = data[i++];
+        this.bIMR = data[i++];
+        this.bDCR = data[i++];
+        this.bTCR = data[i++];
+        this.bRCR = data[i++];
+        this.bPStart = data[i++];
+        this.bPStop = data[i++];
+        this.bBnry = data[i++];
+        this.bCurr = data[i++];
+        this.bTPSR = data[i++];
+        this.wTBCR = data[i++];
+        this.wRSAR = data[i++];
+        this.wRBCR = data[i++];
+        this.bRSR = data[i++];
+        this.bTSR = data[i++];
+        this.abPAR = data[i++];
+        this.abMAR = data[i++];
+        this.abMem = data[i++];
+        this.updateIRQ();
+        return true;
+    }
+
+    /**
+     * inReg(reg)
+     *
+     * @this {NE2000}
+     * @param {number} reg (0-15)
+     * @returns {number}
+     */
+    inReg(reg)
+    {
+        let b = 0xff;
+        if (!reg) return this.bCR;
+        switch(this.bCR & NE2000.CR.PS) {
+        case 0x00:
+            switch(reg) {
+            case 0x03: b = this.bBnry; break;
+            case 0x04: b = this.bTSR; break;
+            case 0x07: b = this.bISR; break;
+            case 0x08: b = this.wRSAR & 0xff; break;
+            case 0x09: b = this.wRSAR >> 8; break;
+            case 0x0A: b = 0x50; break;             // (an RTL8019's ID bytes, "P" and "p")
+            case 0x0B: b = 0x70; break;
+            case 0x0C: b = this.bRSR; break;
+            case 0x0D: case 0x0E: case 0x0F: b = 0; break;
+            default: b = 0; break;
+            }
+            break;
+        case 0x40:
+            if (reg <= 6) {
+                b = this.abPAR[reg - 1];
+            } else if (reg == 7) {
+                b = this.bCurr;
+            } else {
+                b = this.abMAR[reg - 8];
+            }
+            break;
+        case 0x80:
+            switch(reg) {
+            case 0x01: b = this.bPStart; break;
+            case 0x02: b = this.bPStop; break;
+            case 0x04: b = this.bTPSR; break;
+            case 0x0C: b = this.bRCR; break;
+            case 0x0D: b = this.bTCR; break;
+            case 0x0E: b = this.bDCR; break;
+            case 0x0F: b = this.bIMR | 0x80; break;
+            default: b = 0; break;
+            }
+            break;
+        }
+        this.printf(MESSAGE.PORT, "NE2000.inReg(%#04x): %#04x\n", reg, b);
+        return b;
+    }
+
+    /**
+     * outReg(reg, b)
+     *
+     * @this {NE2000}
+     * @param {number} reg (0-15)
+     * @param {number} b
+     */
+    outReg(reg, b)
+    {
+        this.printf(MESSAGE.PORT, "NE2000.outReg(%#04x,%#04x)\n", reg, b);
+        if (!reg) {
+            this.outCR(b);
+            return;
+        }
+        switch(this.bCR & NE2000.CR.PS) {
+        case 0x00:
+            switch(reg) {
+            case 0x01: this.bPStart = b; break;
+            case 0x02: this.bPStop = b; break;
+            case 0x03: this.bBnry = b; break;
+            case 0x04: this.bTPSR = b; break;
+            case 0x05: this.wTBCR = (this.wTBCR & 0xff00) | b; break;
+            case 0x06: this.wTBCR = (this.wTBCR & 0xff) | (b << 8); break;
+            case 0x07: this.bISR &= ~b & 0x7f; this.updateIRQ(); break;     // (writing 1s clears ISR bits, except RST)
+            case 0x08: this.wRSAR = (this.wRSAR & 0xff00) | b; break;
+            case 0x09: this.wRSAR = (this.wRSAR & 0xff) | (b << 8); break;
+            case 0x0A: this.wRBCR = (this.wRBCR & 0xff00) | b; break;
+            case 0x0B: this.wRBCR = (this.wRBCR & 0xff) | (b << 8); break;
+            case 0x0C: this.bRCR = b; break;
+            case 0x0D: this.bTCR = b; break;
+            case 0x0E: this.bDCR = b; break;
+            case 0x0F: this.bIMR = b & 0x7f; this.updateIRQ(); break;
+            }
+            break;
+        case 0x40:
+            if (reg <= 6) {
+                this.abPAR[reg - 1] = b;
+            } else if (reg == 7) {
+                this.bCurr = b;
+            } else {
+                this.abMAR[reg - 8] = b;
+            }
+            break;
+        case 0x80:
+            break;
+        }
+    }
+
+    /**
+     * outCR(b)
+     *
+     * @this {NE2000}
+     * @param {number} b
+     */
+    outCR(b)
+    {
+        if (b & NE2000.CR.STP) {
+            b &= ~NE2000.CR.STA;
+            this.bISR |= NE2000.ISR.RST;
+        } else if (b & NE2000.CR.STA) {
+            this.bISR &= ~NE2000.ISR.RST;
+        }
+        if (!(b & NE2000.CR.RD)) b |= NE2000.CR.RD_ABORT;
+        this.bCR = b;
+        if ((b & NE2000.CR.RD) == NE2000.CR.RD_SEND) {
+            /**
+             * "Send packet" reads the frame at BNRY, from its header (whose length and next page are in its 2nd-4th
+             * bytes); we just set up a remote read of it, which is all that drivers use it for.
+             */
+            let addr = this.bBnry << 8;
+            this.wRSAR = addr;
+            this.wRBCR = this.readMem(addr + 2) | (this.readMem(addr + 3) << 8);
+        }
+        if ((b & (NE2000.CR.TXP | NE2000.CR.STA)) == (NE2000.CR.TXP | NE2000.CR.STA)) {
+            this.transmit();
+        }
+        if (this.wRBCR == 0 && (b & NE2000.CR.RD) != NE2000.CR.RD_ABORT && (b & NE2000.CR.RD)) {
+            this.bISR |= NE2000.ISR.RDC;
+        }
+        this.updateIRQ();
+    }
+
+    /**
+     * transmit()
+     *
+     * @this {NE2000}
+     */
+    transmit()
+    {
+        let addr = this.bTPSR << 8;
+        let len = this.wTBCR;
+        let frame = [];
+        for (let i = 0; i < len; i++) frame.push(this.readMem(addr + i));
+        this.bCR &= ~NE2000.CR.TXP;
+        this.bTSR = NE2000.TSR_PTX;
+        this.bISR |= NE2000.ISR.PTX;
+        this.printf(MESSAGE.SERIAL, "NE2000.transmit(%d bytes)\n", len);
+        if (this.sendFrame && len) this.sendFrame.call(this.connection, frame);
+    }
+
+    /**
+     * receiveFrame(frame)
+     *
+     * Stores a frame from the network in the receive ring, unless the NIC is stopped, the frame isn't for us,
+     * or there isn't room (in which case it sets ISR.OVW and drops the frame).
+     *
+     * @this {NE2000}
+     * @param {Array.<number>|Uint8Array} frame
+     * @returns {boolean} true if stored, false if not
+     */
+    receiveFrame(frame)
+    {
+        if ((this.bCR & NE2000.CR.STP) || !(this.bCR & NE2000.CR.STA) || (this.bRCR & NE2000.RCR.MON)) return false;
+        if (frame.length < 6 || frame.length > NE2000.FRAME_MAX) return false;
+        let fBroadcast = frame[0] == 0xff && frame[1] == 0xff && frame[2] == 0xff && frame[3] == 0xff && frame[4] == 0xff && frame[5] == 0xff;
+        let fMulticast = !fBroadcast && (frame[0] & 0x01);
+        if (!(this.bRCR & NE2000.RCR.PRO)) {
+            if (fBroadcast) {
+                if (!(this.bRCR & NE2000.RCR.AB)) return false;
+            } else if (fMulticast) {
+                if (!(this.bRCR & NE2000.RCR.AM)) return false;
+            } else {
+                for (let i = 0; i < 6; i++) {
+                    if (frame[i] != this.abPAR[i]) return false;
+                }
+            }
+        }
+        let len = Math.max(frame.length, NE2000.FRAME_MIN);
+        let total = len + 4;
+        let nPages = (total + 255) >> 8;
+        let start = this.bPStart, stop = this.bPStop;
+        if (stop <= start) return false;
+        /**
+         * Like QEMU's emulation, we consider the ring full if the frame would reach BNRY.
+         */
+        let avail = (this.bBnry > this.bCurr)? this.bBnry - this.bCurr : (stop - start) - (this.bCurr - this.bBnry);
+        if (avail <= nPages) {
+            this.bISR |= NE2000.ISR.OVW;
+            this.updateIRQ();
+            return false;
+        }
+        let page = this.bCurr;
+        let next = page + nPages;
+        if (next >= stop) next -= (stop - start);
+        let header = [NE2000.RSR_PRX | ((fBroadcast || fMulticast)? NE2000.RSR_PHY : 0), next, total & 0xff, total >> 8];
+        let addr = page << 8;
+        for (let i = 0; i < total; i++) {
+            let b = i < 4? header[i] : (i - 4 < frame.length? frame[i - 4] : 0);
+            this.writeMem(addr, b);
+            if (++addr >= (stop << 8)) addr = start << 8;
+        }
+        this.bCurr = next;
+        this.bRSR = header[0];
+        this.bISR |= NE2000.ISR.PRX;
+        this.updateIRQ();
+        return true;
+    }
+
+    /**
+     * readMem(addr)
+     *
+     * Reads NIC memory: the PROM (doubled, as on an NE2000) below 4000h, and RAM at 4000h-7FFFh.
+     *
+     * @this {NE2000}
+     * @param {number} addr
+     * @returns {number}
+     */
+    readMem(addr)
+    {
+        addr &= 0xffff;
+        if (addr < 0x20) {
+            let i = addr >> 1;
+            return i < 6? this.abMAC[i] : (i >= 14? 0x57 : 0);
+        }
+        if (addr >= NE2000.MEM_START && addr < NE2000.MEM_START + NE2000.MEM_SIZE) {
+            return this.abMem[addr - NE2000.MEM_START];
+        }
+        return 0xff;
+    }
+
+    /**
+     * writeMem(addr, b)
+     *
+     * @this {NE2000}
+     * @param {number} addr
+     * @param {number} b
+     */
+    writeMem(addr, b)
+    {
+        addr &= 0xffff;
+        if (addr >= NE2000.MEM_START && addr < NE2000.MEM_START + NE2000.MEM_SIZE) {
+            this.abMem[addr - NE2000.MEM_START] = b;
+        }
+    }
+
+    /**
+     * stepDMA()
+     *
+     * Advances the remote DMA address (wrapping at PSTOP, as reads of the receive ring require) and count.
+     *
+     * @this {NE2000}
+     */
+    stepDMA()
+    {
+        this.wRSAR = (this.wRSAR + 1) & 0xffff;
+        if (this.bPStop > this.bPStart && this.wRSAR == (this.bPStop << 8)) this.wRSAR = this.bPStart << 8;
+        if (this.wRBCR) {
+            this.wRBCR--;
+            if (!this.wRBCR) {
+                this.bISR |= NE2000.ISR.RDC;
+                this.updateIRQ();
+            }
+        }
+    }
+
+    /**
+     * inData(port, addrFrom)
+     *
+     * A word read of the data port arrives as two byte reads (of consecutive ports), so each read transfers one byte.
+     *
+     * @this {NE2000}
+     * @param {number} port
+     * @param {number} [addrFrom]
+     * @returns {number}
+     */
+    inData(port, addrFrom)
+    {
+        let b = this.readMem(this.wRSAR);
+        if (addrFrom !== undefined) this.stepDMA();
+        return b;
+    }
+
+    /**
+     * outData(port, bOut, addrFrom)
+     *
+     * @this {NE2000}
+     * @param {number} port
+     * @param {number} bOut
+     * @param {number} [addrFrom]
+     */
+    outData(port, bOut, addrFrom)
+    {
+        this.writeMem(this.wRSAR, bOut);
+        this.stepDMA();
+    }
+
+    /**
+     * inReset(port, addrFrom)
+     *
+     * Reading the reset port resets the NIC (stopped, with ISR.RST set); the registers that a driver must set
+     * are left alone.
+     *
+     * @this {NE2000}
+     * @param {number} port
+     * @param {number} [addrFrom]
+     * @returns {number}
+     */
+    inReset(port, addrFrom)
+    {
+        if (addrFrom !== undefined) {
+            this.bCR = NE2000.CR.STP | NE2000.CR.RD_ABORT;
+            this.bISR = NE2000.ISR.RST;
+            this.bIMR = 0;
+            this.updateIRQ();
+        }
+        return 0;
+    }
+
+    /**
+     * outReset(port, bOut, addrFrom)
+     *
+     * @this {NE2000}
+     * @param {number} port
+     * @param {number} bOut
+     * @param {number} [addrFrom]
+     */
+    outReset(port, bOut, addrFrom)
+    {
+    }
+
+    /**
+     * updateIRQ()
+     *
+     * Changes the IRQ line only when the NIC's own request changes, so that it never clears another device's
+     * request on a shared line (eg, COM2's, on IRQ 3).
+     *
+     * @this {NE2000}
+     */
+    updateIRQ()
+    {
+        let fIRQ = !!(this.bISR & this.bIMR & 0x7f);
+        if (!this.chipset || fIRQ == this.fIRQ) return;
+        this.fIRQ = fIRQ;
+        if (fIRQ) {
+            this.chipset.setIRR(this.nIRQ);
+        } else {
+            this.chipset.clearIRR(this.nIRQ);
+        }
+    }
+
+    /**
+     * NE2000.init()
+     *
+     * This function operates on every HTML element of class "ne2000", extracting the JSON-encoded parameters
+     * for the NE2000 constructor from the element's "data-value" attribute, invoking the constructor to create
+     * an NE2000 component, and then binding any associated HTML controls to the new component.
+     */
+    static init()
+    {
+        let aeNIC = Component.getElementsByClass(APPCLASS, "ne2000");
+        for (let iNIC = 0; iNIC < aeNIC.length; iNIC++) {
+            let eNIC = aeNIC[iNIC];
+            let parms = Component.getComponentParms(eNIC);
+            let nic = new NE2000(parms);
+            Component.bindComponentControls(nic, eNIC, APPCLASS);
+        }
+    }
+}
+
+/**
+ * Initialize every NE2000 module on the page.
+ */
+WebLib.onInit(NE2000.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/testctl.js (C) 2012-2026 Jeff Parsons
