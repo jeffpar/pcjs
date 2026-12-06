@@ -2766,9 +2766,10 @@ class WebIO extends StdIO {
                     }
                 }
                 /**
-                 * Strangely, setSelectionRange() won't remain in effect unless the element also has focus.
+                 * We used to call element.focus() here, because setSelectionRange() once didn't remain in effect unless
+                 * the element also had focus; however, that meant every message printed (eg, at power-on) ripped focus
+                 * away from the machine (eg, a VT100 terminal), and modern browsers maintain the selection without focus.
                  */
-                element.focus();
                 element.setSelectionRange(insert, insert);
                 /**
                  * Prevent the <textarea> from getting too large; otherwise, printing becomes slower and slower.
@@ -18964,6 +18965,14 @@ class Machine extends Device {
             if (!this.whenReady(() => {
                 if (fReset) this.onReset();
                 this.onPower(power);
+                /**
+                 * If the page asked for it (eg, a terminal whose page exists solely to use it), give our Input device
+                 * focus, without scrolling, so that the machine receives keyboard input without having to click it first.
+                 */
+                if (power && this.config['autoFocus']) {
+                    let input = /** @type {Input} */ (this.findDeviceByClass("Input", false));
+                    if (input) input.setFocus(false);
+                }
             })) {
                 this.printf("machine %s not ready to power, waiting for device(s)\n", this.idMachine);
             }

@@ -487,7 +487,7 @@ export default class Modem {
      * Removes the Telnet commands from data received from a host, answering its option requests.
      *
      * @this {Modem}
-     * @param {Array.<number>} data
+     * @param {!Array.<number>} data
      * @returns {Array.<number>}
      */
     telnetIn(data)
