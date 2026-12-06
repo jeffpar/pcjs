@@ -3952,6 +3952,12 @@ class SocketIO extends Device {
                 return;
             }
             this.printf("Connected %s.%s to %s\n", this.idMachine, this.idDevice, sSourceID);
+            /*
+             * We have no display or keyboard of our own, so the connected device (eg, a VT100 terminal)
+             * should receive keyboard input by default; its focus() export defers until its machine is ready.
+             */
+            let fnFocus = /** @function */ (exports['focus']);
+            if (fnFocus) fnFocus.call(this.connection, false);
         }
         if (!this.socket && this.url) this.openSocket();
     }

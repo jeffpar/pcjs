@@ -9,6 +9,7 @@
 
 import ChipSet from "./chipset.js";
 import MESSAGE from "./message.js";
+import Modem from "./modem.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
 import StrLib from "../../../modules/v2/strlib.js";
@@ -171,7 +172,8 @@ export default class SerialPort extends Component {
         CTS:            0x10,       // when set, the modem or data set is ready to exchange data (complement of the Clear To Send input signal)
         DSR:            0x20,       // when set, the modem or data set is ready to establish link (complement of the Data Set Ready input signal)
         RI:             0x40,       // complement of the RI (Ring Indicator) input
-        RLSD:           0x80        // complement of the RLSD (Received Line Signal Detect) input
+        RLSD:           0x80,       // complement of the RLSD (Received Line Signal Detect) input
+        DELTAS:         0x0F        // all the "delta" bits above
     };
 
     /**
@@ -359,10 +361,17 @@ export default class SerialPort extends Component {
         this.fFocusPending = false;
 
         /**
+         * modem is a Modem that answers the port's AT commands, once a number is added to it (see addNumber()).
+         */
+        this.modem = null;
+
+        /**
          * Export all functions required by bindConnection() or initConnection(), whichever is required.
          */
         this['exports'] = {
             'bind': this.bindConnection,
+            'addNumber': this.addNumber,
+            'addHost': this.addHost,
             'connect': this.initConnection,
             'receiveData': this.receiveData,
             'receiveStatus': this.receiveStatus,
@@ -391,6 +400,93 @@ export default class SerialPort extends Component {
             return true;
         }
         return false;
+    }
+
+    /**
+     * addNumber(number, service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else) and adds a "phone
+     * number" that the modem can dial: when the number answers, the modem calls the service's 'connect' function,
+     * and passes it the data that the port sends until the call ends (see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {string} number (eg, "555-0100")
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addNumber(number, service)
+    {
+        return this.getModem() && this.modem.addNumber(number, service);
+    }
+
+    /**
+     * addHost(service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else), whose service
+     * connects to the hosts that the modem dials (eg, ATDTbbs.example.com:23; see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addHost(service)
+    {
+        if (!this.getModem()) return false;
+        this.modem.addHost(service);
+        return true;
+    }
+
+    /**
+     * getModem()
+     *
+     * Returns the port's modem, connecting one first if the port isn't connected to anything else.
+     *
+     * @this {SerialPort}
+     * @returns {Modem|null}
+     */
+    getModem()
+    {
+        if (!this.modem) {
+            if (this.connection) return null;
+            let serial = this;
+            this.modem = new Modem({
+                receiveData: function(data) { serial.receiveData(data); },
+                setCarrier: function(fOn) { serial.setCarrier(fOn); },
+                getBaud: function() { return Math.round(115200 / (serial.wDL || 1)); },
+                addTimer: function(id, fn) { return serial.cpu.addTimer(serial.id + "." + id, fn); },
+                setTimer: function(iTimer, ms, fReset) { serial.cpu.setTimer(iTimer, ms, fReset); }
+            });
+            this.connection = this.modem;
+            this.sendData = this.modem.receiveByte;
+            let modem = this.modem;
+            this.updateStatus = function(pins) { modem.updateDTR(!!(pins & RS232.DTR.MASK)); };
+            this.fNullModem = false;
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+        }
+        return this.modem;
+    }
+
+    /**
+     * setCarrier(fOn)
+     *
+     * Sets (or clears) the Received Line Signal Detector (aka Carrier Detect) input, as a modem does when a call
+     * begins (or ends).
+     *
+     * @this {SerialPort}
+     * @param {boolean} fOn
+     */
+    setCarrier(fOn)
+    {
+        let bMSROld = this.bMSR;
+        if (fOn) {
+            this.bMSR |= SerialPort.MSR.RLSD;
+        } else {
+            this.bMSR &= ~SerialPort.MSR.RLSD;
+        }
+        if (bMSROld != this.bMSR) {
+            this.bMSR |= SerialPort.MSR.DRLSD;
+            this.updateIIR();
+        }
     }
 
     /**
@@ -754,6 +850,15 @@ export default class SerialPort extends Component {
          */
         this.fTHRInt = (this.bIIR & (SerialPort.IIR.NO_INT | SerialPort.IIR.INT_BITS)) == SerialPort.IIR.INT_THR;
         this.fReceiveReady = true;
+        /**
+         * A modem's call doesn't survive a reset (or a restore), and its DTR follows the MCR.
+         */
+        if (this.modem) {
+            this.modem.hangup();
+            this.modem.reset();
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+            this.bMSR &= ~(SerialPort.MSR.RLSD | SerialPort.MSR.DRLSD);
+        }
         return true;
     }
 
@@ -1052,7 +1157,7 @@ export default class SerialPort extends Component {
     inMSR(port, addrFrom)
     {
         let b = this.bMSR;
-        this.bMSR &= ~(SerialPort.MSR.DCTS | SerialPort.MSR.DDSR);
+        this.bMSR &= ~SerialPort.MSR.DELTAS;
         this.printIO(port, undefined, addrFrom, "MSR", b);
         return b;
     }
@@ -1118,6 +1223,11 @@ export default class SerialPort extends Component {
                 this.fTHRInt = true;
             }
             this.bIER = bOut;
+            /**
+             * The 8250 signals an interrupt as soon as one is enabled whose condition already exists (eg, a driver that
+             * disables RBR interrupts while it processes data and then reenables them after more data has arrived).
+             */
+            this.updateIIR();
         }
     }
 
@@ -1196,7 +1306,7 @@ export default class SerialPort extends Component {
         else if (this.fTHRInt && (this.bIER & SerialPort.IER.THR_EMPTY)) {
             bIIR = SerialPort.IIR.INT_THR;
         }
-        else if ((this.bMSR & (SerialPort.MSR.DCTS | SerialPort.MSR.DDSR)) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
+        else if ((this.bMSR & SerialPort.MSR.DELTAS) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
             bIIR = SerialPort.IIR.INT_MSR;
         }
         if (bIIR >= 0) {
