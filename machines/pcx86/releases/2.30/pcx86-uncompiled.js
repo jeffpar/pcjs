@@ -43325,6 +43325,7 @@ class ChipSet extends Component {
         this.bPPICtrl = null;           // tracks writes to port 0x63 (eg, 0x99); read-only
         this.bNMI = ChipSet.NMI.RESET;  // tracks writes to the NMI Mask Register
         this.bKbdData = 0;              // records last byte received via receiveKbdData(); for machines without an 8042 (eg, PC/PC XT/PCjr)
+        this.fKbdFull = false;          // true while a PC/PC XT keyboard byte waits to be cleared (see receiveKbdData())
 
         if (this.model == ChipSet.MODEL_ATT_6300) {
             this.b8041Status = 0;       // similar to b8042Status (but apparently only bits 0 and 1 are used)
@@ -47103,6 +47104,7 @@ class ChipSet extends Component {
              */
             this.setSpeaker(bOut & ChipSet.PPI_B.SPK_TIMER2);
         }
+        if (bOut & ChipSet.PPI_B.CLEAR_KBD) this.fKbdFull = false;
         if (this.kbd) this.kbd.setEnabled(!(bOut & ChipSet.PPI_B.CLEAR_KBD), !!(bOut & ChipSet.PPI_B.CLK_KBD));
     }
 
@@ -47224,6 +47226,7 @@ class ChipSet extends Component {
         let b = this.bKbdData;
         this.printIO(port, undefined, addrFrom, "8041_KBD", b, MESSAGE.KBD);
         this.b8041Status &= ~ChipSet.C8042.STATUS.OUTBUFF_FULL;
+        this.fKbdFull = false;
         return b;
     }
 
@@ -47842,9 +47845,16 @@ class ChipSet extends Component {
             return false;
         }
         if (this.model < ChipSet.MODEL_5170) {
+            /**
+             * A PC or PC XT keyboard can't send another byte until the machine clears the current one (by setting
+             * PPI_B.CLEAR_KBD; see updatePPIB()), so a byte whose interrupt is still pending is never replaced; the
+             * keyboard keeps the rest in its own buffer.
+             */
+            if (this.fKbdFull) return false;
             if (this.bPPIB & ChipSet.PPI_B.CLK_KBD) {
                 this.bKbdData = b;
                 if (b) {
+                    this.fKbdFull = true;
                     this.setIRR(ChipSet.IRQ.KBD, 120);
                     this.b8041Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL;
                 }
