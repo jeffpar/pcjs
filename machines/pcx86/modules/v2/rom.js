@@ -7,7 +7,7 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
-import Memoryx86 from "./memory.js";
+import MemoryX86 from "./memory.js";
 import MESSAGE from "./message.js";
 import Component from "../../../modules/v2/component.js";
 import DumpAPI from "../../../modules/v2/dumpapi.js";
@@ -16,7 +16,7 @@ import WebLib from "../../../modules/v2/weblib.js";
 import { APPCLASS, BACKTRACK, DEBUG, MAXDEBUG } from "./defines.js";
 
 /**
- * @class ROMx86
+ * @class ROMX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  *
  * NOTE: There's currently no need for this component to have a reset() function, since once the ROM data
@@ -29,7 +29,7 @@ import { APPCLASS, BACKTRACK, DEBUG, MAXDEBUG } from "./defines.js";
  * If we do add reset(), then we'll want to change copyROM() to hang onto the original ROM data; currently,
  * we release it after copying it into the read-only memory allocated via bus.addMemory().
  */
-export default class ROMx86 extends Component {
+export default class ROMX86 extends Component {
     /**
      * ROM BIOS Data Area (RBDA) definitions, in physical address form, using the same CAPITALIZED names
      * found in the original IBM PC ROM BIOS listing.
@@ -275,9 +275,9 @@ export default class ROMx86 extends Component {
     };
 
     /**
-     * ROMx86(parmsROM)
+     * ROMX86(parmsROM)
      *
-     * The ROMx86 component expects the following (parmsROM) properties:
+     * The ROMX86 component expects the following (parmsROM) properties:
      *
      *      addr: physical address of ROM
      *      size: amount of ROM, in bytes
@@ -291,7 +291,7 @@ export default class ROMx86 extends Component {
      * Also, while the size parameter may seem redundant, I consider it useful to confirm that the ROM you received
      * is the ROM you expected.
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Object} parmsROM
      */
     constructor(parmsROM)
@@ -363,11 +363,11 @@ export default class ROMx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -389,7 +389,7 @@ export default class ROMx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -417,7 +417,7 @@ export default class ROMx86 extends Component {
      * useful down the road, like user-defined symbols (ie, symbols that the Debugger may have
      * created, above and beyond those symbols we automatically loaded, if any, along with the ROM).
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -430,7 +430,7 @@ export default class ROMx86 extends Component {
     /**
      * doneLoad(sURL, sROMData, nErrorCode)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {string} sURL
      * @param {string} sROMData
      * @param {number} nErrorCode (response from server if anything other than 200)
@@ -541,7 +541,7 @@ export default class ROMx86 extends Component {
      * until after initBus() has received the Bus component AND doneLoad() has received the abROM data.  When both
      * those criteria are satisfied, the component becomes "ready".
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      */
     copyROM()
     {
@@ -609,13 +609,13 @@ export default class ROMx86 extends Component {
     /**
      * addROM(addr)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {number} addr
      * @returns {boolean}
      */
     addROM(addr)
     {
-        if (this.bus.addMemory(addr, this.sizeROM, Memoryx86.TYPE.ROM)) {
+        if (this.bus.addMemory(addr, this.sizeROM, MemoryX86.TYPE.ROM)) {
             if (MAXDEBUG) this.printf(MESSAGE.LOG, "addROM(%#010x): copying %#06x bytes\n", addr, this.abROM.length);
             let bto = null;
             for (let off = 0; off < this.abROM.length; off++) {
@@ -643,7 +643,7 @@ export default class ROMx86 extends Component {
      * Now that the Bus component provides low-level getMemoryBlocks() and setMemoryBlocks() methods
      * to manually get and set the blocks of any memory range, it is now possible to create true aliases.
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {number} addr
      */
     cloneROM(addr)
@@ -653,7 +653,7 @@ export default class ROMx86 extends Component {
     }
 
     /**
-     * ROMx86.init()
+     * ROMX86.init()
      *
      * This function operates on every HTML element of class "rom", extracting the
      * JSON-encoded parameters for the ROM constructor from the element's "data-value"
@@ -666,7 +666,7 @@ export default class ROMx86 extends Component {
         for (let iROM = 0; iROM < aeROM.length; iROM++) {
             let eROM = aeROM[iROM];
             let parmsROM = Component.getComponentParms(eROM);
-            let rom = new ROMx86(parmsROM);
+            let rom = new ROMX86(parmsROM);
             Component.bindComponentControls(rom, eROM, APPCLASS);
         }
     }
@@ -675,4 +675,4 @@ export default class ROMx86 extends Component {
 /**
  * Initialize all the ROM modules on the page.
  */
-WebLib.onInit(ROMx86.init);
+WebLib.onInit(ROMX86.init);

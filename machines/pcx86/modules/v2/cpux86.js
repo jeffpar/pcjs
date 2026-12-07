@@ -8,9 +8,9 @@
  */
 
 import CPU from "./cpu.js";
-import Memoryx86 from "./memory.js";
+import MemoryX86 from "./memory.js";
 import MESSAGE from "./message.js";
-import Segx86 from "./segx86.js";
+import SegX86 from "./segx86.js";
 import X86 from "./x86.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
@@ -19,13 +19,13 @@ import WebLib from "../../../modules/v2/weblib.js";
 import { APPCLASS, BACKTRACK, BUGS_8086, DEBUG, DEBUGGER, I386, MAXDEBUG, PAGEBLOCKS, PREFETCH } from "./defines.js";
 
 /**
- * @class CPUx86
+ * @class CPUX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-export default class CPUx86 extends CPU {
+export default class CPUX86 extends CPU {
 
     /**
-     * NOTE: CPUx86.PFINFO.LENGTH must be set to a power of two, so that LENGTH - 1 will form a mask
+     * NOTE: CPUX86.PFINFO.LENGTH must be set to a power of two, so that LENGTH - 1 will form a mask
      * (IP_MASK) we can use to create a sliding prefetch window of LENGTH bytes.  We also zero the low
      * 2 bits of IP_MASK so that the sliding window always starts on a 32-bit (long) boundary.  Finally,
      * instead of breaking all the longs we prefetch into bytes, we simply store the longs as-is into
@@ -33,16 +33,16 @@ export default class CPUx86 extends CPU {
      */
     static PFLEN = 16;                  // 16 generates a 16-byte prefetch queue consisting of 4 32-bit entries
     static PFINFO = {
-        LENGTH:     CPUx86.PFLEN,
-        IP_MASK:    ((CPUx86.PFLEN - 1) & ~0x3)
+        LENGTH:     CPUX86.PFLEN,
+        IP_MASK:    ((CPUX86.PFLEN - 1) & ~0x3)
     };
 
     static PAGEBLOCKS_CACHE = 512;      // TODO: This seems adequate for 4Mb of RAM, but it should be dynamically reconfigured
 
     /**
-     * CPUx86(parmsCPU)
+     * CPUX86(parmsCPU)
      *
-     * The CPUx86 class uses the following (parmsCPU) properties:
+     * The CPUX86 class uses the following (parmsCPU) properties:
      *
      *      model: a string (eg, "8088") that should match one of the X86.MODEL values (default is "8088")
      *      stepping: a string (eg, "B1") that should match one of the X86.STEPPING values (default is "")
@@ -51,7 +51,7 @@ export default class CPUx86 extends CPU {
      * constructor, along with a default speed (cycles per second) based on the specified (or default)
      * CPU model number.
      *
-     * The CPUx86 class was initially written to simulate a 8086/8088 microprocessor, although over time
+     * The CPUX86 class was initially written to simulate a 8086/8088 microprocessor, although over time
      * it has evolved to support later microprocessors (eg, the 80186/80188 and the 80286, including
      * protected-mode support).
      *
@@ -71,7 +71,7 @@ export default class CPUx86 extends CPU {
      * All that being said, this does not change the overall goal: to produce as accurate a simulation as
      * possible, within the limits of what JavaScript allows and how precisely/predictably it behaves.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Object} parmsCPU
      */
     constructor(parmsCPU)
@@ -167,7 +167,7 @@ export default class CPUx86 extends CPU {
         }
 
         /**
-         * This initial resetRegs() call is important to create all the registers (eg, the Segx86 registers),
+         * This initial resetRegs() call is important to create all the registers (eg, the SegX86 registers),
          * so that if/when we call restore(), it will have something to fill in.
          */
         this.resetRegs();
@@ -190,7 +190,7 @@ export default class CPUx86 extends CPU {
      *      8:  [dword]
      *     12:  [dword]
      *
-     * The actual regLIP mask is CPUx86.PFINFO.IP_MASK; ie, (CPUx86.PFINFO.LENGTH - 1) & ~0x3.
+     * The actual regLIP mask is CPUX86.PFINFO.IP_MASK; ie, (CPUX86.PFINFO.LENGTH - 1) & ~0x3.
      *
      * On refilling, the queue is always filled to capacity, and cbPrefetch is set to its maximum
      * value (eg, a value from 16 to 13, depending on whether "regLIP & 0x3" is 0, 1, 2 or 3).
@@ -202,7 +202,7 @@ export default class CPUx86 extends CPU {
      * TODO: Consider how/whether to simulate an effective prefetch queue size of 4 bytes for an 8088,
      * 6 bytes for an 8086, 12 for an 80386, etc.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Array} aMemBlocks
      * @param {number} nBlockShift
      */
@@ -221,7 +221,7 @@ export default class CPUx86 extends CPU {
         this.nBlockMask = this.nBlockTotal - 1;
         if (PREFETCH) {
          // this.nBusCycles = 0;
-            this.adwPrefetch = new Array(CPUx86.PFINFO.LENGTH);
+            this.adwPrefetch = new Array(CPUX86.PFINFO.LENGTH);
         }
     }
 
@@ -243,7 +243,7 @@ export default class CPUx86 extends CPU {
      * TODO: Ideally, we would eliminate masking altogether of 32-bit addresses, but that would require different
      * sets of memory access functions for different machines (ie, those with 20-bit or 24-bit buses).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nBusMask
      */
     setAddressMask(nBusMask)
@@ -259,7 +259,7 @@ export default class CPUx86 extends CPU {
      *
      * For now, this is simply a DEBUGGER-only interface.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write breakpoint, false for a memory read breakpoint
      * @param {boolean} [fPhysical] (true for physical breakpoint, false for linear)
@@ -291,7 +291,7 @@ export default class CPUx86 extends CPU {
      *
      * For now, this is simply a DEBUGGER-only interface.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write breakpoint, false for a memory read breakpoint
      * @param {boolean} [fPhysical] (true for physical breakpoint, false for linear)
@@ -322,7 +322,7 @@ export default class CPUx86 extends CPU {
      * passed on it, because we want our own Debugger's breakpoints to take precedence over any breakpoints that
      * the emulated machine may have enabled.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write check, false for a memory read check
      */
@@ -335,7 +335,7 @@ export default class CPUx86 extends CPU {
     /**
      * removeMemCheck(addr, fWrite)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write check, false for a memory read check
      */
@@ -360,7 +360,7 @@ export default class CPUx86 extends CPU {
      * appropriate block in aBusBlocks.  A parallel array, aBlocksPaged, keeps track (by block number) of
      * which blocks have been PAGED, so that whenever CR3 is updated, those blocks can be quickly UNPAGED.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     enablePageBlocks()
     {
@@ -391,7 +391,7 @@ export default class CPUx86 extends CPU {
              * registers, then enables paging, do all the previous Debug register addresses automatically
              * become linear addresses?  I'm guessing they do.
              */
-            this.blockUnpaged = new Memoryx86(undefined, 0, 0, Memoryx86.TYPE.UNPAGED, null, this);
+            this.blockUnpaged = new MemoryX86(undefined, 0, 0, MemoryX86.TYPE.UNPAGED, null, this);
             this.blockUnpaged.copyBreakpoints(this.dbg);
             for (iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
                 this.aMemBlocks[iBlock] = this.blockUnpaged;
@@ -402,12 +402,12 @@ export default class CPUx86 extends CPU {
              * an invalid block will trigger a fault, so memEmpty will never actually be returned, but
              * if the Debugger is suppressing faults or calling probeAddr(), returning memEmpty is helpful.
              */
-            this.memEmpty = new Memoryx86();
+            this.memEmpty = new MemoryX86();
 
             /**
              * Initialize our PAGEBLOCKS cache (see acquirePageBlock() and releasePageBlock()).
              */
-            this.aCacheBlocks = new Array(CPUx86.PAGEBLOCKS_CACHE);
+            this.aCacheBlocks = new Array(CPUX86.PAGEBLOCKS_CACHE);
             this.iCacheBlocks = 0;
         } else {
             /**
@@ -428,7 +428,7 @@ export default class CPUx86 extends CPU {
     /**
      * flushPageBlocks()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     flushPageBlocks()
     {
@@ -444,9 +444,9 @@ export default class CPUx86 extends CPU {
      * After acquiring a block from this cache, the caller MUST use setPhysBlock() to properly reinitialize
      * it for the new given linear address.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     acquirePageBlock(addr)
     {
@@ -461,7 +461,7 @@ export default class CPUx86 extends CPU {
              */
             block.init(addr);
         } else {
-            block = new Memoryx86(addr, 0, 0, Memoryx86.TYPE.PAGED);
+            block = new MemoryX86(addr, 0, 0, MemoryX86.TYPE.PAGED);
         }
         return block;
     }
@@ -470,15 +470,15 @@ export default class CPUx86 extends CPU {
      * releasePageBlock(block)
      *
      * Instead of simply tossing Memory blocks onto the garbage collector's heap, we'll retain a maximum
-     * number (CPUx86.PAGEBLOCKS_CACHE) in aCacheBlocks, with iCacheBlocks pointing to the next free element.
+     * number (CPUX86.PAGEBLOCKS_CACHE) in aCacheBlocks, with iCacheBlocks pointing to the next free element.
      *
-     * @this {CPUx86}
-     * @param {Memoryx86} block
+     * @this {CPUX86}
+     * @param {MemoryX86} block
      */
     releasePageBlock(block)
     {
-        this.assert(!!(block && block.type === Memoryx86.TYPE.PAGED));
-        if (this.iCacheBlocks < CPUx86.PAGEBLOCKS_CACHE) {
+        this.assert(!!(block && block.type === MemoryX86.TYPE.PAGED));
+        if (this.iCacheBlocks < CPUX86.PAGEBLOCKS_CACHE) {
             this.aCacheBlocks[this.iCacheBlocks++] = block;
         }
     }
@@ -509,11 +509,11 @@ export default class CPUx86 extends CPU {
      * That would hurt our performance, but it would hurt performance on a real machine as well, so presumably
      * CR3 updates will be minimal.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {boolean} fWrite (true if called for a write, false if for a read)
      * @param {boolean} [fSuppress] (true if any faults, remapping, etc should be suppressed)
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     mapPageBlock(addr, fWrite, fSuppress)
     {
@@ -587,7 +587,7 @@ export default class CPUx86 extends CPU {
      *
      * Whenever the CPU turns off paging, this function restores the CPU's original aMemBlocks.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     disablePageBlocks()
     {
@@ -602,7 +602,7 @@ export default class CPUx86 extends CPU {
     /**
      * isPagingEnabled()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean}
      */
     isPagingEnabled()
@@ -783,7 +783,7 @@ export default class CPUx86 extends CPU {
      *
      *  17. Do not use I/O ports 00F8-00FFH. These are reserved for controlling 80287 and future processor extensions.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     initProcessor()
     {
@@ -890,7 +890,7 @@ export default class CPUx86 extends CPU {
     /**
      * reset()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     reset()
     {
@@ -903,7 +903,7 @@ export default class CPUx86 extends CPU {
     /**
      * resetFPU()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetFPU()
     {
@@ -919,7 +919,7 @@ export default class CPUx86 extends CPU {
     /**
      * getReg(i)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} i (0-7)
      * @returns {number}
      */
@@ -958,7 +958,7 @@ export default class CPUx86 extends CPU {
     /**
      * setReg(i, reg)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} i (0-7)
      * @param {number} reg
      */
@@ -1054,7 +1054,7 @@ export default class CPUx86 extends CPU {
      * The other segment registers, such as segDS and segES, have similar getters and setters, but we do not mirror
      * any other segment:offset values in the same way that regLIP mirrors CS:IP, or that regLSP mirrors SS:SP.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetRegs()
     {
@@ -1142,12 +1142,12 @@ export default class CPUx86 extends CPU {
 
         /**
          * Segment registers used to be defined as separate selector and base variables (eg, regCS and regCS0),
-         * but now they are defined as Segx86 objects.
+         * but now they are defined as SegX86 objects.
          */
-        this.segCS     = new Segx86(this, Segx86.ID.CODE,  "CS");
-        this.segDS     = new Segx86(this, Segx86.ID.DATA,  "DS");
-        this.segES     = new Segx86(this, Segx86.ID.DATA,  "ES");
-        this.segSS     = new Segx86(this, Segx86.ID.STACK, "SS");
+        this.segCS     = new SegX86(this, SegX86.ID.CODE,  "CS");
+        this.segDS     = new SegX86(this, SegX86.ID.DATA,  "DS");
+        this.segES     = new SegX86(this, SegX86.ID.DATA,  "ES");
+        this.segSS     = new SegX86(this, SegX86.ID.STACK, "SS");
         this.setSP(0);
         this.setSS(0);
 
@@ -1182,15 +1182,15 @@ export default class CPUx86 extends CPU {
             this.regCR3 = 0;                // page directory base register (PDBR)
             this.regDR  = [0,0,0,0,null,null,0,0];              // Debug Registers DR0-DR7 (DR4-DR5 are undefined)
             this.regTR  = [null,null,null,null,null,null,0,0];  // Test Registers TR0-TR7 (TR0-TR5 are undefined)
-            this.segFS = new Segx86(this, Segx86.ID.DATA,  "FS");
-            this.segGS = new Segx86(this, Segx86.ID.DATA,  "GS");
+            this.segFS = new SegX86(this, SegX86.ID.DATA,  "FS");
+            this.segGS = new SegX86(this, SegX86.ID.DATA,  "GS");
             /**
              * Synchronize the fact that paging is initially disabled with our PAGEBLOCKS functions
              */
             this.disablePageBlocks();
         }
 
-        this.segNULL = new Segx86(this, Segx86.ID.NULL,  "NULL");
+        this.segNULL = new SegX86(this, SegX86.ID.NULL,  "NULL");
 
         /**
          * The next few initializations mirror what we must do prior to each instruction (ie, inside the stepCPU() function);
@@ -1274,9 +1274,9 @@ export default class CPUx86 extends CPU {
              * TODO: Verify what the 80286 actually sets addrGDT and addrGDTLimit to on reset (or if it leaves them alone).
              */
             this.addrGDT = 0; this.addrGDTLimit = 0xffff;                   // GDTR
-            this.segLDT = new Segx86(this, Segx86.ID.LDT, "LDT", true);     // LDTR
-            this.segTSS = new Segx86(this, Segx86.ID.TSS, "TSS", true);     // TR
-            this.segVER = new Segx86(this, Segx86.ID.VER, "VER", true);     // a scratch segment register for VERR and VERW instructions
+            this.segLDT = new SegX86(this, SegX86.ID.LDT, "LDT", true);     // LDTR
+            this.segTSS = new SegX86(this, SegX86.ID.TSS, "TSS", true);     // TR
+            this.segVER = new SegX86(this, SegX86.ID.VER, "VER", true);     // a scratch segment register for VERR and VERW instructions
             this.setCSIP(0xfff0, 0xf000);                   // on an 80286 or 80386, the default CS:IP is 0xF000:0xFFF0 instead of 0xFFFF:0x0000
             this.setCSBase(0xffff0000|0);                   // on an 80286 or 80386, all CS base address bits above bit 15 must be set
         }
@@ -1332,7 +1332,7 @@ export default class CPUx86 extends CPU {
      * (look for x86modb.js and x86modw.js for the pre-80386 dispatch tables, and x86modb16.js, x86modb32.js,
      * x86modw16.js, x86modw32.js, and x86modsib.js for the post-80386 dispatch tables).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     updateAddrSize()
     {
@@ -1383,7 +1383,7 @@ export default class CPUx86 extends CPU {
      * This is used by opcodes that require a particular OPERAND size, which we enforce by internally
      * simulating an OPERAND size override, if needed.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} size (2 for 2-byte/16-bit operands, or 4 for 4-byte/32-bit operands)
      */
     setDataSize(size)
@@ -1399,7 +1399,7 @@ export default class CPUx86 extends CPU {
     /**
      * updateDataSize()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     updateDataSize()
     {
@@ -1435,7 +1435,7 @@ export default class CPUx86 extends CPU {
     /**
      * resetSizes()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetSizes()
     {
@@ -1456,7 +1456,7 @@ export default class CPUx86 extends CPU {
              *      segSS.maskAddr      (0xffff or 0xffffffff)
              *
              * As there is no STACK size instruction prefix override, there's no need to propagate these segSS properties
-             * to separate CPUx86 properties, as we do for the OPERAND size and ADDRESS size properties.
+             * to separate CPUX86 properties, as we do for the OPERAND size and ADDRESS size properties.
              */
             this.updateAddrSize();
         }
@@ -1479,7 +1479,7 @@ export default class CPUx86 extends CPU {
     /**
      * getChecksum()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} a 32-bit summation of key elements of the current CPU state (used by the CPU checksum code)
      */
     getChecksum()
@@ -1497,7 +1497,7 @@ export default class CPUx86 extends CPU {
      * TODO: Consider adding removeIntNotify().  Example use case: if the Debugger's intWindowsDebugger() function
      * detects that an INT 0x41 client is loaded, it would be quite happy to uninstall itself.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nInt
      * @param {function(number)} fn is called with the LIP value following the software interrupt
      */
@@ -1516,7 +1516,7 @@ export default class CPUx86 extends CPU {
      * NOTE: This is called ONLY for "INT N" instructions -- not "INTO" or breakpoint or single-step interrupts
      * or divide exception interrupts, or hardware interrupts, or any simulation of an interrupt (eg, "PUSHF/CALLF").
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nInt
      * @returns {boolean} true if software interrupt may proceed, false if software interrupt should be skipped
      */
@@ -1565,7 +1565,7 @@ export default class CPUx86 extends CPU {
      * Note that the nesting could be due to a completely different software interrupt that
      * another interrupt notification function is intercepting, so use it as an advisory value only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {function(number)} fn is an interrupt-return notification function
      */
@@ -1591,7 +1591,7 @@ export default class CPUx86 extends CPU {
      * It is expected (though not required) that callers will check cIntReturn and avoid calling this function
      * if the count is zero, for maximum performance.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      */
     checkIntReturn(addr)
@@ -1612,7 +1612,7 @@ export default class CPUx86 extends CPU {
      * active checks, then updates the Debug register, then calls us again with fEnable set to true to (re)ADD active
      * checks.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fEnable
      */
     checkDebugRegisters(fEnable)
@@ -1665,7 +1665,7 @@ export default class CPUx86 extends CPU {
      * "prefetch" model, that would also be a good time to include a signal to this function indicating which "read"
      * accesses are are actually "exec" accesses.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {number} nb (# of bytes)
      * @param {boolean|null} [fWrite] (false if read, true if write, null if exec)
@@ -1723,7 +1723,7 @@ export default class CPUx86 extends CPU {
     /**
      * isProtMode()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if protected-mode, false if not
      */
     isProtMode()
@@ -1734,7 +1734,7 @@ export default class CPUx86 extends CPU {
     /**
      * isV86Mode()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if V86-mode, false if not
      */
     isV86Mode()
@@ -1754,7 +1754,7 @@ export default class CPUx86 extends CPU {
      * NOTE: Ideally, this function would do its work ONLY on mode *transitions*, but we assume calls to setProtMode()
      * are sufficiently infrequent that it doesn't really matter.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fProt] (use the current MSW PE bit if not specified)
      * @param {boolean} [fV86] true if the X86.PS.VM (V86-mode) flag is set (or is about to be)
      */
@@ -1792,7 +1792,7 @@ export default class CPUx86 extends CPU {
      *
      * Save CPU state related to protected-mode, for save()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {Array}
      */
     saveProtMode()
@@ -1825,7 +1825,7 @@ export default class CPUx86 extends CPU {
      *
      * Restore CPU state related to protected-mode, for restore()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Array} a
      */
     restoreProtMode(a)
@@ -1864,7 +1864,7 @@ export default class CPUx86 extends CPU {
      *
      * UPDATES: The current speed multiplier from getSpeed() is now saved in group #3, so that your speed is preserved.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fRunning]
      * @returns {Object|null}
      */
@@ -1889,7 +1889,7 @@ export default class CPUx86 extends CPU {
      *
      * This implements restore support for the X86 component.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Object} data
      * @returns {boolean} true if restore successful, false if not
      */
@@ -1976,7 +1976,7 @@ export default class CPUx86 extends CPU {
      * getSeg(sName)
      *
      * @param {string} sName
-     * @returns {Segx86|Array}
+     * @returns {SegX86|Array}
      */
     getSeg(sName)
     {
@@ -2004,7 +2004,7 @@ export default class CPUx86 extends CPU {
     /**
      * getCS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getCS()
@@ -2021,7 +2021,7 @@ export default class CPUx86 extends CPU {
      * value into CS are always accompanied by a new IP value, so they use setCSIP() instead, which does NOT suppress
      * h/w interrupts.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -2037,7 +2037,7 @@ export default class CPUx86 extends CPU {
     /**
      * getDS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getDS()
@@ -2048,7 +2048,7 @@ export default class CPUx86 extends CPU {
     /**
      * setDS(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      */
     setDS(sel)
@@ -2063,7 +2063,7 @@ export default class CPUx86 extends CPU {
     /**
      * getSS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getSS()
@@ -2074,7 +2074,7 @@ export default class CPUx86 extends CPU {
     /**
      * setSS(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @param {boolean} [fInterruptable]
      * @returns {boolean}
@@ -2126,7 +2126,7 @@ export default class CPUx86 extends CPU {
     /**
      * getES()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getES()
@@ -2137,7 +2137,7 @@ export default class CPUx86 extends CPU {
     /**
      * setES(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -2155,7 +2155,7 @@ export default class CPUx86 extends CPU {
      *
      * NOTE: segFS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getFS()
@@ -2168,7 +2168,7 @@ export default class CPUx86 extends CPU {
      *
      * NOTE: segFS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -2182,7 +2182,7 @@ export default class CPUx86 extends CPU {
      *
      * NOTE: segGS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getGS()
@@ -2195,7 +2195,7 @@ export default class CPUx86 extends CPU {
      *
      * NOTE: segGS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -2207,7 +2207,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getIP()
@@ -2218,7 +2218,7 @@ export default class CPUx86 extends CPU {
     /**
      * setIP(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      */
     setIP(off)
@@ -2230,7 +2230,7 @@ export default class CPUx86 extends CPU {
     /**
      * setLIP(addr)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      */
     setLIP(addr)
@@ -2269,7 +2269,7 @@ export default class CPUx86 extends CPU {
      *
      *      this.setCSIP(this.popWord(), this.popWord());
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      * @param {number} sel
      * @param {boolean} [fCall] is true if CALLF in progress, false if RETF/IRET in progress, undefined otherwise
@@ -2317,7 +2317,7 @@ export default class CPUx86 extends CPU {
      * Turning PREFETCH on tends to offset this performance hit, but PREFETCH *without* this hit would
      * probably perform even better.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} inc (positive)
      * @returns {number} new LIP
      */
@@ -2342,7 +2342,7 @@ export default class CPUx86 extends CPU {
     /**
      * resetIP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetIP()
     {
@@ -2357,7 +2357,7 @@ export default class CPUx86 extends CPU {
              * That's the bad news; the good news is that this extra refill should only hurt performance of the
              * first repetition.
              */
-            if (this.cbPrefetch > CPUx86.PFINFO.LENGTH) this.refillPrefetch();
+            if (this.cbPrefetch > CPUX86.PFINFO.LENGTH) this.refillPrefetch();
         } else {
             this.regLIP = this.opLIP;
         }
@@ -2368,7 +2368,7 @@ export default class CPUx86 extends CPU {
      *
      * This "rewinds" IP to the beginning of the current instruction (ie, the REP prefix of a string instruction).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fCheckSeg]
      */
     rewindIP(fCheckSeg = false)
@@ -2390,7 +2390,7 @@ export default class CPUx86 extends CPU {
     /**
      * getSP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getSP()
@@ -2405,7 +2405,7 @@ export default class CPUx86 extends CPU {
     /**
      * setSP(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      */
     setSP(off)
@@ -2434,7 +2434,7 @@ export default class CPUx86 extends CPU {
      * by swapping swap dst and value -- which is exactly what we do below.  This allows all downstream
      * flag calculations (eg, getCF(), getOF()) to remain the same.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} dst
      * @param {number} src
      * @param {number} value
@@ -2477,7 +2477,7 @@ export default class CPUx86 extends CPU {
      * well-defined behavior, even though none is documented.  Ditto for OF on shift instructions
      * when the shift count > 1.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} value
      * @param {number} type
      * @param {number} [carry]
@@ -2517,7 +2517,7 @@ export default class CPUx86 extends CPU {
      * TODO: We should observe the behavior of OF on real CPUs whenever the rotate count > 1,
      * and determine if there is a well-defined behavior, even though none is documented.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} result
      * @param {number} carry
      * @param {number} size
@@ -2531,7 +2531,7 @@ export default class CPUx86 extends CPU {
     /**
      * getCarry()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or 1, depending on whether CF is clear or set
      */
     getCarry()
@@ -2564,7 +2564,7 @@ export default class CPUx86 extends CPU {
      * produce resultArith (A); if they were SUBTRACTED instead (D - S), then D and A must be swapped
      * after the subtraction, so that the above truth table still applies; see setArithResult().
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.CF
      */
     getCF()
@@ -2601,7 +2601,7 @@ export default class CPUx86 extends CPU {
      * The x86 parity flag (PF) is based exclusively on the low 8 bits of resultParitySign, so our calculation is bit
      * simpler.  Note that PF must be SET if that byte has EVEN parity, and CLEAR if it has ODD parity.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.PF
      */
     getPF()
@@ -2637,7 +2637,7 @@ export default class CPUx86 extends CPU {
      *
      *      (resultArith ^ (resultDst ^ resultSrc)) & 0x0010
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.AF
      */
     getAF()
@@ -2655,7 +2655,7 @@ export default class CPUx86 extends CPU {
     /**
      * getZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.ZF
      */
     getZF()
@@ -2673,7 +2673,7 @@ export default class CPUx86 extends CPU {
     /**
      * getSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.SF
      */
     getSF()
@@ -2719,7 +2719,7 @@ export default class CPUx86 extends CPU {
      * produce resultArith (A); if they were SUBTRACTED instead (D - S), then D and A must be swapped
      * after the subtraction, so that the above truth table still applies; see setArithResult().
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.OF
      */
     getOF()
@@ -2737,7 +2737,7 @@ export default class CPUx86 extends CPU {
     /**
      * getTF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.TF
      */
     getTF()
@@ -2748,7 +2748,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.IF
      */
     getIF()
@@ -2759,7 +2759,7 @@ export default class CPUx86 extends CPU {
     /**
      * getDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.DF
      */
     getDF()
@@ -2770,7 +2770,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearCF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearCF()
     {
@@ -2781,7 +2781,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearPF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearPF()
     {
@@ -2792,7 +2792,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearAF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearAF()
     {
@@ -2803,7 +2803,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearZF()
     {
@@ -2814,7 +2814,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearSF()
     {
@@ -2825,7 +2825,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearIF()
     {
@@ -2835,7 +2835,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearDF()
     {
@@ -2845,7 +2845,7 @@ export default class CPUx86 extends CPU {
     /**
      * clearOF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearOF()
     {
@@ -2856,7 +2856,7 @@ export default class CPUx86 extends CPU {
     /**
      * setCF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setCF()
     {
@@ -2867,7 +2867,7 @@ export default class CPUx86 extends CPU {
     /**
      * setPF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setPF()
     {
@@ -2878,7 +2878,7 @@ export default class CPUx86 extends CPU {
     /**
      * setAF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setAF()
     {
@@ -2889,7 +2889,7 @@ export default class CPUx86 extends CPU {
     /**
      * setZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setZF()
     {
@@ -2900,7 +2900,7 @@ export default class CPUx86 extends CPU {
     /**
      * setSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setSF()
     {
@@ -2911,7 +2911,7 @@ export default class CPUx86 extends CPU {
     /**
      * setIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setIF()
     {
@@ -2921,7 +2921,7 @@ export default class CPUx86 extends CPU {
     /**
      * setDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setDF()
     {
@@ -2931,7 +2931,7 @@ export default class CPUx86 extends CPU {
     /**
      * setOF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setOF()
     {
@@ -2942,7 +2942,7 @@ export default class CPUx86 extends CPU {
     /**
      * getPS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getPS()
@@ -2956,7 +2956,7 @@ export default class CPUx86 extends CPU {
      * Factored out of x86op0f.js, since both opLMSW and opLOADALL are capable of setting a new MSW.
      * The caller is responsible for assessing the appropriate cycle cost.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w
      */
     setMSW(w)
@@ -2979,7 +2979,7 @@ export default class CPUx86 extends CPU {
     /**
      * setPS(regPS)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} regPS
      * @param {number} [cpl]
      */
@@ -3035,7 +3035,7 @@ export default class CPUx86 extends CPU {
      * current TSS is a 386 TSS whose I/O permission map allows every port involved; an 80286 TSS has no such map.
      * As in opCLI(), there's no need to check for protected-mode, because CPL is always zero in real-mode.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} port (0x0000 to 0xffff)
      * @param {number} nPorts (1 to 4)
      * @param {boolean} [fInput] (true if input, false if output; output assumed if not specified)
@@ -3068,7 +3068,7 @@ export default class CPUx86 extends CPU {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "AX")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -3140,7 +3140,7 @@ export default class CPUx86 extends CPU {
      * was difficult for the Debugger to guarantee that every 2 or 4-byte request would be always be word or
      * dword-aligned.  So now requests that straddle blocks will be broken into smaller probeAddr() requests.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} [size] is a length (default is 1; if specified, must be 1, 2 or 4)
      * @param {boolean} [fPhysical] (true for physical probe, false for linear; linear is the default)
@@ -3150,7 +3150,7 @@ export default class CPUx86 extends CPU {
     {
         let aBlocks = (fPhysical? this.aBusBlocks : this.aMemBlocks);
         let block = aBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
-        if (block && block.type == Memoryx86.TYPE.UNPAGED) block = this.mapPageBlock(addr, false, true);
+        if (block && block.type == MemoryX86.TYPE.UNPAGED) block = this.mapPageBlock(addr, false, true);
 
         if (block) {
             let off = addr & this.nBlockLimit;
@@ -3191,7 +3191,7 @@ export default class CPUx86 extends CPU {
      * Use bus.getByte() for physical addresses, and cpu.getByte() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} byte (8-bit) value at that address
      */
@@ -3209,7 +3209,7 @@ export default class CPUx86 extends CPU {
      * Use bus.getShort() for physical addresses, and cpu.getShort() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} word (16-bit) value at that address
      */
@@ -3247,7 +3247,7 @@ export default class CPUx86 extends CPU {
      * Use bus.getLong() for physical addresses, and cpu.getLong() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} long (32-bit) value at that address
      */
@@ -3297,7 +3297,7 @@ export default class CPUx86 extends CPU {
      * Use bus.setByte() for physical addresses, and cpu.setByte() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} b is the byte (8-bit) value to write (which we truncate to 8 bits; required by opSTOSb)
      */
@@ -3318,7 +3318,7 @@ export default class CPUx86 extends CPU {
      * Use bus.setShort() for physical addresses, and cpu.setShort() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} w is the word (16-bit) value to write (which we truncate to 16 bits to be safe)
      */
@@ -3370,8 +3370,8 @@ export default class CPUx86 extends CPU {
      * page of its LDT that wasn't present, which then faulted loading the kernel's own data selector).  CS's CPL
      * is correct whether the fault was dispatched or the Debugger stopped the machine instead.
      *
-     * @this {CPUx86}
-     * @param {Function} fn (eg, this.getShort or this.setByte, which are called with this CPUx86 as "this")
+     * @this {CPUX86}
+     * @param {Function} fn (eg, this.getShort or this.setByte, which are called with this CPUX86 as "this")
      * @param {number} [addr] is a linear address
      * @param {number} [data] (for writes)
      * @returns {number} (whatever fn returns; writes return nothing, so callers ignore the result)
@@ -3396,7 +3396,7 @@ export default class CPUx86 extends CPU {
      * Use bus.setLong() for physical addresses, and cpu.setLong() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} l is the long (32-bit) value to write
      */
@@ -3451,8 +3451,8 @@ export default class CPUx86 extends CPU {
     /**
      * getEAByte(seg, off)
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -3470,7 +3470,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEAByteData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -3482,7 +3482,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEAByteStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -3494,8 +3494,8 @@ export default class CPUx86 extends CPU {
     /**
      * getEAWord(seg, off)
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} word (16-bit or 32-bit) value at that address
      */
@@ -3526,7 +3526,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEAShortData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} short (16-bit) value at that address
      */
@@ -3558,7 +3558,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEAShortStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} short (16-bit) value at that address
      */
@@ -3590,7 +3590,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEALongData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -3611,7 +3611,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEALongDataWrite(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -3632,7 +3632,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEALongStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -3653,7 +3653,7 @@ export default class CPUx86 extends CPU {
     /**
      * getEALongStackWrite(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -3674,7 +3674,7 @@ export default class CPUx86 extends CPU {
     /**
      * setEAByte(b)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} b is the byte (8-bit) value to write
      */
     setEAByte(b)
@@ -3687,7 +3687,7 @@ export default class CPUx86 extends CPU {
     /**
      * setEAShort(w)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the short (16-bit) value to write
      */
     setEAShort(w)
@@ -3715,7 +3715,7 @@ export default class CPUx86 extends CPU {
     /**
      * setEALong(l)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} l is the long (32-bit) value to write
      */
     setEALong(l)
@@ -3731,7 +3731,7 @@ export default class CPUx86 extends CPU {
     /**
      * setEAWord(w)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the word (16-bit or 32-bit) value to write
      */
     setEAWord(w)
@@ -3765,8 +3765,8 @@ export default class CPUx86 extends CPU {
      * supports direct access (returning it in blockString); zero means the caller must fall back to the
      * normal one-element-at-a-time code path.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg
+     * @this {CPUX86}
+     * @param {SegX86} seg
      * @param {number} off
      * @param {number} size (1, 2 or 4)
      * @param {number} n (maximum number of elements)
@@ -3807,7 +3807,7 @@ export default class CPUx86 extends CPU {
          * If the block hasn't been paged in yet, page it in (which may trigger a page fault, exactly as
          * the first element access would have), and then make sure the block supports direct access.
          */
-        if (block.type === Memoryx86.TYPE.UNPAGED) block = this.mapPageBlock(addr, fWrite);
+        if (block.type === MemoryX86.TYPE.UNPAGED) block = this.mapPageBlock(addr, fWrite);
         if (!(fWrite? block.fDirectWrite : block.fDirectRead)) return 0;
         let offBlock = addr & this.nBlockLimit;
         if (!fDown) {
@@ -3835,7 +3835,7 @@ export default class CPUx86 extends CPU {
      * Elements are copied one at a time, in order, to preserve the semantics of overlapping copies (eg, the
      * classic "REP MOVSB with EDI = ESI+1" fill pattern).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nReps
      * @param {number} size (1, 2 or 4)
      * @param {boolean} fDown
@@ -3893,7 +3893,7 @@ export default class CPUx86 extends CPU {
      * zero means nothing was done and the caller must fall back to the normal one-element-at-a-time code
      * path.  See getStringLimit() for the conditions.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nReps
      * @param {number} size (1, 2 or 4)
      * @param {boolean} fDown
@@ -3941,8 +3941,8 @@ export default class CPUx86 extends CPU {
      *
      * This is like getEAByte(), but it does NOT update regEA.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -3956,8 +3956,8 @@ export default class CPUx86 extends CPU {
      *
      * This is like getEAWord(), but it does NOT update regEA.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} word (16-bit) value at that address
      */
@@ -3984,8 +3984,8 @@ export default class CPUx86 extends CPU {
      *
      * This is like setEAByte(), but it does NOT update regEAWrite.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @param {number} b is the byte (8-bit) value to write
      */
@@ -3999,8 +3999,8 @@ export default class CPUx86 extends CPU {
      *
      * This is like setEAWord(), but it does NOT update regEAWrite.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @param {number} w is the word (16-bit) value to write
      */
@@ -4024,7 +4024,7 @@ export default class CPUx86 extends CPU {
     /**
      * getBytePrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte (8-bit) value at regLIP
      */
     getBytePrefetch()
@@ -4033,7 +4033,7 @@ export default class CPUx86 extends CPU {
             this.refillPrefetch();
             if (!this.cbPrefetch) return this.getByte(this.regLIP);
         }
-        let b = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >> ((this.regLIP & 0x3) << 3)) & 0xff;
+        let b = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >> ((this.regLIP & 0x3) << 3)) & 0xff;
         this.assert(b === this.getByte(this.regLIP));
         this.cbPrefetch--;
         return b;
@@ -4042,7 +4042,7 @@ export default class CPUx86 extends CPU {
     /**
      * getShortPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short (16-bit) value at regLIP
      */
     getShortPrefetch()
@@ -4055,8 +4055,8 @@ export default class CPUx86 extends CPU {
             }
         }
         let shift = (this.regLIP & 0x3) << 3;
-        let w = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >>> shift) & 0xffff;
-        if (shift > 16) w |= (this.adwPrefetch[(this.regLIP + 4) & CPUx86.PFINFO.IP_MASK] & 0xff) << 8;
+        let w = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >>> shift) & 0xffff;
+        if (shift > 16) w |= (this.adwPrefetch[(this.regLIP + 4) & CPUX86.PFINFO.IP_MASK] & 0xff) << 8;
         this.assert(w === this.getShort(this.regLIP));
         this.cbPrefetch -= 2;
         return w;
@@ -4065,7 +4065,7 @@ export default class CPUx86 extends CPU {
     /**
      * getLongPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} long (32-bit) value at regLIP
      */
     getLongPrefetch()
@@ -4078,8 +4078,8 @@ export default class CPUx86 extends CPU {
             }
         }
         let shift = (this.regLIP & 0x3) << 3;
-        let l = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >>> shift)|0;
-        if (shift) l |= this.adwPrefetch[(this.regLIP + 4) & CPUx86.PFINFO.IP_MASK] << (32 - shift);
+        let l = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >>> shift)|0;
+        if (shift) l |= this.adwPrefetch[(this.regLIP + 4) & CPUX86.PFINFO.IP_MASK] << (32 - shift);
         this.assert(l === this.getLong(this.regLIP));
         this.cbPrefetch -= 4;
         return l;
@@ -4088,7 +4088,7 @@ export default class CPUx86 extends CPU {
     /**
      * getWordPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short (16-bit) or long (32-bit) value as appropriate
      */
     getWordPrefetch()
@@ -4109,14 +4109,14 @@ export default class CPUx86 extends CPU {
      * if it is unable to obtain any more bytes via refillPrefetch(), then getShortPrefetch() must call
      * getShort(this.regLIP) (which is also what would be called if PREFETCH was disabled completely).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     refillPrefetch()
     {
         let aBlocks = this.aMemBlocks;
         let regLIP = this.regLIP & ~0x3;
         let block = aBlocks[(regLIP & this.nMemMask) >>> this.nBlockShift];
-        if (block && block.type == Memoryx86.TYPE.UNPAGED) {
+        if (block && block.type == MemoryX86.TYPE.UNPAGED) {
             block = this.mapPageBlock(regLIP, false, true);
             if (block === this.memEmpty) block = null;
         }
@@ -4124,9 +4124,9 @@ export default class CPUx86 extends CPU {
             let i = 0;
             let off = regLIP & this.nBlockLimit;
             let cbMax = this.nBlockSize - off;
-            if (cbMax > CPUx86.PFINFO.LENGTH) cbMax = CPUx86.PFINFO.LENGTH;
+            if (cbMax > CPUX86.PFINFO.LENGTH) cbMax = CPUX86.PFINFO.LENGTH;
             for (; i < cbMax; i += 4) {
-                this.adwPrefetch[regLIP & CPUx86.PFINFO.IP_MASK] = block.readLongDirect(off, regLIP);
+                this.adwPrefetch[regLIP & CPUX86.PFINFO.IP_MASK] = block.readLongDirect(off, regLIP);
                 off += 4; regLIP += 4;
             }
             this.cbPrefetch = i - (this.regLIP & 0x3);
@@ -4139,7 +4139,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIPByte()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte at the current IP; IP advanced by 1
      */
     getIPByte()
@@ -4170,7 +4170,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIPShort()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short at the current IP; IP advanced by 2
      */
     getIPShort()
@@ -4200,7 +4200,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIPAddr()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word at the current IP; IP advanced by 2 or 4, depending on address size
      */
     getIPAddr()
@@ -4245,7 +4245,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIPWord()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word at the current IP; IP advanced by 2 or 4, depending on operand size
      */
     getIPWord()
@@ -4290,7 +4290,7 @@ export default class CPUx86 extends CPU {
     /**
      * getIPDisp()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} sign-extended (32-bit) value from the byte at the current IP; IP advanced by 1
      */
     getIPDisp()
@@ -4311,7 +4311,7 @@ export default class CPUx86 extends CPU {
     /**
      * peekIPByte()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte at the current IP
      */
     peekIPByte()
@@ -4322,7 +4322,7 @@ export default class CPUx86 extends CPU {
     /**
      * popWord()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word popped from the current SP; SP increased by 2 or 4
      */
     popWord()
@@ -4371,7 +4371,7 @@ export default class CPUx86 extends CPU {
      * slightly faster, it was woefully duplicative.  Let's trust the combination of the Closure Compiler and the
      * JavaScript engines to automatically inline instead.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the word (16-bit) value to push at current SP; SP decreased by 2 or 4
      */
     pushWord(w)
@@ -4394,7 +4394,7 @@ export default class CPUx86 extends CPU {
      *
      * For all other kinds of pushes, width and size are impliedly the same.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} data is the data to push at current SP; SP decreased by size
      * @param {number} width is the width of the data to push, in bytes (must be either 2 or 4)
      * @param {number} [size] is the size of the data to push, in bytes (must be 1, 2, or 4, and <= width)
@@ -4497,7 +4497,7 @@ export default class CPUx86 extends CPU {
      *
      * TODO: Determine the priorities for the 80186.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if h/w interrupt (or trap) has just been acknowledged, false if not
      */
     checkINTR()
@@ -4558,7 +4558,7 @@ export default class CPUx86 extends CPU {
      * only if we have a reference back to the ChipSet component.  The CPU will then "respond" by calling
      * checkINTR() and request the corresponding interrupt vector from the ChipSet.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fRaise is true to raise INTFLAG.INTR, false to lower
      */
     updateINTR(fRaise)
@@ -4588,7 +4588,7 @@ export default class CPUx86 extends CPU {
      * I'm assuming this never happens in practice because the PIC isn't that fast.  But for us to
      * guarantee that, we need to provide this function to the ChipSet component.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     delayINTR()
     {
@@ -4602,7 +4602,7 @@ export default class CPUx86 extends CPU {
      * CPU type before passing the call to displayValue(); in the "old days", updateStatus() called
      * displayValue() directly (although then it was called displayReg()).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {string} sReg
      * @param {number} nValue
      */
@@ -4631,7 +4631,7 @@ export default class CPUx86 extends CPU {
      * This provides periodic Control Panel updates (eg, a few times per second; see Computer.UPDATES_PER_SECOND).
      * this is where we take care of any DOM updates (eg, register values) while the CPU is running.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fForce] (true will display registers even if the CPU is running and "live" registers are not enabled)
      */
     updateStatus(fForce)
@@ -4683,7 +4683,7 @@ export default class CPUx86 extends CPU {
      * the debugCheck state but we don't necessarily want to stop the current instruction burst; ordinarily,
      * we update the X86.INTFLAG.DEBUGGER flag only when we're about to start a new instruction burst.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fCheck
      */
     setDebugCheck(fCheck)
@@ -4711,7 +4711,7 @@ export default class CPUx86 extends CPU {
      * As a result, the Debugger's complete independence means you can run other 8086/8088 debuggers
      * (eg, DEBUG) inside the simulation without interference; you can even "debug" them with the Debugger.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nMinCycles (0 implies a single-step, and therefore breakpoints should be ignored)
      * @returns {number} of cycles executed; 0 indicates a pre-execution condition (ie, an execution breakpoint
      * was hit), -1 indicates a post-execution condition (eg, a read or write breakpoint was hit), and a positive
@@ -4891,12 +4891,12 @@ export default class CPUx86 extends CPU {
     }
 
     /**
-     * CPUx86.init()
+     * CPUX86.init()
      *
      * This function operates on every HTML element of class "cpu", extracting the
-     * JSON-encoded parameters for the CPUx86 constructor from the element's "data-value"
+     * JSON-encoded parameters for the CPUX86 constructor from the element's "data-value"
      * attribute, invoking the constructor (which in turn invokes the CPU constructor)
-     * to create a CPUx86 component, and then binding any associated HTML controls to the
+     * to create a CPUX86 component, and then binding any associated HTML controls to the
      * new component.
      */
     static init()
@@ -4905,7 +4905,7 @@ export default class CPUx86 extends CPU {
         for (let iCPU = 0; iCPU < aeCPUs.length; iCPU++) {
             let eCPU = aeCPUs[iCPU];
             let parmsCPU = Component.getComponentParms(eCPU);
-            let cpu = new CPUx86(parmsCPU);
+            let cpu = new CPUX86(parmsCPU);
             Component.bindComponentControls(cpu, eCPU, APPCLASS);
         }
     }
@@ -4914,4 +4914,4 @@ export default class CPUx86 extends CPU {
 /**
  * Initialize every CPU module on the page
  */
-WebLib.onInit(CPUx86.init);
+WebLib.onInit(CPUX86.init);

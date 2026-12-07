@@ -9,7 +9,7 @@
 
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
-import ROMx86 from "./rom.js";
+import ROMX86 from "./rom.js";
 import X86 from "./x86.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
@@ -1328,9 +1328,9 @@ export default class ChipSet extends Component {
      *
      * @this {ChipSet}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -2209,9 +2209,9 @@ export default class ChipSet extends Component {
              * to divide that by 65536, which gives us 18.2065 interrupts ("ticks") per second.
              */
             let ticks = this.nRTCSeconds * 18.2065;
-            this.bus.setShort(ROMx86.BIOS.TIMER_LOW, ticks & 0xffff);
-            this.bus.setShort(ROMx86.BIOS.TIMER_HIGH, ticks >>> 16);
-            this.bus.setByte(ROMx86.BIOS.TIMER_OFL, 0);
+            this.bus.setShort(ROMX86.BIOS.TIMER_LOW, ticks & 0xffff);
+            this.bus.setShort(ROMX86.BIOS.TIMER_HIGH, ticks >>> 16);
+            this.bus.setByte(ROMX86.BIOS.TIMER_OFL, 0);
             this.nRTCSeconds = undefined;
         }
     }
@@ -6442,8 +6442,8 @@ export default class ChipSet extends Component {
         bus.setShort(addr + 6, date.getFullYear());
         bus.setShort(addr + 8, ticks & 0xffff);
         bus.setShort(addr + 10, ticks >>> 16);
-        bus.setShort(addr + 12, bus.getShort(ROMx86.BIOS.TIMER_LOW));
-        bus.setShort(addr + 14, bus.getShort(ROMx86.BIOS.TIMER_HIGH));
+        bus.setShort(addr + 12, bus.getShort(ROMX86.BIOS.TIMER_LOW));
+        bus.setShort(addr + 14, bus.getShort(ROMX86.BIOS.TIMER_HIGH));
     }
 
     /**

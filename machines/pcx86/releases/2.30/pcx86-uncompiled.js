@@ -6055,7 +6055,7 @@ var SYMBOLS = DEBUGGER;
 
 /**
  * TYPEDARRAYS enables use of typed arrays for Memory blocks.  This used to be a compile-time-only option, but I've
- * added Memory access functions for typed arrays (see Memoryx86.afnTypedArray), so support can be enabled dynamically now.
+ * added Memory access functions for typed arrays (see MemoryX86.afnTypedArray), so support can be enabled dynamically now.
  *
  * See the Memory component for details.
  *
@@ -7623,7 +7623,7 @@ Interrupts.BIOS_DATA = {
 };
 
 /**
- * See Debuggerx86.prototype.replaceRegs() for the rules governing how register contents are replaced in the strings below.
+ * See DebuggerX86.prototype.replaceRegs() for the rules governing how register contents are replaced in the strings below.
  *
  * Replacements occur in the following order:
  *
@@ -11146,9 +11146,9 @@ class Panel extends Component {
      *
      * @this {Panel}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -11434,7 +11434,7 @@ class Panel extends Component {
                     x -= rect.x;
                     y -= rect.y;
                     let region = this.busInfo.aRegions[i];
-                    let iBlock = UsrLib.getBitField(/** @type {BitField} */ (Busx86.BlockInfo.num), this.busInfo.aBlocks[region.iBlock]);
+                    let iBlock = UsrLib.getBitField(/** @type {BitField} */ (BusX86.BlockInfo.num), this.busInfo.aBlocks[region.iBlock]);
                     let addr = iBlock * this.bus.nBlockSize;
                     let addrLimit = (iBlock + region.cBlocks) * this.bus.nBlockSize - 1;
 
@@ -11449,7 +11449,7 @@ class Panel extends Component {
 
                     addr |= 0;
                     if (addr > addrLimit) addr = addrLimit;
-                    if (MAXDEBUG) this.printf(MESSAGE.LOG, "Panel.findAddress(%d,%d) found type %s, address %#010x\n", x, y, Memoryx86.TYPE.NAMES[region.type], addr);
+                    if (MAXDEBUG) this.printf(MESSAGE.LOG, "Panel.findAddress(%d,%d) found type %s, address %#010x\n", x, y, MemoryX86.TYPE.NAMES[region.type], addr);
                     return addr;
                 }
             }
@@ -11520,9 +11520,9 @@ class Panel extends Component {
                     for (i = 0; i < this.busInfo.aRects.length; i++) {
                         let region = this.busInfo.aRegions[i];
                         rect = this.busInfo.aRects[i];
-                        rect.drawWith(this.contextLiveMem, Memoryx86.TYPE.COLORS[region.type]);
+                        rect.drawWith(this.contextLiveMem, MemoryX86.TYPE.COLORS[region.type]);
                         this.centerPen(rect);
-                        this.centerText(Memoryx86.TYPE.NAMES[region.type] + " (" + (((region.cBlocks * this.bus.nBlockSize) / 1024) | 0) + "Kb)");
+                        this.centerText(MemoryX86.TYPE.NAMES[region.type] + " (" + (((region.cBlocks * this.bus.nBlockSize) / 1024) | 0) + "Kb)");
                     }
                 }
                 if (DEBUG) this.printf(MESSAGE.LOG, "end scanMemory(): %d total bytes, %d total blocks, %d total regions\n", this.busInfo.cbTotal, this.busInfo.cBlocks, this.busInfo.cRegions);
@@ -11539,7 +11539,7 @@ class Panel extends Component {
      *
      * Update function for Panels containing elements with high-frequency display requirements.
      *
-     * For older (and slower) DOM-based display elements, those are sill being managed by the CPUx86 component,
+     * For older (and slower) DOM-based display elements, those are sill being managed by the CPUX86 component,
      * so it has its own updateStatus() handler.
      *
      * The Computer's updateStatus() handler is currently responsible for calling both our handler and the CPU's handler.
@@ -11578,8 +11578,8 @@ class Panel extends Component {
 
         for (; iBlock < this.busInfo.cBlocks; iBlock++) {
             let blockInfo = this.busInfo.aBlocks[iBlock];
-            let typeBlock = UsrLib.getBitField(/** @type {BitField} */ (Busx86.BlockInfo.type), blockInfo);
-            let nBlockCurr = UsrLib.getBitField(/** @type {BitField} */ (Busx86.BlockInfo.num), blockInfo);
+            let typeBlock = UsrLib.getBitField(/** @type {BitField} */ (BusX86.BlockInfo.type), blockInfo);
+            let nBlockCurr = UsrLib.getBitField(/** @type {BitField} */ (BusX86.BlockInfo.num), blockInfo);
             if (typeBlock != typeRegion || nBlockCurr != nBlockPrev + 1) {
                 let cBlocks = iBlock - iBlockRegion;
                 if (cBlocks) {
@@ -11611,9 +11611,9 @@ class Panel extends Component {
      */
     addRegion(addr, iBlock, cBlocks, type)
     {
-        if (DEBUG) this.printf(MESSAGE.LOG, "region %d (addr %#010x, type %s) contains %d blocks\n", this.busInfo.cRegions, addr, Memoryx86.TYPE.NAMES[type], cBlocks);
+        if (DEBUG) this.printf(MESSAGE.LOG, "region %d (addr %#010x, type %s) contains %d blocks\n", this.busInfo.cRegions, addr, MemoryX86.TYPE.NAMES[type], cBlocks);
         this.busInfo.aRegions[this.busInfo.cRegions++] = {iBlock: iBlock, cBlocks: cBlocks, type: type};
-        return UsrLib.initBitFields(/** @type {BitFields} */ (Busx86.BlockInfo), iBlock, cBlocks, 0, type);
+        return UsrLib.initBitFields(/** @type {BitFields} */ (BusX86.BlockInfo), iBlock, cBlocks, 0, type);
     }
 
     /**
@@ -11997,7 +11997,7 @@ class Controller {
  * @class Bus
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Busx86 extends Component {
+class BusX86 extends Component {
     /**
      * BackTrack indexes are 31-bit values, where bits 0-8 store an object offset (0-511) and bits 16-30 store
      * an object number (1-32767).  Object number 0 is reserved for dynamic data (ie, data created independent
@@ -12062,11 +12062,11 @@ class Busx86 extends Component {
     static BlockInfo = UsrLib.defineBitFields({num:20, count:8, btmod:1, type:3});
 
     /**
-     * Busx86(cpu, dbg)
+     * BusX86(cpu, dbg)
      *
-     * The Busx86 component manages physical memory and I/O address spaces.
+     * The BusX86 component manages physical memory and I/O address spaces.
      *
-     * The Busx86 component has no UI elements, so it does not require an init() handler,
+     * The BusX86 component has no UI elements, so it does not require an init() handler,
      * but it still inherits from the Component class and must be allocated like any
      * other device component.  It's currently allocated by the Computer's init() handler,
      * which then calls the initBus() method of all the other components.
@@ -12076,7 +12076,7 @@ class Busx86 extends Component {
      * (essential, for example, when the CPU enables paging).
      *
      * For memory beyond the simple needs of the ROM and RAM components (ie, memory-mapped
-     * devices), the address space must still be allocated through the Busx86 component via
+     * devices), the address space must still be allocated through the BusX86 component via
      * addMemory().  If the component needs something more than simple read/write storage,
      * it must provide a controller with getMemoryBuffer() and getMemoryAccess() methods.
      *
@@ -12085,10 +12085,10 @@ class Busx86 extends Component {
      * only default I/O behavior we provide is ignoring writes to any unregistered output
      * ports and returning 0xff from any unregistered input ports.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Object} parmsBus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     constructor(parmsBus, cpu, dbg)
     {
@@ -12207,11 +12207,11 @@ class Busx86 extends Component {
      *
      * Allocate enough (empty) Memory blocks to span the entire physical address space.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      */
     initMemory()
     {
-        let block = new Memoryx86();
+        let block = new MemoryX86();
         block.copyBreakpoints(this.dbg);
         this.aMemBlocks = new Array(this.nBlockTotal);
         for (let iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
@@ -12224,7 +12224,7 @@ class Busx86 extends Component {
     /**
      * reset()
      *
-     * @this {Busx86}
+     * @this {BusX86}
      */
     reset()
     {
@@ -12244,7 +12244,7 @@ class Busx86 extends Component {
      * TODO: Perhaps Computer should be smarter: if there's no powerUp() handler, then fallback to the reset() handler.
      * In that case, however, we'd either need to remove the powerUp() stub in Component, or detect the existence of the stub.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Object|null} data (always null because we supply no powerDown() handler)
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -12279,10 +12279,10 @@ class Busx86 extends Component {
      * space.  However, any holes that might have existed between the original allocation and an
      * extension are subsumed by the extension.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is the starting physical address of the request
      * @param {number} size of the request, in bytes
-     * @param {number} type is one of the Memoryx86.TYPE constants
+     * @param {number} type is one of the MemoryX86.TYPE constants
      * @param {Controller} [controller] is an optional memory controller component
      * @returns {boolean} true if successful, false if not
      */
@@ -12322,10 +12322,10 @@ class Busx86 extends Component {
                         continue;
                     }
                 }
-                return this.reportError(Busx86.ERROR.ADD_MEM_INUSE, addrNext, sizeLeft);
+                return this.reportError(BusX86.ERROR.ADD_MEM_INUSE, addrNext, sizeLeft);
             }
 
-            let blockNew = new Memoryx86(addrNext, sizeBlock, this.nBlockSize, type, controller);
+            let blockNew = new MemoryX86(addrNext, sizeBlock, this.nBlockSize, type, controller);
             blockNew.copyBreakpoints(this.dbg, block);
             this.aMemBlocks[iBlock++] = blockNew;
 
@@ -12346,17 +12346,17 @@ class Busx86 extends Component {
             if (!this.cpu.isRunning()) {        // allocation messages at "run time" are bit too much
                 let kb = Math.round(size / 1024);
                 let sb = kb? (kb + "Kb") : (size + " bytes");
-                this.printf(MESSAGE.STATUS, "%s %s at 0x%X\n", sb, Memoryx86.TYPE.NAMES[type], addr);
+                this.printf(MESSAGE.STATUS, "%s %s at 0x%X\n", sb, MemoryX86.TYPE.NAMES[type], addr);
             }
             return true;
         }
-        return this.reportError(Busx86.ERROR.ADD_MEM_BADRANGE, addr, size);
+        return this.reportError(BusX86.ERROR.ADD_MEM_BADRANGE, addr, size);
     }
 
     /**
      * cleanMemory(addr, size, fScrub)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @param {number} size
      * @param {boolean} [fScrub] (true to "scrub" blocks as well)
@@ -12383,7 +12383,7 @@ class Busx86 extends Component {
      *
      * Returns a BusInfo object for the specified address range.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Object} [info] previous BusInfo, if any
      * @param {number} [addr] starting address of range (0 if none provided)
      * @param {number} [size] size of range, in bytes (up to end of address space if none provided)
@@ -12405,7 +12405,7 @@ class Busx86 extends Component {
             info.cbTotal += block.size;
             if (block.size) {
                 let btmod = (BACKTRACK && block.modBackTrack(false)? 1 : 0);
-                info.aBlocks.push(UsrLib.initBitFields(/** @type {BitFields} */ (Busx86.BlockInfo), iBlock, 0, btmod, block.type));
+                info.aBlocks.push(UsrLib.initBitFields(/** @type {BitFields} */ (BusX86.BlockInfo), iBlock, 0, btmod, block.type));
                 info.cBlocks++;
             }
             iBlock++;
@@ -12416,7 +12416,7 @@ class Busx86 extends Component {
     /**
      * getA20()
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @returns {boolean} true if enabled, false if disabled
      */
     getA20()
@@ -12439,7 +12439,7 @@ class Busx86 extends Component {
      * confirm that DeskPro 386 machines mapped the ENTIRE 1st Mb to the 2nd, and not simply the first 64Kb,
      * which is technically all that 8086 address wrap-around compatibility would require.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {boolean} fEnable is true to enable A20 (default), false to disable
      */
     setA20(fEnable)
@@ -12469,7 +12469,7 @@ class Busx86 extends Component {
     /**
      * getWidth()
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @returns {number}
      */
     getWidth()
@@ -12484,7 +12484,7 @@ class Busx86 extends Component {
      * that should be dynamically modifying the memory access functions are those that use addMemory() with a custom
      * memory controller, we require that the block(s) being updated do in fact have a controller.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @param {number} size
      * @param {Array.<function()>} [afn]
@@ -12498,7 +12498,7 @@ class Busx86 extends Component {
             while (size > 0) {
                 let block = this.aMemBlocks[iBlock];
                 if (!block.controller) {
-                    return this.reportError(Busx86.ERROR.SET_MEM_NOCTRL, addr, size, fQuiet);
+                    return this.reportError(BusX86.ERROR.SET_MEM_NOCTRL, addr, size, fQuiet);
                 }
                 block.setAccess(afn, true);
                 size -= this.nBlockSize;
@@ -12506,7 +12506,7 @@ class Busx86 extends Component {
             }
             return true;
         }
-        return this.reportError(Busx86.ERROR.SET_MEM_BADRANGE, addr, size);
+        return this.reportError(BusX86.ERROR.SET_MEM_BADRANGE, addr, size);
     }
 
     /**
@@ -12516,7 +12516,7 @@ class Busx86 extends Component {
      *
      * TODO: Update the removeMemory() interface to reflect the relaxed requirements of the addMemory() interface.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @param {number} size
      * @returns {boolean} true if successful, false if not
@@ -12527,7 +12527,7 @@ class Busx86 extends Component {
             let iBlock = addr >>> this.nBlockShift;
             while (size > 0) {
                 let blockOld = this.aMemBlocks[iBlock];
-                let blockNew = new Memoryx86(addr);
+                let blockNew = new MemoryX86(addr);
                 blockNew.copyBreakpoints(this.dbg, blockOld);
                 this.aMemBlocks[iBlock++] = blockNew;
                 addr = iBlock * this.nBlockSize;
@@ -12545,13 +12545,13 @@ class Busx86 extends Component {
             this.cpu.flushPageBlocks();
             return true;
         }
-        return this.reportError(Busx86.ERROR.REM_MEM_BADRANGE, addr, size);
+        return this.reportError(BusX86.ERROR.REM_MEM_BADRANGE, addr, size);
     }
 
     /**
      * getMemoryBlocks(addr, size)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is the starting physical address
      * @param {number} size of the request, in bytes
      * @returns {Array} of Memory blocks
@@ -12576,11 +12576,11 @@ class Busx86 extends Component {
      * Otherwise, new blocks are allocated with the specified type; the underlying memory from the
      * provided blocks is still used, but the new blocks may have different access to that memory.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is the starting physical address
      * @param {number} size of the request, in bytes
      * @param {Array} aBlocks as returned by getMemoryBlocks()
-     * @param {number} [type] is one of the Memoryx86.TYPE constants
+     * @param {number} [type] is one of the MemoryX86.TYPE constants
      */
     setMemoryBlocks(addr, size, aBlocks, type)
     {
@@ -12591,7 +12591,7 @@ class Busx86 extends Component {
 
             if (!block) break;
             if (type !== undefined) {
-                let blockNew = new Memoryx86(addr);
+                let blockNew = new MemoryX86(addr);
                 blockNew.clone(block, type, this.dbg);
                 block = blockNew;
             }
@@ -12605,7 +12605,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.getByte().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} byte (8-bit) value at that address
      */
@@ -12619,7 +12619,7 @@ class Busx86 extends Component {
      *
      * This is useful for the Debugger and other components that want to bypass getByte() breakpoint detection.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} byte (8-bit) value at that address
      */
@@ -12633,7 +12633,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.getShort().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} word (16-bit) value at that address
      */
@@ -12652,7 +12652,7 @@ class Busx86 extends Component {
      *
      * This is useful for the Debugger and other components that want to bypass getShort() breakpoint detection.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} word (16-bit) value at that address
      */
@@ -12671,7 +12671,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.getLong().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} long (32-bit) value at that address
      */
@@ -12707,7 +12707,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.setByte().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} b is the byte (8-bit) value to write (we truncate it to 8 bits to be safe)
      */
@@ -12722,7 +12722,7 @@ class Busx86 extends Component {
      * This is useful for the Debugger and other components that want to bypass breakpoint detection AND read-only
      * memory protection (for example, this is an interface the ROM component could use to initialize ROM contents).
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} b is the byte (8-bit) value to write (we truncate it to 8 bits to be safe)
      */
@@ -12736,7 +12736,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.setShort().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} w is the word (16-bit) value to write (we truncate it to 16 bits to be safe)
      */
@@ -12758,7 +12758,7 @@ class Busx86 extends Component {
      * This is useful for the Debugger and other components that want to bypass breakpoint detection AND read-only
      * memory protection (for example, this is an interface the ROM component could use to initialize ROM contents).
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} w is the word (16-bit) value to write (we truncate it to 16 bits to be safe)
      */
@@ -12779,7 +12779,7 @@ class Busx86 extends Component {
      *
      * For physical addresses only; for linear addresses, use cpu.setLong().
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} l is the long (32-bit) value to write
      */
@@ -12817,7 +12817,7 @@ class Busx86 extends Component {
      * If bto is NOT null, then we verify that off is within the given bto's range; if not,
      * then we must create a new bto and return that instead.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Object} obj
      * @param {BackTrack|null} bto
      * @param {number} off (the offset within obj that this wrapper object is relative to)
@@ -12833,7 +12833,7 @@ class Busx86 extends Component {
                  */
                 if (this.ibtLastAlloc >= 0) bto = this.abtObjects[this.ibtLastAlloc];
             }
-            if (!bto || bto.obj != obj || off < bto.off || off >= bto.off + Busx86.BTINFO.OFF_MAX) {
+            if (!bto || bto.obj != obj || off < bto.off || off >= bto.off + BusX86.BTINFO.OFF_MAX) {
 
                 bto = {obj: obj, off: off, slot: 0, refs: 0};
 
@@ -12843,7 +12843,7 @@ class Busx86 extends Component {
                 } else {
                     for (slot = this.ibtLastDelete; slot < cbtObjects; slot++) {
                         let btoTest = this.abtObjects[slot];
-                        if (!btoTest || !btoTest.refs && !this.isBackTrackWeak(slot << Busx86.BTINFO.SLOT_SHIFT)) {
+                        if (!btoTest || !btoTest.refs && !this.isBackTrackWeak(slot << BusX86.BTINFO.SLOT_SHIFT)) {
                             this.ibtLastDelete = slot + 1;
                             this.cbtDeletions--;
                             break;
@@ -12861,16 +12861,16 @@ class Busx86 extends Component {
                  *  I hit the following error after running in a machine with lots of disk activity:
                  *
                  *      Error: assertion failure in deskpro386.bus
-                 *      at Busx86.Component.assert (http://localhost:8088/machines/modules/v2/component.js:732:31)
-                 *      at Busx86.addBackTrackObject (http://localhost:8088/machines/pcx86/modules/v2/bus.js:980:18)
+                 *      at BusX86.Component.assert (http://localhost:8088/machines/modules/v2/component.js:732:31)
+                 *      at BusX86.addBackTrackObject (http://localhost:8088/machines/pcx86/modules/v2/bus.js:980:18)
                  *      at onATCReadData (http://localhost:8088/machines/pcx86/modules/v2/hdc.js:1410:35)
                  *      at HDC.readData (http://localhost:8088/machines/pcx86/modules/v2/hdc.js:2573:23)
                  *      at HDC.inATCByte (http://localhost:8088/machines/pcx86/modules/v2/hdc.js:1398:20)
                  *      at HDC.inATCData (http://localhost:8088/machines/pcx86/modules/v2/hdc.js:1487:17)
-                 *      at Busx86.checkPortInputNotify (http://localhost:8088/machines/pcx86/modules/v2/bus.js:1457:38)
-                 *      at CPUx86.INSw (http://localhost:8088/machines/pcx86/modules/v2/x86ops.js:1640:26)
-                 *      at CPUx86.stepCPU (http://localhost:8088/machines/pcx86/modules/v2/cpux86.js:4637:37)
-                 *      at CPUx86.CPU.runCPU (http://localhost:8088/machines/pcx86/modules/v2/cpu.js:1014:22)
+                 *      at BusX86.checkPortInputNotify (http://localhost:8088/machines/pcx86/modules/v2/bus.js:1457:38)
+                 *      at CPUX86.INSw (http://localhost:8088/machines/pcx86/modules/v2/x86ops.js:1640:26)
+                 *      at CPUX86.stepCPU (http://localhost:8088/machines/pcx86/modules/v2/cpux86.js:4637:37)
+                 *      at CPUX86.CPU.runCPU (http://localhost:8088/machines/pcx86/modules/v2/cpu.js:1014:22)
                  *
                  * TODO: Investigate.  For now, disable BACKTRACK if you run into this or other problems.
                  */
@@ -12891,7 +12891,7 @@ class Busx86 extends Component {
     /**
      * getBackTrackIndex(bto, off)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {BackTrack|null} bto
      * @param {number} off
      * @returns {number}
@@ -12900,7 +12900,7 @@ class Busx86 extends Component {
     {
         let bti = 0;
         if (BACKTRACK && bto) {
-            bti = (bto.slot << Busx86.BTINFO.SLOT_SHIFT) | Busx86.BTINFO.TYPE_DATA | (off - bto.off);
+            bti = (bto.slot << BusX86.BTINFO.SLOT_SHIFT) | BusX86.BTINFO.TYPE_DATA | (off - bto.off);
         }
         return bti;
     }
@@ -12908,7 +12908,7 @@ class Busx86 extends Component {
     /**
      * writeBackTrackObject(addr, bto, off)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {BackTrack|null} bto
      * @param {number} off
@@ -12917,7 +12917,7 @@ class Busx86 extends Component {
     {
         if (BACKTRACK && bto) {
 
-            let bti = (bto.slot << Busx86.BTINFO.SLOT_SHIFT) | Busx86.BTINFO.TYPE_DATA | (off - bto.off);
+            let bti = (bto.slot << BusX86.BTINFO.SLOT_SHIFT) | BusX86.BTINFO.TYPE_DATA | (off - bto.off);
             this.writeBackTrack(addr, bti);
         }
     }
@@ -12925,7 +12925,7 @@ class Busx86 extends Component {
     /**
      * readBackTrack(addr)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number}
      */
@@ -12940,17 +12940,17 @@ class Busx86 extends Component {
     /**
      * writeBackTrack(addr, bti)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} bti
      */
     writeBackTrack(addr, bti)
     {
         if (BACKTRACK) {
-            let slot = bti >>> Busx86.BTINFO.SLOT_SHIFT;
+            let slot = bti >>> BusX86.BTINFO.SLOT_SHIFT;
             let iBlock = (addr & this.nBusMask) >>> this.nBlockShift;
             let btiPrev = this.aMemBlocks[iBlock].writeBackTrack(addr & this.nBlockLimit, bti);
-            let slotPrev = btiPrev >>> Busx86.BTINFO.SLOT_SHIFT;
+            let slotPrev = btiPrev >>> BusX86.BTINFO.SLOT_SHIFT;
             if (slot != slotPrev) {
                 this.aMemBlocks[iBlock].modBackTrack(true);
                 if (btiPrev && slotPrev) {
@@ -13010,38 +13010,38 @@ class Busx86 extends Component {
     isBackTrackWeak(bti)
     {
         let bt = this.cpu.backTrack;
-        let slot = bti >> Busx86.BTINFO.SLOT_SHIFT;
-        return (bt.btiAL   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiAH   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiBL   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiBH   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiCL   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiCH   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiDL   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiDH   >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiBPLo >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiBPHi >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiSILo >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiSIHi >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiDILo >> Busx86.BTINFO.SLOT_SHIFT == slot ||
-                bt.btiDIHi >> Busx86.BTINFO.SLOT_SHIFT == slot
+        let slot = bti >> BusX86.BTINFO.SLOT_SHIFT;
+        return (bt.btiAL   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiAH   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiBL   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiBH   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiCL   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiCH   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiDL   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiDH   >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiBPLo >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiBPHi >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiSILo >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiSIHi >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiDILo >> BusX86.BTINFO.SLOT_SHIFT == slot ||
+                bt.btiDIHi >> BusX86.BTINFO.SLOT_SHIFT == slot
         );
     }
 
     /**
      * updateBackTrackCode(addr, bti)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} bti
      */
     updateBackTrackCode(addr, bti)
     {
         if (BACKTRACK) {
-            if (bti & Busx86.BTINFO.TYPE_DATA) {
-                bti = (bti & ~Busx86.BTINFO.TYPE_MASK) | Busx86.BTINFO.TYPE_COUNT_INC;
-            } else if ((bti & Busx86.BTINFO.TYPE_MASK) < Busx86.BTINFO.TYPE_COUNT_MAX) {
-                bti += Busx86.BTINFO.TYPE_COUNT_INC;
+            if (bti & BusX86.BTINFO.TYPE_DATA) {
+                bti = (bti & ~BusX86.BTINFO.TYPE_MASK) | BusX86.BTINFO.TYPE_COUNT_INC;
+            } else if ((bti & BusX86.BTINFO.TYPE_MASK) < BusX86.BTINFO.TYPE_COUNT_MAX) {
+                bti += BusX86.BTINFO.TYPE_COUNT_INC;
             } else {
                 return;
             }
@@ -13052,14 +13052,14 @@ class Busx86 extends Component {
     /**
      * getBackTrackObject(bti)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} bti
      * @returns {Object|null}
      */
     getBackTrackObject(bti)
     {
         if (BACKTRACK) {
-            let slot = bti >>> Busx86.BTINFO.SLOT_SHIFT;
+            let slot = bti >>> BusX86.BTINFO.SLOT_SHIFT;
             if (slot) return this.abtObjects[slot-1];
         }
         return null;
@@ -13068,7 +13068,7 @@ class Busx86 extends Component {
     /**
      * getBackTrackInfo(bti, fSymbol, fNearest)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} bti
      * @param {boolean} [fSymbol] (true to return only symbol)
      * @param {boolean} [fNearest] (true to return nearest symbol)
@@ -13079,7 +13079,7 @@ class Busx86 extends Component {
         if (BACKTRACK) {
             let bto = this.getBackTrackObject(bti);
             if (bto) {
-                let off = bti & Busx86.BTINFO.OFF_MASK;
+                let off = bti & BusX86.BTINFO.OFF_MASK;
                 let file = bto.obj.file;
                 if (file) {
 
@@ -13098,7 +13098,7 @@ class Busx86 extends Component {
     /**
      * getSymbol(addr, fNearest)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @param {boolean} [fNearest] (true to return nearest symbol)
      * @returns {string|null}
@@ -13128,7 +13128,7 @@ class Busx86 extends Component {
      * that it's compressed, since we'll only store them in compressed form if they actually shrank, and we'll use State
      * helper methods compress() and decompress() to create and expand the compressed data arrays.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {boolean} [fAll] (true to save all non-ROM memory blocks, regardless of their modified() state)
      * @returns {Array} a
      */
@@ -13145,7 +13145,7 @@ class Busx86 extends Component {
         for (let iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
             let block = this.aMemBlocks[iBlock];
             if (block.size) {
-                if (fAll && block.type != Memoryx86.TYPE.ROM || block.modified()) {
+                if (fAll && block.type != MemoryX86.TYPE.ROM || block.modified()) {
                     let adw = block.save();
                     if (adw) {
                         a[i++] = iBlock;
@@ -13162,7 +13162,7 @@ class Busx86 extends Component {
     /**
      * restoreMemory(a)
      *
-     * This restores the contents of all Memory blocks; called by CPUx86.restore().
+     * This restores the contents of all Memory blocks; called by CPUX86.restore().
      *
      * In theory, we ONLY have to save/restore block contents.  Other block attributes,
      * like the type, the memory controller (if any), and the active memory access functions,
@@ -13172,7 +13172,7 @@ class Busx86 extends Component {
      *
      * See saveMemory() for more information on how the memory block contents are saved.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Array} a
      * @returns {boolean} true if successful, false if not
      */
@@ -13225,7 +13225,7 @@ class Busx86 extends Component {
     /**
      * addPortInputBreak(port)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number|null} [port]
      * @returns {boolean} true if break on port input enabled, false if disabled
      */
@@ -13247,7 +13247,7 @@ class Busx86 extends Component {
      *
      * Add a port input-notification handler to the list of such handlers.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} start port address
      * @param {number} end port address
      * @param {function(number,number)} fn is called with the port and LIP values at the time of the input
@@ -13271,7 +13271,7 @@ class Busx86 extends Component {
      *
      * Add port input-notification handlers from the specified table (a batch version of addPortInputNotify)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Component} component
      * @param {Object} table
      * @param {number} [offset] is an optional port offset
@@ -13289,7 +13289,7 @@ class Busx86 extends Component {
      *
      * By default, all input ports are 1 byte wide; ports that are wider must call this function.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} port
      * @param {number} size (1, 2 or 4)
      */
@@ -13301,7 +13301,7 @@ class Busx86 extends Component {
     /**
      * checkPortInputNotify(port, size, addrLIP)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} port
      * @param {number} size (1, 2 or 4)
      * @param {number} [addrLIP] is the LIP value at the time of the input
@@ -13367,7 +13367,7 @@ class Busx86 extends Component {
     /**
      * addPortOutputBreak(port)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number|null} [port]
      * @returns {boolean} true if break on port output enabled, false if disabled
      */
@@ -13389,7 +13389,7 @@ class Busx86 extends Component {
      *
      * Add a port output-notification handler to the list of such handlers.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} start port address
      * @param {number} end port address
      * @param {function(number,number)} fn is called with the port and LIP values at the time of the output
@@ -13413,7 +13413,7 @@ class Busx86 extends Component {
      *
      * Add port output-notification handlers from the specified table (a batch version of addPortOutputNotify)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {Component} component
      * @param {Object} table
      * @param {number} [offset] is an optional port offset
@@ -13431,7 +13431,7 @@ class Busx86 extends Component {
      *
      * By default, all output ports are 1 byte wide; ports that are wider must call this function.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} port
      * @param {number} size (1, 2 or 4)
      */
@@ -13443,7 +13443,7 @@ class Busx86 extends Component {
     /**
      * checkPortOutputNotify(port, size, data, addrLIP)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} port
      * @param {number} size
      * @param {number} data
@@ -13494,7 +13494,7 @@ class Busx86 extends Component {
     /**
      * reportError(op, addr, size, fQuiet)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} op
      * @param {number} addr
      * @param {number} size
@@ -13512,7 +13512,7 @@ class Busx86 extends Component {
      *
      * This is useful for the Debugger and other components that want to bypass getLong() breakpoint detection.
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @returns {number} long (32-bit) value at that address
      *
@@ -13550,7 +13550,7 @@ class Busx86 extends Component {
      * This is useful for the Debugger and other components that want to bypass breakpoint detection AND read-only
      * memory protection (for example, this is an interface the ROM component could use to initialize ROM contents).
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr is a physical address
      * @param {number} l is the long (32-bit) value to write
      *
@@ -13584,7 +13584,7 @@ class Busx86 extends Component {
     /**
      * getBackTrackObjectFromAddr(addr)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @returns {Object|null}
      *
@@ -13597,7 +13597,7 @@ class Busx86 extends Component {
     /**
      * getBackTrackInfoFromAddr(addr)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} addr
      * @returns {string|null}
      *
@@ -13612,7 +13612,7 @@ class Busx86 extends Component {
      *
      * Remove port input-notification handler(s) (to be ENABLED later if needed)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} start address
      * @param {number} end address
      *
@@ -13631,7 +13631,7 @@ class Busx86 extends Component {
      *
      * Remove port output-notification handler(s) (to be ENABLED later if needed)
      *
-     * @this {Busx86}
+     * @this {BusX86}
      * @param {number} start address
      * @param {number} end address
      *
@@ -13667,10 +13667,10 @@ var littleEndian = (TYPEDARRAYS? (function() {
 })() : false);
 
 /**
- * @class Memoryx86
+ * @class MemoryX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Memoryx86 {
+class MemoryX86 {
     /**
      * Last used block ID (used for debugging only)
      */
@@ -13700,7 +13700,7 @@ class Memoryx86 {
      * Originally, the Debugger always went through the Bus interfaces, and could therefore modify ROMs as well,
      * but with the introduction of protected mode memory segmentation (and later paging), where logical and
      * physical addresses were no longer the same, that is no longer true.  For coherency, all Debugger memory
-     * accesses now go through Segx86 and CPUx86 memory interfaces, so that the user sees the same segment
+     * accesses now go through SegX86 and CPUX86 memory interfaces, so that the user sees the same segment
      * and page translation that the CPU sees.  However, the Debugger uses a special probeAddr() interface to
      * read memory, along with a special "fSuppress" flag to mapPageBlock(), to prevent its memory accesses
      * from triggering segment and/or page faults when invalid or not-present segments or pages are accessed.
@@ -13763,13 +13763,13 @@ class Memoryx86 {
      * such as Component.assert(), use the corresponding Debugger methods instead (assuming a debugger
      * is available).
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} [addr] of lowest used address in block
      * @param {number} [used] portion of block in bytes (0 for none); must be a multiple of 4
      * @param {number} [size] of block's buffer in bytes (0 for none); must be a multiple of 4
-     * @param {number} [type] is one of the Memoryx86.TYPE constants (default is Memoryx86.TYPE.NONE)
+     * @param {number} [type] is one of the MemoryX86.TYPE constants (default is MemoryX86.TYPE.NONE)
      * @param {Controller} [controller] is an optional memory controller component
-     * @param {CPUx86} [cpu] is required for UNPAGED memory blocks, so that the CPU can map it to a PAGED block
+     * @param {CPUX86} [cpu] is required for UNPAGED memory blocks, so that the CPU can map it to a PAGED block
      */
     constructor(addr, used, size, type, controller, cpu)
     {
@@ -13778,14 +13778,14 @@ class Memoryx86 {
          * Every property that any Memory block may ever use is initialized here, in a fixed order, so that
          * all Memory blocks share a single hidden class; that keeps the CPU's block property accesses (eg,
          * block.fDirectRead and block.ab) monomorphic, which is what makes the CPU's direct-access fast paths
-         * worthwhile (see CPUx86.getByte() for an example).
+         * worthwhile (see CPUX86.getByte() for an example).
          */
-        this.id = (Memoryx86.idBlock += 2);
+        this.id = (MemoryX86.idBlock += 2);
         this.addr = addr;
         this.used = used;
         this.size = size || 0;
-        this.type = type || Memoryx86.TYPE.NONE;
-        this.fReadOnly = (type == Memoryx86.TYPE.ROM);
+        this.type = type || MemoryX86.TYPE.NONE;
+        this.fReadOnly = (type == MemoryX86.TYPE.ROM);
         this.buffer = null;
         this.dv = null;
         this.ab = null;
@@ -13821,7 +13821,7 @@ class Memoryx86 {
          * which performs its own dirty block tracking, so general-purpose memory blocks no longer need to pay this
          * penalty.
          */
-        this.flags = Memoryx86.FLAGS.CLEAN;
+        this.flags = MemoryX86.FLAGS.CLEAN;
 
         if (BACKTRACK) {
             if (!size || controller) {
@@ -13880,7 +13880,7 @@ class Memoryx86 {
             this.ab = new Uint8Array(this.buffer, 0, size);
             this.aw = new Uint16Array(this.buffer, 0, size >> 1);
             this.adw = new Int32Array(this.buffer, 0, size >> 2);
-            this.setAccess(littleEndian? Memoryx86.afnArrayLE : Memoryx86.afnArrayBE);
+            this.setAccess(littleEndian? MemoryX86.afnArrayLE : MemoryX86.afnArrayBE);
         } else {
             if (BYTEARRAYS) {
                 this.ab = new Array(size);
@@ -13894,7 +13894,7 @@ class Memoryx86 {
                 this.adw = new Array(size >> 2);
                 for (i = 0; i < this.adw.length; i++) this.adw[i] = 0;
             }
-            this.setAccess(Memoryx86.afnMemory);
+            this.setAccess(MemoryX86.afnMemory);
         }
     }
 
@@ -13903,7 +13903,7 @@ class Memoryx86 {
      *
      * Quick reinitializer when reusing a Memory block.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} addr
      */
     init(addr)
@@ -13914,15 +13914,15 @@ class Memoryx86 {
     /**
      * clean(fScrub)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} [fScrub]
      * @returns {boolean} (true if block is not dirty, false otherwise)
      */
     clean(fScrub)
     {
-        if (this.flags & Memoryx86.FLAGS.DIRTY) {
+        if (this.flags & MemoryX86.FLAGS.DIRTY) {
             if (fScrub) {
-                this.flags = (this.flags & ~Memoryx86.FLAGS.DIRTY) | Memoryx86.FLAGS.MODIFIED;
+                this.flags = (this.flags & ~MemoryX86.FLAGS.DIRTY) | MemoryX86.FLAGS.MODIFIED;
             }
             return false;
         }
@@ -13932,12 +13932,12 @@ class Memoryx86 {
     /**
      * modified()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @returns {boolean} (true if block is dirty and/or modified, false otherwise)
      */
     modified()
     {
-        return (this.flags & (Memoryx86.FLAGS.DIRTY | Memoryx86.FLAGS.MODIFIED)) != 0;
+        return (this.flags & (MemoryX86.FLAGS.DIRTY | MemoryX86.FLAGS.MODIFIED)) != 0;
     }
 
     /**
@@ -13946,10 +13946,10 @@ class Memoryx86 {
      * Converts the current Memory block (this) into a clone of the given Memory block (mem),
      * and optionally overrides the current block's type with the specified type.
      *
-     * @this {Memoryx86}
-     * @param {Memoryx86} mem
+     * @this {MemoryX86}
+     * @param {MemoryX86} mem
      * @param {number} [type]
-     * @param {Debuggerx86} [dbg]
+     * @param {DebuggerX86} [dbg]
      */
     clone(mem, type, dbg)
     {
@@ -13963,7 +13963,7 @@ class Memoryx86 {
         this.size = mem.size;
         if (type) {
             this.type = type;
-            this.fReadOnly = (type == Memoryx86.TYPE.ROM);
+            this.fReadOnly = (type == MemoryX86.TYPE.ROM);
         }
         if (TYPEDARRAYS) {
             this.buffer = mem.buffer;
@@ -13971,14 +13971,14 @@ class Memoryx86 {
             this.ab = mem.ab;
             this.aw = mem.aw;
             this.adw = mem.adw;
-            this.setAccess(littleEndian? Memoryx86.afnArrayLE : Memoryx86.afnArrayBE);
+            this.setAccess(littleEndian? MemoryX86.afnArrayLE : MemoryX86.afnArrayBE);
         } else {
             if (BYTEARRAYS) {
                 this.ab = mem.ab;
             } else {
                 this.adw = mem.adw;
             }
-            this.setAccess(Memoryx86.afnMemory);
+            this.setAccess(MemoryX86.afnMemory);
         }
         this.copyBreakpoints(dbg, mem);
     }
@@ -13987,12 +13987,12 @@ class Memoryx86 {
      * save()
      *
      * This gets the contents of a Memory block as an array of 32-bit values; used by Bus.saveMemory(),
-     * which in turn is called by CPUx86.save().
+     * which in turn is called by CPUX86.save().
      *
      * Memory blocks with custom memory controllers do NOT save their contents; that's the responsibility
      * of the controller component.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @returns {Array|Int32Array|null}
      */
     save()
@@ -14035,10 +14035,10 @@ class Memoryx86 {
      * restore(adw)
      *
      * This restores the contents of a Memory block from an array of 32-bit values; used by
-     * Bus.restoreMemory(), which is called by CPUx86.restore(), after all other components have been
+     * Bus.restoreMemory(), which is called by CPUX86.restore(), after all other components have been
      * restored and thus all Memory blocks have been allocated by their respective components.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array} adw
      * @returns {boolean} true if successful, false if block size mismatch
      */
@@ -14074,7 +14074,7 @@ class Memoryx86 {
                         this.adw[off++] = adw[i];
                     }
                 }
-                this.flags |= Memoryx86.FLAGS.DIRTY;
+                this.flags |= MemoryX86.FLAGS.DIRTY;
             }
             return true;
         }
@@ -14095,7 +14095,7 @@ class Memoryx86 {
             } else {
                 this.adw = adw;
             }
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
             return true;
         }
         return false;
@@ -14118,21 +14118,21 @@ class Memoryx86 {
      * Examples of checks are read/write breakpoints, but it's really up to the Debugger to decide
      * what the check consists of.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} [afn] function table
      * @param {boolean} [fDirect] (true to update direct access functions as well; default is true)
      */
     setAccess(afn, fDirect)
     {
         if (!afn) {
-            if (this.type == Memoryx86.TYPE.UNPAGED) {
-                afn = Memoryx86.afnUnpaged;
+            if (this.type == MemoryX86.TYPE.UNPAGED) {
+                afn = MemoryX86.afnUnpaged;
             }
-            else if (this.type == Memoryx86.TYPE.PAGED) {
-                afn = Memoryx86.afnPaged;
+            else if (this.type == MemoryX86.TYPE.PAGED) {
+                afn = MemoryX86.afnPaged;
             } else {
 
-                afn = Memoryx86.afnNone;
+                afn = MemoryX86.afnNone;
             }
         }
         this.setReadAccess(afn, fDirect);
@@ -14142,7 +14142,7 @@ class Memoryx86 {
     /**
      * setReadAccess(afn, fDirect)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} afn
      * @param {boolean} [fDirect]
      */
@@ -14164,7 +14164,7 @@ class Memoryx86 {
     /**
      * setWriteAccess(afn, fDirect)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} afn
      * @param {boolean} [fDirect]
      */
@@ -14186,7 +14186,7 @@ class Memoryx86 {
     /**
      * resetReadAccess()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      */
     resetReadAccess()
     {
@@ -14199,7 +14199,7 @@ class Memoryx86 {
     /**
      * resetWriteAccess()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      */
     resetWriteAccess()
     {
@@ -14214,10 +14214,10 @@ class Memoryx86 {
      *
      * Called for UNPAGED Memory blocks only.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} addr
      * @param {boolean} fWrite (true if called for a write, false if for a read)
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     getPageBlock(addr, fWrite)
     {
@@ -14231,11 +14231,11 @@ class Memoryx86 {
     /**
      * setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
      *
-     * @this {Memoryx86}
-     * @param {Memoryx86} blockPhys
-     * @param {Memoryx86} blockPDE
+     * @this {MemoryX86}
+     * @param {MemoryX86} blockPhys
+     * @param {MemoryX86} blockPDE
      * @param {number} offPDE
-     * @param {Memoryx86} blockPTE
+     * @param {MemoryX86} blockPTE
      * @param {number} offPTE
      */
     setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
@@ -14254,18 +14254,18 @@ class Memoryx86 {
             this.ab = blockPhys.ab;
             this.aw = blockPhys.aw;
             this.adw = blockPhys.adw;
-            this.setAccess(Memoryx86.afnPagedLE);
+            this.setAccess(MemoryX86.afnPagedLE);
         } else {
-            this.bitPTEAccessed = blockPhys? Memoryx86.adjustEndian(X86.PTE.ACCESSED) : 0;
-            this.bitPTEDirty = blockPhys? Memoryx86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
-            this.setAccess(Memoryx86.afnPaged);
+            this.bitPTEAccessed = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED) : 0;
+            this.bitPTEDirty = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
+            this.setAccess(MemoryX86.afnPaged);
         }
     }
 
     /**
      * printAddr(sMessage)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {string} sMessage
      */
     printAddr(sMessage)
@@ -14282,24 +14282,24 @@ class Memoryx86 {
      * while others require access only if the CPU has set a read or write breakpoint in one of its Debug registers; the latter
      * case is handled here by virtue of the CPU parameter.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {boolean} fWrite
-     * @param {CPUx86} [cpu] (required for breakpoints set by the CPU, as opposed to the Debugger)
+     * @param {CPUX86} [cpu] (required for breakpoints set by the CPU, as opposed to the Debugger)
      */
     addBreakpoint(off, fWrite, cpu)
     {
         if (!fWrite) {
             if (this.cReadBreakpoints++ === 0) {
                 if (cpu) this.cpu = cpu;
-                this.setReadAccess(Memoryx86.afnChecked, false);
+                this.setReadAccess(MemoryX86.afnChecked, false);
             }
             if (DEBUG) this.printAddr("read breakpoint added to memory block");
         }
         else {
             if (this.cWriteBreakpoints++ === 0) {
                 if (cpu) this.cpu = cpu;
-                this.setWriteAccess(Memoryx86.afnChecked, false);
+                this.setWriteAccess(MemoryX86.afnChecked, false);
             }
             if (DEBUG) this.printAddr("write breakpoint added to memory block");
         }
@@ -14317,7 +14317,7 @@ class Memoryx86 {
      * the former goes to zero, we can unconditionally remove the CPU reference; UNPAGED blocks would automatically
      * increment that reference count, so their CPU reference would never go away.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {boolean} fWrite
      */
@@ -14342,9 +14342,9 @@ class Memoryx86 {
     /**
      * copyBreakpoints(dbg, mem)
      *
-     * @this {Memoryx86}
-     * @param {Debuggerx86} [dbg]
-     * @param {Memoryx86} [mem] (outgoing Memory block to copy breakpoints from, if any)
+     * @this {MemoryX86}
+     * @param {DebuggerX86} [dbg]
+     * @param {MemoryX86} [mem] (outgoing Memory block to copy breakpoints from, if any)
      */
     copyBreakpoints(dbg, mem)
     {
@@ -14353,10 +14353,10 @@ class Memoryx86 {
         if (mem) {
             if (mem.cpu) this.cpu = mem.cpu;
             if ((this.cReadBreakpoints = mem.cReadBreakpoints)) {
-                this.setReadAccess(Memoryx86.afnChecked, false);
+                this.setReadAccess(MemoryX86.afnChecked, false);
             }
             if ((this.cWriteBreakpoints = mem.cWriteBreakpoints)) {
-                this.setWriteAccess(Memoryx86.afnChecked, false);
+                this.setWriteAccess(MemoryX86.afnChecked, false);
             }
         }
     }
@@ -14376,7 +14376,7 @@ class Memoryx86 {
      * Also, I'm reluctant to address that potential issue by simply returning -1, because to date, the above
      * Memory interfaces have always returned values that are properly masked to 8, 16 or 32 bits, respectively.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14392,7 +14392,7 @@ class Memoryx86 {
     /**
      * writeNone(off, v, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} v (could be either a byte or word value, since we use the same handler for both kinds of accesses)
      * @param {number} addr
@@ -14407,7 +14407,7 @@ class Memoryx86 {
     /**
      * readShortDefault(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14420,7 +14420,7 @@ class Memoryx86 {
     /**
      * readLongDefault(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14433,7 +14433,7 @@ class Memoryx86 {
     /**
      * writeShortDefault(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -14447,7 +14447,7 @@ class Memoryx86 {
     /**
      * writeLongDefault(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -14463,7 +14463,7 @@ class Memoryx86 {
     /**
      * readByteMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14479,7 +14479,7 @@ class Memoryx86 {
     /**
      * readShortMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14504,7 +14504,7 @@ class Memoryx86 {
     /**
      * readLongMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14527,7 +14527,7 @@ class Memoryx86 {
     /**
      * writeByteMemory(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -14541,13 +14541,13 @@ class Memoryx86 {
             let nShift = (off & 0x3) << 3;
             this.adw[idw] = (this.adw[idw] & ~(0xff << nShift)) | (b << nShift);
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortMemory(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -14568,13 +14568,13 @@ class Memoryx86 {
                 this.adw[idw] = (this.adw[idw] & (0xffffff00|0)) | (w >> 8);
             }
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongMemory(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -14598,7 +14598,7 @@ class Memoryx86 {
                 this.adw[idw] = (this.adw[idw] & mask) | (l >>> (32 - nShift));
             }
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
@@ -14608,7 +14608,7 @@ class Memoryx86 {
      * the checkMemory functions need "this.addr + off" rather than "addr", because the former will be the physical
      * address rather than the linear address.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14624,7 +14624,7 @@ class Memoryx86 {
     /**
      * readShortChecked(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14640,7 +14640,7 @@ class Memoryx86 {
     /**
      * readLongChecked(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14656,7 +14656,7 @@ class Memoryx86 {
     /**
      * writeByteChecked(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -14672,7 +14672,7 @@ class Memoryx86 {
     /**
      * writeShortChecked(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -14688,7 +14688,7 @@ class Memoryx86 {
     /**
      * writeLongChecked(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -14704,7 +14704,7 @@ class Memoryx86 {
     /**
      * readBytePaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14719,7 +14719,7 @@ class Memoryx86 {
     /**
      * readShortPaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14734,7 +14734,7 @@ class Memoryx86 {
     /**
      * readLongPaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14749,7 +14749,7 @@ class Memoryx86 {
     /**
      * writeBytePaged(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -14764,7 +14764,7 @@ class Memoryx86 {
     /**
      * writeShortPaged(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -14779,7 +14779,7 @@ class Memoryx86 {
     /**
      * writeLongPaged(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -14794,7 +14794,7 @@ class Memoryx86 {
     /**
      * readByteUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14807,7 +14807,7 @@ class Memoryx86 {
     /**
      * readShortUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14820,7 +14820,7 @@ class Memoryx86 {
     /**
      * readLongUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14833,7 +14833,7 @@ class Memoryx86 {
     /**
      * writeByteUnpaged(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -14846,7 +14846,7 @@ class Memoryx86 {
     /**
      * writeShortUnpaged(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -14859,7 +14859,7 @@ class Memoryx86 {
     /**
      * writeLongUnpaged(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -14872,7 +14872,7 @@ class Memoryx86 {
     /**
      * readByteBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14885,7 +14885,7 @@ class Memoryx86 {
     /**
      * readByteLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14898,7 +14898,7 @@ class Memoryx86 {
     /**
      * readBytePLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14926,7 +14926,7 @@ class Memoryx86 {
     /**
      * readShortBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14939,7 +14939,7 @@ class Memoryx86 {
     /**
      * readShortLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14956,7 +14956,7 @@ class Memoryx86 {
     /**
      * readShortPLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -14988,7 +14988,7 @@ class Memoryx86 {
     /**
      * readLongBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -15001,7 +15001,7 @@ class Memoryx86 {
     /**
      * readLongLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -15018,7 +15018,7 @@ class Memoryx86 {
     /**
      * readLongPLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -15047,7 +15047,7 @@ class Memoryx86 {
     /**
      * writeByteBE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -15055,13 +15055,13 @@ class Memoryx86 {
     writeByteBE(off, b, addr)
     {
         this.ab[off] = b;
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeByteLE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -15069,13 +15069,13 @@ class Memoryx86 {
     writeByteLE(off, b, addr)
     {
         this.ab[off] = b;
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeBytePLE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -15102,13 +15102,13 @@ class Memoryx86 {
          * saveMemory(), but the CPU now asks that function to save all physical memory blocks whenever paging is enabled,
          * so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortBE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -15116,13 +15116,13 @@ class Memoryx86 {
     writeShortBE(off, w, addr)
     {
         this.dv.setUint16(off, w, true);
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortLE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -15139,13 +15139,13 @@ class Memoryx86 {
         } else {
             this.aw[off >> 1] = w;
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortPLE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -15182,13 +15182,13 @@ class Memoryx86 {
          * worries there.  Second, we have saveMemory(), but the CPU now asks that function to save all physical
          * memory blocks whenever paging is enabled, so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongBE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -15196,13 +15196,13 @@ class Memoryx86 {
     writeLongBE(off, l, addr)
     {
         this.dv.setInt32(off, l, true);
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongLE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -15221,13 +15221,13 @@ class Memoryx86 {
         } else {
             this.adw[off >> 2] = l;
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongPLE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -15266,13 +15266,13 @@ class Memoryx86 {
          * worries there.  Second, we have saveMemory(), but the CPU now asks that function to save all physical
          * memory blocks whenever paging is enabled, so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * readBackTrackNone(off)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @returns {number}
      */
@@ -15284,7 +15284,7 @@ class Memoryx86 {
     /**
      * writeBackTrackNone(off, bti)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} bti
      */
@@ -15295,7 +15295,7 @@ class Memoryx86 {
     /**
      * modBackTrackNone(fMod)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} fMod
      */
     modBackTrackNone(fMod)
@@ -15306,7 +15306,7 @@ class Memoryx86 {
     /**
      * readBackTrackIndex(off)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @returns {number}
      */
@@ -15318,7 +15318,7 @@ class Memoryx86 {
     /**
      * writeBackTrackIndex(off, bti)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} bti
      * @returns {number} previous bti (0 if none)
@@ -15334,7 +15334,7 @@ class Memoryx86 {
     /**
      * modBackTrackIndex(fMod)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} fMod
      * @returns {boolean} previous value
      */
@@ -15364,81 +15364,81 @@ class Memoryx86 {
  * This is the effective definition of afnNone, but we need not fully define it, because setAccess() uses these
  * defaults when any of the 6 handlers (ie, 2 byte handlers, 2 short handlers, and 2 long handlers) are undefined.
  *
-Memoryx86.afnNone = [
-    Memoryx86.prototype.readNone,
-    Memoryx86.prototype.writeNone,
-    Memoryx86.prototype.readShortDefault,
-    Memoryx86.prototype.writeShortDefault,
-    Memoryx86.prototype.readLongDefault,
-    Memoryx86.prototype.writeLongDefault
+MemoryX86.afnNone = [
+    MemoryX86.prototype.readNone,
+    MemoryX86.prototype.writeNone,
+    MemoryX86.prototype.readShortDefault,
+    MemoryX86.prototype.writeShortDefault,
+    MemoryX86.prototype.readLongDefault,
+    MemoryX86.prototype.writeLongDefault
 ];
  */
-Memoryx86.afnNone = [];
+MemoryX86.afnNone = [];
 
-Memoryx86.afnMemory = [
-    Memoryx86.prototype.readByteMemory,
-    Memoryx86.prototype.writeByteMemory,
-    Memoryx86.prototype.readShortMemory,
-    Memoryx86.prototype.writeShortMemory,
-    Memoryx86.prototype.readLongMemory,
-    Memoryx86.prototype.writeLongMemory
+MemoryX86.afnMemory = [
+    MemoryX86.prototype.readByteMemory,
+    MemoryX86.prototype.writeByteMemory,
+    MemoryX86.prototype.readShortMemory,
+    MemoryX86.prototype.writeShortMemory,
+    MemoryX86.prototype.readLongMemory,
+    MemoryX86.prototype.writeLongMemory
 ];
 
-Memoryx86.afnChecked = [
-    Memoryx86.prototype.readByteChecked,
-    Memoryx86.prototype.writeByteChecked,
-    Memoryx86.prototype.readShortChecked,
-    Memoryx86.prototype.writeShortChecked,
-    Memoryx86.prototype.readLongChecked,
-    Memoryx86.prototype.writeLongChecked
+MemoryX86.afnChecked = [
+    MemoryX86.prototype.readByteChecked,
+    MemoryX86.prototype.writeByteChecked,
+    MemoryX86.prototype.readShortChecked,
+    MemoryX86.prototype.writeShortChecked,
+    MemoryX86.prototype.readLongChecked,
+    MemoryX86.prototype.writeLongChecked
 ];
 
 if (PAGEBLOCKS) {
-    Memoryx86.afnPaged = [
-        Memoryx86.prototype.readBytePaged,
-        Memoryx86.prototype.writeBytePaged,
-        Memoryx86.prototype.readShortPaged,
-        Memoryx86.prototype.writeShortPaged,
-        Memoryx86.prototype.readLongPaged,
-        Memoryx86.prototype.writeLongPaged
+    MemoryX86.afnPaged = [
+        MemoryX86.prototype.readBytePaged,
+        MemoryX86.prototype.writeBytePaged,
+        MemoryX86.prototype.readShortPaged,
+        MemoryX86.prototype.writeShortPaged,
+        MemoryX86.prototype.readLongPaged,
+        MemoryX86.prototype.writeLongPaged
     ];
 
-    Memoryx86.afnUnpaged = [
-        Memoryx86.prototype.readByteUnpaged,
-        Memoryx86.prototype.writeByteUnpaged,
-        Memoryx86.prototype.readShortUnpaged,
-        Memoryx86.prototype.writeShortUnpaged,
-        Memoryx86.prototype.readLongUnpaged,
-        Memoryx86.prototype.writeLongUnpaged
+    MemoryX86.afnUnpaged = [
+        MemoryX86.prototype.readByteUnpaged,
+        MemoryX86.prototype.writeByteUnpaged,
+        MemoryX86.prototype.readShortUnpaged,
+        MemoryX86.prototype.writeShortUnpaged,
+        MemoryX86.prototype.readLongUnpaged,
+        MemoryX86.prototype.writeLongUnpaged
     ];
 }
 
 if (TYPEDARRAYS) {
-    Memoryx86.afnArrayBE = [
-        Memoryx86.prototype.readByteBE,
-        Memoryx86.prototype.writeByteBE,
-        Memoryx86.prototype.readShortBE,
-        Memoryx86.prototype.writeShortBE,
-        Memoryx86.prototype.readLongBE,
-        Memoryx86.prototype.writeLongBE
+    MemoryX86.afnArrayBE = [
+        MemoryX86.prototype.readByteBE,
+        MemoryX86.prototype.writeByteBE,
+        MemoryX86.prototype.readShortBE,
+        MemoryX86.prototype.writeShortBE,
+        MemoryX86.prototype.readLongBE,
+        MemoryX86.prototype.writeLongBE
     ];
 
-    Memoryx86.afnArrayLE = [
-        Memoryx86.prototype.readByteLE,
-        Memoryx86.prototype.writeByteLE,
-        Memoryx86.prototype.readShortLE,
-        Memoryx86.prototype.writeShortLE,
-        Memoryx86.prototype.readLongLE,
-        Memoryx86.prototype.writeLongLE
+    MemoryX86.afnArrayLE = [
+        MemoryX86.prototype.readByteLE,
+        MemoryX86.prototype.writeByteLE,
+        MemoryX86.prototype.readShortLE,
+        MemoryX86.prototype.writeShortLE,
+        MemoryX86.prototype.readLongLE,
+        MemoryX86.prototype.writeLongLE
     ];
 
-    Memoryx86.afnPagedLE = [
-        Memoryx86.prototype.readBytePLE,
-        Memoryx86.prototype.writeBytePLE,
-        Memoryx86.prototype.readShortPLE,
-        Memoryx86.prototype.writeShortPLE,
-        Memoryx86.prototype.readLongPLE,
-        Memoryx86.prototype.writeLongPLE
+    MemoryX86.afnPagedLE = [
+        MemoryX86.prototype.readBytePLE,
+        MemoryX86.prototype.writeBytePLE,
+        MemoryX86.prototype.readShortPLE,
+        MemoryX86.prototype.writeShortPLE,
+        MemoryX86.prototype.readLongPLE,
+        MemoryX86.prototype.writeLongPLE
     ];
 }
 
@@ -15464,7 +15464,7 @@ class CPU extends Component {
      *
      * The CPU class supports the following (parmsCPU) properties:
      *
-     *      cycles: the machine's base cycles per second; the CPUx86 constructor will provide us with a default
+     *      cycles: the machine's base cycles per second; the CPUX86 constructor will provide us with a default
      *      (based on the CPU model) to use as a fallback.
      *
      *      multiplier: base cycle multiplier; default is 1.
@@ -15483,7 +15483,7 @@ class CPU extends Component {
      * This component is primarily responsible for interfacing the CPU with the outside world (eg, Panel and Debugger
      * components), and managing overall CPU operation.
      *
-     * It is extended by the CPUx86 component, where all the x86-specific logic resides.
+     * It is extended by the CPUX86 component, where all the x86-specific logic resides.
      *
      * @this {CPU}
      * @param {Object} parmsCPU
@@ -15655,9 +15655,9 @@ class CPU extends Component {
      *
      * @this {CPU}
      * @param {Computer} cmp
-     * @param {Busx86} bus
+     * @param {BusX86} bus
      * @param {CPU} cpu
-     * @param {Debuggerx86} dbg
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -15699,7 +15699,7 @@ class CPU extends Component {
     /**
      * reset()
      *
-     * This is a placeholder for reset (overridden by the CPUx86 component).
+     * This is a placeholder for reset (overridden by the CPUX86 component).
      *
      * @this {CPU}
      */
@@ -15710,7 +15710,7 @@ class CPU extends Component {
     /**
      * save(fRunning)
      *
-     * This is a placeholder for save support (overridden by the CPUx86 component).
+     * This is a placeholder for save support (overridden by the CPUX86 component).
      *
      * @this {CPU}
      * @param {boolean} [fRunning]
@@ -15724,7 +15724,7 @@ class CPU extends Component {
     /**
      * restore(data)
      *
-     * This is a placeholder for restore support (overridden by the CPUx86 component).
+     * This is a placeholder for restore support (overridden by the CPUX86 component).
      *
      * @this {CPU}
      * @param {Object} data
@@ -15842,7 +15842,7 @@ class CPU extends Component {
     /**
      * getChecksum()
      *
-     * This will be implemented by the CPUx86 component.
+     * This will be implemented by the CPUX86 component.
      *
      * @this {CPU}
      * @returns {number} a 32-bit summation of key elements of the current CPU state (used by the CPU checksum code)
@@ -16829,7 +16829,7 @@ class CPU extends Component {
     /**
      * stepCPU(nMinCycles)
      *
-     * This will be implemented by the CPUx86 component.
+     * This will be implemented by the CPUX86 component.
      *
      * @this {CPU}
      * @param {number} nMinCycles (0 implies a single-step, and therefore breakpoints should be ignored)
@@ -16937,13 +16937,13 @@ class CPU extends Component {
  */
 
 /**
- * @class CPUx86
+ * @class CPUX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class CPUx86 extends CPU {
+class CPUX86 extends CPU {
 
     /**
-     * NOTE: CPUx86.PFINFO.LENGTH must be set to a power of two, so that LENGTH - 1 will form a mask
+     * NOTE: CPUX86.PFINFO.LENGTH must be set to a power of two, so that LENGTH - 1 will form a mask
      * (IP_MASK) we can use to create a sliding prefetch window of LENGTH bytes.  We also zero the low
      * 2 bits of IP_MASK so that the sliding window always starts on a 32-bit (long) boundary.  Finally,
      * instead of breaking all the longs we prefetch into bytes, we simply store the longs as-is into
@@ -16951,16 +16951,16 @@ class CPUx86 extends CPU {
      */
     static PFLEN = 16;                  // 16 generates a 16-byte prefetch queue consisting of 4 32-bit entries
     static PFINFO = {
-        LENGTH:     CPUx86.PFLEN,
-        IP_MASK:    ((CPUx86.PFLEN - 1) & ~0x3)
+        LENGTH:     CPUX86.PFLEN,
+        IP_MASK:    ((CPUX86.PFLEN - 1) & ~0x3)
     };
 
     static PAGEBLOCKS_CACHE = 512;      // TODO: This seems adequate for 4Mb of RAM, but it should be dynamically reconfigured
 
     /**
-     * CPUx86(parmsCPU)
+     * CPUX86(parmsCPU)
      *
-     * The CPUx86 class uses the following (parmsCPU) properties:
+     * The CPUX86 class uses the following (parmsCPU) properties:
      *
      *      model: a string (eg, "8088") that should match one of the X86.MODEL values (default is "8088")
      *      stepping: a string (eg, "B1") that should match one of the X86.STEPPING values (default is "")
@@ -16969,7 +16969,7 @@ class CPUx86 extends CPU {
      * constructor, along with a default speed (cycles per second) based on the specified (or default)
      * CPU model number.
      *
-     * The CPUx86 class was initially written to simulate a 8086/8088 microprocessor, although over time
+     * The CPUX86 class was initially written to simulate a 8086/8088 microprocessor, although over time
      * it has evolved to support later microprocessors (eg, the 80186/80188 and the 80286, including
      * protected-mode support).
      *
@@ -16989,7 +16989,7 @@ class CPUx86 extends CPU {
      * All that being said, this does not change the overall goal: to produce as accurate a simulation as
      * possible, within the limits of what JavaScript allows and how precisely/predictably it behaves.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Object} parmsCPU
      */
     constructor(parmsCPU)
@@ -17085,7 +17085,7 @@ class CPUx86 extends CPU {
         }
 
         /**
-         * This initial resetRegs() call is important to create all the registers (eg, the Segx86 registers),
+         * This initial resetRegs() call is important to create all the registers (eg, the SegX86 registers),
          * so that if/when we call restore(), it will have something to fill in.
          */
         this.resetRegs();
@@ -17108,7 +17108,7 @@ class CPUx86 extends CPU {
      *      8:  [dword]
      *     12:  [dword]
      *
-     * The actual regLIP mask is CPUx86.PFINFO.IP_MASK; ie, (CPUx86.PFINFO.LENGTH - 1) & ~0x3.
+     * The actual regLIP mask is CPUX86.PFINFO.IP_MASK; ie, (CPUX86.PFINFO.LENGTH - 1) & ~0x3.
      *
      * On refilling, the queue is always filled to capacity, and cbPrefetch is set to its maximum
      * value (eg, a value from 16 to 13, depending on whether "regLIP & 0x3" is 0, 1, 2 or 3).
@@ -17120,7 +17120,7 @@ class CPUx86 extends CPU {
      * TODO: Consider how/whether to simulate an effective prefetch queue size of 4 bytes for an 8088,
      * 6 bytes for an 8086, 12 for an 80386, etc.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Array} aMemBlocks
      * @param {number} nBlockShift
      */
@@ -17139,7 +17139,7 @@ class CPUx86 extends CPU {
         this.nBlockMask = this.nBlockTotal - 1;
         if (PREFETCH) {
          // this.nBusCycles = 0;
-            this.adwPrefetch = new Array(CPUx86.PFINFO.LENGTH);
+            this.adwPrefetch = new Array(CPUX86.PFINFO.LENGTH);
         }
     }
 
@@ -17161,7 +17161,7 @@ class CPUx86 extends CPU {
      * TODO: Ideally, we would eliminate masking altogether of 32-bit addresses, but that would require different
      * sets of memory access functions for different machines (ie, those with 20-bit or 24-bit buses).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nBusMask
      */
     setAddressMask(nBusMask)
@@ -17177,7 +17177,7 @@ class CPUx86 extends CPU {
      *
      * For now, this is simply a DEBUGGER-only interface.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write breakpoint, false for a memory read breakpoint
      * @param {boolean} [fPhysical] (true for physical breakpoint, false for linear)
@@ -17209,7 +17209,7 @@ class CPUx86 extends CPU {
      *
      * For now, this is simply a DEBUGGER-only interface.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write breakpoint, false for a memory read breakpoint
      * @param {boolean} [fPhysical] (true for physical breakpoint, false for linear)
@@ -17240,7 +17240,7 @@ class CPUx86 extends CPU {
      * passed on it, because we want our own Debugger's breakpoints to take precedence over any breakpoints that
      * the emulated machine may have enabled.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write check, false for a memory read check
      */
@@ -17253,7 +17253,7 @@ class CPUx86 extends CPU {
     /**
      * removeMemCheck(addr, fWrite)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {boolean} fWrite is true for a memory write check, false for a memory read check
      */
@@ -17278,7 +17278,7 @@ class CPUx86 extends CPU {
      * appropriate block in aBusBlocks.  A parallel array, aBlocksPaged, keeps track (by block number) of
      * which blocks have been PAGED, so that whenever CR3 is updated, those blocks can be quickly UNPAGED.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     enablePageBlocks()
     {
@@ -17309,7 +17309,7 @@ class CPUx86 extends CPU {
              * registers, then enables paging, do all the previous Debug register addresses automatically
              * become linear addresses?  I'm guessing they do.
              */
-            this.blockUnpaged = new Memoryx86(undefined, 0, 0, Memoryx86.TYPE.UNPAGED, null, this);
+            this.blockUnpaged = new MemoryX86(undefined, 0, 0, MemoryX86.TYPE.UNPAGED, null, this);
             this.blockUnpaged.copyBreakpoints(this.dbg);
             for (iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
                 this.aMemBlocks[iBlock] = this.blockUnpaged;
@@ -17320,12 +17320,12 @@ class CPUx86 extends CPU {
              * an invalid block will trigger a fault, so memEmpty will never actually be returned, but
              * if the Debugger is suppressing faults or calling probeAddr(), returning memEmpty is helpful.
              */
-            this.memEmpty = new Memoryx86();
+            this.memEmpty = new MemoryX86();
 
             /**
              * Initialize our PAGEBLOCKS cache (see acquirePageBlock() and releasePageBlock()).
              */
-            this.aCacheBlocks = new Array(CPUx86.PAGEBLOCKS_CACHE);
+            this.aCacheBlocks = new Array(CPUX86.PAGEBLOCKS_CACHE);
             this.iCacheBlocks = 0;
         } else {
             /**
@@ -17346,7 +17346,7 @@ class CPUx86 extends CPU {
     /**
      * flushPageBlocks()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     flushPageBlocks()
     {
@@ -17362,9 +17362,9 @@ class CPUx86 extends CPU {
      * After acquiring a block from this cache, the caller MUST use setPhysBlock() to properly reinitialize
      * it for the new given linear address.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     acquirePageBlock(addr)
     {
@@ -17379,7 +17379,7 @@ class CPUx86 extends CPU {
              */
             block.init(addr);
         } else {
-            block = new Memoryx86(addr, 0, 0, Memoryx86.TYPE.PAGED);
+            block = new MemoryX86(addr, 0, 0, MemoryX86.TYPE.PAGED);
         }
         return block;
     }
@@ -17388,15 +17388,15 @@ class CPUx86 extends CPU {
      * releasePageBlock(block)
      *
      * Instead of simply tossing Memory blocks onto the garbage collector's heap, we'll retain a maximum
-     * number (CPUx86.PAGEBLOCKS_CACHE) in aCacheBlocks, with iCacheBlocks pointing to the next free element.
+     * number (CPUX86.PAGEBLOCKS_CACHE) in aCacheBlocks, with iCacheBlocks pointing to the next free element.
      *
-     * @this {CPUx86}
-     * @param {Memoryx86} block
+     * @this {CPUX86}
+     * @param {MemoryX86} block
      */
     releasePageBlock(block)
     {
 
-        if (this.iCacheBlocks < CPUx86.PAGEBLOCKS_CACHE) {
+        if (this.iCacheBlocks < CPUX86.PAGEBLOCKS_CACHE) {
             this.aCacheBlocks[this.iCacheBlocks++] = block;
         }
     }
@@ -17427,11 +17427,11 @@ class CPUx86 extends CPU {
      * That would hurt our performance, but it would hurt performance on a real machine as well, so presumably
      * CR3 updates will be minimal.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {boolean} fWrite (true if called for a write, false if for a read)
      * @param {boolean} [fSuppress] (true if any faults, remapping, etc should be suppressed)
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     mapPageBlock(addr, fWrite, fSuppress)
     {
@@ -17505,7 +17505,7 @@ class CPUx86 extends CPU {
      *
      * Whenever the CPU turns off paging, this function restores the CPU's original aMemBlocks.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     disablePageBlocks()
     {
@@ -17520,7 +17520,7 @@ class CPUx86 extends CPU {
     /**
      * isPagingEnabled()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean}
      */
     isPagingEnabled()
@@ -17701,7 +17701,7 @@ class CPUx86 extends CPU {
      *
      *  17. Do not use I/O ports 00F8-00FFH. These are reserved for controlling 80287 and future processor extensions.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     initProcessor()
     {
@@ -17808,7 +17808,7 @@ class CPUx86 extends CPU {
     /**
      * reset()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     reset()
     {
@@ -17821,7 +17821,7 @@ class CPUx86 extends CPU {
     /**
      * resetFPU()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetFPU()
     {
@@ -17837,7 +17837,7 @@ class CPUx86 extends CPU {
     /**
      * getReg(i)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} i (0-7)
      * @returns {number}
      */
@@ -17876,7 +17876,7 @@ class CPUx86 extends CPU {
     /**
      * setReg(i, reg)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} i (0-7)
      * @param {number} reg
      */
@@ -17972,7 +17972,7 @@ class CPUx86 extends CPU {
      * The other segment registers, such as segDS and segES, have similar getters and setters, but we do not mirror
      * any other segment:offset values in the same way that regLIP mirrors CS:IP, or that regLSP mirrors SS:SP.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetRegs()
     {
@@ -18060,12 +18060,12 @@ class CPUx86 extends CPU {
 
         /**
          * Segment registers used to be defined as separate selector and base variables (eg, regCS and regCS0),
-         * but now they are defined as Segx86 objects.
+         * but now they are defined as SegX86 objects.
          */
-        this.segCS     = new Segx86(this, Segx86.ID.CODE,  "CS");
-        this.segDS     = new Segx86(this, Segx86.ID.DATA,  "DS");
-        this.segES     = new Segx86(this, Segx86.ID.DATA,  "ES");
-        this.segSS     = new Segx86(this, Segx86.ID.STACK, "SS");
+        this.segCS     = new SegX86(this, SegX86.ID.CODE,  "CS");
+        this.segDS     = new SegX86(this, SegX86.ID.DATA,  "DS");
+        this.segES     = new SegX86(this, SegX86.ID.DATA,  "ES");
+        this.segSS     = new SegX86(this, SegX86.ID.STACK, "SS");
         this.setSP(0);
         this.setSS(0);
 
@@ -18100,15 +18100,15 @@ class CPUx86 extends CPU {
             this.regCR3 = 0;                // page directory base register (PDBR)
             this.regDR  = [0,0,0,0,null,null,0,0];              // Debug Registers DR0-DR7 (DR4-DR5 are undefined)
             this.regTR  = [null,null,null,null,null,null,0,0];  // Test Registers TR0-TR7 (TR0-TR5 are undefined)
-            this.segFS = new Segx86(this, Segx86.ID.DATA,  "FS");
-            this.segGS = new Segx86(this, Segx86.ID.DATA,  "GS");
+            this.segFS = new SegX86(this, SegX86.ID.DATA,  "FS");
+            this.segGS = new SegX86(this, SegX86.ID.DATA,  "GS");
             /**
              * Synchronize the fact that paging is initially disabled with our PAGEBLOCKS functions
              */
             this.disablePageBlocks();
         }
 
-        this.segNULL = new Segx86(this, Segx86.ID.NULL,  "NULL");
+        this.segNULL = new SegX86(this, SegX86.ID.NULL,  "NULL");
 
         /**
          * The next few initializations mirror what we must do prior to each instruction (ie, inside the stepCPU() function);
@@ -18192,9 +18192,9 @@ class CPUx86 extends CPU {
              * TODO: Verify what the 80286 actually sets addrGDT and addrGDTLimit to on reset (or if it leaves them alone).
              */
             this.addrGDT = 0; this.addrGDTLimit = 0xffff;                   // GDTR
-            this.segLDT = new Segx86(this, Segx86.ID.LDT, "LDT", true);     // LDTR
-            this.segTSS = new Segx86(this, Segx86.ID.TSS, "TSS", true);     // TR
-            this.segVER = new Segx86(this, Segx86.ID.VER, "VER", true);     // a scratch segment register for VERR and VERW instructions
+            this.segLDT = new SegX86(this, SegX86.ID.LDT, "LDT", true);     // LDTR
+            this.segTSS = new SegX86(this, SegX86.ID.TSS, "TSS", true);     // TR
+            this.segVER = new SegX86(this, SegX86.ID.VER, "VER", true);     // a scratch segment register for VERR and VERW instructions
             this.setCSIP(0xfff0, 0xf000);                   // on an 80286 or 80386, the default CS:IP is 0xF000:0xFFF0 instead of 0xFFFF:0x0000
             this.setCSBase(0xffff0000|0);                   // on an 80286 or 80386, all CS base address bits above bit 15 must be set
         }
@@ -18250,7 +18250,7 @@ class CPUx86 extends CPU {
      * (look for x86modb.js and x86modw.js for the pre-80386 dispatch tables, and x86modb16.js, x86modb32.js,
      * x86modw16.js, x86modw32.js, and x86modsib.js for the post-80386 dispatch tables).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     updateAddrSize()
     {
@@ -18301,7 +18301,7 @@ class CPUx86 extends CPU {
      * This is used by opcodes that require a particular OPERAND size, which we enforce by internally
      * simulating an OPERAND size override, if needed.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} size (2 for 2-byte/16-bit operands, or 4 for 4-byte/32-bit operands)
      */
     setDataSize(size)
@@ -18317,7 +18317,7 @@ class CPUx86 extends CPU {
     /**
      * updateDataSize()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     updateDataSize()
     {
@@ -18353,7 +18353,7 @@ class CPUx86 extends CPU {
     /**
      * resetSizes()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetSizes()
     {
@@ -18374,7 +18374,7 @@ class CPUx86 extends CPU {
              *      segSS.maskAddr      (0xffff or 0xffffffff)
              *
              * As there is no STACK size instruction prefix override, there's no need to propagate these segSS properties
-             * to separate CPUx86 properties, as we do for the OPERAND size and ADDRESS size properties.
+             * to separate CPUX86 properties, as we do for the OPERAND size and ADDRESS size properties.
              */
             this.updateAddrSize();
         }
@@ -18397,7 +18397,7 @@ class CPUx86 extends CPU {
     /**
      * getChecksum()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} a 32-bit summation of key elements of the current CPU state (used by the CPU checksum code)
      */
     getChecksum()
@@ -18415,7 +18415,7 @@ class CPUx86 extends CPU {
      * TODO: Consider adding removeIntNotify().  Example use case: if the Debugger's intWindowsDebugger() function
      * detects that an INT 0x41 client is loaded, it would be quite happy to uninstall itself.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nInt
      * @param {function(number)} fn is called with the LIP value following the software interrupt
      */
@@ -18434,7 +18434,7 @@ class CPUx86 extends CPU {
      * NOTE: This is called ONLY for "INT N" instructions -- not "INTO" or breakpoint or single-step interrupts
      * or divide exception interrupts, or hardware interrupts, or any simulation of an interrupt (eg, "PUSHF/CALLF").
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nInt
      * @returns {boolean} true if software interrupt may proceed, false if software interrupt should be skipped
      */
@@ -18483,7 +18483,7 @@ class CPUx86 extends CPU {
      * Note that the nesting could be due to a completely different software interrupt that
      * another interrupt notification function is intercepting, so use it as an advisory value only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {function(number)} fn is an interrupt-return notification function
      */
@@ -18509,7 +18509,7 @@ class CPUx86 extends CPU {
      * It is expected (though not required) that callers will check cIntReturn and avoid calling this function
      * if the count is zero, for maximum performance.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      */
     checkIntReturn(addr)
@@ -18530,7 +18530,7 @@ class CPUx86 extends CPU {
      * active checks, then updates the Debug register, then calls us again with fEnable set to true to (re)ADD active
      * checks.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fEnable
      */
     checkDebugRegisters(fEnable)
@@ -18583,7 +18583,7 @@ class CPUx86 extends CPU {
      * "prefetch" model, that would also be a good time to include a signal to this function indicating which "read"
      * accesses are are actually "exec" accesses.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      * @param {number} nb (# of bytes)
      * @param {boolean|null} [fWrite] (false if read, true if write, null if exec)
@@ -18641,7 +18641,7 @@ class CPUx86 extends CPU {
     /**
      * isProtMode()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if protected-mode, false if not
      */
     isProtMode()
@@ -18652,7 +18652,7 @@ class CPUx86 extends CPU {
     /**
      * isV86Mode()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if V86-mode, false if not
      */
     isV86Mode()
@@ -18672,7 +18672,7 @@ class CPUx86 extends CPU {
      * NOTE: Ideally, this function would do its work ONLY on mode *transitions*, but we assume calls to setProtMode()
      * are sufficiently infrequent that it doesn't really matter.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fProt] (use the current MSW PE bit if not specified)
      * @param {boolean} [fV86] true if the X86.PS.VM (V86-mode) flag is set (or is about to be)
      */
@@ -18710,7 +18710,7 @@ class CPUx86 extends CPU {
      *
      * Save CPU state related to protected-mode, for save()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {Array}
      */
     saveProtMode()
@@ -18743,7 +18743,7 @@ class CPUx86 extends CPU {
      *
      * Restore CPU state related to protected-mode, for restore()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Array} a
      */
     restoreProtMode(a)
@@ -18782,7 +18782,7 @@ class CPUx86 extends CPU {
      *
      * UPDATES: The current speed multiplier from getSpeed() is now saved in group #3, so that your speed is preserved.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fRunning]
      * @returns {Object|null}
      */
@@ -18807,7 +18807,7 @@ class CPUx86 extends CPU {
      *
      * This implements restore support for the X86 component.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {Object} data
      * @returns {boolean} true if restore successful, false if not
      */
@@ -18894,7 +18894,7 @@ class CPUx86 extends CPU {
      * getSeg(sName)
      *
      * @param {string} sName
-     * @returns {Segx86|Array}
+     * @returns {SegX86|Array}
      */
     getSeg(sName)
     {
@@ -18922,7 +18922,7 @@ class CPUx86 extends CPU {
     /**
      * getCS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getCS()
@@ -18939,7 +18939,7 @@ class CPUx86 extends CPU {
      * value into CS are always accompanied by a new IP value, so they use setCSIP() instead, which does NOT suppress
      * h/w interrupts.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -18955,7 +18955,7 @@ class CPUx86 extends CPU {
     /**
      * getDS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getDS()
@@ -18966,7 +18966,7 @@ class CPUx86 extends CPU {
     /**
      * setDS(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      */
     setDS(sel)
@@ -18981,7 +18981,7 @@ class CPUx86 extends CPU {
     /**
      * getSS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getSS()
@@ -18992,7 +18992,7 @@ class CPUx86 extends CPU {
     /**
      * setSS(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @param {boolean} [fInterruptable]
      * @returns {boolean}
@@ -19044,7 +19044,7 @@ class CPUx86 extends CPU {
     /**
      * getES()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getES()
@@ -19055,7 +19055,7 @@ class CPUx86 extends CPU {
     /**
      * setES(sel)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -19073,7 +19073,7 @@ class CPUx86 extends CPU {
      *
      * NOTE: segFS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getFS()
@@ -19086,7 +19086,7 @@ class CPUx86 extends CPU {
      *
      * NOTE: segFS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -19100,7 +19100,7 @@ class CPUx86 extends CPU {
      *
      * NOTE: segGS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getGS()
@@ -19113,7 +19113,7 @@ class CPUx86 extends CPU {
      *
      * NOTE: segGS is defined for I386 only.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} sel
      * @returns {boolean}
      */
@@ -19125,7 +19125,7 @@ class CPUx86 extends CPU {
     /**
      * getIP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getIP()
@@ -19136,7 +19136,7 @@ class CPUx86 extends CPU {
     /**
      * setIP(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      */
     setIP(off)
@@ -19148,7 +19148,7 @@ class CPUx86 extends CPU {
     /**
      * setLIP(addr)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr
      */
     setLIP(addr)
@@ -19187,7 +19187,7 @@ class CPUx86 extends CPU {
      *
      *      this.setCSIP(this.popWord(), this.popWord());
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      * @param {number} sel
      * @param {boolean} [fCall] is true if CALLF in progress, false if RETF/IRET in progress, undefined otherwise
@@ -19235,7 +19235,7 @@ class CPUx86 extends CPU {
      * Turning PREFETCH on tends to offset this performance hit, but PREFETCH *without* this hit would
      * probably perform even better.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} inc (positive)
      * @returns {number} new LIP
      */
@@ -19260,7 +19260,7 @@ class CPUx86 extends CPU {
     /**
      * resetIP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     resetIP()
     {
@@ -19275,7 +19275,7 @@ class CPUx86 extends CPU {
              * That's the bad news; the good news is that this extra refill should only hurt performance of the
              * first repetition.
              */
-            if (this.cbPrefetch > CPUx86.PFINFO.LENGTH) this.refillPrefetch();
+            if (this.cbPrefetch > CPUX86.PFINFO.LENGTH) this.refillPrefetch();
         } else {
             this.regLIP = this.opLIP;
         }
@@ -19286,7 +19286,7 @@ class CPUx86 extends CPU {
      *
      * This "rewinds" IP to the beginning of the current instruction (ie, the REP prefix of a string instruction).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fCheckSeg]
      */
     rewindIP(fCheckSeg = false)
@@ -19308,7 +19308,7 @@ class CPUx86 extends CPU {
     /**
      * getSP()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getSP()
@@ -19323,7 +19323,7 @@ class CPUx86 extends CPU {
     /**
      * setSP(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off
      */
     setSP(off)
@@ -19352,7 +19352,7 @@ class CPUx86 extends CPU {
      * by swapping swap dst and value -- which is exactly what we do below.  This allows all downstream
      * flag calculations (eg, getCF(), getOF()) to remain the same.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} dst
      * @param {number} src
      * @param {number} value
@@ -19395,7 +19395,7 @@ class CPUx86 extends CPU {
      * well-defined behavior, even though none is documented.  Ditto for OF on shift instructions
      * when the shift count > 1.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} value
      * @param {number} type
      * @param {number} [carry]
@@ -19435,7 +19435,7 @@ class CPUx86 extends CPU {
      * TODO: We should observe the behavior of OF on real CPUs whenever the rotate count > 1,
      * and determine if there is a well-defined behavior, even though none is documented.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} result
      * @param {number} carry
      * @param {number} size
@@ -19449,7 +19449,7 @@ class CPUx86 extends CPU {
     /**
      * getCarry()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or 1, depending on whether CF is clear or set
      */
     getCarry()
@@ -19482,7 +19482,7 @@ class CPUx86 extends CPU {
      * produce resultArith (A); if they were SUBTRACTED instead (D - S), then D and A must be swapped
      * after the subtraction, so that the above truth table still applies; see setArithResult().
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.CF
      */
     getCF()
@@ -19519,7 +19519,7 @@ class CPUx86 extends CPU {
      * The x86 parity flag (PF) is based exclusively on the low 8 bits of resultParitySign, so our calculation is bit
      * simpler.  Note that PF must be SET if that byte has EVEN parity, and CLEAR if it has ODD parity.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.PF
      */
     getPF()
@@ -19555,7 +19555,7 @@ class CPUx86 extends CPU {
      *
      *      (resultArith ^ (resultDst ^ resultSrc)) & 0x0010
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.AF
      */
     getAF()
@@ -19573,7 +19573,7 @@ class CPUx86 extends CPU {
     /**
      * getZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.ZF
      */
     getZF()
@@ -19591,7 +19591,7 @@ class CPUx86 extends CPU {
     /**
      * getSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.SF
      */
     getSF()
@@ -19637,7 +19637,7 @@ class CPUx86 extends CPU {
      * produce resultArith (A); if they were SUBTRACTED instead (D - S), then D and A must be swapped
      * after the subtraction, so that the above truth table still applies; see setArithResult().
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.OF
      */
     getOF()
@@ -19655,7 +19655,7 @@ class CPUx86 extends CPU {
     /**
      * getTF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.TF
      */
     getTF()
@@ -19666,7 +19666,7 @@ class CPUx86 extends CPU {
     /**
      * getIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.IF
      */
     getIF()
@@ -19677,7 +19677,7 @@ class CPUx86 extends CPU {
     /**
      * getDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} 0 or X86.PS.DF
      */
     getDF()
@@ -19688,7 +19688,7 @@ class CPUx86 extends CPU {
     /**
      * clearCF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearCF()
     {
@@ -19699,7 +19699,7 @@ class CPUx86 extends CPU {
     /**
      * clearPF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearPF()
     {
@@ -19710,7 +19710,7 @@ class CPUx86 extends CPU {
     /**
      * clearAF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearAF()
     {
@@ -19721,7 +19721,7 @@ class CPUx86 extends CPU {
     /**
      * clearZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearZF()
     {
@@ -19732,7 +19732,7 @@ class CPUx86 extends CPU {
     /**
      * clearSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearSF()
     {
@@ -19743,7 +19743,7 @@ class CPUx86 extends CPU {
     /**
      * clearIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearIF()
     {
@@ -19753,7 +19753,7 @@ class CPUx86 extends CPU {
     /**
      * clearDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearDF()
     {
@@ -19763,7 +19763,7 @@ class CPUx86 extends CPU {
     /**
      * clearOF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     clearOF()
     {
@@ -19774,7 +19774,7 @@ class CPUx86 extends CPU {
     /**
      * setCF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setCF()
     {
@@ -19785,7 +19785,7 @@ class CPUx86 extends CPU {
     /**
      * setPF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setPF()
     {
@@ -19796,7 +19796,7 @@ class CPUx86 extends CPU {
     /**
      * setAF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setAF()
     {
@@ -19807,7 +19807,7 @@ class CPUx86 extends CPU {
     /**
      * setZF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setZF()
     {
@@ -19818,7 +19818,7 @@ class CPUx86 extends CPU {
     /**
      * setSF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setSF()
     {
@@ -19829,7 +19829,7 @@ class CPUx86 extends CPU {
     /**
      * setIF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setIF()
     {
@@ -19839,7 +19839,7 @@ class CPUx86 extends CPU {
     /**
      * setDF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setDF()
     {
@@ -19849,7 +19849,7 @@ class CPUx86 extends CPU {
     /**
      * setOF()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     setOF()
     {
@@ -19860,7 +19860,7 @@ class CPUx86 extends CPU {
     /**
      * getPS()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number}
      */
     getPS()
@@ -19874,7 +19874,7 @@ class CPUx86 extends CPU {
      * Factored out of x86op0f.js, since both opLMSW and opLOADALL are capable of setting a new MSW.
      * The caller is responsible for assessing the appropriate cycle cost.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w
      */
     setMSW(w)
@@ -19897,7 +19897,7 @@ class CPUx86 extends CPU {
     /**
      * setPS(regPS)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} regPS
      * @param {number} [cpl]
      */
@@ -19953,7 +19953,7 @@ class CPUx86 extends CPU {
      * current TSS is a 386 TSS whose I/O permission map allows every port involved; an 80286 TSS has no such map.
      * As in opCLI(), there's no need to check for protected-mode, because CPL is always zero in real-mode.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} port (0x0000 to 0xffff)
      * @param {number} nPorts (1 to 4)
      * @param {boolean} [fInput] (true if input, false if output; output assumed if not specified)
@@ -19986,7 +19986,7 @@ class CPUx86 extends CPU {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "AX")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -20058,7 +20058,7 @@ class CPUx86 extends CPU {
      * was difficult for the Debugger to guarantee that every 2 or 4-byte request would be always be word or
      * dword-aligned.  So now requests that straddle blocks will be broken into smaller probeAddr() requests.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} [size] is a length (default is 1; if specified, must be 1, 2 or 4)
      * @param {boolean} [fPhysical] (true for physical probe, false for linear; linear is the default)
@@ -20068,7 +20068,7 @@ class CPUx86 extends CPU {
     {
         let aBlocks = (fPhysical? this.aBusBlocks : this.aMemBlocks);
         let block = aBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
-        if (block && block.type == Memoryx86.TYPE.UNPAGED) block = this.mapPageBlock(addr, false, true);
+        if (block && block.type == MemoryX86.TYPE.UNPAGED) block = this.mapPageBlock(addr, false, true);
 
         if (block) {
             let off = addr & this.nBlockLimit;
@@ -20109,7 +20109,7 @@ class CPUx86 extends CPU {
      * Use bus.getByte() for physical addresses, and cpu.getByte() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} byte (8-bit) value at that address
      */
@@ -20127,7 +20127,7 @@ class CPUx86 extends CPU {
      * Use bus.getShort() for physical addresses, and cpu.getShort() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} word (16-bit) value at that address
      */
@@ -20165,7 +20165,7 @@ class CPUx86 extends CPU {
      * Use bus.getLong() for physical addresses, and cpu.getLong() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @returns {number} long (32-bit) value at that address
      */
@@ -20215,7 +20215,7 @@ class CPUx86 extends CPU {
      * Use bus.setByte() for physical addresses, and cpu.setByte() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} b is the byte (8-bit) value to write (which we truncate to 8 bits; required by opSTOSb)
      */
@@ -20236,7 +20236,7 @@ class CPUx86 extends CPU {
      * Use bus.setShort() for physical addresses, and cpu.setShort() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} w is the word (16-bit) value to write (which we truncate to 16 bits to be safe)
      */
@@ -20288,8 +20288,8 @@ class CPUx86 extends CPU {
      * page of its LDT that wasn't present, which then faulted loading the kernel's own data selector).  CS's CPL
      * is correct whether the fault was dispatched or the Debugger stopped the machine instead.
      *
-     * @this {CPUx86}
-     * @param {Function} fn (eg, this.getShort or this.setByte, which are called with this CPUx86 as "this")
+     * @this {CPUX86}
+     * @param {Function} fn (eg, this.getShort or this.setByte, which are called with this CPUX86 as "this")
      * @param {number} [addr] is a linear address
      * @param {number} [data] (for writes)
      * @returns {number} (whatever fn returns; writes return nothing, so callers ignore the result)
@@ -20314,7 +20314,7 @@ class CPUx86 extends CPU {
      * Use bus.setLong() for physical addresses, and cpu.setLong() for linear addresses; the latter takes care
      * of paging, cycle counts, and BACKTRACK states, if any.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {number} l is the long (32-bit) value to write
      */
@@ -20369,8 +20369,8 @@ class CPUx86 extends CPU {
     /**
      * getEAByte(seg, off)
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -20388,7 +20388,7 @@ class CPUx86 extends CPU {
     /**
      * getEAByteData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -20400,7 +20400,7 @@ class CPUx86 extends CPU {
     /**
      * getEAByteStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -20412,8 +20412,8 @@ class CPUx86 extends CPU {
     /**
      * getEAWord(seg, off)
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} word (16-bit or 32-bit) value at that address
      */
@@ -20444,7 +20444,7 @@ class CPUx86 extends CPU {
     /**
      * getEAShortData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} short (16-bit) value at that address
      */
@@ -20476,7 +20476,7 @@ class CPUx86 extends CPU {
     /**
      * getEAShortStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} short (16-bit) value at that address
      */
@@ -20508,7 +20508,7 @@ class CPUx86 extends CPU {
     /**
      * getEALongData(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -20529,7 +20529,7 @@ class CPUx86 extends CPU {
     /**
      * getEALongDataWrite(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -20550,7 +20550,7 @@ class CPUx86 extends CPU {
     /**
      * getEALongStack(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -20571,7 +20571,7 @@ class CPUx86 extends CPU {
     /**
      * getEALongStackWrite(off)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} off is a segment-relative offset
      * @returns {number} long (32-bit) value at that address
      */
@@ -20592,7 +20592,7 @@ class CPUx86 extends CPU {
     /**
      * setEAByte(b)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} b is the byte (8-bit) value to write
      */
     setEAByte(b)
@@ -20605,7 +20605,7 @@ class CPUx86 extends CPU {
     /**
      * setEAShort(w)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the short (16-bit) value to write
      */
     setEAShort(w)
@@ -20633,7 +20633,7 @@ class CPUx86 extends CPU {
     /**
      * setEALong(l)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} l is the long (32-bit) value to write
      */
     setEALong(l)
@@ -20649,7 +20649,7 @@ class CPUx86 extends CPU {
     /**
      * setEAWord(w)
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the word (16-bit or 32-bit) value to write
      */
     setEAWord(w)
@@ -20683,8 +20683,8 @@ class CPUx86 extends CPU {
      * supports direct access (returning it in blockString); zero means the caller must fall back to the
      * normal one-element-at-a-time code path.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg
+     * @this {CPUX86}
+     * @param {SegX86} seg
      * @param {number} off
      * @param {number} size (1, 2 or 4)
      * @param {number} n (maximum number of elements)
@@ -20725,7 +20725,7 @@ class CPUx86 extends CPU {
          * If the block hasn't been paged in yet, page it in (which may trigger a page fault, exactly as
          * the first element access would have), and then make sure the block supports direct access.
          */
-        if (block.type === Memoryx86.TYPE.UNPAGED) block = this.mapPageBlock(addr, fWrite);
+        if (block.type === MemoryX86.TYPE.UNPAGED) block = this.mapPageBlock(addr, fWrite);
         if (!(fWrite? block.fDirectWrite : block.fDirectRead)) return 0;
         let offBlock = addr & this.nBlockLimit;
         if (!fDown) {
@@ -20753,7 +20753,7 @@ class CPUx86 extends CPU {
      * Elements are copied one at a time, in order, to preserve the semantics of overlapping copies (eg, the
      * classic "REP MOVSB with EDI = ESI+1" fill pattern).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nReps
      * @param {number} size (1, 2 or 4)
      * @param {boolean} fDown
@@ -20811,7 +20811,7 @@ class CPUx86 extends CPU {
      * zero means nothing was done and the caller must fall back to the normal one-element-at-a-time code
      * path.  See getStringLimit() for the conditions.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nReps
      * @param {number} size (1, 2 or 4)
      * @param {boolean} fDown
@@ -20859,8 +20859,8 @@ class CPUx86 extends CPU {
      *
      * This is like getEAByte(), but it does NOT update regEA.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} byte (8-bit) value at that address
      */
@@ -20874,8 +20874,8 @@ class CPUx86 extends CPU {
      *
      * This is like getEAWord(), but it does NOT update regEA.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @returns {number} word (16-bit) value at that address
      */
@@ -20902,8 +20902,8 @@ class CPUx86 extends CPU {
      *
      * This is like setEAByte(), but it does NOT update regEAWrite.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @param {number} b is the byte (8-bit) value to write
      */
@@ -20917,8 +20917,8 @@ class CPUx86 extends CPU {
      *
      * This is like setEAWord(), but it does NOT update regEAWrite.
      *
-     * @this {CPUx86}
-     * @param {Segx86} seg register (eg, segDS)
+     * @this {CPUX86}
+     * @param {SegX86} seg register (eg, segDS)
      * @param {number} off is a segment-relative offset
      * @param {number} w is the word (16-bit) value to write
      */
@@ -20942,7 +20942,7 @@ class CPUx86 extends CPU {
     /**
      * getBytePrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte (8-bit) value at regLIP
      */
     getBytePrefetch()
@@ -20951,7 +20951,7 @@ class CPUx86 extends CPU {
             this.refillPrefetch();
             if (!this.cbPrefetch) return this.getByte(this.regLIP);
         }
-        let b = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >> ((this.regLIP & 0x3) << 3)) & 0xff;
+        let b = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >> ((this.regLIP & 0x3) << 3)) & 0xff;
 
         this.cbPrefetch--;
         return b;
@@ -20960,7 +20960,7 @@ class CPUx86 extends CPU {
     /**
      * getShortPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short (16-bit) value at regLIP
      */
     getShortPrefetch()
@@ -20973,8 +20973,8 @@ class CPUx86 extends CPU {
             }
         }
         let shift = (this.regLIP & 0x3) << 3;
-        let w = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >>> shift) & 0xffff;
-        if (shift > 16) w |= (this.adwPrefetch[(this.regLIP + 4) & CPUx86.PFINFO.IP_MASK] & 0xff) << 8;
+        let w = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >>> shift) & 0xffff;
+        if (shift > 16) w |= (this.adwPrefetch[(this.regLIP + 4) & CPUX86.PFINFO.IP_MASK] & 0xff) << 8;
 
         this.cbPrefetch -= 2;
         return w;
@@ -20983,7 +20983,7 @@ class CPUx86 extends CPU {
     /**
      * getLongPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} long (32-bit) value at regLIP
      */
     getLongPrefetch()
@@ -20996,8 +20996,8 @@ class CPUx86 extends CPU {
             }
         }
         let shift = (this.regLIP & 0x3) << 3;
-        let l = (this.adwPrefetch[this.regLIP & CPUx86.PFINFO.IP_MASK] >>> shift)|0;
-        if (shift) l |= this.adwPrefetch[(this.regLIP + 4) & CPUx86.PFINFO.IP_MASK] << (32 - shift);
+        let l = (this.adwPrefetch[this.regLIP & CPUX86.PFINFO.IP_MASK] >>> shift)|0;
+        if (shift) l |= this.adwPrefetch[(this.regLIP + 4) & CPUX86.PFINFO.IP_MASK] << (32 - shift);
 
         this.cbPrefetch -= 4;
         return l;
@@ -21006,7 +21006,7 @@ class CPUx86 extends CPU {
     /**
      * getWordPrefetch()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short (16-bit) or long (32-bit) value as appropriate
      */
     getWordPrefetch()
@@ -21027,14 +21027,14 @@ class CPUx86 extends CPU {
      * if it is unable to obtain any more bytes via refillPrefetch(), then getShortPrefetch() must call
      * getShort(this.regLIP) (which is also what would be called if PREFETCH was disabled completely).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     refillPrefetch()
     {
         let aBlocks = this.aMemBlocks;
         let regLIP = this.regLIP & ~0x3;
         let block = aBlocks[(regLIP & this.nMemMask) >>> this.nBlockShift];
-        if (block && block.type == Memoryx86.TYPE.UNPAGED) {
+        if (block && block.type == MemoryX86.TYPE.UNPAGED) {
             block = this.mapPageBlock(regLIP, false, true);
             if (block === this.memEmpty) block = null;
         }
@@ -21042,9 +21042,9 @@ class CPUx86 extends CPU {
             let i = 0;
             let off = regLIP & this.nBlockLimit;
             let cbMax = this.nBlockSize - off;
-            if (cbMax > CPUx86.PFINFO.LENGTH) cbMax = CPUx86.PFINFO.LENGTH;
+            if (cbMax > CPUX86.PFINFO.LENGTH) cbMax = CPUX86.PFINFO.LENGTH;
             for (; i < cbMax; i += 4) {
-                this.adwPrefetch[regLIP & CPUx86.PFINFO.IP_MASK] = block.readLongDirect(off, regLIP);
+                this.adwPrefetch[regLIP & CPUX86.PFINFO.IP_MASK] = block.readLongDirect(off, regLIP);
                 off += 4; regLIP += 4;
             }
             this.cbPrefetch = i - (this.regLIP & 0x3);
@@ -21057,7 +21057,7 @@ class CPUx86 extends CPU {
     /**
      * getIPByte()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte at the current IP; IP advanced by 1
      */
     getIPByte()
@@ -21088,7 +21088,7 @@ class CPUx86 extends CPU {
     /**
      * getIPShort()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} short at the current IP; IP advanced by 2
      */
     getIPShort()
@@ -21118,7 +21118,7 @@ class CPUx86 extends CPU {
     /**
      * getIPAddr()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word at the current IP; IP advanced by 2 or 4, depending on address size
      */
     getIPAddr()
@@ -21163,7 +21163,7 @@ class CPUx86 extends CPU {
     /**
      * getIPWord()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word at the current IP; IP advanced by 2 or 4, depending on operand size
      */
     getIPWord()
@@ -21208,7 +21208,7 @@ class CPUx86 extends CPU {
     /**
      * getIPDisp()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} sign-extended (32-bit) value from the byte at the current IP; IP advanced by 1
      */
     getIPDisp()
@@ -21229,7 +21229,7 @@ class CPUx86 extends CPU {
     /**
      * peekIPByte()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} byte at the current IP
      */
     peekIPByte()
@@ -21240,7 +21240,7 @@ class CPUx86 extends CPU {
     /**
      * popWord()
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {number} word popped from the current SP; SP increased by 2 or 4
      */
     popWord()
@@ -21289,7 +21289,7 @@ class CPUx86 extends CPU {
      * slightly faster, it was woefully duplicative.  Let's trust the combination of the Closure Compiler and the
      * JavaScript engines to automatically inline instead.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} w is the word (16-bit) value to push at current SP; SP decreased by 2 or 4
      */
     pushWord(w)
@@ -21312,7 +21312,7 @@ class CPUx86 extends CPU {
      *
      * For all other kinds of pushes, width and size are impliedly the same.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} data is the data to push at current SP; SP decreased by size
      * @param {number} width is the width of the data to push, in bytes (must be either 2 or 4)
      * @param {number} [size] is the size of the data to push, in bytes (must be 1, 2, or 4, and <= width)
@@ -21415,7 +21415,7 @@ class CPUx86 extends CPU {
      *
      * TODO: Determine the priorities for the 80186.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @returns {boolean} true if h/w interrupt (or trap) has just been acknowledged, false if not
      */
     checkINTR()
@@ -21476,7 +21476,7 @@ class CPUx86 extends CPU {
      * only if we have a reference back to the ChipSet component.  The CPU will then "respond" by calling
      * checkINTR() and request the corresponding interrupt vector from the ChipSet.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fRaise is true to raise INTFLAG.INTR, false to lower
      */
     updateINTR(fRaise)
@@ -21506,7 +21506,7 @@ class CPUx86 extends CPU {
      * I'm assuming this never happens in practice because the PIC isn't that fast.  But for us to
      * guarantee that, we need to provide this function to the ChipSet component.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      */
     delayINTR()
     {
@@ -21520,7 +21520,7 @@ class CPUx86 extends CPU {
      * CPU type before passing the call to displayValue(); in the "old days", updateStatus() called
      * displayValue() directly (although then it was called displayReg()).
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {string} sReg
      * @param {number} nValue
      */
@@ -21549,7 +21549,7 @@ class CPUx86 extends CPU {
      * This provides periodic Control Panel updates (eg, a few times per second; see Computer.UPDATES_PER_SECOND).
      * this is where we take care of any DOM updates (eg, register values) while the CPU is running.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} [fForce] (true will display registers even if the CPU is running and "live" registers are not enabled)
      */
     updateStatus(fForce)
@@ -21601,7 +21601,7 @@ class CPUx86 extends CPU {
      * the debugCheck state but we don't necessarily want to stop the current instruction burst; ordinarily,
      * we update the X86.INTFLAG.DEBUGGER flag only when we're about to start a new instruction burst.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {boolean} fCheck
      */
     setDebugCheck(fCheck)
@@ -21629,7 +21629,7 @@ class CPUx86 extends CPU {
      * As a result, the Debugger's complete independence means you can run other 8086/8088 debuggers
      * (eg, DEBUG) inside the simulation without interference; you can even "debug" them with the Debugger.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {number} nMinCycles (0 implies a single-step, and therefore breakpoints should be ignored)
      * @returns {number} of cycles executed; 0 indicates a pre-execution condition (ie, an execution breakpoint
      * was hit), -1 indicates a post-execution condition (eg, a read or write breakpoint was hit), and a positive
@@ -21809,12 +21809,12 @@ class CPUx86 extends CPU {
     }
 
     /**
-     * CPUx86.init()
+     * CPUX86.init()
      *
      * This function operates on every HTML element of class "cpu", extracting the
-     * JSON-encoded parameters for the CPUx86 constructor from the element's "data-value"
+     * JSON-encoded parameters for the CPUX86 constructor from the element's "data-value"
      * attribute, invoking the constructor (which in turn invokes the CPU constructor)
-     * to create a CPUx86 component, and then binding any associated HTML controls to the
+     * to create a CPUX86 component, and then binding any associated HTML controls to the
      * new component.
      */
     static init()
@@ -21823,7 +21823,7 @@ class CPUx86 extends CPU {
         for (let iCPU = 0; iCPU < aeCPUs.length; iCPU++) {
             let eCPU = aeCPUs[iCPU];
             let parmsCPU = Component.getComponentParms(eCPU);
-            let cpu = new CPUx86(parmsCPU);
+            let cpu = new CPUX86(parmsCPU);
             Component.bindComponentControls(cpu, eCPU, APPCLASS);
         }
     }
@@ -21832,7 +21832,7 @@ class CPUx86 extends CPU {
 /**
  * Initialize every CPU module on the page
  */
-WebLib.onInit(CPUx86.init);
+WebLib.onInit(CPUX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/fpux86.js (C) 2012-2026 Jeff Parsons
@@ -21867,10 +21867,10 @@ WebLib.onInit(CPUx86.init);
  */
 
 /**
- * @class FPUx86
+ * @class FPUX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class FPUx86 extends Component {
+class FPUX86 extends Component {
     /**
      * Class constants
      *
@@ -21902,14 +21902,14 @@ class FPUx86 extends Component {
     static MAX_INT64 = Math.pow(2, 63);
 
     /**
-     * FPUx86(parmsFPU)
+     * FPUX86(parmsFPU)
      *
-     * The FPUx86 class uses the following (parmsFPU) properties:
+     * The FPUX86 class uses the following (parmsFPU) properties:
      *
      *      model: a number (eg, 8087) that should match one of the X86.FPU.MODEL values (default is 8087)
      *      stepping: a string (eg, "B1") that should match one of the X86.FPU.STEPPING values (default is "")
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object} parmsFPU
      */
     constructor(parmsFPU)
@@ -21985,27 +21985,27 @@ class FPUx86 extends Component {
          *
          * Stores the (32-bit) "short-real" value in the internal regTmpSR register to the address in regEA.
          *
-         * @this {FPUx86}
+         * @this {FPUX86}
          */
-        this.setEAFromSR = FPUx86.prototype.setEAFromSI;
+        this.setEAFromSR = FPUX86.prototype.setEAFromSI;
         /**
          * setEAFromLR()
          *
          * Stores the (64-bit) "long-real" value in the internal regTmpLR register to the address in regEA.
          *
-         * @this {FPUx86}
+         * @this {FPUX86}
          */
-        this.setEAFromLR = FPUx86.prototype.setEAFromLI;
+        this.setEAFromLR = FPUX86.prototype.setEAFromLI;
     }
 
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -22019,7 +22019,7 @@ class FPUx86 extends Component {
      *
      * The ChipSet calls us whenever an I/O operation that clears the coprocessor's "busy" state is performed.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     clearBusy()
     {
@@ -22032,7 +22032,7 @@ class FPUx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -22052,7 +22052,7 @@ class FPUx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -22065,9 +22065,9 @@ class FPUx86 extends Component {
     /**
      * save()
      *
-     * This implements save support for the FPUx86 component.
+     * This implements save support for the FPUX86 component.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {Object}
      */
     save()
@@ -22092,9 +22092,9 @@ class FPUx86 extends Component {
     /**
      * restore(data)
      *
-     * This implements restore support for the FPUx86 component.
+     * This implements restore support for the FPUX86 component.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -22119,7 +22119,7 @@ class FPUx86 extends Component {
      *
      * TODO: Add support for X86.FPU.CONTROL.PC (Precision Control) and X86.FPU.CONTROL.IC (Infinity Control)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     resetFPU()
     {
@@ -22145,7 +22145,7 @@ class FPUx86 extends Component {
      * If the current model is equal to the specified model, then it's assumed the current operation
      * is supported, and we return true.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} model
      * @returns {boolean}
      */
@@ -22160,7 +22160,7 @@ class FPUx86 extends Component {
      * If the current model is greater than or equal to the specified model, then it's assumed that the
      * current operation is supported, and we return true.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} model
      * @returns {boolean}
      */
@@ -22178,7 +22178,7 @@ class FPUx86 extends Component {
      *
      * You can still use the Debugger to single-step over the instruction; opStop() will return false in that case.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {boolean} [fError]
      * @returns {boolean} (true if there was an error or the CPU was running, false if not)
      */
@@ -22200,7 +22200,7 @@ class FPUx86 extends Component {
      *
      * Used for any coprocessor opcode that has no known operation for the given model.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opNone()
     {
@@ -22213,7 +22213,7 @@ class FPUx86 extends Component {
      *
      * Used for any coprocessor opcodes that are redundant and potentially obsolete.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opObsolete()
     {
@@ -22226,7 +22226,7 @@ class FPUx86 extends Component {
      *
      * Used for any coprocessor opcode that DOES have a known operation, we just haven't implemented it yet.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opUnimplemented()
     {
@@ -22237,7 +22237,7 @@ class FPUx86 extends Component {
     /**
      * checkException()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {boolean} (true if unmasked exception exists, false if not)
      */
     checkException()
@@ -22279,7 +22279,7 @@ class FPUx86 extends Component {
      * Also, as noted in checkException(), any time you set the SF bit, you should also set the IE bit, because
      * Stack Fault is a subset of Invalid Operation.  TODO: We should include a test for that in the assertion below.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n (one or more of the above error status bits)
      * @returns {boolean} (true if unmasked exception exists, false if not)
      */
@@ -22298,7 +22298,7 @@ class FPUx86 extends Component {
     /**
      * getControl()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number}
      */
     getControl()
@@ -22313,7 +22313,7 @@ class FPUx86 extends Component {
      * unused bits cannot be set -- including bit 6, which could otherwise inadvertently mask the SF error
      * condition on 80387 and newer coprocessors.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     setControl(n)
@@ -22324,7 +22324,7 @@ class FPUx86 extends Component {
     /**
      * clearStatus(n)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     clearStatus(n)
@@ -22336,7 +22336,7 @@ class FPUx86 extends Component {
     /**
      * getStatus()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} regStatus merged with iST
      */
     getStatus()
@@ -22356,7 +22356,7 @@ class FPUx86 extends Component {
      * through the fault() interface, and clearing individual EXC or BUSY bits should be done through
      * clearStatus().  Both functions, including this function, call checkException() after updating regStatus.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     setStatus(n)
@@ -22369,7 +22369,7 @@ class FPUx86 extends Component {
     /**
      * checkOperand(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} v
      * @returns {boolean} (true if no exception, false otherwise)
      */
@@ -22381,7 +22381,7 @@ class FPUx86 extends Component {
     /**
      * checkResult(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v
      * @returns {boolean} (true if no exception, false otherwise)
      */
@@ -22393,7 +22393,7 @@ class FPUx86 extends Component {
     /**
      * doAdd(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -22411,7 +22411,7 @@ class FPUx86 extends Component {
     /**
      * doSubtract(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -22429,7 +22429,7 @@ class FPUx86 extends Component {
     /**
      * doMultiply(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -22449,7 +22449,7 @@ class FPUx86 extends Component {
      *
      * TODO: IE exceptions: infinity / infinity, 0 / 0, 0 / pseudo-zero, or divisor is denormal or unnormal.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} dividend
      * @param {number|null} divisor
      * @returns {number|null}
@@ -22476,7 +22476,7 @@ class FPUx86 extends Component {
     /**
      * doCompare(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {boolean}
@@ -22504,7 +22504,7 @@ class FPUx86 extends Component {
     /**
      * doSquareRoot(operand)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand
      * @returns {number|null}
      */
@@ -22529,7 +22529,7 @@ class FPUx86 extends Component {
      * Also, callers that expect intTmpLR[] to be loaded with the result *must* also specify a max parameter;
      * callers performing internal rounding and using just the return value may omit max to skip loading intTmpLR[].
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand
      * @param {number} [max] (ie, 0x8000, 0x80000000, or 0x8000000000000000)
      * @returns {number|null} (rounded result, or null if there was an unmasked exception)
@@ -22561,7 +22561,7 @@ class FPUx86 extends Component {
                 result = -max;
             }
             this.intTmpLR[0] = result|0;
-            if (max > FPUx86.MAX_INT32) {
+            if (max > FPUX86.MAX_INT32) {
                 this.intTmpLR[1] = (result / 0x100000000)|0;
                 if (!this.intTmpLR[1] && result < 0) this.intTmpLR[1] = -1;
             }
@@ -22572,7 +22572,7 @@ class FPUx86 extends Component {
     /**
      * truncateValue(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v
      * @returns {number}
      */
@@ -22584,7 +22584,7 @@ class FPUx86 extends Component {
     /**
      * getTag(iReg)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} iReg (register index)
      * @returns {number} tag value for register
      */
@@ -22608,7 +22608,7 @@ class FPUx86 extends Component {
     /**
      * getTags()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} tag values for all registers
      */
     getTags()
@@ -22624,7 +22624,7 @@ class FPUx86 extends Component {
     /**
      * setTag(iReg, tag)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} iReg (register index)
      * @param {number} tag value for register (EMPTY is the only supported value)
      */
@@ -22640,7 +22640,7 @@ class FPUx86 extends Component {
      * All we need to update here are which physical registers are marked "empty"; the rest of the tags
      * are generated on the fly based on actual values in the registers.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n (16-bit tag word, containing 8 2-bit tags)
      */
     setTags(n)
@@ -22660,13 +22660,13 @@ class FPUx86 extends Component {
      *
      * Gets a "word-integer" (WI aka INT16) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getWI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT16) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT16) != null;
     }
 
     /**
@@ -22674,13 +22674,13 @@ class FPUx86 extends Component {
      *
      * Gets a "short-integer" (SI aka INT32) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getSI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT32) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT32) != null;
     }
 
     /**
@@ -22688,19 +22688,19 @@ class FPUx86 extends Component {
      *
      * Gets a "long-integer" (LI aka INT64) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getLI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT64) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT64) != null;
     }
 
     /**
      * getSR(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if regTmpSR was loaded, false if not
      */
@@ -22720,7 +22720,7 @@ class FPUx86 extends Component {
     /**
      * getLR(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if regTmpLR was loaded, false if not
      */
@@ -22740,7 +22740,7 @@ class FPUx86 extends Component {
     /**
      * getST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {number|null} v
      */
@@ -22764,7 +22764,7 @@ class FPUx86 extends Component {
      *
      * For internal use only; ignores whether the register is empty, and performs no exception checks.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {number}
      */
@@ -22777,7 +22777,7 @@ class FPUx86 extends Component {
     /**
      * setST(i, v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @param {number|null} v
      * @returns {boolean}
@@ -22796,7 +22796,7 @@ class FPUx86 extends Component {
     /**
      * getTR(i, fSafe)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, 0-7)
      * @param {boolean} [fSafe] (true to ignore all exception criteria; used by FSAVE)
      * @returns {Array.<number>|null} ("temp-real" aka TR, as an array of three 32-bit integers)
@@ -22817,7 +22817,7 @@ class FPUx86 extends Component {
      *
      * Sets ST(i) to the TR ("long-real") in a[].
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, 0-7)
      * @param {Array.<number>|null} a
      */
@@ -22831,7 +22831,7 @@ class FPUx86 extends Component {
      *
      * Returns the (16-bit) "word-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getWIFromEA()
@@ -22845,7 +22845,7 @@ class FPUx86 extends Component {
      *
      * Returns the (32-bit) "short-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getSIFromEA()
@@ -22859,7 +22859,7 @@ class FPUx86 extends Component {
      *
      * Returns the (64-bit) "long-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getLIFromEA()
@@ -22875,7 +22875,7 @@ class FPUx86 extends Component {
      *
      * Sets the internal regTmpSR register to the (32-bit) "short-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getSRFromEA()
@@ -22890,7 +22890,7 @@ class FPUx86 extends Component {
      *
      * Sets the internal regTmpLR register to the (64-bit) "long-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getLRFromEA()
@@ -22906,7 +22906,7 @@ class FPUx86 extends Component {
      *
      * Sets the internal intTmpTR register to the (80-bit) "temp-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {Array.<number>} intTmpTR
      */
     getTRFromEA()
@@ -22923,7 +22923,7 @@ class FPUx86 extends Component {
      *
      * Stores the (16-bit) "word-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromWI()
     {
@@ -22936,7 +22936,7 @@ class FPUx86 extends Component {
      *
      * Stores the (32-bit) "short-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromSI()
     {
@@ -22949,7 +22949,7 @@ class FPUx86 extends Component {
      *
      * Stores the (64-bit) "long-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromLI()
     {
@@ -22963,7 +22963,7 @@ class FPUx86 extends Component {
      *
      * Stores the (80-bit) "temp-real" value in the internal intTmpTR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromTR()
     {
@@ -22981,7 +22981,7 @@ class FPUx86 extends Component {
      * fraction and 11-bit exponent, while the latter uses a 64-bit fraction and 15-bit exponent; 2) the former
      * does NOT store a leading 1 with the fraction, whereas the latter does.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Array.<number>} a (eg, intTmpTR)
      * @returns {number} v
      */
@@ -23030,7 +23030,7 @@ class FPUx86 extends Component {
      * fraction and 11-bit exponent, while the latter uses a 64-bit fraction and 15-bit exponent; 2) the former
      * does NOT store a leading 1 with the fraction, whereas the latter does.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} loLR
      * @param {number} hiLR
      * @returns {Array.<number>} (intTmpTR)
@@ -23077,7 +23077,7 @@ class FPUx86 extends Component {
     /**
      * decodeBCD()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (32-bit integer containing n BCD digits)
      * @param {number} n (number of BCD digits to decode)
      * @returns {number} (binary value representing the specified number of BCD digits)
@@ -23099,7 +23099,7 @@ class FPUx86 extends Component {
     /**
      * encodeBCD()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v (binary value from which to extract n BCD digits)
      * @param {number} n (number of BCD digits to extract)
      * @returns {number} (integer containing the requested number of BCD digits)
@@ -23119,7 +23119,7 @@ class FPUx86 extends Component {
     /**
      * popValue()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number|null} v
      */
     popValue()
@@ -23139,7 +23139,7 @@ class FPUx86 extends Component {
     /**
      * pushValue(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} v
      */
     pushValue(v)
@@ -23162,7 +23162,7 @@ class FPUx86 extends Component {
     /**
      * loadEnv(addr)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} addr
      * @returns {number} updated addr
      */
@@ -23198,7 +23198,7 @@ class FPUx86 extends Component {
     /**
      * saveEnv(addr)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} addr
      * @returns {number} updated addr
      */
@@ -23231,7 +23231,7 @@ class FPUx86 extends Component {
      *
      * This is called by the CPU's ESC opcode handlers, after each instruction has been fully decoded.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} bOpcode (0xD8-0xDF)
      * @param {number} bModRM
      * @param {number} dst
@@ -23257,13 +23257,13 @@ class FPUx86 extends Component {
             modReg = (reg << 4) | this.iStack;
         }
 
-        let fnOp = FPUx86.aaOps[bOpcode][modReg];
+        let fnOp = FPUX86.aaOps[bOpcode][modReg];
         if (fnOp) {
             /**
              * A handful of FPU instructions must preserve (at least some of) the "exception" registers,
              * so if the current function is NOT one of those, then update all the "exception" registers.
              */
-            if (FPUx86.afnPreserveExceptions.indexOf(fnOp) < 0) {
+            if (FPUX86.afnPreserveExceptions.indexOf(fnOp) < 0) {
                 let cpu = this.cpu;
                 let off = cpu.opLIP;
                 /**
@@ -23308,7 +23308,7 @@ class FPUx86 extends Component {
      *
      * If we choose to do nothing, then we must return false, so that the CPU can charge a default number of cycles.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {boolean} true if implemented, false if not
      */
     opWAIT()
@@ -23336,7 +23336,7 @@ class FPUx86 extends Component {
      * NOTE: The "temp-real" values are fake; we manufacture them on demand from 64-bit "long-real" values
      * actually stored in the stack; see getTRFromLR().
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, relative to ST)
      * @returns {Array.<number>|null} (an array of information as described above, or null if invalid element)
      */
@@ -23369,7 +23369,7 @@ class FPUx86 extends Component {
      * through some bitwise operation(s), then that value may end up being negative, so you may end up with an inverted
      * range, or a range that's smaller or larger than intended.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} min (inclusive)
      * @param {number} max (inclusive)
      * @returns {number}
@@ -23386,11 +23386,11 @@ class FPUx86 extends Component {
      */
 
     /**
-     * FPUx86.init()
+     * FPUX86.init()
      *
      * This function operates on every HTML element of class "fpu", extracting the
-     * JSON-encoded parameters for the FPUx86 constructor from the element's "data-value"
-     * attribute, invoking the constructor to create an FPUx86 component, and then binding
+     * JSON-encoded parameters for the FPUX86 constructor from the element's "data-value"
+     * attribute, invoking the constructor to create an FPUX86 component, and then binding
      * any associated HTML controls to the new component.
      */
     static init()
@@ -23399,7 +23399,7 @@ class FPUx86 extends Component {
         for (let iFPU = 0; iFPU < aeFPUs.length; iFPU++) {
             let eFPU = aeFPUs[iFPU];
             let parmsFPU = Component.getComponentParms(eFPU);
-            let fpu = new FPUx86(parmsFPU);
+            let fpu = new FPUX86(parmsFPU);
             Component.bindComponentControls(fpu, eFPU, APPCLASS);
         }
     }
@@ -23428,9 +23428,9 @@ class FPUx86 extends Component {
  *
  * See also: FYL2X, FLDL2T, FLDL2E.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.F2XM1 = function()
+FPUX86.F2XM1 = function()
 {
     this.setST(0, Math.pow(2, this.getST(0)) - 1);
 };
@@ -23438,9 +23438,9 @@ FPUx86.F2XM1 = function()
 /**
  * FABS()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FABS = function()
+FPUX86.FABS = function()
 {
     /**
      * TODO: This could be implemented more efficiently by simply clearing the sign bit of ST(0).
@@ -23451,9 +23451,9 @@ FPUx86.FABS = function()
 /**
  * FADDlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDlr = function()
+FPUX86.FADDlr = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getLRFromEA()));
 };
@@ -23463,9 +23463,9 @@ FPUx86.FADDlr = function()
  *
  * Encoding 0xD8,reg=0x00 ("FADD short-real"): ST(0) <- ST(0) + REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDsr = function()
+FPUX86.FADDsr = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getSRFromEA()));
 };
@@ -23473,9 +23473,9 @@ FPUx86.FADDsr = function()
 /**
  * FADDst()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDst = function()
+FPUX86.FADDst = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getST(this.iStack)));
 };
@@ -23483,9 +23483,9 @@ FPUx86.FADDst = function()
 /**
  * FADDsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDsti = function()
+FPUX86.FADDsti = function()
 {
     this.setST(this.iStack, this.doAdd(this.getST(this.iStack), this.getST(0)));
 };
@@ -23493,9 +23493,9 @@ FPUx86.FADDsti = function()
 /**
  * FADDPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDPsti = function()
+FPUX86.FADDPsti = function()
 {
     if (this.setST(this.iStack, this.doAdd(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -23503,9 +23503,9 @@ FPUx86.FADDPsti = function()
 /**
  * FBLDpd()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FBLDpd = function()
+FPUX86.FBLDpd = function()
 {
     let a = this.getTRFromEA();
     /**
@@ -23520,9 +23520,9 @@ FPUx86.FBLDpd = function()
 /**
  * FBSTPpd()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FBSTPpd = function()
+FPUX86.FBSTPpd = function()
 {
     /**
      * TODO: Verify the operation of FBSTP (eg, does it signal an exception if abs(value) >= 1000000000000000000?)
@@ -23545,9 +23545,9 @@ FPUx86.FBSTPpd = function()
 /**
  * FCHS()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCHS = function()
+FPUX86.FCHS = function()
 {
     /**
      * TODO: This could be implemented more efficiently by simply inverting the sign bit of ST(0).
@@ -23563,9 +23563,9 @@ FPUx86.FCHS = function()
  * no need to explicitly clear the ES bit, because clearStatus() will call checkException(), which
  * updates ES and clears/sets FPU interrupt status as appropriate.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCLEX = function()
+FPUX86.FCLEX = function()
 {
     this.clearStatus(X86.FPU.STATUS.EXC | X86.FPU.STATUS.BUSY);
 };
@@ -23575,9 +23575,9 @@ FPUx86.FCLEX = function()
  *
  * Encoding 0xDC,mod<3,reg=2 ("FCOM long-real"): Evaluate ST(0) - REAL64
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMlr = function()
+FPUX86.FCOMlr = function()
 {
     this.doCompare(this.getST(0), this.getLRFromEA());
 };
@@ -23587,9 +23587,9 @@ FPUx86.FCOMlr = function()
  *
  * Encoding 0xD8,mod<3,reg=2 ("FCOM short-real"): Evaluate ST(0) - REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMsr = function()
+FPUX86.FCOMsr = function()
 {
     this.doCompare(this.getST(0), this.getSRFromEA());
 };
@@ -23599,9 +23599,9 @@ FPUx86.FCOMsr = function()
  *
  * Encoding 0xD8,mod=3,reg=2 ("FCOM ST(i)"): Evaluate ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMst = function()
+FPUX86.FCOMst = function()
 {
     this.doCompare(this.getST(0), this.getST(this.iStack));
 };
@@ -23615,12 +23615,12 @@ FPUx86.FCOMst = function()
  * TODO: Determine if this form subtracted the operands in the same order, or if it requires an FCOMsti(),
  * which, like the other *sti() functions, uses ST(0) as the second operand rather than the first.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOM8087 = function()
+FPUX86.FCOM8087 = function()
 {
     this.opObsolete();
-    FPUx86.FCOMst.call(this);
+    FPUX86.FCOMst.call(this);
 };
 
 /**
@@ -23628,9 +23628,9 @@ FPUx86.FCOM8087 = function()
  *
  * Encoding 0xDC,mod<3,reg=3 ("FCOM long-real"): Evaluate ST(0) - REAL64, POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPlr = function()
+FPUX86.FCOMPlr = function()
 {
     if (this.doCompare(this.getST(0), this.getLRFromEA())) this.popValue();
 };
@@ -23640,9 +23640,9 @@ FPUx86.FCOMPlr = function()
  *
  * Encoding 0xD8,mod<3,reg=3 ("FCOM short-real"): Evaluate ST(0) - REAL32, POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPsr = function()
+FPUX86.FCOMPsr = function()
 {
     if (this.doCompare(this.getST(0), this.getSRFromEA())) this.popValue();
 };
@@ -23652,9 +23652,9 @@ FPUx86.FCOMPsr = function()
  *
  * Encoding 0xD8,mod=3,reg=3 ("FCOMP ST(i)"): Evaluate ST(0) - ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPst = function()
+FPUX86.FCOMPst = function()
 {
     if (this.doCompare(this.getST(0), this.getST(this.iStack))) this.popValue();
 };
@@ -23668,20 +23668,20 @@ FPUx86.FCOMPst = function()
  * TODO: Determine if this form subtracted the operands in the same order, or if it requires an FCOMPsti(),
  * which, like the other *sti() functions, uses ST(0) as the second operand rather than the first.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMP8087 = function()
+FPUX86.FCOMP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FCOMPst.call(this);
+    FPUX86.FCOMPst.call(this);
 };
 
 /**
  * FCOMPP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPP = function()
+FPUX86.FCOMPP = function()
 {
     if (this.doCompare(this.getST(0), this.getST(1)) && this.popValue() != null) this.popValue();
 };
@@ -23689,9 +23689,9 @@ FPUx86.FCOMPP = function()
 /**
  * FDECSTP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDECSTP = function()
+FPUX86.FDECSTP = function()
 {
     this.iST = (this.iST - 1) & 0x7;
     this.regStatus &= ~X86.FPU.STATUS.C1;
@@ -23700,9 +23700,9 @@ FPUx86.FDECSTP = function()
 /**
  * FDISI8087()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDISI8087 = function()
+FPUX86.FDISI8087 = function()
 {
     if (this.isModel(X86.FPU.MODEL_8087)) {
         this.regControl |= X86.FPU.CONTROL.IEM;
@@ -23712,9 +23712,9 @@ FPUx86.FDISI8087 = function()
 /**
  * FDIVlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVlr = function()
+FPUX86.FDIVlr = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getLRFromEA()));
 };
@@ -23722,9 +23722,9 @@ FPUx86.FDIVlr = function()
 /**
  * FDIVsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVsr = function()
+FPUX86.FDIVsr = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getSRFromEA()));
 };
@@ -23734,9 +23734,9 @@ FPUx86.FDIVsr = function()
  *
  * Encoding 0xD8,0xF0-0xF7 ("FDIV ST,ST(i)"): ST(0) <- ST(0) / ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVst = function()
+FPUX86.FDIVst = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getST(this.iStack)));
 };
@@ -23746,9 +23746,9 @@ FPUx86.FDIVst = function()
  *
  * Encoding 0xDC,0xF8-0xFF ("FDIV ST(i),ST"): ST(i) <- ST(i) / ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVsti = function()
+FPUX86.FDIVsti = function()
 {
     this.setST(this.iStack, this.doDivide(this.getST(this.iStack), this.getST(0)));
 };
@@ -23758,9 +23758,9 @@ FPUx86.FDIVsti = function()
  *
  * Encoding 0xDE,0xF8-0xFF ("FDIVP ST(i),ST"): ST(i) <- ST(i) / ST(0), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVPsti = function()
+FPUX86.FDIVPsti = function()
 {
     if (this.setST(this.iStack, this.doDivide(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -23768,9 +23768,9 @@ FPUx86.FDIVPsti = function()
 /**
  * FDIVRlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRlr = function()
+FPUX86.FDIVRlr = function()
 {
     this.setST(0, this.doDivide(this.getLRFromEA(), this.getST(0)));
 };
@@ -23778,9 +23778,9 @@ FPUx86.FDIVRlr = function()
 /**
  * FDIVRsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRsr = function()
+FPUX86.FDIVRsr = function()
 {
     this.setST(0, this.doDivide(this.getSRFromEA(), this.getST(0)));
 };
@@ -23790,9 +23790,9 @@ FPUx86.FDIVRsr = function()
  *
  * Encoding 0xD8,0xF8-0xFF ("FDIVR ST,ST(i)"): ST(0) <- ST(i) / ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRst = function()
+FPUX86.FDIVRst = function()
 {
     this.setST(0, this.doDivide(this.getST(this.iStack), this.getST(0)));
 };
@@ -23802,9 +23802,9 @@ FPUx86.FDIVRst = function()
  *
  * Encoding 0xDC,0xF0-0xF7 ("FDIVR ST(i),ST"): ST(i) <- ST(0) / ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRsti = function()
+FPUX86.FDIVRsti = function()
 {
     this.setST(this.iStack, this.doDivide(this.getST(0), this.getST(this.iStack)));
 };
@@ -23814,9 +23814,9 @@ FPUx86.FDIVRsti = function()
  *
  * Encoding 0xDE,0xF0-0xE7 ("FDIVRP ST(i),ST"): ST(i) <- ST(0) / ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRPsti = function()
+FPUX86.FDIVRPsti = function()
 {
     if (this.setST(this.iStack, this.doDivide(this.getST(0), this.getST(this.iStack)))) this.popValue();
 };
@@ -23824,9 +23824,9 @@ FPUx86.FDIVRPsti = function()
 /**
  * FENI8087()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FENI8087 = function()
+FPUX86.FENI8087 = function()
 {
     if (this.isModel(X86.FPU.MODEL_8087)) {
         this.regControl &= ~X86.FPU.CONTROL.IEM;
@@ -23836,9 +23836,9 @@ FPUx86.FENI8087 = function()
 /**
  * FFREEsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FFREEsti = function()
+FPUX86.FFREEsti = function()
 {
     this.setTag(this.iST, X86.FPU.TAGS.EMPTY);
 };
@@ -23850,21 +23850,21 @@ FPUx86.FFREEsti = function()
  * but may no longer be valid as of the 80387.  Also, if the older documentation is to be believed,
  * this instruction has no modern counterpart, as FFREE doesn't pop the stack.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FFREEP8087 = function()
+FPUX86.FFREEP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FFREEsti.call(this);
+    FPUX86.FFREEsti.call(this);
     this.popValue();
 };
 
 /**
  * FIADD16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIADD16 = function()
+FPUX86.FIADD16 = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getWIFromEA()));
 };
@@ -23872,9 +23872,9 @@ FPUx86.FIADD16 = function()
 /**
  * FIADD32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIADD32 = function()
+FPUX86.FIADD32 = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getSIFromEA()));
 };
@@ -23882,9 +23882,9 @@ FPUx86.FIADD32 = function()
 /**
  * FICOM16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOM16 = function()
+FPUX86.FICOM16 = function()
 {
     this.doCompare(this.getST(0), this.getWIFromEA());
 };
@@ -23892,9 +23892,9 @@ FPUx86.FICOM16 = function()
 /**
  * FICOM32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOM32 = function()
+FPUX86.FICOM32 = function()
 {
     this.doCompare(this.getST(0), this.getSIFromEA());
 };
@@ -23902,9 +23902,9 @@ FPUx86.FICOM32 = function()
 /**
  * FICOMP16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOMP16 = function()
+FPUX86.FICOMP16 = function()
 {
     if (this.doCompare(this.getST(0), this.getWIFromEA())) this.popValue();
 };
@@ -23912,9 +23912,9 @@ FPUx86.FICOMP16 = function()
 /**
  * FICOMP32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOMP32 = function()
+FPUX86.FICOMP32 = function()
 {
     if (this.doCompare(this.getST(0), this.getSIFromEA())) this.popValue();
 };
@@ -23922,9 +23922,9 @@ FPUx86.FICOMP32 = function()
 /**
  * FIDIV16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIV16 = function()
+FPUX86.FIDIV16 = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getWIFromEA()));
 };
@@ -23932,9 +23932,9 @@ FPUx86.FIDIV16 = function()
 /**
  * FIDIV32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIV32 = function()
+FPUX86.FIDIV32 = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getSIFromEA()));
 };
@@ -23942,9 +23942,9 @@ FPUx86.FIDIV32 = function()
 /**
  * FIDIVR16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIVR16 = function()
+FPUX86.FIDIVR16 = function()
 {
     this.setST(0, this.doDivide(this.getWIFromEA(), this.getST(0)));
 };
@@ -23952,9 +23952,9 @@ FPUx86.FIDIVR16 = function()
 /**
  * FIDIVR32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIVR32 = function()
+FPUX86.FIDIVR32 = function()
 {
     this.setST(0, this.doDivide(this.getSIFromEA(), this.getST(0)));
 };
@@ -23962,9 +23962,9 @@ FPUx86.FIDIVR32 = function()
 /**
  * FILD16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD16 = function()
+FPUX86.FILD16 = function()
 {
     this.pushValue(this.getWIFromEA());
 };
@@ -23972,9 +23972,9 @@ FPUx86.FILD16 = function()
 /**
  * FILD32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD32 = function()
+FPUX86.FILD32 = function()
 {
     this.pushValue(this.getSIFromEA());
 };
@@ -23982,9 +23982,9 @@ FPUx86.FILD32 = function()
 /**
  * FILD64()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD64 = function()
+FPUX86.FILD64 = function()
 {
     this.pushValue(this.getLIFromEA());
 };
@@ -23992,9 +23992,9 @@ FPUx86.FILD64 = function()
 /**
  * FIMUL16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIMUL16 = function()
+FPUX86.FIMUL16 = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getWIFromEA()));
 };
@@ -24002,9 +24002,9 @@ FPUx86.FIMUL16 = function()
 /**
  * FIMUL32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIMUL32 = function()
+FPUX86.FIMUL32 = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getSIFromEA()));
 };
@@ -24012,9 +24012,9 @@ FPUx86.FIMUL32 = function()
 /**
  * FINCSTP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FINCSTP = function()
+FPUX86.FINCSTP = function()
 {
     this.iST = (this.iST + 1) & 0x7;
     this.regStatus &= ~X86.FPU.STATUS.C1;
@@ -24023,9 +24023,9 @@ FPUx86.FINCSTP = function()
 /**
  * FINIT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FINIT = function()
+FPUX86.FINIT = function()
 {
     this.resetFPU();
 };
@@ -24033,9 +24033,9 @@ FPUx86.FINIT = function()
 /**
  * FIST16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIST16 = function()
+FPUX86.FIST16 = function()
 {
     if (this.getWI(0)) this.setEAFromWI();
 };
@@ -24043,9 +24043,9 @@ FPUx86.FIST16 = function()
 /**
  * FIST32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIST32 = function()
+FPUX86.FIST32 = function()
 {
     if (this.getSI(0)) this.setEAFromSI();
 };
@@ -24053,9 +24053,9 @@ FPUx86.FIST32 = function()
 /**
  * FISTP16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP16 = function()
+FPUX86.FISTP16 = function()
 {
     if (this.getWI(0)) {
         this.setEAFromWI();
@@ -24066,9 +24066,9 @@ FPUx86.FISTP16 = function()
 /**
  * FISTP32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP32 = function()
+FPUX86.FISTP32 = function()
 {
     if (this.getSI(0)) {
         this.setEAFromSI();
@@ -24079,9 +24079,9 @@ FPUx86.FISTP32 = function()
 /**
  * FISTP64()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP64 = function()
+FPUX86.FISTP64 = function()
 {
     if (this.getLI(0)) {
         this.setEAFromLI();
@@ -24092,9 +24092,9 @@ FPUx86.FISTP64 = function()
 /**
  * FISUB16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUB16 = function()
+FPUX86.FISUB16 = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getWIFromEA()));
 };
@@ -24102,9 +24102,9 @@ FPUx86.FISUB16 = function()
 /**
  * FISUB32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUB32 = function()
+FPUX86.FISUB32 = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getSIFromEA()));
 };
@@ -24112,9 +24112,9 @@ FPUx86.FISUB32 = function()
 /**
  * FISUBR16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUBR16 = function()
+FPUX86.FISUBR16 = function()
 {
     this.setST(0, this.doSubtract(this.getWIFromEA(), this.getST(0)));
 };
@@ -24122,9 +24122,9 @@ FPUx86.FISUBR16 = function()
 /**
  * FISUBR32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUBR32 = function()
+FPUX86.FISUBR32 = function()
 {
     this.setST(0, this.doSubtract(this.getSIFromEA(), this.getST(0)));
 };
@@ -24153,9 +24153,9 @@ FPUx86.FISUBR32 = function()
  * a signaling NaN; on the 80287XL and later coprocessors, loading a signaling NaN raises the invalid operation
  * exception.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDlr = function()
+FPUX86.FLDlr = function()
 {
     this.pushValue(this.getLRFromEA());
 };
@@ -24163,9 +24163,9 @@ FPUx86.FLDlr = function()
 /**
  * FLDsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDsr = function()
+FPUX86.FLDsr = function()
 {
     this.pushValue(this.getSRFromEA());
 };
@@ -24173,9 +24173,9 @@ FPUx86.FLDsr = function()
 /**
  * FLDsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDsti = function()
+FPUX86.FLDsti = function()
 {
     this.pushValue(this.getST(this.iStack));
 };
@@ -24183,9 +24183,9 @@ FPUx86.FLDsti = function()
 /**
  * FLDtr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDtr = function()
+FPUX86.FLDtr = function()
 {
     this.pushValue(this.getLRFromTR(this.getTRFromEA()));
 };
@@ -24193,9 +24193,9 @@ FPUx86.FLDtr = function()
 /**
  * FLDCW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDCW = function()
+FPUX86.FLDCW = function()
 {
 
     this.setControl(this.cpu.getShort(this.cpu.regEA));
@@ -24204,9 +24204,9 @@ FPUx86.FLDCW = function()
 /**
  * FLDENV()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDENV = function()
+FPUX86.FLDENV = function()
 {
 
     this.loadEnv(this.cpu.regEA);
@@ -24222,9 +24222,9 @@ FPUx86.FLDENV = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLDPI, and FLD1.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLD1 = function()
+FPUX86.FLD1 = function()
 {
     this.pushValue(1.0);
 };
@@ -24244,11 +24244,11 @@ FPUx86.FLD1 = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDL2T = function()
+FPUX86.FLDL2T = function()
 {
-    this.pushValue(FPUx86.regL2T);
+    this.pushValue(FPUX86.regL2T);
 };
 
 /**
@@ -24266,11 +24266,11 @@ FPUx86.FLDL2T = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDL2E = function()
+FPUX86.FLDL2E = function()
 {
-    this.pushValue(FPUx86.regL2E);
+    this.pushValue(FPUX86.regL2E);
 };
 
 /**
@@ -24288,11 +24288,11 @@ FPUx86.FLDL2E = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDPI = function()
+FPUX86.FLDPI = function()
 {
-    this.pushValue(FPUx86.regPI);
+    this.pushValue(FPUX86.regPI);
 };
 
 /**
@@ -24310,11 +24310,11 @@ FPUx86.FLDPI = function()
  *
  * See also: FLDLN2, FLDL2E, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDLG2 = function()
+FPUX86.FLDLG2 = function()
 {
-    this.pushValue(FPUx86.regLG2);
+    this.pushValue(FPUX86.regLG2);
 };
 
 /**
@@ -24332,11 +24332,11 @@ FPUx86.FLDLG2 = function()
  *
  * See also: FLDLG2, FLDL2E, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDLN2 = function()
+FPUX86.FLDLN2 = function()
 {
-    this.pushValue(FPUx86.regLN2);
+    this.pushValue(FPUX86.regLN2);
 };
 
 /**
@@ -24349,9 +24349,9 @@ FPUx86.FLDLN2 = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLDPI, and FLD1.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDZ = function()
+FPUX86.FLDZ = function()
 {
     this.pushValue(0.0);
 };
@@ -24359,9 +24359,9 @@ FPUx86.FLDZ = function()
 /**
  * FMULlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULlr = function()
+FPUX86.FMULlr = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getLRFromEA()));
 };
@@ -24371,9 +24371,9 @@ FPUx86.FMULlr = function()
  *
  * Encoding 0xD8,reg=0x01 ("FMUL short-real"): ST(0) <- ST(0) * REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULsr = function()
+FPUX86.FMULsr = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getSRFromEA()));
 };
@@ -24381,9 +24381,9 @@ FPUx86.FMULsr = function()
 /**
  * FMULst()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULst = function()
+FPUX86.FMULst = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getST(this.iStack)));
 };
@@ -24391,9 +24391,9 @@ FPUx86.FMULst = function()
 /**
  * FMULsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULsti = function()
+FPUX86.FMULsti = function()
 {
     this.setST(this.iStack, this.doMultiply(this.getST(this.iStack), this.getST(0)));
 };
@@ -24401,9 +24401,9 @@ FPUx86.FMULsti = function()
 /**
  * FMULPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULPsti = function()
+FPUX86.FMULPsti = function()
 {
     if (this.setST(this.iStack, this.doMultiply(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -24411,9 +24411,9 @@ FPUx86.FMULPsti = function()
 /**
  * FNOP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FNOP = function()
+FPUX86.FNOP = function()
 {
 };
 
@@ -24428,9 +24428,9 @@ FPUx86.FNOP = function()
  * On the 80287XL and later coprocessors, the range of the operands is unrestricted.  The result is
  * returned to ST(1), and the stack is popped, destroying both operands and leaving the result in ST(0).
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPATAN = function()
+FPUX86.FPATAN = function()
 {
     if (this.setST(1, Math.atan2(this.getST(1), this.getST(0)))) this.popValue();
 };
@@ -24466,9 +24466,9 @@ FPUx86.FPATAN = function()
  * if condition code bit C2 is 0 and the precision exception is raised, then C1=1 if the last bit was rounded up. C1 is
  * undefined for the 8087 and 80287.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPTAN = function()
+FPUX86.FPTAN = function()
 {
     if (this.setST(0, Math.tan(this.getST(0)))) this.pushValue(1.0);
 };
@@ -24529,9 +24529,9 @@ FPUx86.FPTAN = function()
  * ERRATA: On the 8087 and 80287, the condition code bits C3, C1, and C0 are incorrect when performing a reduction of
  * 64^n + m, where n >= 1, and m=1 or m=2.  A bug fix should be implemented in software.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPREM = function()
+FPUX86.FPREM = function()
 {
     /**
      * JavaScript's % operator produces the exact remainder (with the sign of the dividend), so the reduction is
@@ -24552,9 +24552,9 @@ FPUx86.FPREM = function()
 /**
  * FRSTOR()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FRSTOR = function()
+FPUX86.FRSTOR = function()
 {
     let cpu = this.cpu;
     let addr = this.loadEnv(cpu.regEA);
@@ -24576,19 +24576,19 @@ FPUx86.FRSTOR = function()
 /**
  * FRNDINT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FRNDINT = function()
+FPUX86.FRNDINT = function()
 {
-    this.setST(0, this.roundValue(this.getST(0), FPUx86.MAX_INT64));
+    this.setST(0, this.roundValue(this.getST(0), FPUX86.MAX_INT64));
 };
 
 /**
  * FSAVE()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSAVE = function()
+FPUX86.FSAVE = function()
 {
     let cpu = this.cpu;
     let addr = this.saveEnv(cpu.regEA);
@@ -24618,9 +24618,9 @@ FPUx86.FSAVE = function()
  * On the 80287XL and later coprocessors, there is no limit on the range of the scale factor in ST(1). The value in
  * ST(1) is still chopped toward zero.  If ST(1) is 0, ST(0) is unchanged.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSCALE = function()
+FPUX86.FSCALE = function()
 {
     let x = this.getST(0);
     let y = this.getST(1);
@@ -24630,9 +24630,9 @@ FPUx86.FSCALE = function()
 /**
  * FSETPM287()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSETPM287 = function()
+FPUX86.FSETPM287 = function()
 {
     if (this.isModel(X86.FPU.MODEL_80287)) {
         this.opUnimplemented();
@@ -24642,9 +24642,9 @@ FPUx86.FSETPM287 = function()
 /**
  * FSINCOS387()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSINCOS387 = function()
+FPUX86.FSINCOS387 = function()
 {
     if (this.isAtLeastModel(X86.FPU.MODEL_80287XL)) {
         this.opUnimplemented();
@@ -24654,9 +24654,9 @@ FPUx86.FSINCOS387 = function()
 /**
  * FSQRT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSQRT = function()
+FPUX86.FSQRT = function()
 {
     this.setST(0, this.doSquareRoot(this.getST(0)));
 };
@@ -24664,9 +24664,9 @@ FPUx86.FSQRT = function()
 /**
  * FSTlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTlr = function()
+FPUX86.FSTlr = function()
 {
     if (this.getLR(0)) this.setEAFromLR();
 };
@@ -24674,9 +24674,9 @@ FPUx86.FSTlr = function()
 /**
  * FSTsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTsr = function()
+FPUX86.FSTsr = function()
 {
     if (this.getSR(0)) this.setEAFromSR();
 };
@@ -24684,9 +24684,9 @@ FPUx86.FSTsr = function()
 /**
  * FSTsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTsti = function()
+FPUX86.FSTsti = function()
 {
     this.setST(this.iStack, this.getST(0));
 };
@@ -24694,9 +24694,9 @@ FPUx86.FSTsti = function()
 /**
  * FSTENV()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTENV = function()
+FPUX86.FSTENV = function()
 {
 
     this.saveEnv(this.cpu.regEA);
@@ -24706,9 +24706,9 @@ FPUx86.FSTENV = function()
 /**
  * FSTPlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPlr = function()
+FPUX86.FSTPlr = function()
 {
     if (this.getLR(0)) {
         this.setEAFromLR();
@@ -24719,9 +24719,9 @@ FPUx86.FSTPlr = function()
 /**
  * FSTPsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPsr = function()
+FPUX86.FSTPsr = function()
 {
     if (this.getSR(0)) {
         this.setEAFromSR();
@@ -24732,9 +24732,9 @@ FPUx86.FSTPsr = function()
 /**
  * FSTPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPsti = function()
+FPUX86.FSTPsti = function()
 {
     if (this.setST(this.iStack, this.getST(0))) this.popValue();
 };
@@ -24745,20 +24745,20 @@ FPUx86.FSTPsti = function()
  * NOTE: This is used with encodings (0xD9,0xD8-0xDF and 0xDF,0xD0-0xDF) that were valid for the 8087 and 80287
  * but may no longer be valid as of the 80387.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTP8087 = function()
+FPUX86.FSTP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FSTPsti.call(this);
+    FPUX86.FSTPsti.call(this);
 };
 
 /**
  * FSTPtr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPtr = function()
+FPUX86.FSTPtr = function()
 {
     if (this.getTR(0)) {
         this.setEAFromTR();
@@ -24769,9 +24769,9 @@ FPUx86.FSTPtr = function()
 /**
  * FSTCW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTCW = function()
+FPUX86.FSTCW = function()
 {
 
     this.cpu.setShort(this.cpu.regEA, this.regControl);
@@ -24780,9 +24780,9 @@ FPUx86.FSTCW = function()
 /**
  * FSTSW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTSW = function()
+FPUX86.FSTSW = function()
 {
 
     this.cpu.setShort(this.cpu.regEA, this.getStatus());
@@ -24791,9 +24791,9 @@ FPUx86.FSTSW = function()
 /**
  * FSTSWAX287()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTSWAX287 = function()
+FPUX86.FSTSWAX287 = function()
 {
     if (this.isAtLeastModel(X86.FPU.MODEL_80287)) {
         this.cpu.regEAX = (this.cpu.regEAX & ~0xffff) | this.getStatus();
@@ -24803,9 +24803,9 @@ FPUx86.FSTSWAX287 = function()
 /**
  * FSUBlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBlr = function()
+FPUX86.FSUBlr = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getLRFromEA()));
 };
@@ -24813,9 +24813,9 @@ FPUx86.FSUBlr = function()
 /**
  * FSUBsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBsr = function()
+FPUX86.FSUBsr = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getSRFromEA()));
 };
@@ -24825,9 +24825,9 @@ FPUx86.FSUBsr = function()
  *
  * Encoding 0xD8,0xE0-0xE7 ("FSUB ST,ST(i)"): ST(0) <- ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBst = function()
+FPUX86.FSUBst = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getST(this.iStack)));
 };
@@ -24837,9 +24837,9 @@ FPUx86.FSUBst = function()
  *
  * Encoding 0xDC,0xE8-0xEF ("FSUB ST(i),ST"): ST(i) <- ST(i) - ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBsti = function()
+FPUX86.FSUBsti = function()
 {
     this.setST(this.iStack, this.doSubtract(this.getST(this.iStack), this.getST(0)));
 };
@@ -24849,9 +24849,9 @@ FPUx86.FSUBsti = function()
  *
  * Encoding 0xDE,0xE8-0xEF ("FSUBP ST(i),ST"): ST(i) <- ST(i) - ST(0), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBPsti = function()
+FPUX86.FSUBPsti = function()
 {
     if (this.setST(this.iStack, this.doSubtract(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -24859,9 +24859,9 @@ FPUx86.FSUBPsti = function()
 /**
  * FSUBRlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRlr = function()
+FPUX86.FSUBRlr = function()
 {
     this.setST(0, this.doSubtract(this.getLRFromEA(), this.getST(0)));
 };
@@ -24869,9 +24869,9 @@ FPUx86.FSUBRlr = function()
 /**
  * FSUBRsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRsr = function()
+FPUX86.FSUBRsr = function()
 {
     this.setST(0, this.doSubtract(this.getSRFromEA(), this.getST(0)));
 };
@@ -24881,9 +24881,9 @@ FPUx86.FSUBRsr = function()
  *
  * Encoding 0xD8,0xE8-0xEF ("FSUBR ST,ST(i)"): ST(0) <- ST(i) - ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRst = function()
+FPUX86.FSUBRst = function()
 {
     this.setST(0, this.doSubtract(this.getST(this.iStack), this.getST(0)));
 };
@@ -24893,9 +24893,9 @@ FPUx86.FSUBRst = function()
  *
  * Encoding 0xDC,0xE0-0xE7 ("FSUBR ST(i),ST"): ST(i) <- ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRsti = function()
+FPUX86.FSUBRsti = function()
 {
     this.setST(this.iStack, this.doSubtract(this.getST(0), this.getST(this.iStack)));
 };
@@ -24905,9 +24905,9 @@ FPUx86.FSUBRsti = function()
  *
  * Encoding 0xDE,0xE0-0xE7 ("FSUBRP ST(i),ST"): ST(i) <- ST(0) - ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRPsti = function()
+FPUX86.FSUBRPsti = function()
 {
     if (this.setST(this.iStack, this.doSubtract(this.getST(0), this.getST(this.iStack)))) this.popValue();
 };
@@ -24915,9 +24915,9 @@ FPUx86.FSUBRPsti = function()
 /**
  * FTST()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FTST = function()
+FPUX86.FTST = function()
 {
     this.doCompare(this.getST(0), 0);
 };
@@ -24925,9 +24925,9 @@ FPUx86.FTST = function()
 /**
  * FXAM()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXAM = function()
+FPUX86.FXAM = function()
 {
     this.regStatus &= ~X86.FPU.STATUS.CC;
 
@@ -24957,9 +24957,9 @@ FPUx86.FXAM = function()
 /**
  * FXCHsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXCHsti = function()
+FPUX86.FXCHsti = function()
 {
     let tmp = this.getST(0);
     this.setST(0, this.getST(this.iStack));
@@ -24972,12 +24972,12 @@ FPUx86.FXCHsti = function()
  * NOTE: This is used with encodings (0xDD,0xC8-0xCF and 0xDF,0xC8-0xCF) that were valid for the 8087 and 80287
  * but may no longer be valid as of the 80387.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXCH8087 = function()
+FPUX86.FXCH8087 = function()
 {
     this.opObsolete();
-    FPUx86.FXCHsti.call(this);
+    FPUX86.FXCHsti.call(this);
 };
 
 /**
@@ -25012,9 +25012,9 @@ FPUx86.FXCH8087 = function()
  *          ST(0) = FRACTION(ST(0))
  *      ENDIF
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXTRACT = function()
+FPUX86.FXTRACT = function()
 {
     let v = this.getST(0);
     if (v != null) {
@@ -25040,9 +25040,9 @@ FPUx86.FXTRACT = function()
  *
  *      logn(x) = logn(2) * log2(x)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FYL2X = function()
+FPUX86.FYL2X = function()
 {
     if (this.setST(1, this.getST(1) * Math.log(this.getST(0)) / Math.LN2)) this.popValue();
 };
@@ -25063,9 +25063,9 @@ FPUx86.FYL2X = function()
  * of 1.0 + n where 0 < n < 0.29.  If 1.0 was added to n, significant digits might be lost.  By using FYL2XP1, the result
  * will be as accurate as n to within three units of temporary real precision.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FYL2XP1 = function()
+FPUX86.FYL2XP1 = function()
 {
     if (this.setST(1, this.getST(1) * Math.log(this.getST(0) + 1.0) / Math.LN2)) this.popValue();
 };
@@ -25124,80 +25124,80 @@ FPUx86.FYL2XP1 = function()
  *      0x76:   0xFE
  *      0x77:   0xFF
  */
-FPUx86.aaOps = {
+FPUX86.aaOps = {
     0xD8: {
-        0x00: FPUx86.FADDsr,    0x01: FPUx86.FMULsr,    0x02: FPUx86.FCOMsr,    0x03: FPUx86.FCOMPsr,
-        0x04: FPUx86.FSUBsr,    0x05: FPUx86.FSUBRsr,   0x06: FPUx86.FDIVsr,    0x07: FPUx86.FDIVsr,
-        0x30: FPUx86.FADDst,    0x31: FPUx86.FMULst,    0x32: FPUx86.FCOMst,    0x33: FPUx86.FCOMPst,
-        0x34: FPUx86.FSUBst,    0x35: FPUx86.FSUBRst,   0x36: FPUx86.FDIVst,    0x37: FPUx86.FDIVRst
+        0x00: FPUX86.FADDsr,    0x01: FPUX86.FMULsr,    0x02: FPUX86.FCOMsr,    0x03: FPUX86.FCOMPsr,
+        0x04: FPUX86.FSUBsr,    0x05: FPUX86.FSUBRsr,   0x06: FPUX86.FDIVsr,    0x07: FPUX86.FDIVsr,
+        0x30: FPUX86.FADDst,    0x31: FPUX86.FMULst,    0x32: FPUX86.FCOMst,    0x33: FPUX86.FCOMPst,
+        0x34: FPUX86.FSUBst,    0x35: FPUX86.FSUBRst,   0x36: FPUX86.FDIVst,    0x37: FPUX86.FDIVRst
     },
     0xD9: {
-        0x00: FPUx86.FLDsr,                             0x02: FPUx86.FSTsr,     0x03: FPUx86.FSTPsr,
-        0x04: FPUx86.FLDENV,    0x05: FPUx86.FLDCW,     0x06: FPUx86.FSTENV,    0x07: FPUx86.FSTCW,
-        0x30: FPUx86.FLDsti,    0x31: FPUx86.FXCHsti,   0x32: FPUx86.FNOP,      0x33: FPUx86.FSTP8087,
-        0x40: FPUx86.FCHS,      0x41: FPUx86.FABS,
-        0x44: FPUx86.FTST,      0x45: FPUx86.FXAM,
-        0x50: FPUx86.FLD1,      0x51: FPUx86.FLDL2T,    0x52: FPUx86.FLDL2E,    0x53: FPUx86.FLDPI,
-        0x54: FPUx86.FLDLG2,    0x55: FPUx86.FLDLN2,    0x56: FPUx86.FLDZ,
-        0x60: FPUx86.F2XM1,     0x61: FPUx86.FYL2X,     0x62: FPUx86.FPTAN,     0x63: FPUx86.FPATAN,
-        0x64: FPUx86.FXTRACT,                           0x66: FPUx86.FDECSTP,   0x67: FPUx86.FINCSTP,
-        0x70: FPUx86.FPREM,     0x71: FPUx86.FYL2XP1,   0x72: FPUx86.FSQRT,
-        0x74: FPUx86.FRNDINT,   0x75: FPUx86.FSCALE
+        0x00: FPUX86.FLDsr,                             0x02: FPUX86.FSTsr,     0x03: FPUX86.FSTPsr,
+        0x04: FPUX86.FLDENV,    0x05: FPUX86.FLDCW,     0x06: FPUX86.FSTENV,    0x07: FPUX86.FSTCW,
+        0x30: FPUX86.FLDsti,    0x31: FPUX86.FXCHsti,   0x32: FPUX86.FNOP,      0x33: FPUX86.FSTP8087,
+        0x40: FPUX86.FCHS,      0x41: FPUX86.FABS,
+        0x44: FPUX86.FTST,      0x45: FPUX86.FXAM,
+        0x50: FPUX86.FLD1,      0x51: FPUX86.FLDL2T,    0x52: FPUX86.FLDL2E,    0x53: FPUX86.FLDPI,
+        0x54: FPUX86.FLDLG2,    0x55: FPUX86.FLDLN2,    0x56: FPUX86.FLDZ,
+        0x60: FPUX86.F2XM1,     0x61: FPUX86.FYL2X,     0x62: FPUX86.FPTAN,     0x63: FPUX86.FPATAN,
+        0x64: FPUX86.FXTRACT,                           0x66: FPUX86.FDECSTP,   0x67: FPUX86.FINCSTP,
+        0x70: FPUX86.FPREM,     0x71: FPUX86.FYL2XP1,   0x72: FPUX86.FSQRT,
+        0x74: FPUX86.FRNDINT,   0x75: FPUX86.FSCALE
     },
     0xDA: {
-        0x00: FPUx86.FIADD32,   0x01: FPUx86.FIMUL32,   0x02: FPUx86.FICOM32,   0x03: FPUx86.FICOMP32,
-        0x04: FPUx86.FISUB32,   0x05: FPUx86.FISUBR32,  0x06: FPUx86.FIDIV32,   0x07: FPUx86.FIDIVR32
+        0x00: FPUX86.FIADD32,   0x01: FPUX86.FIMUL32,   0x02: FPUX86.FICOM32,   0x03: FPUX86.FICOMP32,
+        0x04: FPUX86.FISUB32,   0x05: FPUX86.FISUBR32,  0x06: FPUX86.FIDIV32,   0x07: FPUX86.FIDIVR32
     },
     0xDB: {
-        0x00: FPUx86.FILD32,    0x02: FPUx86.FIST32,    0x03: FPUx86.FISTP32,
-                                0x05: FPUx86.FLDtr,                             0x07: FPUx86.FSTPtr,
-        0x40: FPUx86.FENI8087,  0x41: FPUx86.FDISI8087, 0x42: FPUx86.FCLEX,     0x43: FPUx86.FINIT,
-        0x44: FPUx86.FSETPM287,
-        0x73: FPUx86.FSINCOS387
+        0x00: FPUX86.FILD32,    0x02: FPUX86.FIST32,    0x03: FPUX86.FISTP32,
+                                0x05: FPUX86.FLDtr,                             0x07: FPUX86.FSTPtr,
+        0x40: FPUX86.FENI8087,  0x41: FPUX86.FDISI8087, 0x42: FPUX86.FCLEX,     0x43: FPUX86.FINIT,
+        0x44: FPUX86.FSETPM287,
+        0x73: FPUX86.FSINCOS387
     },
     0xDC: {
-        0x00: FPUx86.FADDlr,    0x01: FPUx86.FMULlr,    0x02: FPUx86.FCOMlr,    0x03: FPUx86.FCOMPlr,
-        0x04: FPUx86.FSUBlr,    0x05: FPUx86.FSUBRlr,   0x06: FPUx86.FDIVlr,    0x07: FPUx86.FDIVRlr,
-        0x30: FPUx86.FADDsti,   0x31: FPUx86.FMULsti,   0x32: FPUx86.FCOM8087,  0x33: FPUx86.FCOMP8087,
+        0x00: FPUX86.FADDlr,    0x01: FPUX86.FMULlr,    0x02: FPUX86.FCOMlr,    0x03: FPUX86.FCOMPlr,
+        0x04: FPUX86.FSUBlr,    0x05: FPUX86.FSUBRlr,   0x06: FPUX86.FDIVlr,    0x07: FPUX86.FDIVRlr,
+        0x30: FPUX86.FADDsti,   0x31: FPUX86.FMULsti,   0x32: FPUX86.FCOM8087,  0x33: FPUX86.FCOMP8087,
         /**
          * Intel's original 8087 datasheet had these forms of SUB and SUBR (and DIV and DIVR) swapped.
          */
-        0x34: FPUx86.FSUBRsti,  0x35: FPUx86.FSUBsti,   0x36: FPUx86.FDIVRsti,  0x37: FPUx86.FDIVsti
+        0x34: FPUX86.FSUBRsti,  0x35: FPUX86.FSUBsti,   0x36: FPUX86.FDIVRsti,  0x37: FPUX86.FDIVsti
     },
     0xDD: {
-        0x00: FPUx86.FLDlr,                             0x02: FPUx86.FSTlr,     0x03: FPUx86.FSTPlr,
-        0x04: FPUx86.FRSTOR,                            0x06: FPUx86.FSAVE,     0x07: FPUx86.FSTSW,
-        0x30: FPUx86.FFREEsti,  0x31: FPUx86.FXCH8087,  0x32: FPUx86.FSTsti,    0x33: FPUx86.FSTPsti
+        0x00: FPUX86.FLDlr,                             0x02: FPUX86.FSTlr,     0x03: FPUX86.FSTPlr,
+        0x04: FPUX86.FRSTOR,                            0x06: FPUX86.FSAVE,     0x07: FPUX86.FSTSW,
+        0x30: FPUX86.FFREEsti,  0x31: FPUX86.FXCH8087,  0x32: FPUX86.FSTsti,    0x33: FPUX86.FSTPsti
     },
     0xDE: {
-        0x00: FPUx86.FIADD16,   0x01: FPUx86.FIMUL16,   0x02: FPUx86.FICOM16,   0x03: FPUx86.FICOMP16,
-        0x04: FPUx86.FISUB16,   0x05: FPUx86.FISUBR16,  0x06: FPUx86.FIDIV16,   0x07: FPUx86.FIDIVR16,
-        0x30: FPUx86.FADDPsti,  0x31: FPUx86.FMULPsti,  0x32: FPUx86.FCOMP8087, 0x33: FPUx86.FCOMPP,
+        0x00: FPUX86.FIADD16,   0x01: FPUX86.FIMUL16,   0x02: FPUX86.FICOM16,   0x03: FPUX86.FICOMP16,
+        0x04: FPUX86.FISUB16,   0x05: FPUX86.FISUBR16,  0x06: FPUX86.FIDIV16,   0x07: FPUX86.FIDIVR16,
+        0x30: FPUX86.FADDPsti,  0x31: FPUX86.FMULPsti,  0x32: FPUX86.FCOMP8087, 0x33: FPUX86.FCOMPP,
         /**
          * Intel's original 8087 datasheet had these forms of SUBP and SUBRP (and DIVP and DIVRP) swapped.
          */
-        0x34: FPUx86.FSUBRPsti, 0x35: FPUx86.FSUBPsti,  0x36: FPUx86.FDIVRPsti, 0x37: FPUx86.FDIVPsti
+        0x34: FPUX86.FSUBRPsti, 0x35: FPUX86.FSUBPsti,  0x36: FPUX86.FDIVRPsti, 0x37: FPUX86.FDIVPsti
     },
     0xDF: {
-        0x00: FPUx86.FILD16,                            0x02: FPUx86.FIST16,    0x03: FPUx86.FISTP16,
-        0x04: FPUx86.FBLDpd,    0x05: FPUx86.FILD64,    0x06: FPUx86.FBSTPpd,   0x07: FPUx86.FISTP64,
-        0x30: FPUx86.FFREEP8087,0x31: FPUx86.FXCH8087,  0x32: FPUx86.FSTP8087,  0x33: FPUx86.FSTP8087,
-        0x34: FPUx86.FSTSWAX287
+        0x00: FPUX86.FILD16,                            0x02: FPUX86.FIST16,    0x03: FPUX86.FISTP16,
+        0x04: FPUX86.FBLDpd,    0x05: FPUX86.FILD64,    0x06: FPUX86.FBSTPpd,   0x07: FPUX86.FISTP64,
+        0x30: FPUX86.FFREEP8087,0x31: FPUX86.FXCH8087,  0x32: FPUX86.FSTP8087,  0x33: FPUX86.FSTP8087,
+        0x34: FPUX86.FSTSWAX287
     }
 };
 
 /**
- * An array of FPUx86 functions documented as preserving the "exception" registers.
+ * An array of FPUX86 functions documented as preserving the "exception" registers.
  */
-FPUx86.afnPreserveExceptions = [
-    FPUx86.FCLEX,   FPUx86.FINIT,   FPUx86.FLDCW,   FPUx86.FLDENV,  FPUx86.FRSTOR,
-    FPUx86.FSAVE,   FPUx86.FSTCW,   FPUx86.FSTENV,  FPUx86.FSTSW,   FPUx86.FSTSWAX287
+FPUX86.afnPreserveExceptions = [
+    FPUX86.FCLEX,   FPUX86.FINIT,   FPUX86.FLDCW,   FPUX86.FLDENV,  FPUX86.FRSTOR,
+    FPUX86.FSAVE,   FPUX86.FSTCW,   FPUX86.FSTENV,  FPUX86.FSTSW,   FPUX86.FSTSWAX287
 ];
 
 /**
  * Initialize every FPU module on the page
  */
-WebLib.onInit(FPUx86.init);
+WebLib.onInit(FPUX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/segx86.js (C) 2012-2026 Jeff Parsons
@@ -25218,10 +25218,10 @@ WebLib.onInit(FPUx86.init);
  */
 
 /**
- * @class Segx86
+ * @class SegX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Segx86 {
+class SegX86 {
 
     static ID = {
         NULL:   0,          // "NULL"
@@ -25237,10 +25237,10 @@ class Segx86 {
     static CALLBREAK_SEL = 0x0001;
 
     /**
-     * Segx86(cpu, sName)
+     * SegX86(cpu, sName)
      *
-     * @this {Segx86}
-     * @param {CPUx86} cpu
+     * @this {SegX86}
+     * @param {CPUX86} cpu
      * @param {number} id
      * @param {string} [sName] segment register name
      * @param {boolean} [fProt] true if segment register used exclusively in protected-mode (eg, segLDT)
@@ -25288,7 +25288,7 @@ class Segx86 {
          *
          * loadIDT() sets fCall to true unconditionally in protected-mode (fCall has no meaning in real-mode).
          */
-        if (this.id == 1 /* Segx86.ID.CODE */) {        // don't use Segx86.ID.CODE until it's defined, or the Closure Compiler won't inline it
+        if (this.id == 1 /* SegX86.ID.CODE */) {        // don't use SegX86.ID.CODE until it's defined, or the Closure Compiler won't inline it
             this.offIP = 0;
             this.fCall = null;
             this.fStackSwitch = false;
@@ -25304,7 +25304,7 @@ class Segx86 {
 
         this.updateMode(true, fProt);
 
-        if (this.id == 0 /* Segx86.ID.NULL */) {
+        if (this.id == 0 /* SegX86.ID.NULL */) {
             this.checkRead = this.checkReadWriteNone;
             this.checkWrite = this.checkReadWriteNone;
         }
@@ -25319,14 +25319,14 @@ class Segx86 {
      * "call break" address.  Which is probably a bad idea, so your function should probably always
      * return false.  Just sayin'.  TODO: Should probably just force all "call break" calls to be skipped.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {function()} fn
      * @returns {Array.<number>} containing offset and selector of call-break address
      */
     addCallBreak(fn)
     {
         this.aCallBreaks.push(fn);
-        return [this.aCallBreaks.length, Segx86.CALLBREAK_SEL];
+        return [this.aCallBreaks.length, SegX86.CALLBREAK_SEL];
     }
 
     /**
@@ -25334,7 +25334,7 @@ class Segx86 {
      *
      * A simple wrapper function that encapsulates setting offIP and fCall for segCS loads.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off
      * @param {number} sel
      * @param {boolean|undefined} fCall is true if CALLF in progress, false if RETF/IRET in progress, undefined otherwise
@@ -25352,7 +25352,7 @@ class Segx86 {
      *
      * The default segment load() function for real-mode.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} sel
      * @param {boolean} [fProbe] (here only to make the function signatures of loadReal() and loadProt() match)
      * @returns {number} base address of selected segment
@@ -25388,7 +25388,7 @@ class Segx86 {
      *
      * IDT descriptor entries are handled separately by loadIDT(), which is mapped to loadIDTReal() or loadIDTProt().
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} sel
      * @param {boolean} [fProbe]
      * @returns {number} base address of selected segment, or X86.ADDR_INVALID if error
@@ -25431,8 +25431,8 @@ class Segx86 {
                 cpu.nStepCycles -= 15;
                 return this.loadDesc8(addrDesc, sel, fProbe);
             }
-            if (this.id < Segx86.ID.VER) {
-                X86.helpFault.call(cpu, fProbe && this.id == Segx86.ID.STACK? X86.EXCEPTION.TS_FAULT : X86.EXCEPTION.GP_FAULT, sel & X86.ERRCODE.SELMASK);
+            if (this.id < SegX86.ID.VER) {
+                X86.helpFault.call(cpu, fProbe && this.id == SegX86.ID.STACK? X86.EXCEPTION.TS_FAULT : X86.EXCEPTION.GP_FAULT, sel & X86.ERRCODE.SELMASK);
             }
         }
         return X86.ADDR_INVALID;
@@ -25441,7 +25441,7 @@ class Segx86 {
     /**
      * loadIDTReal(nIDT, nBytes)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} nIDT
      * @param {number} [nBytes]
      * @returns {number} address from selected vector
@@ -25478,7 +25478,7 @@ class Segx86 {
     /**
      * loadIDTProt(nIDT, nBytes)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} nIDT
      * @param {number} [nBytes]
      * @returns {number} address from selected vector, or X86.ADDR_INVALID if error
@@ -25511,7 +25511,7 @@ class Segx86 {
     /**
      * checkReadWriteNone(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address
@@ -25524,7 +25524,7 @@ class Segx86 {
     /**
      * checkReadWriteReal(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address
@@ -25548,7 +25548,7 @@ class Segx86 {
     /**
      * checkReadProt(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, or X86.ADDR_INVALID if not
@@ -25568,7 +25568,7 @@ class Segx86 {
     /**
      * checkReadProtDown(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, X86.ADDR_INVALID if not
@@ -25588,7 +25588,7 @@ class Segx86 {
     /**
      * checkReadProtDisallowed(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, X86.ADDR_INVALID if not
@@ -25597,14 +25597,14 @@ class Segx86 {
      */
     checkReadProtDisallowed(off, cb)
     {
-        X86.helpFault.call(this.cpu, this.id == Segx86.ID.STACK? X86.EXCEPTION.SS_FAULT : X86.EXCEPTION.GP_FAULT, 0);
+        X86.helpFault.call(this.cpu, this.id == SegX86.ID.STACK? X86.EXCEPTION.SS_FAULT : X86.EXCEPTION.GP_FAULT, 0);
         return X86.ADDR_INVALID;
     }
 
     /**
      * checkWriteProt(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, X86.ADDR_INVALID if not
@@ -25624,7 +25624,7 @@ class Segx86 {
     /**
      * checkWriteProtDown(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, X86.ADDR_INVALID if not
@@ -25644,7 +25644,7 @@ class Segx86 {
     /**
      * checkWriteProtDisallowed(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, X86.ADDR_INVALID if not
@@ -25653,14 +25653,14 @@ class Segx86 {
      */
     checkWriteProtDisallowed(off, cb)
     {
-        X86.helpFault.call(this.cpu, this.id == Segx86.ID.STACK? X86.EXCEPTION.SS_FAULT : X86.EXCEPTION.GP_FAULT, 0);
+        X86.helpFault.call(this.cpu, this.id == SegX86.ID.STACK? X86.EXCEPTION.SS_FAULT : X86.EXCEPTION.GP_FAULT, 0);
         return X86.ADDR_INVALID;
     }
 
     /**
      * checkReadDebugger(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, or X86.ADDR_INVALID if error
@@ -25686,7 +25686,7 @@ class Segx86 {
     /**
      * checkWriteDebugger(off, cb)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} off is a segment-relative offset
      * @param {number} cb is number of bytes to check (1, 2 or 4)
      * @returns {number} corresponding linear address if valid, or X86.ADDR_INVALID if error
@@ -25714,7 +25714,7 @@ class Segx86 {
      *
      * Used to manually load a segment register from the data provided (see LOADALL386).
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} sel
      * @param {number} acc
      * @param {number} base
@@ -25738,7 +25738,7 @@ class Segx86 {
          * in particular, we must not allow a real-mode LOADALL to modify their mode, because the rest of PCx86
          * assumes that their mode will never change (they were allocated with fProt set to true).
          */
-        if (this.id < Segx86.ID.TSS) this.updateMode(true);
+        if (this.id < SegX86.ID.TSS) this.updateMode(true);
 
         if (DEBUG) this.messageSeg(sel, base, limit, this.type);
     }
@@ -25752,7 +25752,7 @@ class Segx86 {
      *      word 1: base address high (0-7), segment type (8-11), descriptor type (12), DPL (13-14), present bit (15)
      *      word 2: segment limit (0-15)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} addrDesc is the descriptor address
      * @param {number} sel is the associated selector
      * @returns {number} base address of selected segment
@@ -25778,7 +25778,7 @@ class Segx86 {
          * in particular, we must not allow a real-mode LOADALL to modify their mode, because the rest of PCx86
          * assumes that their mode will never change (they were allocated with fProt set to true).
          */
-        if (this.id < Segx86.ID.TSS) this.updateMode(true);
+        if (this.id < SegX86.ID.TSS) this.updateMode(true);
 
         if (DEBUG) this.messageSeg(sel, base, limit, this.type);
 
@@ -25797,19 +25797,19 @@ class Segx86 {
      *
      * See X86.DESC for offset and bit definitions.
      *
-     * When fProbe is set, we do NOT modify the public properties of the Segx86 object (see class Segx86 above).
+     * When fProbe is set, we do NOT modify the public properties of the SegX86 object (see class SegX86 above).
      * We will generate a fault if any of the usual error conditions are detected (and return X86.ADDR_INVALID), but
-     * otherwise, we merely stash all the descriptor values it reads in the Segx86's private "probe" object.
+     * otherwise, we merely stash all the descriptor values it reads in the SegX86's private "probe" object.
      *
      * Probed loads allow us to deal with complex segment load operations (ie, those involving an implied stack-switch
      * or task-switch), by allowing us to probe all the new selectors and generate the necessary faults before modifying
      * any segment registers; if all the probes succeed, then the original load can proceed.
      *
-     * The next non-probed load of a probed selector will move those probed descriptor values into the Segx86 object,
+     * The next non-probed load of a probed selector will move those probed descriptor values into the SegX86 object,
      * saving us from having to reload and reparse the descriptor.  However, if a different selector is loaded between
      * the probed and non-probed loads, the probed data is tossed.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} addrDesc is the descriptor address
      * @param {number} sel is the associated selector, or nIDT*8 if IDT descriptor
      * @param {boolean} [fProbe] (true if this is a probe)
@@ -25878,10 +25878,10 @@ class Segx86 {
 
         switch (this.id) {
 
-        case Segx86.ID.CODE:
+        case SegX86.ID.CODE:
 
             /**
-             * NOTE: Since we are Segx86.ID.CODE, we can use this.cpl instead of the more convoluted
+             * NOTE: Since we are SegX86.ID.CODE, we can use this.cpl instead of the more convoluted
              * this.cpu.segCS.cpl.
              */
             fCall = this.fCall;
@@ -25906,7 +25906,7 @@ class Segx86 {
              * a reasonable solution, and it's likely the best we can do without injecting code into the
              * machine that we could address -- and even then, it would not be a mode-independent address.
              */
-            if (fCall && sel == Segx86.CALLBREAK_SEL && this.aCallBreaks.length) {
+            if (fCall && sel == SegX86.CALLBREAK_SEL && this.aCallBreaks.length) {
                 let iBreak = this.offIP - 1;
                 let fnCallBreak = this.aCallBreaks[iBreak];
 
@@ -26143,7 +26143,7 @@ class Segx86 {
 
                     /**
                      * TODO: Consider whether we can skip this loadProt() call if this.sel already contains selCode
-                     * (and the previous mode matches, which might require we cache the mode in the Segx86 object, too).
+                     * (and the previous mode matches, which might require we cache the mode in the SegX86 object, too).
                      */
                     if (this.loadProt(selCode, false) === X86.ADDR_INVALID) {
                         return X86.ADDR_INVALID;
@@ -26246,7 +26246,7 @@ class Segx86 {
             }
             break;
 
-        case Segx86.ID.DATA:
+        case SegX86.ID.DATA:
             /**
              * As in the STACK case, only index zero in the GDT is the null selector; an LDT selector with index
              * zero must be checked like any other.
@@ -26309,7 +26309,7 @@ class Segx86 {
             }
             break;
 
-        case Segx86.ID.STACK:
+        case SegX86.ID.STACK:
             /**
              * A null selector (table offset zero) is invalid for SS, but ONLY in the GDT: an LDT selector with
              * index zero (ie, with the TI bit set) is perfectly valid, so we must not treat it as null here (the
@@ -26325,7 +26325,7 @@ class Segx86 {
             }
             break;
 
-        case Segx86.ID.TSS:
+        case SegX86.ID.TSS:
             typeTSS = type & ~X86.DESC.ACC.TYPE.TSS_BUSY;
             if (!selMasked || typeTSS != X86.DESC.ACC.TYPE.TSS286 && typeTSS != X86.DESC.ACC.TYPE.TSS386) {
                 X86.helpFault.call(cpu, X86.EXCEPTION.GP_FAULT, sel & X86.ERRCODE.SELMASK);
@@ -26343,7 +26343,7 @@ class Segx86 {
             }
             break;
 
-        case Segx86.ID.VER:
+        case SegX86.ID.VER:
             /**
              * For LSL, we must support any descriptor marked X86.DESC.ACC.TYPE.SEG, as well as TSS and LDT descriptors.
              */
@@ -26356,7 +26356,7 @@ class Segx86 {
             /**
              * The only other cases are:
               *
-              *     Segx86.ID.NULL, Segx86.ID.LDT, and Segx86.ID.DBG
+              *     SegX86.ID.NULL, SegX86.ID.LDT, and SegX86.ID.DBG
               *
               * which correspond to segNULL, segLDT and segDebugger; however, segLDT is the only one that might require further validation (TODO: Investigate).
              */
@@ -26425,7 +26425,7 @@ class Segx86 {
      * TODO: Add TSS validity checks and appropriate generation of TS_FAULT exceptions; the only rudimentary checks
      * we currently perform are of the GP_FAULT variety.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} selNew
      * @param {boolean|null} [fNest] is true if nesting, false if un-nesting, null if neither
      * @returns {boolean} true if successful, false if error
@@ -26562,7 +26562,7 @@ class Segx86 {
      * WARNING: Since the CPU must maintain regLIP as the sum of the CS base and the current IP, all calls
      * to segCS.setBase() need to go through cpu.setCSBase().
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} addr
      * @returns {number} addr, truncated as needed
      */
@@ -26576,10 +26576,10 @@ class Segx86 {
      * save()
      *
      * Early versions of PCx86 saved only segment selectors, since that's all that mattered in real-mode;
-     * newer versions need to save/restore all the "core" properties of the Segx86 object (ie, properties other
+     * newer versions need to save/restore all the "core" properties of the SegX86 object (ie, properties other
      * than those that updateMode() will take care of restoring later).
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @returns {Array}
      */
     save()
@@ -26607,10 +26607,10 @@ class Segx86 {
      * restore(a)
      *
      * Early versions of PCx86 saved only segment selectors, since that's all that mattered in real-mode;
-     * newer versions need to save/restore all the "core" properties of the Segx86 object (ie, properties other
+     * newer versions need to save/restore all the "core" properties of the SegX86 object (ie, properties other
      * than those that updateMode() will take care of restoring later).
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {Array|number} a
      */
     restore(a)
@@ -26642,7 +26642,7 @@ class Segx86 {
      * Ensures that the segment register's access (ie, load and check methods) matches the specified (or current)
      * operating mode (real or protected).
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {boolean} [fLoad] true if the segment was just (re)loaded, false if not
      * @param {boolean} [fProt] true for protected-mode access, false for real-mode access, undefined for current mode
      * @param {boolean} [fV86] true for V86-mode access, false for protected-mode access, undefined for current mode
@@ -26721,7 +26721,7 @@ class Segx86 {
                     if (this.checkWrite == this.checkWriteProt) this.checkWrite = this.checkWriteProtDown;
                     this.fExpDown = true;
                 }
-                if (fLoad && this.id < Segx86.ID.VER) {
+                if (fLoad && this.id < SegX86.ID.VER) {
                     /**
                      * We must update the descriptor's ACCESSED bit whenever the segment is "accessed" (ie,
                      * loaded); unlike the ACCESSED and DIRTY bits in PTEs, a descriptor ACCESSED bit is only
@@ -26792,7 +26792,7 @@ class Segx86 {
     /**
      * messageSeg(sel, base, limit, type, ext)
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} sel
      * @param {number} base
      * @param {number} limit
@@ -26806,7 +26806,7 @@ class Segx86 {
             if (DEBUGGER && dbg && dbg.messageEnabled(MESSAGE.SEG)) {
                 let ch = (this.sName.length < 3? " " : "");
                 let sDPL = " dpl=" + this.dpl;
-                if (this.id == Segx86.ID.CODE) sDPL += " cpl=" + this.cpl;
+                if (this.id == SegX86.ID.CODE) sDPL += " cpl=" + this.cpl;
                 dbg.printf(MESSAGE.SEG, "loadSeg(%s):%ssel=%#06x base=%x limit=%#06x type=%#06x%s\n", this.sName, ch, sel, base, limit, type, sDPL);
             }
             /**
@@ -26829,7 +26829,7 @@ class Segx86 {
      *
      * This is a neutered version of loadProt() designed for the Debugger.
      *
-     * @this {Segx86}
+     * @this {SegX86}
      * @param {number} sel
      * @returns {number} base address of selected segment, or X86.ADDR_INVALID if error
      */
@@ -26887,7 +26887,7 @@ class Segx86 {
     /**
      * loadAcc(sel, fGDT)
      *
-     * this {Segx86}
+     * this {SegX86}
      * param {number} sel (protected-mode only)
      * param {boolean} [fGDT] is true if sel must be in the GDT
      * return {number} ACC field from descriptor, or X86.DESC.ACC.INVALID if error
@@ -26924,7 +26924,7 @@ class Segx86 {
 /**
  * fnADCb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -26940,7 +26940,7 @@ X86.fnADCb = function(dst, src)
 /**
  * fnADCw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -26956,7 +26956,7 @@ X86.fnADCw = function(dst, src)
 /**
  * fnADDb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -26972,7 +26972,7 @@ X86.fnADDb = function(dst, src)
 /**
  * fnADDw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -26988,7 +26988,7 @@ X86.fnADDw = function(dst, src)
 /**
  * fnANDb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27004,7 +27004,7 @@ X86.fnANDb = function(dst, src)
 /**
  * fnANDw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27018,7 +27018,7 @@ X86.fnANDw = function(dst, src)
 /**
  * fnARPL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27038,7 +27038,7 @@ X86.fnARPL = function(dst, src)
 /**
  * fnBOUND(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27087,7 +27087,7 @@ X86.fnBOUND = function(dst, src)
  * dst is undefined whenever ZF is set, but in fact, the 80386 leaves dst unchanged when that happens;
  * unfortunately, some early 80486s would always modify dst, so it is unsafe to rely on dst when ZF is set.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27123,7 +27123,7 @@ X86.fnBSF = function(dst, src)
  * dst is undefined whenever ZF is set, but in fact, the 80386 leaves dst unchanged when that happens;
  * unfortunately, some early 80486s would always modify dst, so it is unsafe to rely on dst when ZF is set.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27156,7 +27156,7 @@ X86.fnBSR = function(dst, src)
  * In this form of BT, src is an immediate operand (OR dst is register operand); immediate operands
  * are supposed to be masked with either 0xf or 0x1f for 16-bit or 32-bit operands, respectively.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27176,7 +27176,7 @@ X86.fnBT = function(dst, src)
  * In this form of BTC, src is an immediate operand (OR dst is register operand); immediate operands
  * are supposed to be masked with either 0xf or 0x1f for 16-bit or 32-bit operands, respectively.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27195,7 +27195,7 @@ X86.fnBTC = function(dst, src)
  * In this form of BTR, src is an immediate operand (OR dst is register operand); immediate operands
  * are supposed to be masked with either 0xf or 0x1f for 16-bit or 32-bit operands, respectively.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27214,7 +27214,7 @@ X86.fnBTR = function(dst, src)
  * In this form of BTS, src is an immediate operand (OR dst is register operand); immediate operands
  * are supposed to be masked with either 0xf or 0x1f for 16-bit or 32-bit operands, respectively.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27233,7 +27233,7 @@ X86.fnBTS = function(dst, src)
  * In this form of BT, src is a register operand, which is NOT truncated if dst is a memory operand;
  * however, if dst is also a register operand, then we defer to the simpler function, fnBT().
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27277,7 +27277,7 @@ X86.fnBTMem = function(dst, src)
  * In this form of BTC, src is a register operand, which is NOT truncated if dst is a memory operand;
  * however, if dst is also a register operand, then we defer to the simpler function, fnBTC().
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27317,7 +27317,7 @@ X86.fnBTCMem = function(dst, src)
  * In this form of BTR, src is a register operand, which is NOT truncated if dst is a memory operand;
  * however, if dst is also a register operand, then we defer to the simpler function, fnBTR().
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27357,7 +27357,7 @@ X86.fnBTRMem = function(dst, src)
  * In this form of BTS, src is a register operand, which is NOT truncated if dst is a memory operand;
  * however, if dst is also a register operand, then we defer to the simpler function, fnBTS().
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27394,7 +27394,7 @@ X86.fnBTSMem = function(dst, src)
 /**
  * fnCALLw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -27411,7 +27411,7 @@ X86.fnCALLw = function(dst, src)
 /**
  * fnCALLFdw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -27439,7 +27439,7 @@ X86.fnCALLFdw = function(dst, src)
 /**
  * fnCMPb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number} dst unchanged
@@ -27456,7 +27456,7 @@ X86.fnCMPb = function(dst, src)
 /**
  * fnCMPw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number} dst unchanged
@@ -27473,7 +27473,7 @@ X86.fnCMPw = function(dst, src)
 /**
  * fnDECb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -27489,7 +27489,7 @@ X86.fnDECb = function(dst, src)
 /**
  * fnDECw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -27505,7 +27505,7 @@ X86.fnDECw = function(dst, src)
 /**
  * fnDIVb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (the divisor)
  * @param {number} src (null; AX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually AX that's modified)
@@ -27540,7 +27540,7 @@ X86.fnDIVb = function(dst, src)
 /**
  * fnDIVw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (the divisor)
  * @param {number} src (null; DX:AX or EDX:EAX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually DX:AX that's modified)
@@ -27590,7 +27590,7 @@ X86.fnDIVw = function(dst, src)
 /**
  * fnESC(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number} dst unchanged
@@ -27607,7 +27607,7 @@ X86.fnESC = function(dst, src)
 /**
  * fnGRPFault(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27633,7 +27633,7 @@ X86.fnGRPFault = function(dst, src)
 /**
  * fnGRPInvalid(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27647,7 +27647,7 @@ X86.fnGRPInvalid = function(dst, src)
 /**
  * fnGRPUndefined(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27661,7 +27661,7 @@ X86.fnGRPUndefined = function(dst, src)
 /**
  * fnIDIVb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (the divisor)
  * @param {number} src (null; AX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually AX that's modified)
@@ -27707,7 +27707,7 @@ X86.fnIDIVb = function(dst, src)
 /**
  * fnIDIVw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (the divisor)
  * @param {number} src (null; DX:AX or EDX:EAX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually DX:AX that's modified)
@@ -27774,7 +27774,7 @@ X86.fnIDIVw = function(dst, src)
  *
  * (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27809,7 +27809,7 @@ X86.fnIMUL8 = function(dst, src)
  *
  * (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (not used)
  * @param {number} src
  * @returns {number}
@@ -27838,7 +27838,7 @@ X86.fnIMULn = function(dst, src)
  *
  * This sets regMDHi:regMDLo to the 64-bit result of dst * src, both of which are treated as signed.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (any 32-bit number, treated as signed)
  * @param {number} src (any 32-bit number, treated as signed)
  */
@@ -27873,7 +27873,7 @@ X86.fnIMUL32 = function(dst, src)
  * Example 3: 16 * -8 (0xf8) = -128 (0xff80): carry is clear (the sign bit *still* fits in the lower 8 bits)
  * Example 4: 16 * -16 (0xf0) = -256 (0xff00): carry is set (the sign bit no longer fits in the lower 8 bits)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null; AL is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually AX that's modified)
@@ -27911,7 +27911,7 @@ X86.fnIMULb = function(dst, src)
  * Example 3: 256 * -128 (0xff80) = -32768 (0xffff8000): carry is clear (the sign bit *still* fits in the lower 16 bits)
  * Example 4: 256 * -256 (0xff00) = -65536 (0xffff0000): carry is set (the sign bit no longer fits in the lower 16 bits)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null; AX or EAX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually DX:AX or EDX:EAX that's modified)
@@ -27949,7 +27949,7 @@ X86.fnIMULw = function(dst, src)
  * This function exists for 16-bit IMUL instructions that produce a 16-bit result instead of a 32-bit result
  * (and don't implicitly use the accumulator).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -27977,7 +27977,7 @@ X86.fnIMULrw = function(dst, src)
  * This function exists for 32-bit IMUL instructions that produce a 32-bit result instead of a 64-bit result
  * (and don't implicitly use the accumulator).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28015,7 +28015,7 @@ X86.fnIMULrd = function(dst, src)
 /**
  * fnINCb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28031,7 +28031,7 @@ X86.fnINCb = function(dst, src)
 /**
  * fnINCw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28047,7 +28047,7 @@ X86.fnINCw = function(dst, src)
 /**
  * fnJMPw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28063,7 +28063,7 @@ X86.fnJMPw = function(dst, src)
 /**
  * fnJMPFdw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28083,7 +28083,7 @@ X86.fnJMPFdw = function(dst, src)
 /**
  * fnLAR(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28114,7 +28114,7 @@ X86.fnLAR = function(dst, src)
 /**
  * fnLDS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28133,7 +28133,7 @@ X86.fnLDS = function(dst, src)
 /**
  * fnLEA(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28173,7 +28173,7 @@ X86.fnLEA = function(dst, src)
 /**
  * fnLES(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28192,7 +28192,7 @@ X86.fnLES = function(dst, src)
 /**
  * fnLFS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28221,7 +28221,7 @@ X86.fnLFS = function(dst, src)
  * but it ignores the last 8 bits of the base address if the OPERAND size is 16 bits; we interpret that to
  * mean that the 24-bit base address should be zero-extended to 32 bits.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28257,7 +28257,7 @@ X86.fnLGDT = function(dst, src)
 /**
  * fnLGS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28286,7 +28286,7 @@ X86.fnLGS = function(dst, src)
  * but it ignores the last 8 bits of the base address if the OPERAND size is 16 bits; we interpret that to
  * mean that the 24-bit base address should be zero-extended to 32 bits.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28324,7 +28324,7 @@ X86.fnLIDT = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x2 (GRP6:LLDT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28342,7 +28342,7 @@ X86.fnLLDT = function(dst, src)
  *
  * op=0x0F,0x01,reg=0x6 (GRP7:LMSW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28366,7 +28366,7 @@ X86.fnLMSW = function(dst, src)
 /**
  * fnLSL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (the selector)
  * @returns {number}
@@ -28399,7 +28399,7 @@ X86.fnLSL = function(dst, src)
 /**
  * fnLSS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28420,7 +28420,7 @@ X86.fnLSS = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x3 (GRP6:LTR)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28439,7 +28439,7 @@ X86.fnLTR = function(dst, src)
 /**
  * fnMOV(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28455,7 +28455,7 @@ X86.fnMOV = function(dst, src)
  *
  * Helper for opMOVSXb() and opMOVZXb() (which also take care of updating nStepCycles, so we don't have to)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28498,7 +28498,7 @@ X86.fnMOVXb = function(dst, src)
  *
  * Helper for opMOVSXw() and opMOVZXw() (which also take care of updating nStepCycles, so we don't have to)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28511,7 +28511,7 @@ X86.fnMOVXw = function(dst, src)
 /**
  * fnMOVn(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28528,7 +28528,7 @@ X86.fnMOVn = function(dst, src)
  * This helper saves the contents of the general-purpose register that will be overwritten, so that the caller
  * can restore it after moving the updated value to the correct segment register.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28582,7 +28582,7 @@ X86.fnMOVsrw = function(dst, src)
 /**
  * fnMOVwsr(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst
@@ -28643,7 +28643,7 @@ X86.fnMOVwsr = function(dst, src)
 /**
  * fnMULb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number} (we return dst unchanged, since it's actually AX that's modified)
@@ -28677,7 +28677,7 @@ X86.fnMULb = function(dst, src)
  * The algorithm is based on the traditional "by hand" multiplication method, by treating the two inputs
  * (dst and src) as two 2-digit numbers, where each digit is a base-65536 digit.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (any 32-bit number, treated as unsigned)
  * @param {number} src (any 32-bit number, treated as unsigned)
  */
@@ -28709,7 +28709,7 @@ X86.fnMUL32 = function(dst, src)
  *
  * regMDHi:regMDLo = dst * regEAX
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null; AX or EAX is the implied src)
  * @returns {number} (we return dst unchanged, since it's actually DX:AX that's modified)
@@ -28754,7 +28754,7 @@ X86.fnMULw = function(dst, src)
 /**
  * fnNEGb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28770,7 +28770,7 @@ X86.fnNEGb = function(dst, src)
 /**
  * fnNEGw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28786,7 +28786,7 @@ X86.fnNEGw = function(dst, src)
 /**
  * fnNOTb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28800,7 +28800,7 @@ X86.fnNOTb = function(dst, src)
 /**
  * fnNOTw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28814,7 +28814,7 @@ X86.fnNOTw = function(dst, src)
 /**
  * fnORb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28828,7 +28828,7 @@ X86.fnORb = function(dst, src)
 /**
  * fnORw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -28842,7 +28842,7 @@ X86.fnORw = function(dst, src)
 /**
  * fnPOPw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (current value, ignored)
  * @param {number} src (new value)
  * @returns {number} dst (updated value, from src)
@@ -28856,7 +28856,7 @@ X86.fnPOPw = function(dst, src)
 /**
  * fnPUSHw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -28888,7 +28888,7 @@ X86.fnPUSHw = function(dst, src)
 /**
  * fnRCLb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -28914,7 +28914,7 @@ X86.fnRCLb = function(dst, src)
 /**
  * fnRCLw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -28940,7 +28940,7 @@ X86.fnRCLw = function(dst, src)
 /**
  * fnRCLd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -28966,7 +28966,7 @@ X86.fnRCLd = function(dst, src)
 /**
  * fnRCRb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -28992,7 +28992,7 @@ X86.fnRCRb = function(dst, src)
 /**
  * fnRCRw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29018,7 +29018,7 @@ X86.fnRCRw = function(dst, src)
 /**
  * fnRCRd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29044,7 +29044,7 @@ X86.fnRCRd = function(dst, src)
 /**
  * fnROLb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29070,7 +29070,7 @@ X86.fnROLb = function(dst, src)
 /**
  * fnROLw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29096,7 +29096,7 @@ X86.fnROLw = function(dst, src)
 /**
  * fnROLd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29116,7 +29116,7 @@ X86.fnROLd = function(dst, src)
 /**
  * fnRORb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29142,7 +29142,7 @@ X86.fnRORb = function(dst, src)
 /**
  * fnRORw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29168,7 +29168,7 @@ X86.fnRORw = function(dst, src)
 /**
  * fnRORd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL)
  * @returns {number}
@@ -29188,7 +29188,7 @@ X86.fnRORd = function(dst, src)
 /**
  * fnSARb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29208,7 +29208,7 @@ X86.fnSARb = function(dst, src)
 /**
  * fnSARw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29228,7 +29228,7 @@ X86.fnSARw = function(dst, src)
 /**
  * fnSARd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29247,7 +29247,7 @@ X86.fnSARd = function(dst, src)
 /**
  * fnSBBb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29263,7 +29263,7 @@ X86.fnSBBb = function(dst, src)
 /**
  * fnSBBw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29279,7 +29279,7 @@ X86.fnSBBw = function(dst, src)
 /**
  * fnSETO(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29292,7 +29292,7 @@ X86.fnSETO = function(dst, src)
 /**
  * fnSETNO(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29305,7 +29305,7 @@ X86.fnSETNO = function(dst, src)
 /**
  * fnSETC(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29318,7 +29318,7 @@ X86.fnSETC = function(dst, src)
 /**
  * fnSETNC(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29331,7 +29331,7 @@ X86.fnSETNC = function(dst, src)
 /**
  * fnSETZ(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29344,7 +29344,7 @@ X86.fnSETZ = function(dst, src)
 /**
  * fnSETNZ(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29357,7 +29357,7 @@ X86.fnSETNZ = function(dst, src)
 /**
  * fnSETBE(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29370,7 +29370,7 @@ X86.fnSETBE = function(dst, src)
 /**
  * fnSETNBE(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29383,7 +29383,7 @@ X86.fnSETNBE = function(dst, src)
 /**
  * fnSETS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29396,7 +29396,7 @@ X86.fnSETS = function(dst, src)
 /**
  * fnSETNS(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29409,7 +29409,7 @@ X86.fnSETNS = function(dst, src)
 /**
  * fnSETP(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29422,7 +29422,7 @@ X86.fnSETP = function(dst, src)
 /**
  * fnSETNP(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29435,7 +29435,7 @@ X86.fnSETNP = function(dst, src)
 /**
  * fnSETL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29448,7 +29448,7 @@ X86.fnSETL = function(dst, src)
 /**
  * fnSETNL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29461,7 +29461,7 @@ X86.fnSETNL = function(dst, src)
 /**
  * fnSETLE(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29474,7 +29474,7 @@ X86.fnSETLE = function(dst, src)
 /**
  * fnSETNLE(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst (ignored)
  * @param {number} src (ignored)
  * @returns {number}
@@ -29489,7 +29489,7 @@ X86.fnSETNLE = function(dst, src)
  *
  * op=0x0F,0x01,reg=0x0 (GRP7:SGDT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -29583,7 +29583,7 @@ X86.fnSGDT = function(dst, src)
 /**
  * fnSHLb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29608,7 +29608,7 @@ X86.fnSHLb = function(dst, src)
 /**
  * fnSHLw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29633,7 +29633,7 @@ X86.fnSHLw = function(dst, src)
 /**
  * fnSHLd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29653,7 +29653,7 @@ X86.fnSHLd = function(dst, src)
 /**
  * fnSHLDwi(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29666,7 +29666,7 @@ X86.fnSHLDwi = function(dst, src)
 /**
  * fnSHLDdi(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29679,7 +29679,7 @@ X86.fnSHLDdi = function(dst, src)
 /**
  * fnSHLDwCL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29692,7 +29692,7 @@ X86.fnSHLDwCL = function(dst, src)
 /**
  * fnSHLDdCL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29705,7 +29705,7 @@ X86.fnSHLDdCL = function(dst, src)
 /**
  * fnSHRb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29724,7 +29724,7 @@ X86.fnSHRb = function(dst, src)
 /**
  * fnSHRw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29743,7 +29743,7 @@ X86.fnSHRw = function(dst, src)
 /**
  * fnSHRd(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (1 or CL, or an immediate byte for 80186/80188 and up)
  * @returns {number}
@@ -29762,7 +29762,7 @@ X86.fnSHRd = function(dst, src)
 /**
  * fnSHRDwi(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29775,7 +29775,7 @@ X86.fnSHRDwi = function(dst, src)
 /**
  * fnSHRDdi(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29788,7 +29788,7 @@ X86.fnSHRDdi = function(dst, src)
 /**
  * fnSHRDwCL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29801,7 +29801,7 @@ X86.fnSHRDwCL = function(dst, src)
 /**
  * fnSHRDdCL(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29816,7 +29816,7 @@ X86.fnSHRDdCL = function(dst, src)
  *
  * op=0x0F,0x01,reg=0x1 (GRP7:SIDT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -29862,7 +29862,7 @@ X86.fnSIDT = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x0 (GRP6:SLDT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -29883,7 +29883,7 @@ X86.fnSLDT = function(dst, src)
  *
  * op=0x0F,0x01,reg=0x4 (GRP7:SMSW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -29899,7 +29899,7 @@ X86.fnSMSW = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x1 (GRP6:STR)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -29913,7 +29913,7 @@ X86.fnSTR = function(dst, src)
 /**
  * fnSUBb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29929,7 +29929,7 @@ X86.fnSUBb = function(dst, src)
 /**
  * fnSUBw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29945,7 +29945,7 @@ X86.fnSUBw = function(dst, src)
 /**
  * fnTESTib(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null; we have to supply the source ourselves)
  * @returns {number}
@@ -29962,7 +29962,7 @@ X86.fnTESTib = function(dst, src)
 /**
  * fnTESTiw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null; we have to supply the source ourselves)
  * @returns {number}
@@ -29979,7 +29979,7 @@ X86.fnTESTiw = function(dst, src)
 /**
  * fnTESTb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -29995,7 +29995,7 @@ X86.fnTESTb = function(dst, src)
 /**
  * fnTESTw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30013,7 +30013,7 @@ X86.fnTESTw = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x4 (GRP6:VERR)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -30056,7 +30056,7 @@ X86.fnVERR = function(dst, src)
  *
  * op=0x0F,0x00,reg=0x5 (GRP6:VERW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src (null)
  * @returns {number}
@@ -30099,7 +30099,7 @@ X86.fnVERW = function(dst, src)
  * like the BT/BTC/BTR/BTS instructions.  For an instruction that no one was really able to use, except
  * as a CPU stepping discriminator, that doesn't seem worth the effort.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30121,7 +30121,7 @@ X86.fnIBTS = function(dst, src)
  * like the BT/BTC/BTR/BTS instructions.  For an instruction that no one was really able to use, except
  * as a CPU stepping discriminator, that doesn't seem worth the effort.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30154,7 +30154,7 @@ X86.fnXBTS = function(dst, src)
  *
  * TODO: Implement full BACKTRACK support for XCHG instructions.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30219,7 +30219,7 @@ X86.fnXCHGrb = function(dst, src)
  *
  * TODO: Implement full BACKTRACK support for XCHG instructions (see fnXCHGrb comments).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30276,7 +30276,7 @@ X86.fnXCHGrw = function(dst, src)
 /**
  * fnXORb(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30292,7 +30292,7 @@ X86.fnXORb = function(dst, src)
 /**
  * fnXORw(dst, src)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @returns {number}
@@ -30393,7 +30393,7 @@ X86.helpSub64 = function(r64Dst, r64Src)
 /**
  * helpDECreg(w)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} w
  * @returns {number}
  */
@@ -30412,7 +30412,7 @@ X86.helpDECreg = function(w)
  *
  * Refer to: http://lxr.linux.no/linux+v2.6.22/lib/div64.c
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dstLo (low 32-bit portion of dividend)
  * @param {number} dstHi (high 32-bit portion of dividend)
  * @param {number} src (32-bit divisor)
@@ -30458,7 +30458,7 @@ X86.helpDIV32 = function(dstLo, dstHi, src)
  *
  * Refer to: http://lxr.linux.no/linux+v2.6.22/lib/div64.c
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dstLo (low 32-bit portion of dividend)
  * @param {number} dstHi (high 32-bit portion of dividend)
  * @param {number} src (32-bit divisor)
@@ -30497,7 +30497,7 @@ X86.helpIDIV32 = function(dstLo, dstHi, src)
 /**
  * helpINCreg(w)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} w
  * @returns {number}
  */
@@ -30514,7 +30514,7 @@ X86.helpINCreg = function(w)
  *
  * This is called by an 80386 control instruction (ie, MOV CR0,reg).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} l
  */
 X86.helpLoadCR0 = function(l)
@@ -30537,7 +30537,7 @@ X86.helpLoadCR0 = function(l)
  *
  * This is called by an 80386 control instruction (ie, MOV CR3,reg) or an 80386 task switch.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} l
  */
 X86.helpLoadCR3 = function(l)
@@ -30554,7 +30554,7 @@ X86.helpLoadCR3 = function(l)
 /**
  * helpSETcc()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fnSet
  */
 X86.helpSETcc = function(fnSet)
@@ -30567,7 +30567,7 @@ X86.helpSETcc = function(fnSet)
 /**
  * helpSHLDw(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count (0-31)
@@ -30590,7 +30590,7 @@ X86.helpSHLDw = function(dst, src, count)
 /**
  * helpSHLDd(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count
@@ -30609,7 +30609,7 @@ X86.helpSHLDd = function(dst, src, count)
 /**
  * helpSHRDw(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count (0-31)
@@ -30632,7 +30632,7 @@ X86.helpSHRDw = function(dst, src, count)
 /**
  * helpSHRDd(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count
@@ -30651,7 +30651,7 @@ X86.helpSHRDd = function(dst, src, count)
 /**
  * helpSRC1()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRC1 = function()
@@ -30663,7 +30663,7 @@ X86.helpSRC1 = function()
 /**
  * helpSRCCL()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRCCL = function()
@@ -30676,7 +30676,7 @@ X86.helpSRCCL = function()
 /**
  * helpSRCByte()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRCByte = function()
@@ -30689,7 +30689,7 @@ X86.helpSRCByte = function()
 /**
  * helpSRCNone()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number|null}
  */
 X86.helpSRCNone = function()
@@ -30704,7 +30704,7 @@ X86.helpSRCNone = function()
  * calculation.  So opPOPmw() does the pop, saves the popped value in regXX, and this passes src function
  * to the EA worker.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number} regXX
  */
 X86.helpSRCxx = function()
@@ -30727,7 +30727,7 @@ X86.helpSRCxx = function()
  * those pushes AND eliminate the need for pushData().  Unfortunately, load() is also used by loadIDT(), and loadIDT()
  * has different requirements (eg, pushing flags first), so it's not a trivial change.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} off
  * @param {number} sel
  */
@@ -30770,7 +30770,7 @@ X86.helpCALLF = function(off, sel)
  * how to load GDT and LDT descriptors, whereas interrupts must use setCS.loadIDT(), which deals exclusively
  * with IDT descriptors.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number|null} [nError]
  * @param {number} [nBytes] (size of opcode, if any)
@@ -30808,7 +30808,7 @@ X86.helpINT = function(nIDT, nError, nBytes = 0, nCycles = 0)
 /**
  * helpIRET()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.helpIRET = function()
 {
@@ -30910,7 +30910,7 @@ X86.helpIRET = function()
  * we may have switched to; setCSIP() returns true if a stack switch occurred, false if not, and null
  * if an error occurred.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} n
  */
 X86.helpRETF = function(n)
@@ -30957,7 +30957,7 @@ X86.helpRETF = function(n)
 /**
  * helpDIVOverflow()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.helpDIVOverflow = function()
 {
@@ -30983,7 +30983,7 @@ X86.helpDIVOverflow = function()
  * Helper to dispatch external interrupts.  nCycles defaults to 11 for the 8086/8088
  * if no alternate value is specified.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number} [nCycles] (number of cycles in addition to the default of nOpCyclesInt)
  */
@@ -30998,7 +30998,7 @@ X86.helpInterrupt = function(nIDT, nCycles = 11)
  *
  * Helper to dispatch traps (ie, exceptions that occur AFTER the instruction, with NO error code)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number} [nBytes] (size of opcode, of any)
  * @param {number} [nCycles] (number of cycles in addition to the default of nOpCyclesInt)
@@ -31014,7 +31014,7 @@ X86.helpTrap = function(nIDT, nBytes, nCycles)
  *
  * Helper to dispatch faults (ie, exceptions that occur DURING an instruction and MAY generate an error code)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nFault
  * @param {number|null} [nError] (if omitted, no error code will be pushed)
  * @param {number} [nCycles] cycle count to pass through to helpINT(), if any
@@ -31174,7 +31174,7 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
  *
  * Helper to dispatch page faults.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} addr
  * @param {boolean} fPresent
  * @param {boolean} fWrite
@@ -31200,7 +31200,7 @@ X86.helpPageFault = function(addr, fPresent, fWrite)
  * MESSAGE.FAULT.  If you want execution to continue after halting, clear MESSAGE.FAULT and/or MESSAGE.HALT,
  * or single-step over the offending instruction, which will allow the fault to be dispatched.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nFault
  * @param {number|null} [nError] (if omitted, no error code will be reported)
  * @param {boolean} [fHalt] (true to halt the CPU, false to not, undefined if "it depends")
@@ -31324,8 +31324,8 @@ X86.helpCheckFault = function(nFault, nError, fHalt)
  *
  * Helper to zero a segment register whenever transitioning to a less privileged (numerically higher) level.
  *
- * @this {CPUx86}
- * @param {Segx86} seg
+ * @this {CPUX86}
+ * @param {SegX86} seg
  */
 X86.zeroSeg = function(seg)
 {
@@ -31367,7 +31367,7 @@ X86.zeroSeg = function(seg)
 /**
  * modRegByte16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegByte16 = function(fn)
@@ -31583,7 +31583,7 @@ X86.modRegByte16 = function(fn)
 /**
  * modMemByte16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemByte16 = function(fn)
@@ -31847,7 +31847,7 @@ X86.modMemByte16 = function(fn)
 /**
  * modGrpByte16(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -32063,7 +32063,7 @@ X86.modGrpByte16 = function(afnGrp, fnSrc)
 /**
  * modRegShort16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegShort16 = function(fn)
@@ -32309,7 +32309,7 @@ X86.modRegShort16 = function(fn)
 /**
  * modMemShort16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemShort16 = function(fn)
@@ -32603,7 +32603,7 @@ X86.modMemShort16 = function(fn)
 /**
  * modGrpShort16(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -32819,7 +32819,7 @@ X86.modGrpShort16 = function(afnGrp, fnSrc)
 /**
  * modRegLong16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegLong16 = function(fn)
@@ -33064,7 +33064,7 @@ X86.modRegLong16 = function(fn)
 /**
  * modMemLong16(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemLong16 = function(fn)
@@ -33357,7 +33357,7 @@ X86.modMemLong16 = function(fn)
 /**
  * modGrpLong16(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -33572,7 +33572,7 @@ X86.modGrpLong16 = function(afnGrp, fnSrc)
 /**
  * modRegByte32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegByte32 = function(fn)
@@ -33764,7 +33764,7 @@ X86.modRegByte32 = function(fn)
 /**
  * modMemByte32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemByte32 = function(fn)
@@ -33983,7 +33983,7 @@ X86.modMemByte32 = function(fn)
 /**
  * modGrpByte32(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -34157,7 +34157,7 @@ X86.modGrpByte32 = function(afnGrp, fnSrc)
 /**
  * modRegShort32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegShort32 = function(fn)
@@ -34379,7 +34379,7 @@ X86.modRegShort32 = function(fn)
 /**
  * modMemShort32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemShort32 = function(fn)
@@ -34628,7 +34628,7 @@ X86.modMemShort32 = function(fn)
 /**
  * modGrpShort32(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -34803,7 +34803,7 @@ X86.modGrpShort32 = function(afnGrp, fnSrc)
 /**
  * modRegLong32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modRegLong32 = function(fn)
@@ -34972,7 +34972,7 @@ X86.modRegLong32 = function(fn)
 /**
  * modMemLong32(fn)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fn (dst,src)
  */
 X86.modMemLong32 = function(fn)
@@ -35157,7 +35157,7 @@ X86.modMemLong32 = function(fn)
 /**
  * modGrpLong32(afnGrp, fnSrc)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {Array.<function(number,number)>} afnGrp
  * @param {function()} fnSrc
  */
@@ -35301,7 +35301,7 @@ X86.modGrpLong32 = function(afnGrp, fnSrc)
 /**
  * modSIB(mod)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} mod
  * @returns {number}
  */
@@ -35380,7 +35380,7 @@ X86.modSIB = function(mod)
 /**
  * op=0x00 (ADD byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDmb = function()
 {
@@ -35402,7 +35402,7 @@ X86.opADDmb = function()
 /**
  * op=0x01 (ADD word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDmw = function()
 {
@@ -35412,7 +35412,7 @@ X86.opADDmw = function()
 /**
  * op=0x02 (ADD reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDrb = function()
 {
@@ -35422,7 +35422,7 @@ X86.opADDrb = function()
 /**
  * op=0x03 (ADD reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDrw = function()
 {
@@ -35432,7 +35432,7 @@ X86.opADDrw = function()
 /**
  * op=0x04 (ADD AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDALb = function()
 {
@@ -35448,7 +35448,7 @@ X86.opADDALb = function()
 /**
  * op=0x05 (ADD AX,imm16 or ADD EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADDAX = function()
 {
@@ -35462,7 +35462,7 @@ X86.opADDAX = function()
 /**
  * op=0x06 (PUSH ES)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHES = function()
 {
@@ -35482,7 +35482,7 @@ X86.opPUSHES = function()
 /**
  * op=0x07 (POP ES)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPES = function()
 {
@@ -35498,7 +35498,7 @@ X86.opPOPES = function()
 /**
  * op=0x08 (OR byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORmb = function()
 {
@@ -35508,7 +35508,7 @@ X86.opORmb = function()
 /**
  * op=0x09 (OR word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORmw = function()
 {
@@ -35518,7 +35518,7 @@ X86.opORmw = function()
 /**
  * op=0x0A (OR reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORrb = function()
 {
@@ -35528,7 +35528,7 @@ X86.opORrb = function()
 /**
  * op=0x0B (OR reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORrw = function()
 {
@@ -35538,7 +35538,7 @@ X86.opORrw = function()
 /**
  * op=0x0C (OR AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORALb = function()
 {
@@ -35550,7 +35550,7 @@ X86.opORALb = function()
 /**
  * op=0x0D (OR AX,imm16 or OR EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opORAX = function()
 {
@@ -35564,7 +35564,7 @@ X86.opORAX = function()
 /**
  * op=0x0E (PUSH CS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHCS = function()
 {
@@ -35584,7 +35584,7 @@ X86.opPUSHCS = function()
 /**
  * op=0x0F (POP CS) (undocumented on 8086/8088; replaced with opInvalid() on 80186/80188, and op0F() on 80286 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPCS = function()
 {
@@ -35598,7 +35598,7 @@ X86.opPOPCS = function()
 /**
  * op=0x0F (handler for two-byte opcodes; 80286 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.op0F = function()
 {
@@ -35608,7 +35608,7 @@ X86.op0F = function()
 /**
  * op=0x10 (ADC byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCmb = function()
 {
@@ -35618,7 +35618,7 @@ X86.opADCmb = function()
 /**
  * op=0x11 (ADC word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCmw = function()
 {
@@ -35628,7 +35628,7 @@ X86.opADCmw = function()
 /**
  * op=0x12 (ADC reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCrb = function()
 {
@@ -35638,7 +35638,7 @@ X86.opADCrb = function()
 /**
  * op=0x13 (ADC reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCrw = function()
 {
@@ -35648,7 +35648,7 @@ X86.opADCrw = function()
 /**
  * op=0x14 (ADC AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCALb = function()
 {
@@ -35660,7 +35660,7 @@ X86.opADCALb = function()
 /**
  * op=0x15 (ADC AX,imm16 or ADC EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opADCAX = function()
 {
@@ -35674,7 +35674,7 @@ X86.opADCAX = function()
 /**
  * op=0x16 (PUSH SS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHSS = function()
 {
@@ -35694,7 +35694,7 @@ X86.opPUSHSS = function()
 /**
  * op=0x17 (POP SS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPSS = function()
 {
@@ -35710,7 +35710,7 @@ X86.opPOPSS = function()
 /**
  * op=0x18 (SBB byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBmb = function()
 {
@@ -35720,7 +35720,7 @@ X86.opSBBmb = function()
 /**
  * op=0x19 (SBB word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBmw = function()
 {
@@ -35730,7 +35730,7 @@ X86.opSBBmw = function()
 /**
  * op=0x1A (SBB reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBrb = function()
 {
@@ -35740,7 +35740,7 @@ X86.opSBBrb = function()
 /**
  * op=0x1B (SBB reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBrw = function()
 {
@@ -35750,7 +35750,7 @@ X86.opSBBrw = function()
 /**
  * op=0x1C (SBB AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBALb = function()
 {
@@ -35762,7 +35762,7 @@ X86.opSBBALb = function()
 /**
  * op=0x1D (SBB AX,imm16 or SBB EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSBBAX = function()
 {
@@ -35776,7 +35776,7 @@ X86.opSBBAX = function()
 /**
  * op=0x1E (PUSH DS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHDS = function()
 {
@@ -35796,7 +35796,7 @@ X86.opPUSHDS = function()
 /**
  * op=0x1F (POP DS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPDS = function()
 {
@@ -35812,7 +35812,7 @@ X86.opPOPDS = function()
 /**
  * op=0x20 (AND byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDmb = function()
 {
@@ -35822,7 +35822,7 @@ X86.opANDmb = function()
 /**
  * op=0x21 (AND word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDmw = function()
 {
@@ -35832,7 +35832,7 @@ X86.opANDmw = function()
 /**
  * op=0x22 (AND reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDrb = function()
 {
@@ -35842,7 +35842,7 @@ X86.opANDrb = function()
 /**
  * op=0x23 (AND reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDrw = function()
 {
@@ -35852,7 +35852,7 @@ X86.opANDrw = function()
 /**
  * op=0x24 (AND AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDAL = function()
 {
@@ -35864,7 +35864,7 @@ X86.opANDAL = function()
 /**
  * op=0x25 (AND AX,imm16 or AND EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opANDAX = function()
 {
@@ -35878,7 +35878,7 @@ X86.opANDAX = function()
 /**
  * op=0x26 (ES:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opES = function()
 {
@@ -35890,7 +35890,7 @@ X86.opES = function()
 /**
  * op=0x27 (DAA)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDAA = function()
 {
@@ -35920,7 +35920,7 @@ X86.opDAA = function()
 /**
  * op=0x28 (SUB byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBmb = function()
 {
@@ -35930,7 +35930,7 @@ X86.opSUBmb = function()
 /**
  * op=0x29 (SUB word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBmw = function()
 {
@@ -35940,7 +35940,7 @@ X86.opSUBmw = function()
 /**
  * op=0x2A (SUB reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBrb = function()
 {
@@ -35950,7 +35950,7 @@ X86.opSUBrb = function()
 /**
  * op=0x2B (SUB reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBrw = function()
 {
@@ -35960,7 +35960,7 @@ X86.opSUBrw = function()
 /**
  * op=0x2C (SUB AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBALb = function()
 {
@@ -35972,7 +35972,7 @@ X86.opSUBALb = function()
 /**
  * op=0x2D (SUB AX,imm16 or SUB EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSUBAX = function()
 {
@@ -35986,7 +35986,7 @@ X86.opSUBAX = function()
 /**
  * op=0x2E (CS:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCS = function()
 {
@@ -35998,7 +35998,7 @@ X86.opCS = function()
 /**
  * op=0x2F (DAS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDAS = function()
 {
@@ -36028,7 +36028,7 @@ X86.opDAS = function()
 /**
  * op=0x30 (XOR byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORmb = function()
 {
@@ -36038,7 +36038,7 @@ X86.opXORmb = function()
 /**
  * op=0x31 (XOR word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORmw = function()
 {
@@ -36048,7 +36048,7 @@ X86.opXORmw = function()
 /**
  * op=0x32 (XOR reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORrb = function()
 {
@@ -36058,7 +36058,7 @@ X86.opXORrb = function()
 /**
  * op=0x33 (XOR reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORrw = function()
 {
@@ -36068,7 +36068,7 @@ X86.opXORrw = function()
 /**
  * op=0x34 (XOR AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORALb = function()
 {
@@ -36080,7 +36080,7 @@ X86.opXORALb = function()
 /**
  * op=0x35 (XOR AX,imm16 or XOR EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXORAX = function()
 {
@@ -36094,7 +36094,7 @@ X86.opXORAX = function()
 /**
  * op=0x36 (SS:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSS = function()
 {
@@ -36106,7 +36106,7 @@ X86.opSS = function()
 /**
  * op=0x37 (AAA)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opAAA = function()
 {
@@ -36133,7 +36133,7 @@ X86.opAAA = function()
 /**
  * op=0x38 (CMP byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPmb = function()
 {
@@ -36143,7 +36143,7 @@ X86.opCMPmb = function()
 /**
  * op=0x39 (CMP word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPmw = function()
 {
@@ -36153,7 +36153,7 @@ X86.opCMPmw = function()
 /**
  * op=0x3A (CMP reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPrb = function()
 {
@@ -36163,7 +36163,7 @@ X86.opCMPrb = function()
 /**
  * op=0x3B (CMP reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPrw = function()
 {
@@ -36173,7 +36173,7 @@ X86.opCMPrw = function()
 /**
  * op=0x3C (CMP AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPALb = function()
 {
@@ -36184,7 +36184,7 @@ X86.opCMPALb = function()
 /**
  * op=0x3D (CMP AX,imm16 or CMP EAX,imm32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPAX = function()
 {
@@ -36195,7 +36195,7 @@ X86.opCMPAX = function()
 /**
  * op=0x3E (DS:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDS = function()
 {
@@ -36207,7 +36207,7 @@ X86.opDS = function()
 /**
  * op=0x3D (AAS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opAAS = function()
 {
@@ -36230,7 +36230,7 @@ X86.opAAS = function()
 /**
  * op=0x40 (INC [E]AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCAX = function()
 {
@@ -36240,7 +36240,7 @@ X86.opINCAX = function()
 /**
  * op=0x41 (INC [E]CX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCCX = function()
 {
@@ -36250,7 +36250,7 @@ X86.opINCCX = function()
 /**
  * op=0x42 (INC [E]DX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCDX = function()
 {
@@ -36260,7 +36260,7 @@ X86.opINCDX = function()
 /**
  * op=0x43 (INC [E]BX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCBX = function()
 {
@@ -36270,7 +36270,7 @@ X86.opINCBX = function()
 /**
  * op=0x44 (INC [E]SP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCSP = function()
 {
@@ -36280,7 +36280,7 @@ X86.opINCSP = function()
 /**
  * op=0x45 (INC [E]BP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCBP = function()
 {
@@ -36290,7 +36290,7 @@ X86.opINCBP = function()
 /**
  * op=0x46 (INC [E]SI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCSI = function()
 {
@@ -36300,7 +36300,7 @@ X86.opINCSI = function()
 /**
  * op=0x47 (INC [E]DI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINCDI = function()
 {
@@ -36310,7 +36310,7 @@ X86.opINCDI = function()
 /**
  * op=0x48 (DEC [E]AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECAX = function()
 {
@@ -36320,7 +36320,7 @@ X86.opDECAX = function()
 /**
  * op=0x49 (DEC [E]CX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECCX = function()
 {
@@ -36330,7 +36330,7 @@ X86.opDECCX = function()
 /**
  * op=0x4A (DEC [E]DX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECDX = function()
 {
@@ -36340,7 +36340,7 @@ X86.opDECDX = function()
 /**
  * op=0x4B (DEC [E]BX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECBX = function()
 {
@@ -36350,7 +36350,7 @@ X86.opDECBX = function()
 /**
  * op=0x4C (DEC [E]SP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECSP = function()
 {
@@ -36360,7 +36360,7 @@ X86.opDECSP = function()
 /**
  * op=0x4D (DEC [E]BP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECBP = function()
 {
@@ -36370,7 +36370,7 @@ X86.opDECBP = function()
 /**
  * op=0x4E (DEC [E]SI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECSI = function()
 {
@@ -36380,7 +36380,7 @@ X86.opDECSI = function()
 /**`
  * op=0x4F (DEC [E]DI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opDECDI = function()
 {
@@ -36390,7 +36390,7 @@ X86.opDECDI = function()
 /**
  * op=0x50 (PUSH [E]AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHAX = function()
 {
@@ -36404,7 +36404,7 @@ X86.opPUSHAX = function()
 /**
  * op=0x51 (PUSH [E]CX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHCX = function()
 {
@@ -36418,7 +36418,7 @@ X86.opPUSHCX = function()
 /**
  * op=0x52 (PUSH [E]DX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHDX = function()
 {
@@ -36432,7 +36432,7 @@ X86.opPUSHDX = function()
 /**
  * op=0x53 (PUSH [E]BX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHBX = function()
 {
@@ -36492,7 +36492,7 @@ X86.opPUSHBX = function()
  *      &0E4E:0721 58              POP      AX
  *      &0E4E:0722 CF              IRET
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHSP_8086 = function()
 {
@@ -36504,7 +36504,7 @@ X86.opPUSHSP_8086 = function()
 /**
  * op=0x54 (PUSH [E]SP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHSP = function()
 {
@@ -36515,7 +36515,7 @@ X86.opPUSHSP = function()
 /**
  * op=0x55 (PUSH [E]BP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHBP = function()
 {
@@ -36529,7 +36529,7 @@ X86.opPUSHBP = function()
 /**
  * op=0x56 (PUSH [E]SI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHSI = function()
 {
@@ -36543,7 +36543,7 @@ X86.opPUSHSI = function()
 /**
  * op=0x57 (PUSH [E]DI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHDI = function()
 {
@@ -36557,7 +36557,7 @@ X86.opPUSHDI = function()
 /**
  * op=0x58 (POP [E]AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPAX = function()
 {
@@ -36571,7 +36571,7 @@ X86.opPOPAX = function()
 /**
  * op=0x59 (POP [E]CX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPCX = function()
 {
@@ -36585,7 +36585,7 @@ X86.opPOPCX = function()
 /**
  * op=0x5A (POP [E]DX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPDX = function()
 {
@@ -36599,7 +36599,7 @@ X86.opPOPDX = function()
 /**
  * op=0x5B (POP [E]BX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPBX = function()
 {
@@ -36613,7 +36613,7 @@ X86.opPOPBX = function()
 /**
  * op=0x5C (POP [E]SP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPSP = function()
 {
@@ -36624,7 +36624,7 @@ X86.opPOPSP = function()
 /**
  * op=0x5D (POP [E]BP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPBP = function()
 {
@@ -36638,7 +36638,7 @@ X86.opPOPBP = function()
 /**
  * op=0x5E (POP [E]SI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPSI = function()
 {
@@ -36652,7 +36652,7 @@ X86.opPOPSI = function()
 /**
  * op=0x5F (POP [E]DI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPDI = function()
 {
@@ -36666,7 +36666,7 @@ X86.opPOPDI = function()
 /**
  * op=0x60 (PUSHA) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHA = function()
 {
@@ -36716,7 +36716,7 @@ X86.opPUSHA = function()
 /**
  * op=0x61 (POPA) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPA = function()
 {
@@ -36766,7 +36766,7 @@ X86.opPOPA = function()
 /**
  * op=0x62 (BOUND reg,word) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBOUND = function()
 {
@@ -36776,7 +36776,7 @@ X86.opBOUND = function()
 /**
  * op=0x63 (ARPL word,reg) (80286 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opARPL = function()
 {
@@ -36815,7 +36815,7 @@ X86.opARPL = function()
 /**
  * op=0x64 (FS:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opFS = function()
 {
@@ -36827,7 +36827,7 @@ X86.opFS = function()
 /**
  * op=0x65 (GS:)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGS = function()
 {
@@ -36841,7 +36841,7 @@ X86.opGS = function()
  *
  * TODO: Review other effective operand-size criteria, cycle count, etc.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOS = function()
 {
@@ -36867,7 +36867,7 @@ X86.opOS = function()
  *
  * TODO: Review other effective address-size criteria, cycle count, etc.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opAS = function()
 {
@@ -36904,7 +36904,7 @@ X86.opAS = function()
 /**
  * op=0x68 (PUSH imm) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHn = function()
 {
@@ -36915,7 +36915,7 @@ X86.opPUSHn = function()
 /**
  * op=0x69 (IMUL reg,word,imm) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opIMULn = function()
 {
@@ -36925,7 +36925,7 @@ X86.opIMULn = function()
 /**
  * op=0x6A (PUSH imm8) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSH8 = function()
 {
@@ -36937,7 +36937,7 @@ X86.opPUSH8 = function()
 /**
  * op=0x6B (IMUL reg,word,imm8) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opIMUL8 = function()
 {
@@ -36949,7 +36949,7 @@ X86.opIMUL8 = function()
  *
  * NOTE: Segment overrides are ignored for this instruction, so we must use segES instead of segData.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINSb = function()
 {
@@ -36996,7 +36996,7 @@ X86.opINSb = function()
  *
  * NOTE: Segment overrides are ignored for this instruction, so we must use segDS instead of segData.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINSw = function()
 {
@@ -37046,7 +37046,7 @@ X86.opINSw = function()
  * NOTE: Unlike INS, whose destination is always ES, the source (DS) can be overridden, so we use segData
  * (eg, the CS: OUTSB that OS/2 2.0 uses to load the VGA DAC from its own code segment).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTSb = function()
 {
@@ -37091,7 +37091,7 @@ X86.opOUTSb = function()
  *
  * NOTE: Unlike INS, whose destination is always ES, the source (DS) can be overridden, so we use segData.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTSw = function()
 {
@@ -37137,7 +37137,7 @@ X86.opOUTSw = function()
 /**
  * op=0x70 (JO disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJO = function()
 {
@@ -37153,7 +37153,7 @@ X86.opJO = function()
 /**
  * op=0x71 (JNO disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNO = function()
 {
@@ -37169,7 +37169,7 @@ X86.opJNO = function()
 /**
  * op=0x72 (JC disp, aka JB disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJC = function()
 {
@@ -37185,7 +37185,7 @@ X86.opJC = function()
 /**
  * op=0x73 (JNC disp, aka JAE disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNC = function()
 {
@@ -37201,7 +37201,7 @@ X86.opJNC = function()
 /**
  * op=0x74 (JZ disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJZ = function()
 {
@@ -37217,7 +37217,7 @@ X86.opJZ = function()
 /**
  * op=0x75 (JNZ disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNZ = function()
 {
@@ -37233,7 +37233,7 @@ X86.opJNZ = function()
 /**
  * op=0x76 (JBE disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJBE = function()
 {
@@ -37249,7 +37249,7 @@ X86.opJBE = function()
 /**
  * op=0x77 (JNBE disp, JA disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNBE = function()
 {
@@ -37265,7 +37265,7 @@ X86.opJNBE = function()
 /**
  * op=0x78 (JS disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJS = function()
 {
@@ -37281,7 +37281,7 @@ X86.opJS = function()
 /**
  * op=0x79 (JNS disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNS = function()
 {
@@ -37297,7 +37297,7 @@ X86.opJNS = function()
 /**
  * op=0x7A (JP disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJP = function()
 {
@@ -37313,7 +37313,7 @@ X86.opJP = function()
 /**
  * op=0x7B (JNP disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNP = function()
 {
@@ -37329,7 +37329,7 @@ X86.opJNP = function()
 /**
  * op=0x7C (JL disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJL = function()
 {
@@ -37345,7 +37345,7 @@ X86.opJL = function()
 /**
  * op=0x7D (JNL disp, aka JGE disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNL = function()
 {
@@ -37361,7 +37361,7 @@ X86.opJNL = function()
 /**
  * op=0x7E (JLE disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJLE = function()
 {
@@ -37377,7 +37377,7 @@ X86.opJLE = function()
 /**
  * op=0x7F (JNLE disp, aka JG disp)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNLE = function()
 {
@@ -37393,7 +37393,7 @@ X86.opJNLE = function()
 /**
  * op=0x80/0x82 (GRP1 byte,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP1b = function()
 {
@@ -37404,7 +37404,7 @@ X86.opGRP1b = function()
 /**
  * op=0x81 (GRP1 word,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP1w = function()
 {
@@ -37419,7 +37419,7 @@ X86.opGRP1w = function()
  * so the worker functions (ie, the functions listed in aOpGrp1w[]) MUST mask their result with maskData,
  * to avoid setting bits beyond the current operand size.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP1sw = function()
 {
@@ -37430,7 +37430,7 @@ X86.opGRP1sw = function()
 /**
  * op=0x84 (TEST reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opTESTrb = function()
 {
@@ -37440,7 +37440,7 @@ X86.opTESTrb = function()
 /**
  * op=0x85 (TEST reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opTESTrw = function()
 {
@@ -37453,7 +37453,7 @@ X86.opTESTrw = function()
  * NOTE: The XCHG instruction is unique in that both src and dst are both read and written;
  * see fnXCHGrb() for how we deal with this special case.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGrb = function()
 {
@@ -37486,7 +37486,7 @@ X86.opXCHGrb = function()
  * NOTE: The XCHG instruction is unique in that both src and dst are both read and written;
  * see fnXCHGrw() for how we deal with this special case.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGrw = function()
 {
@@ -37496,7 +37496,7 @@ X86.opXCHGrw = function()
 /**
  * op=0x88 (MOV byte,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVmb = function()
 {
@@ -37510,7 +37510,7 @@ X86.opMOVmb = function()
 /**
  * op=0x89 (MOV word,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVmw = function()
 {
@@ -37524,7 +37524,7 @@ X86.opMOVmw = function()
 /**
  * op=0x8A (MOV reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVrb = function()
 {
@@ -37534,7 +37534,7 @@ X86.opMOVrb = function()
 /**
  * op=0x8B (MOV reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVrw = function()
 {
@@ -37547,7 +37547,7 @@ X86.opMOVrw = function()
  * NOTE: Since the ModRM decoders deal only with general-purpose registers, we rely on our helper
  * function (fnMOVwsr) to select the appropriate segment register and replace the decoder's src operand.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVwsr = function()
 {
@@ -37561,7 +37561,7 @@ X86.opMOVwsr = function()
 /**
  * op=0x8D (LEA reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLEA = function()
 {
@@ -37577,7 +37577,7 @@ X86.opLEA = function()
  * helper function (fnMOVsrw) to make a note of which general-purpose register will be overwritten,
  * so that we can restore it after moving the updated value to the correct segment register.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVsrw = function()
 {
@@ -37638,7 +37638,7 @@ X86.opMOVsrw = function()
 /**
  * op=0x8F (POP word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPmw = function()
 {
@@ -37677,7 +37677,7 @@ X86.opPOPmw = function()
 /**
  * op=0x90 (NOP, aka XCHG AX,AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opNOP = function()
 {
@@ -37695,7 +37695,7 @@ X86.opNOP = function()
 /**
  * op=0x91 (XCHG AX,CX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGCX = function()
 {
@@ -37712,7 +37712,7 @@ X86.opXCHGCX = function()
 /**
  * op=0x92 (XCHG AX,DX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGDX = function()
 {
@@ -37729,7 +37729,7 @@ X86.opXCHGDX = function()
 /**
  * op=0x93 (XCHG AX,BX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGBX = function()
 {
@@ -37746,7 +37746,7 @@ X86.opXCHGBX = function()
 /**
  * op=0x94 (XCHG AX,SP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGSP = function()
 {
@@ -37761,7 +37761,7 @@ X86.opXCHGSP = function()
 /**
  * op=0x95 (XCHG AX,BP)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGBP = function()
 {
@@ -37778,7 +37778,7 @@ X86.opXCHGBP = function()
 /**
  * op=0x96 (XCHG AX,SI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGSI = function()
 {
@@ -37795,7 +37795,7 @@ X86.opXCHGSI = function()
 /**
  * op=0x97 (XCHG AX,DI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXCHGDI = function()
 {
@@ -37815,7 +37815,7 @@ X86.opXCHGDI = function()
  * NOTE: The 16-bit form (CBW) sign-extends AL into AX, whereas the 32-bit form (CWDE) sign-extends AX into EAX;
  * CWDE is similar to CWD, except that the destination is EAX rather than DX:AX.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCBW = function()
 {
@@ -37835,7 +37835,7 @@ X86.opCBW = function()
  * NOTE: The 16-bit form (CWD) sign-extends AX, producing a 32-bit result in DX:AX, while the 32-bit form (CDQ)
  * sign-extends EAX, producing a 64-bit result in EDX:EAX.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCWD = function()
 {
@@ -37852,7 +37852,7 @@ X86.opCWD = function()
 /**
  * op=0x9A (CALL seg:off)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCALLF = function()
 {
@@ -37863,19 +37863,19 @@ X86.opCALLF = function()
 /**
  * op=0x9B (WAIT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opWAIT = function()
 {
     if (!this.fpu || !this.fpu.opWAIT()) {
-        this.nStepCycles -= 3;     // FPUx86.opWAIT() is required to charge some number of cycles if it returns true
+        this.nStepCycles -= 3;     // FPUX86.opWAIT() is required to charge some number of cycles if it returns true
     }
 };
 
 /**
  * op=0x9C (PUSHF/PUSHFD)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHF = function()
 {
@@ -37912,7 +37912,7 @@ X86.opPUSHF = function()
 /**
  * op=0x9D (POPF/POPFD)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPF = function()
 {
@@ -37939,7 +37939,7 @@ X86.opPOPF = function()
 /**
  * op=0x9E (SAHF)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSAHF = function()
 {
@@ -37965,7 +37965,7 @@ X86.opSAHF = function()
 /**
  * op=0x9F (LAHF)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLAHF = function()
 {
@@ -37979,7 +37979,7 @@ X86.opLAHF = function()
 /**
  * op=0xA0 (MOV AL,mem)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVALm = function()
 {
@@ -37991,7 +37991,7 @@ X86.opMOVALm = function()
 /**
  * op=0xA1 (MOV [E]AX,mem)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVAXm = function()
 {
@@ -38005,7 +38005,7 @@ X86.opMOVAXm = function()
 /**
  * op=0xA2 (MOV mem,AL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVmAL = function()
 {
@@ -38020,7 +38020,7 @@ X86.opMOVmAL = function()
 /**
  * op=0xA3 (MOV mem,AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVmAX = function()
 {
@@ -38037,7 +38037,7 @@ X86.opMOVmAX = function()
 /**
  * op=0xA4 (MOVSB)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSb = function()
 {
@@ -38078,7 +38078,7 @@ X86.opMOVSb = function()
 /**
  * op=0xA5 (MOVSW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSw = function()
 {
@@ -38119,7 +38119,7 @@ X86.opMOVSw = function()
 /**
  * op=0xA6 (CMPSB)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPSb = function()
 {
@@ -38164,7 +38164,7 @@ X86.opCMPSb = function()
 /**
  * op=0xA7 (CMPSW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMPSw = function()
 {
@@ -38209,7 +38209,7 @@ X86.opCMPSw = function()
 /**
  * op=0xA8 (TEST AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opTESTALb = function()
 {
@@ -38220,7 +38220,7 @@ X86.opTESTALb = function()
 /**
  * op=0xA9 (TEST [E]AX,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opTESTAX = function()
 {
@@ -38233,7 +38233,7 @@ X86.opTESTAX = function()
  *
  * NOTES: Segment overrides are ignored for this instruction, so we must use segES instead of segData.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSTOSb = function()
 {
@@ -38295,7 +38295,7 @@ X86.opSTOSb = function()
  *
  * NOTES: Segment overrides are ignored for this instruction, so we must use segES instead of segData.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSTOSw = function()
 {
@@ -38337,7 +38337,7 @@ X86.opSTOSw = function()
 /**
  * op=0xAC (LODSB)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLODSb = function()
 {
@@ -38371,7 +38371,7 @@ X86.opLODSb = function()
 /**
  * op=0xAD (LODSW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLODSw = function()
 {
@@ -38407,7 +38407,7 @@ X86.opLODSw = function()
 /**
  * op=0xAE (SCASB)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSCASb = function()
 {
@@ -38450,7 +38450,7 @@ X86.opSCASb = function()
 /**
  * op=0xAF (SCASW)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSCASw = function()
 {
@@ -38493,7 +38493,7 @@ X86.opSCASw = function()
 /**
  * op=0xB0 (MOV AL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVALb = function()
 {
@@ -38505,7 +38505,7 @@ X86.opMOVALb = function()
 /**
  * op=0xB1 (MOV CL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVCLb = function()
 {
@@ -38517,7 +38517,7 @@ X86.opMOVCLb = function()
 /**
  * op=0xB2 (MOV DL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVDLb = function()
 {
@@ -38529,7 +38529,7 @@ X86.opMOVDLb = function()
 /**
  * op=0xB3 (MOV BL,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVBLb = function()
 {
@@ -38541,7 +38541,7 @@ X86.opMOVBLb = function()
 /**
  * op=0xB4 (MOV AH,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVAHb = function()
 {
@@ -38553,7 +38553,7 @@ X86.opMOVAHb = function()
 /**
  * op=0xB5 (MOV CH,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVCHb = function()
 {
@@ -38565,7 +38565,7 @@ X86.opMOVCHb = function()
 /**
  * op=0xB6 (MOV DH,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVDHb = function()
 {
@@ -38577,7 +38577,7 @@ X86.opMOVDHb = function()
 /**
  * op=0xB7 (MOV BH,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVBHb = function()
 {
@@ -38589,7 +38589,7 @@ X86.opMOVBHb = function()
 /**
  * op=0xB8 (MOV [E]AX,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVAX = function()
 {
@@ -38603,7 +38603,7 @@ X86.opMOVAX = function()
 /**
  * op=0xB9 (MOV [E]CX,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVCX = function()
 {
@@ -38617,7 +38617,7 @@ X86.opMOVCX = function()
 /**
  * op=0xBA (MOV [E]DX,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVDX = function()
 {
@@ -38631,7 +38631,7 @@ X86.opMOVDX = function()
 /**
  * op=0xBB (MOV [E]BX,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVBX = function()
 {
@@ -38645,7 +38645,7 @@ X86.opMOVBX = function()
 /**
  * op=0xBC (MOV [E]SP,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSP = function()
 {
@@ -38656,7 +38656,7 @@ X86.opMOVSP = function()
 /**
  * op=0xBD (MOV [E]BP,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVBP = function()
 {
@@ -38670,7 +38670,7 @@ X86.opMOVBP = function()
 /**
  * op=0xBE (MOV [E]SI,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSI = function()
 {
@@ -38684,7 +38684,7 @@ X86.opMOVSI = function()
 /**
  * op=0xBF (MOV [E]DI,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVDI = function()
 {
@@ -38698,7 +38698,7 @@ X86.opMOVDI = function()
 /**
  * op=0xC0 (GRP2 byte,imm8) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2bn = function()
 {
@@ -38708,7 +38708,7 @@ X86.opGRP2bn = function()
 /**
  * op=0xC1 (GRP2 word,imm) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2wn = function()
 {
@@ -38718,7 +38718,7 @@ X86.opGRP2wn = function()
 /**
  * op=0xC2 (RET n)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opRETn = function()
 {
@@ -38732,7 +38732,7 @@ X86.opRETn = function()
 /**
  * op=0xC3 (RET)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opRET = function()
 {
@@ -38746,7 +38746,7 @@ X86.opRET = function()
  *
  * This is like a "MOV reg,rm" operation, but it also loads ES from the next word.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLES = function()
 {
@@ -38758,7 +38758,7 @@ X86.opLES = function()
  *
  * This is like a "MOV reg,rm" operation, but it also loads DS from the next word.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLDS = function()
 {
@@ -38768,7 +38768,7 @@ X86.opLDS = function()
 /**
  * op=0xC6 (MOV byte,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVb = function()
 {
@@ -38782,7 +38782,7 @@ X86.opMOVb = function()
 /**
  * op=0xC7 (MOV word,imm)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVw = function()
 {
@@ -38796,7 +38796,7 @@ X86.opMOVw = function()
 /**
  * op=0xC8 (ENTER imm16,imm8) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opENTER = function()
 {
@@ -38831,7 +38831,7 @@ X86.opENTER = function()
 /**
  * op=0xC9 (LEAVE) (80186/80188 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLEAVE = function()
 {
@@ -38854,7 +38854,7 @@ X86.opLEAVE = function()
 /**
  * op=0xCA (RETF n)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opRETFn = function()
 {
@@ -38865,7 +38865,7 @@ X86.opRETFn = function()
 /**
  * op=0xCB (RETF)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opRETF = function()
 {
@@ -38876,7 +38876,7 @@ X86.opRETF = function()
 /**
  * op=0xCC (INT 3)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINT3 = function()
 {
@@ -38900,7 +38900,7 @@ X86.opINT3 = function()
 /**
  * op=0xCD (INT n)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINTn = function()
 {
@@ -38927,7 +38927,7 @@ X86.opINTn = function()
 /**
  * op=0xCE (INTO: INT 4 if OF set)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINTO = function()
 {
@@ -38949,7 +38949,7 @@ X86.opINTO = function()
 /**
  * op=0xCF (IRET)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opIRET = function()
 {
@@ -38968,7 +38968,7 @@ X86.opIRET = function()
 /**
  * op=0xD0 (GRP2 byte,1)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2b1 = function()
 {
@@ -38978,7 +38978,7 @@ X86.opGRP2b1 = function()
 /**
  * op=0xD1 (GRP2 word,1)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2w1 = function()
 {
@@ -38988,7 +38988,7 @@ X86.opGRP2w1 = function()
 /**
  * op=0xD2 (GRP2 byte,CL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2bCL = function()
 {
@@ -38998,7 +38998,7 @@ X86.opGRP2bCL = function()
 /**
  * op=0xD3 (GRP2 word,CL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP2wCL = function()
 {
@@ -39044,7 +39044,7 @@ X86.opGRP2wCL = function()
  *      This instruction exists in this form on all Intel x86 processors. See the file [AAM.ASM](/docs/x86/ops/AAM/AAM.ASM)
  *      for diagnostics source code for this instruction.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opAAM = function()
 {
@@ -39093,7 +39093,7 @@ X86.opAAM = function()
  * TODO: Confirm on real hardware that flags reflect the result of the final addition (ie, that the result of the
  * intermediate multiplication is irrelevant); it also might be nice to confirm that an operand override has no effect.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opAAD = function()
 {
@@ -39112,7 +39112,7 @@ X86.opAAD = function()
  *
  * WARNING: I have no idea how many clocks this instruction originally required, so for now, I'm going with a minimum of 2.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSALC = function()
 {
@@ -39123,7 +39123,7 @@ X86.opSALC = function()
 /**
  * op=0xD7 (XLAT)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXLAT = function()
 {
@@ -39137,7 +39137,7 @@ X86.opXLAT = function()
 /**
  * opESC()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} bOpcode
  */
 X86.opESC = function(bOpcode)
@@ -39149,7 +39149,7 @@ X86.opESC = function(bOpcode)
 /**
  * op=0xD8 (ESC0)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC0 = function()
 {
@@ -39159,7 +39159,7 @@ X86.opESC0 = function()
 /**
  * op=0xD9 (ESC1)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC1 = function()
 {
@@ -39169,7 +39169,7 @@ X86.opESC1 = function()
 /**
  * op=0xDA (ESC2)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC2 = function()
 {
@@ -39179,7 +39179,7 @@ X86.opESC2 = function()
 /**
  * op=0xDB (ESC3)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC3 = function()
 {
@@ -39189,7 +39189,7 @@ X86.opESC3 = function()
 /**
  * op=0xDC (ESC4)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC4 = function()
 {
@@ -39199,7 +39199,7 @@ X86.opESC4 = function()
 /**
  * op=0xDD (ESC5)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC5 = function()
 {
@@ -39209,7 +39209,7 @@ X86.opESC5 = function()
 /**
  * op=0xDE (ESC6)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC6 = function()
 {
@@ -39219,7 +39219,7 @@ X86.opESC6 = function()
 /**
  * op=0xDF (ESC7)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opESC7 = function()
 {
@@ -39233,7 +39233,7 @@ X86.opESC7 = function()
  * rely on the ADDRESS override setting for determining whether CX or ECX will be used,
  * even though it seems counter-intuitive; ditto for the REP prefix.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOOPNZ = function()
 {
@@ -39255,7 +39255,7 @@ X86.opLOOPNZ = function()
  * rely on the ADDRESS override setting for determining whether CX or ECX will be used,
  * even though it seems counter-intuitive; ditto for the REP prefix.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOOPZ = function()
 {
@@ -39277,7 +39277,7 @@ X86.opLOOPZ = function()
  * rely on the ADDRESS override setting for determining whether CX or ECX will be used,
  * even though it seems counter-intuitive; ditto for the REP prefix.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOOP = function()
 {
@@ -39299,7 +39299,7 @@ X86.opLOOP = function()
  * rely on the ADDRESS override setting for determining whether CX or ECX will be used,
  * even though it seems counter-intuitive; ditto for the REP prefix.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJCXZ = function()
 {
@@ -39315,7 +39315,7 @@ X86.opJCXZ = function()
 /**
  * op=0xE4 (IN AL,port)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINb = function()
 {
@@ -39329,7 +39329,7 @@ X86.opINb = function()
 /**
  * op=0xE5 (IN AX,port)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINw = function()
 {
@@ -39346,7 +39346,7 @@ X86.opINw = function()
 /**
  * op=0xE6 (OUT port,AL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTb = function()
 {
@@ -39359,7 +39359,7 @@ X86.opOUTb = function()
 /**
  * op=0xE7 (OUT port,AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTw = function()
 {
@@ -39372,7 +39372,7 @@ X86.opOUTw = function()
 /**
  * op=0xE8 (CALL disp16)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCALL = function()
 {
@@ -39387,7 +39387,7 @@ X86.opCALL = function()
 /**
  * op=0xE9 (JMP disp16)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJMP = function()
 {
@@ -39399,7 +39399,7 @@ X86.opJMP = function()
 /**
  * op=0xEA (JMP seg:off)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJMPF = function()
 {
@@ -39410,7 +39410,7 @@ X86.opJMPF = function()
 /**
  * op=0xEB (JMP short disp8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJMPs = function()
 {
@@ -39422,7 +39422,7 @@ X86.opJMPs = function()
 /**
  * op=0xEC (IN AL,dx)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINDXb = function()
 {
@@ -39436,7 +39436,7 @@ X86.opINDXb = function()
 /**
  * op=0xED (IN AX,dx)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINDXw = function()
 {
@@ -39453,7 +39453,7 @@ X86.opINDXw = function()
 /**
  * op=0xEE (OUT dx,AL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTDXb = function()
 {
@@ -39467,7 +39467,7 @@ X86.opOUTDXb = function()
 /**
  * op=0xEF (OUT dx,AX)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opOUTDXw = function()
 {
@@ -39508,7 +39508,7 @@ X86.opOUTDXw = function()
  * for PC ATs, so either stick with an 80286 machine, or patch the LOCK instruction with a NOP.
  * See https://www.pcjs.org/software/pcx86/sys/unix/minix/1.1/pc-at/.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOCK = function()
 {
@@ -39524,7 +39524,7 @@ X86.opLOCK = function()
  * For the 80186 and 80286, and we treat it as undefined.  Starting with the 80386, this opcode is known as INT1
  * or ICEBP, since it effectively performs an INT 0x01 but is normally only performed with an ICE.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opINT1 = function()
 {
@@ -39537,7 +39537,7 @@ X86.opINT1 = function()
 /**
  * op=0xF2 (REPNZ:) (repeat CMPS or SCAS until NZ; repeat MOVS, LODS, or STOS unconditionally)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opREPNZ = function()
 {
@@ -39548,7 +39548,7 @@ X86.opREPNZ = function()
 /**
  * op=0xF3 (REPZ:) (repeat CMPS or SCAS until Z; repeat MOVS, LODS, or STOS unconditionally)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opREPZ = function()
 {
@@ -39570,7 +39570,7 @@ X86.opREPZ = function()
  *
  * On the 80386, we now throw GP_FAULT when operating in V86 mode, but we still don't check CPL on an 80286.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opHLT = function()
 {
@@ -39610,7 +39610,7 @@ X86.opHLT = function()
 /**
  * op=0xF5 (CMC)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCMC = function()
 {
@@ -39637,7 +39637,7 @@ X86.opCMC = function()
  *
  * Similar issues with IMUL (and DIV and IDIV) are resolved using the same special variable(s).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP3b = function()
 {
@@ -39663,7 +39663,7 @@ X86.opGRP3b = function()
  * updated.  This also relieves us from having to decode any part of the ModRM byte, so maybe
  * it's not such a bad work-around after all.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP3w = function()
 {
@@ -39678,7 +39678,7 @@ X86.opGRP3w = function()
 /**
  * op=0xF8 (CLC)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCLC = function()
 {
@@ -39689,7 +39689,7 @@ X86.opCLC = function()
 /**
  * op=0xF9 (STC)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSTC = function()
 {
@@ -39700,7 +39700,7 @@ X86.opSTC = function()
 /**
  * op=0xFA (CLI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCLI = function()
 {
@@ -39720,7 +39720,7 @@ X86.opCLI = function()
 /**
  * op=0xFB (STI)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSTI = function()
 {
@@ -39741,7 +39741,7 @@ X86.opSTI = function()
 /**
  * op=0xFC (CLD)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCLD = function()
 {
@@ -39752,7 +39752,7 @@ X86.opCLD = function()
 /**
  * op=0xFD (STD)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSTD = function()
 {
@@ -39763,7 +39763,7 @@ X86.opSTD = function()
 /**
  * op=0xFE (GRP4 byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP4b = function()
 {
@@ -39773,7 +39773,7 @@ X86.opGRP4b = function()
 /**
  * op=0xFF (GRP4 word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP4w = function()
 {
@@ -39783,7 +39783,7 @@ X86.opGRP4w = function()
 /**
  * opInvalid()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opInvalid = function()
 {
@@ -39793,7 +39793,7 @@ X86.opInvalid = function()
 /**
  * opUndefined()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opUndefined = function()
 {
@@ -39805,7 +39805,7 @@ X86.opUndefined = function()
 /**
  * opTBD()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opTBD = function()
 {
@@ -40007,7 +40007,7 @@ X86.aOpGrp4w = [
 /**
  * op=0x0F,0x00 (GRP6 mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP6 = function()
 {
@@ -40021,7 +40021,7 @@ X86.opGRP6 = function()
 /**
  * op=0x0F,0x01 (GRP7 mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP7 = function()
 {
@@ -40037,7 +40037,7 @@ X86.opGRP7 = function()
  *
  * op=0x0F,0x02 (LAR reg,mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLAR = function()
 {
@@ -40056,7 +40056,7 @@ X86.opLAR = function()
  *
  * op=0x0F,0x03 (LSL reg,mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLSL = function()
 {
@@ -40106,7 +40106,7 @@ X86.opLSL = function()
  *          85A-85F                        IDTR
  *          860-865                        TSS descriptor cache
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOADALL286 = function()
 {
@@ -40174,7 +40174,7 @@ X86.opLOADALL286 = function()
  *
  * op=0x0F,0x06 (CLTS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opCLTS = function()
 {
@@ -40273,7 +40273,7 @@ X86.opCLTS = function()
  *      In particular, the LIMIT field loaded for a page granular segment gives a byte granular limit, so should
  *      contain the page limit*4096 plus 4095.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLOADALL386 = function()
 {
@@ -40356,7 +40356,7 @@ X86.opLOADALL386 = function()
  * And in fact, the COMPAQ DeskPro 386 ROM BIOS executes this instruction with MOD set to 00, so we have
  * to ignore it.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVrc = function()
 {
@@ -40405,7 +40405,7 @@ X86.opMOVrc = function()
  * NOTE: Since this instruction uses only 32-bit general-purpose registers, our ModRM decoders
  * are going to be more hindrance than help, so we fully decode and execute the instruction ourselves.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVrd = function()
 {
@@ -40454,7 +40454,7 @@ X86.opMOVrd = function()
  * And in fact, the COMPAQ DeskPro 386 ROM BIOS executes this instruction with MOD set to 00, so we have
  * to ignore it.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVcr = function()
 {
@@ -40503,7 +40503,7 @@ X86.opMOVcr = function()
  * NOTE: Since this instruction uses only 32-bit general-purpose registers, our ModRM decoders
  * are going to be more hindrance than help, so we fully decode and execute the instruction ourselves.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVdr = function()
 {
@@ -40549,7 +40549,7 @@ X86.opMOVdr = function()
  * NOTE: Since this instruction uses only 32-bit general-purpose registers, our ModRM decoders
  * are going to be more hindrance than help, so we fully decode and execute the instruction ourselves.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVrt = function()
 {
@@ -40595,7 +40595,7 @@ X86.opMOVrt = function()
  * NOTE: Since this instruction uses only 32-bit general-purpose registers, our ModRM decoders
  * are going to be more hindrance than help, so we fully decode and execute the instruction ourselves.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVtr = function()
 {
@@ -40659,7 +40659,7 @@ X86.opMOVtr = function()
  *
  * op=0x0F,0x80 (JO rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJOw = function()
 {
@@ -40677,7 +40677,7 @@ X86.opJOw = function()
  *
  * op=0x0F,0x81 (JNO rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNOw = function()
 {
@@ -40695,7 +40695,7 @@ X86.opJNOw = function()
  *
  * op=0x0F,0x82 (JC rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJCw = function()
 {
@@ -40713,7 +40713,7 @@ X86.opJCw = function()
  *
  * op=0x0F,0x83 (JNC rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNCw = function()
 {
@@ -40731,7 +40731,7 @@ X86.opJNCw = function()
  *
  * op=0x0F,0x84 (JZ rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJZw = function()
 {
@@ -40749,7 +40749,7 @@ X86.opJZw = function()
  *
  * op=0x0F,0x85 (JNZ rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNZw = function()
 {
@@ -40767,7 +40767,7 @@ X86.opJNZw = function()
  *
  * op=0x0F,0x86 (JBE rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJBEw = function()
 {
@@ -40785,7 +40785,7 @@ X86.opJBEw = function()
  *
  * op=0x0F,0x87 (JNBE rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNBEw = function()
 {
@@ -40803,7 +40803,7 @@ X86.opJNBEw = function()
  *
  * op=0x0F,0x88 (JS rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJSw = function()
 {
@@ -40821,7 +40821,7 @@ X86.opJSw = function()
  *
  * op=0x0F,0x89 (JNS rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNSw = function()
 {
@@ -40839,7 +40839,7 @@ X86.opJNSw = function()
  *
  * op=0x0F,0x8A (JP rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJPw = function()
 {
@@ -40857,7 +40857,7 @@ X86.opJPw = function()
  *
  * op=0x0F,0x8B (JNP rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNPw = function()
 {
@@ -40875,7 +40875,7 @@ X86.opJNPw = function()
  *
  * op=0x0F,0x8C (JL rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJLw = function()
 {
@@ -40893,7 +40893,7 @@ X86.opJLw = function()
  *
  * op=0x0F,0x8D (JNL rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNLw = function()
 {
@@ -40911,7 +40911,7 @@ X86.opJNLw = function()
  *
  * op=0x0F,0x8E (JLE rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJLEw = function()
 {
@@ -40929,7 +40929,7 @@ X86.opJLEw = function()
  *
  * op=0x0F,0x8F (JNLE rel16/rel32)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opJNLEw = function()
 {
@@ -40947,7 +40947,7 @@ X86.opJNLEw = function()
  *
  * op=0x0F,0x90 (SETO b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETO = function()
 {
@@ -40959,7 +40959,7 @@ X86.opSETO = function()
  *
  * op=0x0F,0x91 (SETNO b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNO = function()
 {
@@ -40971,7 +40971,7 @@ X86.opSETNO = function()
  *
  * op=0x0F,0x92 (SETC b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETC = function()
 {
@@ -40983,7 +40983,7 @@ X86.opSETC = function()
  *
  * op=0x0F,0x93 (SETNC b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNC = function()
 {
@@ -40995,7 +40995,7 @@ X86.opSETNC = function()
  *
  * op=0x0F,0x94 (SETZ b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETZ = function()
 {
@@ -41007,7 +41007,7 @@ X86.opSETZ = function()
  *
  * op=0x0F,0x95 (SETNZ b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNZ = function()
 {
@@ -41019,7 +41019,7 @@ X86.opSETNZ = function()
  *
  * op=0x0F,0x96 (SETBE b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETBE = function()
 {
@@ -41031,7 +41031,7 @@ X86.opSETBE = function()
  *
  * op=0x0F,0x97 (SETNBE b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNBE = function()
 {
@@ -41043,7 +41043,7 @@ X86.opSETNBE = function()
  *
  * op=0x0F,0x98 (SETS b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETS = function()
 {
@@ -41055,7 +41055,7 @@ X86.opSETS = function()
  *
  * op=0x0F,0x99 (SETNS b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNS = function()
 {
@@ -41067,7 +41067,7 @@ X86.opSETNS = function()
  *
  * op=0x0F,0x9A (SETP b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETP = function()
 {
@@ -41079,7 +41079,7 @@ X86.opSETP = function()
  *
  * op=0x0F,0x9B (SETNP b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNP = function()
 {
@@ -41091,7 +41091,7 @@ X86.opSETNP = function()
  *
  * op=0x0F,0x9C (SETL b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETL = function()
 {
@@ -41103,7 +41103,7 @@ X86.opSETL = function()
  *
  * op=0x0F,0x9D (SETNL b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNL = function()
 {
@@ -41115,7 +41115,7 @@ X86.opSETNL = function()
  *
  * op=0x0F,0x9E (SETLE b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETLE = function()
 {
@@ -41127,7 +41127,7 @@ X86.opSETLE = function()
  *
  * op=0x0F,0x9F (SETNLE b)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSETNLE = function()
 {
@@ -41139,7 +41139,7 @@ X86.opSETNLE = function()
  *
  * op=0x0F,0xA0 (PUSH FS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHFS = function()
 {
@@ -41161,7 +41161,7 @@ X86.opPUSHFS = function()
  *
  * op=0x0F,0xA1 (POP FS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPFS = function()
 {
@@ -41179,7 +41179,7 @@ X86.opPOPFS = function()
  *
  * op=0x0F,0xA3 (BT mem/reg,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBT = function()
 {
@@ -41192,7 +41192,7 @@ X86.opBT = function()
  *
  * op=0x0F,0xA4 (SHLD mem/reg,reg,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSHLDn = function()
 {
@@ -41205,7 +41205,7 @@ X86.opSHLDn = function()
  *
  * op=0x0F,0xA5 (SHLD mem/reg,reg,CL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSHLDcl = function()
 {
@@ -41218,7 +41218,7 @@ X86.opSHLDcl = function()
  *
  * op=0x0F,0xA6 (XBTS reg,mem/reg,[E]AX,CL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opXBTS = function()
 {
@@ -41231,7 +41231,7 @@ X86.opXBTS = function()
  *
  * op=0x0F,0xA7 (IBTS mem/reg,[E]AX,CL,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opIBTS = function()
 {
@@ -41244,7 +41244,7 @@ X86.opIBTS = function()
  *
  * op=0x0F,0xA8 (PUSH GS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPUSHGS = function()
 {
@@ -41266,7 +41266,7 @@ X86.opPUSHGS = function()
  *
  * op=0x0F,0xA9 (POP GS)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opPOPGS = function()
 {
@@ -41284,7 +41284,7 @@ X86.opPOPGS = function()
  *
  * op=0x0F,0xAB (BTC mem/reg,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBTS = function()
 {
@@ -41297,7 +41297,7 @@ X86.opBTS = function()
  *
  * op=0x0F,0xAC (SHRD mem/reg,reg,imm8)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSHRDn = function()
 {
@@ -41310,7 +41310,7 @@ X86.opSHRDn = function()
  *
  * op=0x0F,0xAD (SHRD mem/reg,reg,CL)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opSHRDcl = function()
 {
@@ -41323,7 +41323,7 @@ X86.opSHRDcl = function()
  *
  * op=0x0F,0xAF (IMUL reg,mem/reg) (80386 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opIMUL = function()
 {
@@ -41337,7 +41337,7 @@ X86.opIMUL = function()
  *
  * This is like a "MOV reg,rm" operation, but it also loads SS from the next word.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLSS = function()
 {
@@ -41349,7 +41349,7 @@ X86.opLSS = function()
  *
  * op=0x0F,0xB3 (BTC mem/reg,reg) (80386 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBTR = function()
 {
@@ -41364,7 +41364,7 @@ X86.opBTR = function()
  *
  * This is like a "MOV reg,rm" operation, but it also loads FS from the next word.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLFS = function()
 {
@@ -41378,7 +41378,7 @@ X86.opLFS = function()
  *
  * This is like a "MOV reg,rm" operation, but it also loads GS from the next word.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opLGS = function()
 {
@@ -41390,7 +41390,7 @@ X86.opLGS = function()
  *
  * op=0x0F,0xB6 (MOVZX reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVZXb = function()
 {
@@ -41434,7 +41434,7 @@ X86.opMOVZXb = function()
  *
  * op=0x0F,0xB7 (MOVZX reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVZXw = function()
 {
@@ -41472,7 +41472,7 @@ X86.opMOVZXw = function()
 /**
  * op=0x0F,0xBA (GRP8 mem/reg) (80386 and up)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opGRP8 = function()
 {
@@ -41484,7 +41484,7 @@ X86.opGRP8 = function()
  *
  * op=0x0F,0xBB (BTC mem/reg,reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBTC = function()
 {
@@ -41497,7 +41497,7 @@ X86.opBTC = function()
  *
  * op=0x0F,0xBC (BSF reg,mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBSF = function()
 {
@@ -41509,7 +41509,7 @@ X86.opBSF = function()
  *
  * op=0x0F,0xBD (BSR reg,mem/reg)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opBSR = function()
 {
@@ -41521,7 +41521,7 @@ X86.opBSR = function()
  *
  * op=0x0F,0xBE (MOVSX reg,byte)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSXb = function()
 {
@@ -41565,7 +41565,7 @@ X86.opMOVSXb = function()
  *
  * op=0x0F,0xBF (MOVSX reg,word)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.opMOVSXw = function()
 {
@@ -43060,9 +43060,9 @@ class ChipSet extends Component {
      *
      * @this {ChipSet}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -43941,9 +43941,9 @@ class ChipSet extends Component {
              * to divide that by 65536, which gives us 18.2065 interrupts ("ticks") per second.
              */
             let ticks = this.nRTCSeconds * 18.2065;
-            this.bus.setShort(ROMx86.BIOS.TIMER_LOW, ticks & 0xffff);
-            this.bus.setShort(ROMx86.BIOS.TIMER_HIGH, ticks >>> 16);
-            this.bus.setByte(ROMx86.BIOS.TIMER_OFL, 0);
+            this.bus.setShort(ROMX86.BIOS.TIMER_LOW, ticks & 0xffff);
+            this.bus.setShort(ROMX86.BIOS.TIMER_HIGH, ticks >>> 16);
+            this.bus.setByte(ROMX86.BIOS.TIMER_OFL, 0);
             this.nRTCSeconds = undefined;
         }
     }
@@ -48174,8 +48174,8 @@ class ChipSet extends Component {
         bus.setShort(addr + 6, date.getFullYear());
         bus.setShort(addr + 8, ticks & 0xffff);
         bus.setShort(addr + 10, ticks >>> 16);
-        bus.setShort(addr + 12, bus.getShort(ROMx86.BIOS.TIMER_LOW));
-        bus.setShort(addr + 14, bus.getShort(ROMx86.BIOS.TIMER_HIGH));
+        bus.setShort(addr + 12, bus.getShort(ROMX86.BIOS.TIMER_LOW));
+        bus.setShort(addr + 14, bus.getShort(ROMX86.BIOS.TIMER_HIGH));
     }
 
     /**
@@ -48579,7 +48579,7 @@ WebLib.onInit(ChipSet.init);
  */
 
 /**
- * @class ROMx86
+ * @class ROMX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  *
  * NOTE: There's currently no need for this component to have a reset() function, since once the ROM data
@@ -48592,7 +48592,7 @@ WebLib.onInit(ChipSet.init);
  * If we do add reset(), then we'll want to change copyROM() to hang onto the original ROM data; currently,
  * we release it after copying it into the read-only memory allocated via bus.addMemory().
  */
-class ROMx86 extends Component {
+class ROMX86 extends Component {
     /**
      * ROM BIOS Data Area (RBDA) definitions, in physical address form, using the same CAPITALIZED names
      * found in the original IBM PC ROM BIOS listing.
@@ -48838,9 +48838,9 @@ class ROMx86 extends Component {
     };
 
     /**
-     * ROMx86(parmsROM)
+     * ROMX86(parmsROM)
      *
-     * The ROMx86 component expects the following (parmsROM) properties:
+     * The ROMX86 component expects the following (parmsROM) properties:
      *
      *      addr: physical address of ROM
      *      size: amount of ROM, in bytes
@@ -48854,7 +48854,7 @@ class ROMx86 extends Component {
      * Also, while the size parameter may seem redundant, I consider it useful to confirm that the ROM you received
      * is the ROM you expected.
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Object} parmsROM
      */
     constructor(parmsROM)
@@ -48926,11 +48926,11 @@ class ROMx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -48952,7 +48952,7 @@ class ROMx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -48980,7 +48980,7 @@ class ROMx86 extends Component {
      * useful down the road, like user-defined symbols (ie, symbols that the Debugger may have
      * created, above and beyond those symbols we automatically loaded, if any, along with the ROM).
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -48993,7 +48993,7 @@ class ROMx86 extends Component {
     /**
      * doneLoad(sURL, sROMData, nErrorCode)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {string} sURL
      * @param {string} sROMData
      * @param {number} nErrorCode (response from server if anything other than 200)
@@ -49104,7 +49104,7 @@ class ROMx86 extends Component {
      * until after initBus() has received the Bus component AND doneLoad() has received the abROM data.  When both
      * those criteria are satisfied, the component becomes "ready".
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      */
     copyROM()
     {
@@ -49172,13 +49172,13 @@ class ROMx86 extends Component {
     /**
      * addROM(addr)
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {number} addr
      * @returns {boolean}
      */
     addROM(addr)
     {
-        if (this.bus.addMemory(addr, this.sizeROM, Memoryx86.TYPE.ROM)) {
+        if (this.bus.addMemory(addr, this.sizeROM, MemoryX86.TYPE.ROM)) {
             if (MAXDEBUG) this.printf(MESSAGE.LOG, "addROM(%#010x): copying %#06x bytes\n", addr, this.abROM.length);
             let bto = null;
             for (let off = 0; off < this.abROM.length; off++) {
@@ -49206,7 +49206,7 @@ class ROMx86 extends Component {
      * Now that the Bus component provides low-level getMemoryBlocks() and setMemoryBlocks() methods
      * to manually get and set the blocks of any memory range, it is now possible to create true aliases.
      *
-     * @this {ROMx86}
+     * @this {ROMX86}
      * @param {number} addr
      */
     cloneROM(addr)
@@ -49216,7 +49216,7 @@ class ROMx86 extends Component {
     }
 
     /**
-     * ROMx86.init()
+     * ROMX86.init()
      *
      * This function operates on every HTML element of class "rom", extracting the
      * JSON-encoded parameters for the ROM constructor from the element's "data-value"
@@ -49229,7 +49229,7 @@ class ROMx86 extends Component {
         for (let iROM = 0; iROM < aeROM.length; iROM++) {
             let eROM = aeROM[iROM];
             let parmsROM = Component.getComponentParms(eROM);
-            let rom = new ROMx86(parmsROM);
+            let rom = new ROMX86(parmsROM);
             Component.bindComponentControls(rom, eROM, APPCLASS);
         }
     }
@@ -49238,21 +49238,21 @@ class ROMx86 extends Component {
 /**
  * Initialize all the ROM modules on the page.
  */
-WebLib.onInit(ROMx86.init);
+WebLib.onInit(ROMX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/ram.js (C) 2012-2026 Jeff Parsons
  */
 
 /**
- * @class RAMx86
+ * @class RAMX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class RAMx86 extends Component {
+class RAMX86 extends Component {
     /**
-     * RAMx86(parmsRAM)
+     * RAMX86(parmsRAM)
      *
-     * The RAMx86 component expects the following (parmsRAM) properties:
+     * The RAMX86 component expects the following (parmsRAM) properties:
      *
      *      addr: starting physical address of RAM (default is 0)
      *      size: amount of RAM, in bytes (default is 0, which means defer to motherboard switch settings)
@@ -49263,7 +49263,7 @@ class RAMx86 extends Component {
      * NOTE: We make a note of the specified size, but no memory is initially allocated for the RAM until the
      * Computer component calls powerUp().
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object} parmsRAM
      */
     constructor(parmsRAM)
@@ -49283,7 +49283,7 @@ class RAMx86 extends Component {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "size")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -49306,7 +49306,7 @@ class RAMx86 extends Component {
     /**
      * displayRAMSetting()
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      */
     displayRAMSetting()
     {
@@ -49326,7 +49326,7 @@ class RAMx86 extends Component {
     /**
      * getRAMSetting()
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @returns {number} (user-selected RAM setting, 0 for default, or -1 if none)
      */
     getRAMSetting()
@@ -49345,11 +49345,11 @@ class RAMx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -49366,7 +49366,7 @@ class RAMx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -49375,7 +49375,7 @@ class RAMx86 extends Component {
     {
         if (!fRepower) {
             /**
-             * The Computer powers up the CPU last, at which point CPUx86 state is restored,
+             * The Computer powers up the CPU last, at which point CPUX86 state is restored,
              * which includes the Bus state, and since we use the Bus to allocate all our memory,
              * memory contents are already restored for us, so we don't need the usual restore
              * logic.  We just need to call reset(), to allocate memory for the RAM.
@@ -49393,7 +49393,7 @@ class RAMx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -49401,7 +49401,7 @@ class RAMx86 extends Component {
     powerDown(fSave, fShutdown)
     {
         /**
-         * The Computer powers down the CPU first, at which point CPUx86 state is saved,
+         * The Computer powers down the CPU first, at which point CPUX86 state is saved,
          * which includes the Bus state, and since we use the Bus component to allocate all
          * our memory, memory contents are already saved for us, so we don't need the usual
          * save logic.
@@ -49433,7 +49433,7 @@ class RAMx86 extends Component {
      * instead, and the ChipSet's memory switches are updated to match, if they can represent it; selecting
      * "Default" again restores the configured size (and the initial switch settings).
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      */
     reset()
     {
@@ -49478,7 +49478,7 @@ class RAMx86 extends Component {
         this.displayRAMSetting();
 
         if (!this.fAllocated && this.sizeRAM) {
-            if (this.bus.addMemory(this.addrRAM, this.sizeRAM, Memoryx86.TYPE.RAM)) {
+            if (this.bus.addMemory(this.addrRAM, this.sizeRAM, MemoryX86.TYPE.RAM)) {
                 this.fAllocated = true;
 
                 /**
@@ -49512,7 +49512,7 @@ class RAMx86 extends Component {
                 if (DESKPRO386) {
                     if (this.idComponent == "ramCPQ") {
                         this.controller = new CompaqController(this);
-                        this.bus.addMemory(CompaqController.ADDR, 4, Memoryx86.TYPE.CTRL, this.controller);
+                        this.bus.addMemory(CompaqController.ADDR, 4, MemoryX86.TYPE.CTRL, this.controller);
                     }
                 }
             }
@@ -49526,7 +49526,7 @@ class RAMx86 extends Component {
                 if (MAXDEBUG) {
                     this.printf(MESSAGE.STATUS, "ROM BIOS memory test has been disabled\n");
                 }
-                this.bus.setShortDirect(ROMx86.BIOS.RESET_FLAG.ADDR, ROMx86.BIOS.RESET_FLAG.WARMBOOT);
+                this.bus.setShortDirect(ROMX86.BIOS.RESET_FLAG.ADDR, ROMX86.BIOS.RESET_FLAG.WARMBOOT);
             }
             /**
              * Don't add the "ramCPQ" memory to the CMOS total, because addCMOSMemory() will add it to the extended
@@ -49545,7 +49545,7 @@ class RAMx86 extends Component {
      *
      * This implements save support for the RAM component.
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @returns {Object}
      */
     save()
@@ -49560,7 +49560,7 @@ class RAMx86 extends Component {
      *
      * This implements restore support for the RAM component.
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -49571,7 +49571,7 @@ class RAMx86 extends Component {
     }
 
     /**
-     * RAMx86.init()
+     * RAMX86.init()
      *
      * This function operates on every HTML element of class "ram", extracting the
      * JSON-encoded parameters for the RAM constructor from the element's "data-value"
@@ -49584,7 +49584,7 @@ class RAMx86 extends Component {
         for (let iRAM = 0; iRAM < aeRAM.length; iRAM++) {
             let eRAM = aeRAM[iRAM];
             let parmsRAM = Component.getComponentParms(eRAM);
-            let ram = new RAMx86(parmsRAM);
+            let ram = new RAMX86(parmsRAM);
             Component.bindComponentControls(ram, eRAM, APPCLASS);
         }
     }
@@ -49720,7 +49720,7 @@ class CompaqController extends Controller {
      * remaining memory (what COMPAQ refers to as "Compaq Built-in Memory").
      *
      * @this {CompaqController}
-     * @param {RAMx86} ram
+     * @param {RAMX86} ram
      */
     constructor(ram)
     {
@@ -49817,7 +49817,7 @@ class CompaqController extends Controller {
                      * current read-write state, but this is an infrequent operation, so there's no point.
                      */
                     let aBlocks = bus.getMemoryBlocks(CompaqController.MAP_SRC, CompaqController.MAP_SIZE);
-                    let type = (b & CompaqController.MAPPINGS.READWRITE)? Memoryx86.TYPE.RAM : Memoryx86.TYPE.ROM;
+                    let type = (b & CompaqController.MAPPINGS.READWRITE)? MemoryX86.TYPE.RAM : MemoryX86.TYPE.ROM;
                     bus.setMemoryBlocks(CompaqController.MAP_DST, CompaqController.MAP_SIZE, aBlocks, type);
                 }
                 else {
@@ -49869,7 +49869,7 @@ class CompaqController extends Controller {
      *
      * So we must allow for requests outside that 4-byte range.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off (relative to 0x80C00000)
      * @param {number} [addr]
      * @returns {number}
@@ -49892,7 +49892,7 @@ class CompaqController extends Controller {
      *
      * So we must allow for requests outside that 4-byte range.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off (relative to 0x80C00000)
      * @param {number} b
      * @param {number} [addr]
@@ -49912,17 +49912,17 @@ class CompaqController extends Controller {
 /**
  * Initialize all the RAM modules on the page.
  */
-WebLib.onInit(RAMx86.init);
+WebLib.onInit(RAMX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/keyboard.js (C) 2012-2026 Jeff Parsons
  */
 
 /**
- * @class Keyboardx86
+ * @class KeyboardX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Keyboardx86 extends Component {
+class KeyboardX86 extends Component {
 
     /**
      * Supported keyboard models (the first entry is the default if the specified model isn't recognized)
@@ -50371,31 +50371,31 @@ class Keyboardx86 extends Component {
      * Maps KEYCODES of modifier keys to their corresponding (default) STATES bit above.
      */
     static MODIFIERS = {
-        [Keyboardx86.SIMCODE.RSHIFT]:      Keyboardx86.STATE.RSHIFT,
-        [Keyboardx86.SIMCODE.SHIFT]:       Keyboardx86.STATE.SHIFT,
-        [Keyboardx86.SIMCODE.CTRL]:        Keyboardx86.STATE.CTRL,
-        [Keyboardx86.SIMCODE.ALT]:         Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:        Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.CMD]:         Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.RCMD]:        Keyboardx86.STATE.RCMD,
-        [Keyboardx86.SIMCODE.FF_CMD]:      Keyboardx86.STATE.CMD
+        [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
+        [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
+        [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
+        [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD
     };
 
     /**
      * Maps KEYCODES of all modifier and lock keys to their corresponding (default) STATES bit above.
      */
     static KEYSTATES = {
-        [Keyboardx86.SIMCODE.RSHIFT]:      Keyboardx86.STATE.RSHIFT,
-        [Keyboardx86.SIMCODE.SHIFT]:       Keyboardx86.STATE.SHIFT,
-        [Keyboardx86.SIMCODE.CTRL]:        Keyboardx86.STATE.CTRL,
-        [Keyboardx86.SIMCODE.ALT]:         Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:        Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.CMD]:         Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.RCMD]:        Keyboardx86.STATE.RCMD,
-        [Keyboardx86.SIMCODE.FF_CMD]:      Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.CAPS_LOCK]:   Keyboardx86.STATE.CAPS_LOCK,
-        [Keyboardx86.SIMCODE.NUM_LOCK]:    Keyboardx86.STATE.NUM_LOCK,
-        [Keyboardx86.SIMCODE.SCROLL_LOCK]: Keyboardx86.STATE.SCROLL_LOCK
+        [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
+        [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
+        [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
+        [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.CAPS_LOCK]:   KeyboardX86.STATE.CAPS_LOCK,
+        [KeyboardX86.SIMCODE.NUM_LOCK]:    KeyboardX86.STATE.NUM_LOCK,
+        [KeyboardX86.SIMCODE.SCROLL_LOCK]: KeyboardX86.STATE.SCROLL_LOCK
     };
 
     /**
@@ -50407,41 +50407,41 @@ class Keyboardx86 extends Component {
      * that use lower-case and dashes to upper-case and underscores before performing property lookup.
      */
     static CLICKCODES = {
-        'TAB':              Keyboardx86.SIMCODE.TAB,
-        'ESC':              Keyboardx86.SIMCODE.ESC,
-        'F1':               Keyboardx86.SIMCODE.F1,
-        'F2':               Keyboardx86.SIMCODE.F2,
-        'F3':               Keyboardx86.SIMCODE.F3,
-        'F4':               Keyboardx86.SIMCODE.F4,
-        'F5':               Keyboardx86.SIMCODE.F5,
-        'F6':               Keyboardx86.SIMCODE.F6,
-        'F7':               Keyboardx86.SIMCODE.F7,
-        'F8':               Keyboardx86.SIMCODE.F8,
-        'F9':               Keyboardx86.SIMCODE.F9,
-        'F10':              Keyboardx86.SIMCODE.F10,
-        'LEFT':             Keyboardx86.SIMCODE.LEFT,
-        'UP':               Keyboardx86.SIMCODE.UP,
-        'RIGHT':            Keyboardx86.SIMCODE.RIGHT,
-        'DOWN':             Keyboardx86.SIMCODE.DOWN,
-        'NUM_HOME':         Keyboardx86.SIMCODE.HOME,
-        'NUM_END':          Keyboardx86.SIMCODE.END,
-        'NUM_PGUP':         Keyboardx86.SIMCODE.PGUP,
-        'NUM_PGDN':         Keyboardx86.SIMCODE.PGDN,
-        'ALT':              Keyboardx86.SIMCODE.ALT,
-        'SYS_REQ':          Keyboardx86.SIMCODE.SYS_REQ,
+        'TAB':              KeyboardX86.SIMCODE.TAB,
+        'ESC':              KeyboardX86.SIMCODE.ESC,
+        'F1':               KeyboardX86.SIMCODE.F1,
+        'F2':               KeyboardX86.SIMCODE.F2,
+        'F3':               KeyboardX86.SIMCODE.F3,
+        'F4':               KeyboardX86.SIMCODE.F4,
+        'F5':               KeyboardX86.SIMCODE.F5,
+        'F6':               KeyboardX86.SIMCODE.F6,
+        'F7':               KeyboardX86.SIMCODE.F7,
+        'F8':               KeyboardX86.SIMCODE.F8,
+        'F9':               KeyboardX86.SIMCODE.F9,
+        'F10':              KeyboardX86.SIMCODE.F10,
+        'LEFT':             KeyboardX86.SIMCODE.LEFT,
+        'UP':               KeyboardX86.SIMCODE.UP,
+        'RIGHT':            KeyboardX86.SIMCODE.RIGHT,
+        'DOWN':             KeyboardX86.SIMCODE.DOWN,
+        'NUM_HOME':         KeyboardX86.SIMCODE.HOME,
+        'NUM_END':          KeyboardX86.SIMCODE.END,
+        'NUM_PGUP':         KeyboardX86.SIMCODE.PGUP,
+        'NUM_PGDN':         KeyboardX86.SIMCODE.PGDN,
+        'ALT':              KeyboardX86.SIMCODE.ALT,
+        'SYS_REQ':          KeyboardX86.SIMCODE.SYS_REQ,
         /**
          * These bindings are for convenience (common key combinations that can be bound to a single control)
          */
-        'CTRL_C':           Keyboardx86.SIMCODE.CTRL_C,
-        'CTRL_PAUSE':       Keyboardx86.SIMCODE.CTRL_PAUSE,
-        'CTRL_BREAK':       Keyboardx86.SIMCODE.CTRL_BREAK,
-        'CTRL_ALT_DEL':     Keyboardx86.SIMCODE.CTRL_ALT_DEL,
-        'CTRL_ALT_INS':     Keyboardx86.SIMCODE.CTRL_ALT_INS,
-        'CTRL_ALT_ADD':     Keyboardx86.SIMCODE.CTRL_ALT_ADD,
-        'CTRL_ALT_SUB':     Keyboardx86.SIMCODE.CTRL_ALT_SUB,
-        'CTRL_ALT_ENTER':   Keyboardx86.SIMCODE.CTRL_ALT_ENTER,
-        'CTRL_ALT_SYS_REQ': Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ,
-        'SHIFT_TAB':        Keyboardx86.SIMCODE.SHIFT_TAB
+        'CTRL_C':           KeyboardX86.SIMCODE.CTRL_C,
+        'CTRL_PAUSE':       KeyboardX86.SIMCODE.CTRL_PAUSE,
+        'CTRL_BREAK':       KeyboardX86.SIMCODE.CTRL_BREAK,
+        'CTRL_ALT_DEL':     KeyboardX86.SIMCODE.CTRL_ALT_DEL,
+        'CTRL_ALT_INS':     KeyboardX86.SIMCODE.CTRL_ALT_INS,
+        'CTRL_ALT_ADD':     KeyboardX86.SIMCODE.CTRL_ALT_ADD,
+        'CTRL_ALT_SUB':     KeyboardX86.SIMCODE.CTRL_ALT_SUB,
+        'CTRL_ALT_ENTER':   KeyboardX86.SIMCODE.CTRL_ALT_ENTER,
+        'CTRL_ALT_SYS_REQ': KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ,
+        'SHIFT_TAB':        KeyboardX86.SIMCODE.SHIFT_TAB
     };
 
     /**
@@ -50493,7 +50493,7 @@ class Keyboardx86 extends Component {
      * assumes we're doing.
      */
     static SOFTCODES = {
-        /*  1 */    'esc':          Keyboardx86.SIMCODE.ESC,
+        /*  1 */    'esc':          KeyboardX86.SIMCODE.ESC,
         /*  2 */    '1':            Keys.ASCII['1'],
         /*  3 */    '2':            Keys.ASCII['2'],
         /*  4 */    '3':            Keys.ASCII['3'],
@@ -50507,8 +50507,8 @@ class Keyboardx86 extends Component {
         /* 12 */    '-':            Keys.ASCII['-'],
         /* 13 */    '=':            Keys.ASCII['='],
         /* 43 */    'bslash':       Keys.ASCII['\\'],               // listed before 'bs' so that injectKeys() doesn't mismatch
-        /* 14 */    'bs':           Keyboardx86.SIMCODE.BS,
-        /* 15 */    'tab':          Keyboardx86.SIMCODE.TAB,
+        /* 14 */    'bs':           KeyboardX86.SIMCODE.BS,
+        /* 15 */    'tab':          KeyboardX86.SIMCODE.TAB,
         /* 16 */    'q':            Keys.ASCII.q,
         /* 17 */    'w':            Keys.ASCII.w,
         /* 18 */    'e':            Keys.ASCII.e,
@@ -50522,7 +50522,8 @@ class Keyboardx86 extends Component {
         /* 26 */    '[':            Keys.ASCII['['],
         /* 27 */    ']':            Keys.ASCII[']'],
         /* 28 */    'enter':        Keys.KEYCODE.CR,
-        /* 29 */    'ctrl':         Keyboardx86.SIMCODE.CTRL,
+                    'ctrl-break':   KeyboardX86.SIMCODE.CTRL_BREAK,    // 'ctrl'+'scroll-lock'; listed before 'ctrl' so that injectKeys() doesn't mismatch
+        /* 29 */    'ctrl':         KeyboardX86.SIMCODE.CTRL,
         /* 30 */    'a':            Keys.ASCII.a,
         /* 31 */    's':            Keys.ASCII.s,
         /* 32 */    'd':            Keys.ASCII.d,
@@ -50535,7 +50536,7 @@ class Keyboardx86 extends Component {
         /* 39 */    ';':            Keys.ASCII[';'],
         /* 40 */    'quote':        Keys.ASCII["'"],                // formerly "squote"
         /* 41 */    '`':            Keys.ASCII['`'],                // formerly "bquote"
-        /* 42 */    'shift':        Keyboardx86.SIMCODE.SHIFT,           // formerly "lshift"
+        /* 42 */    'shift':        KeyboardX86.SIMCODE.SHIFT,           // formerly "lshift"
         /* 43 */    '\\':           Keys.ASCII['\\'],               // formerly "bslash"
         /* 44 */    'z':            Keys.ASCII.z,
         /* 45 */    'x':            Keys.ASCII.x,
@@ -50547,23 +50548,23 @@ class Keyboardx86 extends Component {
         /* 51 */    ',':            Keys.ASCII[','],
         /* 52 */    '.':            Keys.ASCII['.'],
         /* 53 */    '/':            Keys.ASCII['/'],
-        /* 54 */    'right-shift':  Keyboardx86.SIMCODE.RSHIFT,        // formerly "rshift"
-        /* 55 */    'prtsc':        Keyboardx86.SIMCODE.PRTSC,         // unshifted '*'; becomes dedicated 'Print Screen' key on 101-key keyboards
-        /* 56 */    'alt':          Keyboardx86.SIMCODE.ALT,
-        /* 57 */    'space':        Keyboardx86.SIMCODE.SPACE,
-        /* 58 */    'caps-lock':    Keyboardx86.SIMCODE.CAPS_LOCK,
-        /* 68 */    'f10':          Keyboardx86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
-        /* 59 */    'f1':           Keyboardx86.SIMCODE.F1,
-        /* 60 */    'f2':           Keyboardx86.SIMCODE.F2,
-        /* 61 */    'f3':           Keyboardx86.SIMCODE.F3,
-        /* 62 */    'f4':           Keyboardx86.SIMCODE.F4,
-        /* 63 */    'f5':           Keyboardx86.SIMCODE.F5,
-        /* 64 */    'f6':           Keyboardx86.SIMCODE.F6,
-        /* 65 */    'f7':           Keyboardx86.SIMCODE.F7,
-        /* 66 */    'f8':           Keyboardx86.SIMCODE.F8,
-        /* 67 */    'f9':           Keyboardx86.SIMCODE.F9,
-        /* 69 */    'num-lock':     Keyboardx86.SIMCODE.NUM_LOCK,
-        /* 70 */    'scroll-lock':  Keyboardx86.SIMCODE.SCROLL_LOCK,   // TODO: 0xe046 on 101-key keyboards?
+        /* 54 */    'right-shift':  KeyboardX86.SIMCODE.RSHIFT,        // formerly "rshift"
+        /* 55 */    'prtsc':        KeyboardX86.SIMCODE.PRTSC,         // unshifted '*'; becomes dedicated 'Print Screen' key on 101-key keyboards
+        /* 56 */    'alt':          KeyboardX86.SIMCODE.ALT,
+        /* 57 */    'space':        KeyboardX86.SIMCODE.SPACE,
+        /* 58 */    'caps-lock':    KeyboardX86.SIMCODE.CAPS_LOCK,
+        /* 68 */    'f10':          KeyboardX86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
+        /* 59 */    'f1':           KeyboardX86.SIMCODE.F1,
+        /* 60 */    'f2':           KeyboardX86.SIMCODE.F2,
+        /* 61 */    'f3':           KeyboardX86.SIMCODE.F3,
+        /* 62 */    'f4':           KeyboardX86.SIMCODE.F4,
+        /* 63 */    'f5':           KeyboardX86.SIMCODE.F5,
+        /* 64 */    'f6':           KeyboardX86.SIMCODE.F6,
+        /* 65 */    'f7':           KeyboardX86.SIMCODE.F7,
+        /* 66 */    'f8':           KeyboardX86.SIMCODE.F8,
+        /* 67 */    'f9':           KeyboardX86.SIMCODE.F9,
+        /* 69 */    'num-lock':     KeyboardX86.SIMCODE.NUM_LOCK,
+        /* 70 */    'scroll-lock':  KeyboardX86.SIMCODE.SCROLL_LOCK,   // TODO: 0xe046 on 101-key keyboards?
 
         /**
          * Yes, distinguishing keys 71 through 83 with the 'num-' prefix seems like overkill, but it was
@@ -50576,20 +50577,20 @@ class Keyboardx86 extends Component {
          * on the theory that key injection users won't really care precisely which version of the key is used.
          */
 
-        /* 71 */    'num-home':     Keyboardx86.SIMCODE.HOME,          // formerly "home"
-        /* 72 */    'num-up':       Keyboardx86.SIMCODE.UP,            // formerly "up-arrow"
-        /* 73 */    'num-pgup':     Keyboardx86.SIMCODE.PGUP,          // formerly "page-up"
-        /* 74 */    'num-sub':      Keyboardx86.SIMCODE.NUM_SUB,       // formerly "num-minus"
-        /* 75 */    'num-left':     Keyboardx86.SIMCODE.LEFT,          // formerly "left-arrow"
-        /* 76 */    'num-center':   Keyboardx86.SIMCODE.NUM_CENTER,    // formerly "center"
-        /* 77 */    'num-right':    Keyboardx86.SIMCODE.RIGHT,         // formerly "right-arrow"
-        /* 78 */    'num-add':      Keyboardx86.SIMCODE.NUM_ADD,       // formerly "num-plus"
-        /* 79 */    'num-end':      Keyboardx86.SIMCODE.END,           // formerly "end"
-        /* 80 */    'num-down':     Keyboardx86.SIMCODE.DOWN,          // formerly "down-arrow"
-        /* 81 */    'num-pgdn':     Keyboardx86.SIMCODE.PGDN,          // formerly "page-down"
-        /* 82 */    'num-ins':      Keyboardx86.SIMCODE.INS,           // formerly "ins"
-        /* 83 */    'num-del':      Keyboardx86.SIMCODE.DEL,           // formerly "del"
-        /* 84 */    'sys-req':      Keyboardx86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
+        /* 71 */    'num-home':     KeyboardX86.SIMCODE.HOME,          // formerly "home"
+        /* 72 */    'num-up':       KeyboardX86.SIMCODE.UP,            // formerly "up-arrow"
+        /* 73 */    'num-pgup':     KeyboardX86.SIMCODE.PGUP,          // formerly "page-up"
+        /* 74 */    'num-sub':      KeyboardX86.SIMCODE.NUM_SUB,       // formerly "num-minus"
+        /* 75 */    'num-left':     KeyboardX86.SIMCODE.LEFT,          // formerly "left-arrow"
+        /* 76 */    'num-center':   KeyboardX86.SIMCODE.NUM_CENTER,    // formerly "center"
+        /* 77 */    'num-right':    KeyboardX86.SIMCODE.RIGHT,         // formerly "right-arrow"
+        /* 78 */    'num-add':      KeyboardX86.SIMCODE.NUM_ADD,       // formerly "num-plus"
+        /* 79 */    'num-end':      KeyboardX86.SIMCODE.END,           // formerly "end"
+        /* 80 */    'num-down':     KeyboardX86.SIMCODE.DOWN,          // formerly "down-arrow"
+        /* 81 */    'num-pgdn':     KeyboardX86.SIMCODE.PGDN,          // formerly "page-down"
+        /* 82 */    'num-ins':      KeyboardX86.SIMCODE.INS,           // formerly "ins"
+        /* 83 */    'num-del':      KeyboardX86.SIMCODE.DEL,           // formerly "del"
+        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
 
         /**
          * If I ever add 101-key keyboard support (and it's not clear that I will), then the following entries
@@ -50598,37 +50599,37 @@ class Keyboardx86 extends Component {
          * mapped directly to SCANCODES.
          */
 
-    //  /* 84 */    'pause':        Keyboardx86.SCANCODE.PAUSE,        // 101-key keyboard only
-    //  /* 85 */    'f11':          Keyboardx86.SCANCODE.F11,
-    //  /* 86 */    'f12':          Keyboardx86.SCANCODE.F12,
-    //  /* 87 */    'num-enter':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.ENTER << 8),
-    //  /* 88 */    'right-ctrl':   Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.CTRL << 8),
-    //  /* 89 */    'num-div':      Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.SLASH << 8),
-    //  /* 90 */    'num-mul':      Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.PRTSC << 8),
-    //  /* 91 */    'right-alt':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.ALT << 8),
-    //  /* 92 */    'home':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_HOME << 8),
-    //  /* 93 */    'up':           Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_UP << 8),
-    //  /* 94 */    'pgup':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_PGUP << 8),
-    //  /* 95 */    'left':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_LEFT << 8),
-    //  /* 96 */    'right':        Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_RIGHT << 8),
-    //  /* 97 */    'end':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_END << 8),
-    //  /* 98 */    'down':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_DOWN << 8),
-    //  /* 99 */    'pgdn':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_PGDN << 8),
-    //  /*100 */    'ins':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_INS << 8),
-    //  /*101 */    'del':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_DEL << 8),
+    //  /* 84 */    'pause':        KeyboardX86.SCANCODE.PAUSE,        // 101-key keyboard only
+    //  /* 85 */    'f11':          KeyboardX86.SCANCODE.F11,
+    //  /* 86 */    'f12':          KeyboardX86.SCANCODE.F12,
+    //  /* 87 */    'num-enter':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ENTER << 8),
+    //  /* 88 */    'right-ctrl':   KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.CTRL << 8),
+    //  /* 89 */    'num-div':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.SLASH << 8),
+    //  /* 90 */    'num-mul':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.PRTSC << 8),
+    //  /* 91 */    'right-alt':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ALT << 8),
+    //  /* 92 */    'home':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_HOME << 8),
+    //  /* 93 */    'up':           KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_UP << 8),
+    //  /* 94 */    'pgup':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGUP << 8),
+    //  /* 95 */    'left':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_LEFT << 8),
+    //  /* 96 */    'right':        KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_RIGHT << 8),
+    //  /* 97 */    'end':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_END << 8),
+    //  /* 98 */    'down':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DOWN << 8),
+    //  /* 99 */    'pgdn':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGDN << 8),
+    //  /*100 */    'ins':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_INS << 8),
+    //  /*101 */    'del':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DEL << 8),
 
-    //  /*102 */    'win':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.WIN << 8),
-    //  /*103 */    'right-win':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.RWIN << 8),
-    //  /*104 */    'menu':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.MENU << 8)
+    //  /*102 */    'win':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.WIN << 8),
+    //  /*103 */    'right-win':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.RWIN << 8),
+    //  /*104 */    'menu':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.MENU << 8)
     };
 
     /**
      * Maps "soft-key" definitions (above) of shift/modifier keys to their corresponding (default) STATES bit.
      */
     static LEDSTATES = {
-        'caps-lock':    Keyboardx86.STATE.CAPS_LOCK,
-        'num-lock':     Keyboardx86.STATE.NUM_LOCK,
-        'scroll-lock':  Keyboardx86.STATE.SCROLL_LOCK
+        'caps-lock':    KeyboardX86.STATE.CAPS_LOCK,
+        'num-lock':     KeyboardX86.STATE.NUM_LOCK,
+        'scroll-lock':  KeyboardX86.STATE.SCROLL_LOCK
     };
 
     /**
@@ -50649,147 +50650,147 @@ class Keyboardx86 extends Component {
      * that conflict with the state(s) required for the character in question.
      */
     static SIMCODES = {
-        [Keyboardx86.SIMCODE.ESC]:          Keyboardx86.SCANCODE.ESC,
-        [Keys.ASCII['1']]:                  Keyboardx86.SCANCODE.ONE,
-        [Keys.ASCII['!']]:                  Keyboardx86.SCANCODE.ONE    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['2']]:                  Keyboardx86.SCANCODE.TWO,
-        [Keys.ASCII['@']]:                  Keyboardx86.SCANCODE.TWO    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['3']]:                  Keyboardx86.SCANCODE.THREE,
-        [Keys.ASCII['#']]:                  Keyboardx86.SCANCODE.THREE  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['4']]:                  Keyboardx86.SCANCODE.FOUR,
-        [Keys.ASCII['$']]:                  Keyboardx86.SCANCODE.FOUR   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['5']]:                  Keyboardx86.SCANCODE.FIVE,
-        [Keys.ASCII['%']]:                  Keyboardx86.SCANCODE.FIVE   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['6']]:                  Keyboardx86.SCANCODE.SIX,
-        [Keys.ASCII['^']]:                  Keyboardx86.SCANCODE.SIX    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['7']]:                  Keyboardx86.SCANCODE.SEVEN,
-        [Keys.ASCII['&']]:                  Keyboardx86.SCANCODE.SEVEN  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['8']]:                  Keyboardx86.SCANCODE.EIGHT,
-        [Keys.ASCII['*']]:                  Keyboardx86.SCANCODE.EIGHT  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['9']]:                  Keyboardx86.SCANCODE.NINE,
-        [Keys.ASCII['(']]:                  Keyboardx86.SCANCODE.NINE   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['0']]:                  Keyboardx86.SCANCODE.ZERO,
-        [Keys.ASCII[')']]:                  Keyboardx86.SCANCODE.ZERO   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['-']]:                  Keyboardx86.SCANCODE.DASH,
-        [Keys.ASCII['_']]:                  Keyboardx86.SCANCODE.DASH   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['=']]:                  Keyboardx86.SCANCODE.EQUALS,
-        [Keys.ASCII['+']]:                  Keyboardx86.SCANCODE.EQUALS | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.BS]:           Keyboardx86.SCANCODE.BS,
-        [Keyboardx86.SIMCODE.TAB]:          Keyboardx86.SCANCODE.TAB,
-        [Keys.ASCII.q]:                     Keyboardx86.SCANCODE.Q,
-        [Keys.ASCII.Q]:                     Keyboardx86.SCANCODE.Q      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.w]:                     Keyboardx86.SCANCODE.W,
-        [Keys.ASCII.W]:                     Keyboardx86.SCANCODE.W      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.e]:                     Keyboardx86.SCANCODE.E,
-        [Keys.ASCII.E]:                     Keyboardx86.SCANCODE.E      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.r]:                     Keyboardx86.SCANCODE.R,
-        [Keys.ASCII.R]:                     Keyboardx86.SCANCODE.R      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.t]:                     Keyboardx86.SCANCODE.T,
-        [Keys.ASCII.T]:                     Keyboardx86.SCANCODE.T      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.y]:                     Keyboardx86.SCANCODE.Y,
-        [Keys.ASCII.Y]:                     Keyboardx86.SCANCODE.Y      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.u]:                     Keyboardx86.SCANCODE.U,
-        [Keys.ASCII.U]:                     Keyboardx86.SCANCODE.U      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.i]:                     Keyboardx86.SCANCODE.I,
-        [Keys.ASCII.I]:                     Keyboardx86.SCANCODE.I      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.o]:                     Keyboardx86.SCANCODE.O,
-        [Keys.ASCII.O]:                     Keyboardx86.SCANCODE.O      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.p]:                     Keyboardx86.SCANCODE.P,
-        [Keys.ASCII.P]:                     Keyboardx86.SCANCODE.P      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['[']]:                  Keyboardx86.SCANCODE.LBRACK,
-        [Keys.ASCII['{']]:                  Keyboardx86.SCANCODE.LBRACK | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[']']]:                  Keyboardx86.SCANCODE.RBRACK,
-        [Keys.ASCII['}']]:                  Keyboardx86.SCANCODE.RBRACK | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.KEYCODE.CR]:                  Keyboardx86.SCANCODE.ENTER,
-        [Keyboardx86.SIMCODE.CTRL]:         Keyboardx86.SCANCODE.CTRL,
-        [Keys.ASCII.a]:                     Keyboardx86.SCANCODE.A,
-        [Keys.ASCII.A]:                     Keyboardx86.SCANCODE.A      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.s]:                     Keyboardx86.SCANCODE.S,
-        [Keys.ASCII.S]:                     Keyboardx86.SCANCODE.S      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.d]:                     Keyboardx86.SCANCODE.D,
-        [Keys.ASCII.D]:                     Keyboardx86.SCANCODE.D      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.f]:                     Keyboardx86.SCANCODE.F,
-        [Keys.ASCII.F]:                     Keyboardx86.SCANCODE.F      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.g]:                     Keyboardx86.SCANCODE.G,
-        [Keys.ASCII.G]:                     Keyboardx86.SCANCODE.G      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.h]:                     Keyboardx86.SCANCODE.H,
-        [Keys.ASCII.H]:                     Keyboardx86.SCANCODE.H      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.j]:                     Keyboardx86.SCANCODE.J,
-        [Keys.ASCII.J]:                     Keyboardx86.SCANCODE.J      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.k]:                     Keyboardx86.SCANCODE.K,
-        [Keys.ASCII.K]:                     Keyboardx86.SCANCODE.K      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.l]:                     Keyboardx86.SCANCODE.L,
-        [Keys.ASCII.L]:                     Keyboardx86.SCANCODE.L      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[';']]:                  Keyboardx86.SCANCODE.SEMI,
-        [Keys.ASCII[':']]:                  Keyboardx86.SCANCODE.SEMI   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII["'"]]:                  Keyboardx86.SCANCODE.QUOTE,
-        [Keys.ASCII['"']]:                  Keyboardx86.SCANCODE.QUOTE  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['`']]:                  Keyboardx86.SCANCODE.BQUOTE,
-        [Keys.ASCII['~']]:                  Keyboardx86.SCANCODE.BQUOTE | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.SHIFT]:        Keyboardx86.SCANCODE.SHIFT,
-        [Keys.ASCII['\\']]:                 Keyboardx86.SCANCODE.BSLASH,
-        [Keys.ASCII['|']]:                  Keyboardx86.SCANCODE.BSLASH | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.z]:                     Keyboardx86.SCANCODE.Z,
-        [Keys.ASCII.Z]:                     Keyboardx86.SCANCODE.Z      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.x]:                     Keyboardx86.SCANCODE.X,
-        [Keys.ASCII.X]:                     Keyboardx86.SCANCODE.X      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.c]:                     Keyboardx86.SCANCODE.C,
-        [Keys.ASCII.C]:                     Keyboardx86.SCANCODE.C      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.v]:                     Keyboardx86.SCANCODE.V,
-        [Keys.ASCII.V]:                     Keyboardx86.SCANCODE.V      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.b]:                     Keyboardx86.SCANCODE.B,
-        [Keys.ASCII.B]:                     Keyboardx86.SCANCODE.B      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.n]:                     Keyboardx86.SCANCODE.N,
-        [Keys.ASCII.N]:                     Keyboardx86.SCANCODE.N      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.m]:                     Keyboardx86.SCANCODE.M,
-        [Keys.ASCII.M]:                     Keyboardx86.SCANCODE.M      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[',']]:                  Keyboardx86.SCANCODE.COMMA,
-        [Keys.ASCII['<']]:                  Keyboardx86.SCANCODE.COMMA  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['.']]:                  Keyboardx86.SCANCODE.PERIOD,
-        [Keys.ASCII['>']]:                  Keyboardx86.SCANCODE.PERIOD | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['/']]:                  Keyboardx86.SCANCODE.SLASH,
-        [Keys.ASCII['?']]:                  Keyboardx86.SCANCODE.SLASH  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.RSHIFT]:       Keyboardx86.SCANCODE.RSHIFT,
-        [Keyboardx86.SIMCODE.PRTSC]:        Keyboardx86.SCANCODE.PRTSC,
-        [Keyboardx86.SIMCODE.ALT]:          Keyboardx86.SCANCODE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:         Keyboardx86.SCANCODE.ALT,
-        [Keyboardx86.SIMCODE.SPACE]:        Keyboardx86.SCANCODE.SPACE,
-        [Keyboardx86.SIMCODE.CAPS_LOCK]:    Keyboardx86.SCANCODE.CAPS_LOCK,
-        [Keyboardx86.SIMCODE.F1]:           Keyboardx86.SCANCODE.F1,
-        [Keyboardx86.SIMCODE.F2]:           Keyboardx86.SCANCODE.F2,
-        [Keyboardx86.SIMCODE.F3]:           Keyboardx86.SCANCODE.F3,
-        [Keyboardx86.SIMCODE.F4]:           Keyboardx86.SCANCODE.F4,
-        [Keyboardx86.SIMCODE.F5]:           Keyboardx86.SCANCODE.F5,
-        [Keyboardx86.SIMCODE.F6]:           Keyboardx86.SCANCODE.F6,
-        [Keyboardx86.SIMCODE.F7]:           Keyboardx86.SCANCODE.F7,
-        [Keyboardx86.SIMCODE.F8]:           Keyboardx86.SCANCODE.F8,
-        [Keyboardx86.SIMCODE.F9]:           Keyboardx86.SCANCODE.F9,
-        [Keyboardx86.SIMCODE.F10]:          Keyboardx86.SCANCODE.F10,
-        [Keyboardx86.SIMCODE.NUM_LOCK]:     Keyboardx86.SCANCODE.NUM_LOCK,
-        [Keyboardx86.SIMCODE.SCROLL_LOCK]:  Keyboardx86.SCANCODE.SCROLL_LOCK,
-        [Keyboardx86.SIMCODE.HOME]:         Keyboardx86.SCANCODE.NUM_HOME,
-        [Keyboardx86.SIMCODE.NUM_HOME]:     Keyboardx86.SCANCODE.NUM_HOME,
-        [Keyboardx86.SIMCODE.UP]:           Keyboardx86.SCANCODE.NUM_UP,
-        [Keyboardx86.SIMCODE.NUM_UP]:       Keyboardx86.SCANCODE.NUM_UP,
-        [Keyboardx86.SIMCODE.PGUP]:         Keyboardx86.SCANCODE.NUM_PGUP,
-        [Keyboardx86.SIMCODE.NUM_PGUP]:     Keyboardx86.SCANCODE.NUM_PGUP,
-        [Keyboardx86.SIMCODE.LEFT]:         Keyboardx86.SCANCODE.NUM_LEFT,
-        [Keyboardx86.SIMCODE.NUM_LEFT]:     Keyboardx86.SCANCODE.NUM_LEFT,
-        [Keyboardx86.SIMCODE.NUM_CENTER]:   Keyboardx86.SCANCODE.NUM_CENTER,
-        [Keyboardx86.SIMCODE.RIGHT]:        Keyboardx86.SCANCODE.NUM_RIGHT,
-        [Keyboardx86.SIMCODE.NUM_RIGHT]:    Keyboardx86.SCANCODE.NUM_RIGHT,
-        [Keyboardx86.SIMCODE.END]:          Keyboardx86.SCANCODE.NUM_END,
-        [Keyboardx86.SIMCODE.NUM_END]:      Keyboardx86.SCANCODE.NUM_END,
-        [Keyboardx86.SIMCODE.DOWN]:         Keyboardx86.SCANCODE.NUM_DOWN,
-        [Keyboardx86.SIMCODE.NUM_DOWN]:     Keyboardx86.SCANCODE.NUM_DOWN,
-        [Keyboardx86.SIMCODE.PGDN]:         Keyboardx86.SCANCODE.NUM_PGDN,
-        [Keyboardx86.SIMCODE.NUM_PGDN]:     Keyboardx86.SCANCODE.NUM_PGDN,
-        [Keyboardx86.SIMCODE.INS]:          Keyboardx86.SCANCODE.NUM_INS,
-        [Keyboardx86.SIMCODE.NUM_INS]:      Keyboardx86.SCANCODE.NUM_INS,
-        [Keyboardx86.SIMCODE.NUM_ADD]:      Keyboardx86.SCANCODE.NUM_ADD,
-        [Keyboardx86.SIMCODE.NUM_SUB]:      Keyboardx86.SCANCODE.NUM_SUB,
-        [Keyboardx86.SIMCODE.DEL]:          Keyboardx86.SCANCODE.NUM_DEL,
-        [Keyboardx86.SIMCODE.NUM_DEL]:      Keyboardx86.SCANCODE.NUM_DEL,
+        [KeyboardX86.SIMCODE.ESC]:          KeyboardX86.SCANCODE.ESC,
+        [Keys.ASCII['1']]:                  KeyboardX86.SCANCODE.ONE,
+        [Keys.ASCII['!']]:                  KeyboardX86.SCANCODE.ONE    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['2']]:                  KeyboardX86.SCANCODE.TWO,
+        [Keys.ASCII['@']]:                  KeyboardX86.SCANCODE.TWO    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['3']]:                  KeyboardX86.SCANCODE.THREE,
+        [Keys.ASCII['#']]:                  KeyboardX86.SCANCODE.THREE  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['4']]:                  KeyboardX86.SCANCODE.FOUR,
+        [Keys.ASCII['$']]:                  KeyboardX86.SCANCODE.FOUR   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['5']]:                  KeyboardX86.SCANCODE.FIVE,
+        [Keys.ASCII['%']]:                  KeyboardX86.SCANCODE.FIVE   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['6']]:                  KeyboardX86.SCANCODE.SIX,
+        [Keys.ASCII['^']]:                  KeyboardX86.SCANCODE.SIX    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['7']]:                  KeyboardX86.SCANCODE.SEVEN,
+        [Keys.ASCII['&']]:                  KeyboardX86.SCANCODE.SEVEN  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['8']]:                  KeyboardX86.SCANCODE.EIGHT,
+        [Keys.ASCII['*']]:                  KeyboardX86.SCANCODE.EIGHT  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['9']]:                  KeyboardX86.SCANCODE.NINE,
+        [Keys.ASCII['(']]:                  KeyboardX86.SCANCODE.NINE   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['0']]:                  KeyboardX86.SCANCODE.ZERO,
+        [Keys.ASCII[')']]:                  KeyboardX86.SCANCODE.ZERO   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['-']]:                  KeyboardX86.SCANCODE.DASH,
+        [Keys.ASCII['_']]:                  KeyboardX86.SCANCODE.DASH   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['=']]:                  KeyboardX86.SCANCODE.EQUALS,
+        [Keys.ASCII['+']]:                  KeyboardX86.SCANCODE.EQUALS | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.BS]:           KeyboardX86.SCANCODE.BS,
+        [KeyboardX86.SIMCODE.TAB]:          KeyboardX86.SCANCODE.TAB,
+        [Keys.ASCII.q]:                     KeyboardX86.SCANCODE.Q,
+        [Keys.ASCII.Q]:                     KeyboardX86.SCANCODE.Q      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.w]:                     KeyboardX86.SCANCODE.W,
+        [Keys.ASCII.W]:                     KeyboardX86.SCANCODE.W      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.e]:                     KeyboardX86.SCANCODE.E,
+        [Keys.ASCII.E]:                     KeyboardX86.SCANCODE.E      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.r]:                     KeyboardX86.SCANCODE.R,
+        [Keys.ASCII.R]:                     KeyboardX86.SCANCODE.R      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.t]:                     KeyboardX86.SCANCODE.T,
+        [Keys.ASCII.T]:                     KeyboardX86.SCANCODE.T      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.y]:                     KeyboardX86.SCANCODE.Y,
+        [Keys.ASCII.Y]:                     KeyboardX86.SCANCODE.Y      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.u]:                     KeyboardX86.SCANCODE.U,
+        [Keys.ASCII.U]:                     KeyboardX86.SCANCODE.U      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.i]:                     KeyboardX86.SCANCODE.I,
+        [Keys.ASCII.I]:                     KeyboardX86.SCANCODE.I      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.o]:                     KeyboardX86.SCANCODE.O,
+        [Keys.ASCII.O]:                     KeyboardX86.SCANCODE.O      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.p]:                     KeyboardX86.SCANCODE.P,
+        [Keys.ASCII.P]:                     KeyboardX86.SCANCODE.P      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['[']]:                  KeyboardX86.SCANCODE.LBRACK,
+        [Keys.ASCII['{']]:                  KeyboardX86.SCANCODE.LBRACK | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[']']]:                  KeyboardX86.SCANCODE.RBRACK,
+        [Keys.ASCII['}']]:                  KeyboardX86.SCANCODE.RBRACK | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.KEYCODE.CR]:                  KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.CTRL]:         KeyboardX86.SCANCODE.CTRL,
+        [Keys.ASCII.a]:                     KeyboardX86.SCANCODE.A,
+        [Keys.ASCII.A]:                     KeyboardX86.SCANCODE.A      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.s]:                     KeyboardX86.SCANCODE.S,
+        [Keys.ASCII.S]:                     KeyboardX86.SCANCODE.S      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.d]:                     KeyboardX86.SCANCODE.D,
+        [Keys.ASCII.D]:                     KeyboardX86.SCANCODE.D      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.f]:                     KeyboardX86.SCANCODE.F,
+        [Keys.ASCII.F]:                     KeyboardX86.SCANCODE.F      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.g]:                     KeyboardX86.SCANCODE.G,
+        [Keys.ASCII.G]:                     KeyboardX86.SCANCODE.G      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.h]:                     KeyboardX86.SCANCODE.H,
+        [Keys.ASCII.H]:                     KeyboardX86.SCANCODE.H      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.j]:                     KeyboardX86.SCANCODE.J,
+        [Keys.ASCII.J]:                     KeyboardX86.SCANCODE.J      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.k]:                     KeyboardX86.SCANCODE.K,
+        [Keys.ASCII.K]:                     KeyboardX86.SCANCODE.K      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.l]:                     KeyboardX86.SCANCODE.L,
+        [Keys.ASCII.L]:                     KeyboardX86.SCANCODE.L      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[';']]:                  KeyboardX86.SCANCODE.SEMI,
+        [Keys.ASCII[':']]:                  KeyboardX86.SCANCODE.SEMI   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII["'"]]:                  KeyboardX86.SCANCODE.QUOTE,
+        [Keys.ASCII['"']]:                  KeyboardX86.SCANCODE.QUOTE  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['`']]:                  KeyboardX86.SCANCODE.BQUOTE,
+        [Keys.ASCII['~']]:                  KeyboardX86.SCANCODE.BQUOTE | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.SHIFT]:        KeyboardX86.SCANCODE.SHIFT,
+        [Keys.ASCII['\\']]:                 KeyboardX86.SCANCODE.BSLASH,
+        [Keys.ASCII['|']]:                  KeyboardX86.SCANCODE.BSLASH | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.z]:                     KeyboardX86.SCANCODE.Z,
+        [Keys.ASCII.Z]:                     KeyboardX86.SCANCODE.Z      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.x]:                     KeyboardX86.SCANCODE.X,
+        [Keys.ASCII.X]:                     KeyboardX86.SCANCODE.X      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.c]:                     KeyboardX86.SCANCODE.C,
+        [Keys.ASCII.C]:                     KeyboardX86.SCANCODE.C      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.v]:                     KeyboardX86.SCANCODE.V,
+        [Keys.ASCII.V]:                     KeyboardX86.SCANCODE.V      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.b]:                     KeyboardX86.SCANCODE.B,
+        [Keys.ASCII.B]:                     KeyboardX86.SCANCODE.B      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.n]:                     KeyboardX86.SCANCODE.N,
+        [Keys.ASCII.N]:                     KeyboardX86.SCANCODE.N      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.m]:                     KeyboardX86.SCANCODE.M,
+        [Keys.ASCII.M]:                     KeyboardX86.SCANCODE.M      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[',']]:                  KeyboardX86.SCANCODE.COMMA,
+        [Keys.ASCII['<']]:                  KeyboardX86.SCANCODE.COMMA  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['.']]:                  KeyboardX86.SCANCODE.PERIOD,
+        [Keys.ASCII['>']]:                  KeyboardX86.SCANCODE.PERIOD | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['/']]:                  KeyboardX86.SCANCODE.SLASH,
+        [Keys.ASCII['?']]:                  KeyboardX86.SCANCODE.SLASH  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.RSHIFT]:       KeyboardX86.SCANCODE.RSHIFT,
+        [KeyboardX86.SIMCODE.PRTSC]:        KeyboardX86.SCANCODE.PRTSC,
+        [KeyboardX86.SIMCODE.ALT]:          KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:         KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.SPACE]:        KeyboardX86.SCANCODE.SPACE,
+        [KeyboardX86.SIMCODE.CAPS_LOCK]:    KeyboardX86.SCANCODE.CAPS_LOCK,
+        [KeyboardX86.SIMCODE.F1]:           KeyboardX86.SCANCODE.F1,
+        [KeyboardX86.SIMCODE.F2]:           KeyboardX86.SCANCODE.F2,
+        [KeyboardX86.SIMCODE.F3]:           KeyboardX86.SCANCODE.F3,
+        [KeyboardX86.SIMCODE.F4]:           KeyboardX86.SCANCODE.F4,
+        [KeyboardX86.SIMCODE.F5]:           KeyboardX86.SCANCODE.F5,
+        [KeyboardX86.SIMCODE.F6]:           KeyboardX86.SCANCODE.F6,
+        [KeyboardX86.SIMCODE.F7]:           KeyboardX86.SCANCODE.F7,
+        [KeyboardX86.SIMCODE.F8]:           KeyboardX86.SCANCODE.F8,
+        [KeyboardX86.SIMCODE.F9]:           KeyboardX86.SCANCODE.F9,
+        [KeyboardX86.SIMCODE.F10]:          KeyboardX86.SCANCODE.F10,
+        [KeyboardX86.SIMCODE.NUM_LOCK]:     KeyboardX86.SCANCODE.NUM_LOCK,
+        [KeyboardX86.SIMCODE.SCROLL_LOCK]:  KeyboardX86.SCANCODE.SCROLL_LOCK,
+        [KeyboardX86.SIMCODE.HOME]:         KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.NUM_HOME]:     KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.UP]:           KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.NUM_UP]:       KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.PGUP]:         KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.NUM_PGUP]:     KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.LEFT]:         KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.NUM_LEFT]:     KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.NUM_CENTER]:   KeyboardX86.SCANCODE.NUM_CENTER,
+        [KeyboardX86.SIMCODE.RIGHT]:        KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.NUM_RIGHT]:    KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.END]:          KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.NUM_END]:      KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.DOWN]:         KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.NUM_DOWN]:     KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.PGDN]:         KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.NUM_PGDN]:     KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.INS]:          KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.NUM_INS]:      KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.NUM_ADD]:      KeyboardX86.SCANCODE.NUM_ADD,
+        [KeyboardX86.SIMCODE.NUM_SUB]:      KeyboardX86.SCANCODE.NUM_SUB,
+        [KeyboardX86.SIMCODE.DEL]:          KeyboardX86.SCANCODE.NUM_DEL,
+        [KeyboardX86.SIMCODE.NUM_DEL]:      KeyboardX86.SCANCODE.NUM_DEL,
 
         /**
          * The next 6 entries are for keys that existed only on 101-key keyboards (well, except for SYS_REQ,
@@ -50807,57 +50808,57 @@ class Keyboardx86 extends Component {
          * TODO: Add entries for 'num-mul', 'num-div', 'num-enter', the stand-alone arrow keys, etc, AND at the same time,
          * make sure that keys with multi-byte sequences (eg, 0xe0 0x1c) work properly.
          */
-        [Keyboardx86.SIMCODE.SYS_REQ]:      Keyboardx86.SCANCODE.SYS_REQ,
-        [Keyboardx86.SIMCODE.F11]:          Keyboardx86.SCANCODE.F11,
-        [Keyboardx86.SIMCODE.F12]:          Keyboardx86.SCANCODE.F12,
-        [Keyboardx86.SIMCODE.CMD]:          Keyboardx86.SCANCODE.WIN,
-        [Keyboardx86.SIMCODE.RCMD]:         Keyboardx86.SCANCODE.MENU,
-        [Keyboardx86.SIMCODE.FF_CMD]:       Keyboardx86.SCANCODE.WIN,
+        [KeyboardX86.SIMCODE.SYS_REQ]:      KeyboardX86.SCANCODE.SYS_REQ,
+        [KeyboardX86.SIMCODE.F11]:          KeyboardX86.SCANCODE.F11,
+        [KeyboardX86.SIMCODE.F12]:          KeyboardX86.SCANCODE.F12,
+        [KeyboardX86.SIMCODE.CMD]:          KeyboardX86.SCANCODE.WIN,
+        [KeyboardX86.SIMCODE.RCMD]:         KeyboardX86.SCANCODE.MENU,
+        [KeyboardX86.SIMCODE.FF_CMD]:       KeyboardX86.SCANCODE.WIN,
 
-        [Keyboardx86.SIMCODE.SHIFT_TAB]:    Keyboardx86.SCANCODE.TAB | (Keyboardx86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.SHIFT_TAB]:    KeyboardX86.SCANCODE.TAB | (KeyboardX86.SCANCODE.SHIFT << 8),
 
-        [Keyboardx86.SIMCODE.CTRL_A]:       Keyboardx86.SCANCODE.A           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_B]:       Keyboardx86.SCANCODE.B           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_C]:       Keyboardx86.SCANCODE.C           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_D]:       Keyboardx86.SCANCODE.D           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_E]:       Keyboardx86.SCANCODE.E           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_F]:       Keyboardx86.SCANCODE.F           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_G]:       Keyboardx86.SCANCODE.G           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_H]:       Keyboardx86.SCANCODE.H           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_I]:       Keyboardx86.SCANCODE.I           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_J]:       Keyboardx86.SCANCODE.J           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_K]:       Keyboardx86.SCANCODE.K           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_L]:       Keyboardx86.SCANCODE.L           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_M]:       Keyboardx86.SCANCODE.M           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_N]:       Keyboardx86.SCANCODE.N           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_O]:       Keyboardx86.SCANCODE.O           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_P]:       Keyboardx86.SCANCODE.P           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Q]:       Keyboardx86.SCANCODE.Q           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_R]:       Keyboardx86.SCANCODE.R           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_S]:       Keyboardx86.SCANCODE.S           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_T]:       Keyboardx86.SCANCODE.T           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_U]:       Keyboardx86.SCANCODE.U           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_V]:       Keyboardx86.SCANCODE.V           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_W]:       Keyboardx86.SCANCODE.W           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_X]:       Keyboardx86.SCANCODE.X           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Y]:       Keyboardx86.SCANCODE.Y           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Z]:       Keyboardx86.SCANCODE.Z           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_BREAK]:   Keyboardx86.SCANCODE.SCROLL_LOCK | (Keyboardx86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_A]:       KeyboardX86.SCANCODE.A           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_B]:       KeyboardX86.SCANCODE.B           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_C]:       KeyboardX86.SCANCODE.C           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_D]:       KeyboardX86.SCANCODE.D           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_E]:       KeyboardX86.SCANCODE.E           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_F]:       KeyboardX86.SCANCODE.F           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_G]:       KeyboardX86.SCANCODE.G           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_H]:       KeyboardX86.SCANCODE.H           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_I]:       KeyboardX86.SCANCODE.I           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_J]:       KeyboardX86.SCANCODE.J           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_K]:       KeyboardX86.SCANCODE.K           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_L]:       KeyboardX86.SCANCODE.L           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_M]:       KeyboardX86.SCANCODE.M           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_N]:       KeyboardX86.SCANCODE.N           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_O]:       KeyboardX86.SCANCODE.O           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_P]:       KeyboardX86.SCANCODE.P           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Q]:       KeyboardX86.SCANCODE.Q           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_R]:       KeyboardX86.SCANCODE.R           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_S]:       KeyboardX86.SCANCODE.S           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_T]:       KeyboardX86.SCANCODE.T           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_U]:       KeyboardX86.SCANCODE.U           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_V]:       KeyboardX86.SCANCODE.V           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_W]:       KeyboardX86.SCANCODE.W           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_X]:       KeyboardX86.SCANCODE.X           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Y]:       KeyboardX86.SCANCODE.Y           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Z]:       KeyboardX86.SCANCODE.Z           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_BREAK]:   KeyboardX86.SCANCODE.SCROLL_LOCK | (KeyboardX86.SCANCODE.CTRL << 8),
 
-        [Keyboardx86.SIMCODE.CTRL_ALT_DEL]:     Keyboardx86.SCANCODE.NUM_DEL | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_INS]:     Keyboardx86.SCANCODE.NUM_INS | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_ADD]:     Keyboardx86.SCANCODE.NUM_ADD | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_SUB]:     Keyboardx86.SCANCODE.NUM_SUB | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_ENTER]:   Keyboardx86.SCANCODE.ENTER   | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ]: Keyboardx86.SCANCODE.SYS_REQ | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16)
+        [KeyboardX86.SIMCODE.CTRL_ALT_DEL]:     KeyboardX86.SCANCODE.NUM_DEL | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_INS]:     KeyboardX86.SCANCODE.NUM_INS | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_ADD]:     KeyboardX86.SCANCODE.NUM_ADD | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_SUB]:     KeyboardX86.SCANCODE.NUM_SUB | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_ENTER]:   KeyboardX86.SCANCODE.ENTER   | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ]: KeyboardX86.SCANCODE.SYS_REQ | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16)
     };
 
     /**
-     * Keyboardx86(parmsKbd)
+     * KeyboardX86(parmsKbd)
      *
      * The Keyboard component can be configured with the following (parmsKbd) properties:
      *
-     *      model: keyboard model string, which must match one of the values listed in Keyboardx86.MODELS:
+     *      model: keyboard model string, which must match one of the values listed in KeyboardX86.MODELS:
      *
      *          "US83" (default)
      *          "US84"
@@ -50876,7 +50877,7 @@ class Keyboardx86 extends Component {
      * scan code sets, which the 8042 controller would then convert to PC-compatible scan codes.  That's probably
      * more important to implement, because that feature was introduced with the 84-key keyboard on the PC AT.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} parmsKbd
      */
     constructor(parmsKbd)
@@ -50983,7 +50984,7 @@ class Keyboardx86 extends Component {
         this.msInjectDelay   = 0;           // set by the initial injectKeys() call
         this.msDoubleClick   = 250;         // used by mousedown/mouseup handlers to soft-lock modifier keys
         this.cKeysPressed    = 0;           // count of keys pressed since the last time it was reset
-        this.softCodeKeys    = Object.keys(Keyboardx86.SOFTCODES);
+        this.softCodeKeys    = Object.keys(KeyboardX86.SOFTCODES);
 
         /**
          * Remove all single-character SOFTCODE keys from the softCodeKeys array, because those SOFTCODES
@@ -51003,7 +51004,7 @@ class Keyboardx86 extends Component {
         this.autoType = parmsKbd['autoType'];
         this.fDOSReady = false;
         this.fnDOSReady = this.fnInjectReady = null;
-        this.nInjection = Keyboardx86.INJECTION.ON_INPUT;
+        this.nInjection = KeyboardX86.INJECTION.ON_INPUT;
 
         /**
          * HACK: We set fAllDown to false to ignore all down/up events for keys not explicitly marked as ONDOWN;
@@ -51025,7 +51026,7 @@ class Keyboardx86 extends Component {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "esc")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -51162,7 +51163,7 @@ class Keyboardx86 extends Component {
                  * Maintain support for older button codes; eg, map button code "ctrl-c" to CLICKCODE "CTRL_C"
                  */
                 sCode = sBinding.toUpperCase().replace(/-/g, '_');
-                if (Keyboardx86.CLICKCODES[sCode] !== undefined && sHTMLType == "button") {
+                if (KeyboardX86.CLICKCODES[sCode] !== undefined && sHTMLType == "button") {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding click-code '%s'\n", sCode);
                     controlText.onclick = function(kbd, sKey, simCode) {
@@ -51173,10 +51174,10 @@ class Keyboardx86 extends Component {
                             kbd.updateShiftState(simCode, true);    // future-proofing if/when any LOCK keys are added to CLICKCODES
                             kbd.addActiveKey(simCode, true);
                         };
-                    }(this, sCode, Keyboardx86.CLICKCODES[sCode]);
+                    }(this, sCode, KeyboardX86.CLICKCODES[sCode]);
                     return true;
                 }
-                else if (Keyboardx86.SOFTCODES[sBinding] !== undefined) {
+                else if (KeyboardX86.SOFTCODES[sBinding] !== undefined) {
                     /**
                      * TODO: Fix this rather fragile code, which depends on the current structure of the given xxxx-softkeys.xml
                      */
@@ -51188,7 +51189,7 @@ class Keyboardx86 extends Component {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding soft-code '%s'\n", sBinding);
                     let msLastEvent = 0, nClickState = 0;
-                    let fStateKey = (Keyboardx86.KEYSTATES[Keyboardx86.SOFTCODES[sBinding]] <= Keyboardx86.STATE.ALL_MODIFIERS);
+                    let fStateKey = (KeyboardX86.KEYSTATES[KeyboardX86.SOFTCODES[sBinding]] <= KeyboardX86.STATE.ALL_MODIFIERS);
                     let fnDown = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingDown(event) {
                             let msDelta = event.timeStamp - msLastEvent;
@@ -51198,7 +51199,7 @@ class Keyboardx86 extends Component {
                             kbd.sInjectBuffer = "";                 // key events should stop any injection currently in progress
                             kbd.addActiveKey(simCode);
                         };
-                    }(this, sBinding, Keyboardx86.SOFTCODES[sBinding]);
+                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
                     let fnUp = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingUp(event) {
                             if (nClickState) {
@@ -51213,7 +51214,7 @@ class Keyboardx86 extends Component {
                                 }
                             }
                         };
-                    }(this, sBinding, Keyboardx86.SOFTCODES[sBinding]);
+                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
                     if ('ontouchstart' in window) {
                         controlText.ontouchstart = fnDown;
                         controlText.ontouchend = fnUp;
@@ -51247,7 +51248,7 @@ class Keyboardx86 extends Component {
      *
      * Keyboard control event focus helper.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     updateFocus(event)
@@ -51270,7 +51271,7 @@ class Keyboardx86 extends Component {
      * would contain MORE entries than the SOFTCODES table, because there are multiple simCodes that correspond
      * to a given soft key (eg, '1' and '!' both map to the same soft key).
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {string} sType is the type of control (eg, "button" or "key")
      * @param {boolean} [fDown] is true if the key is going down, false if up, or undefined if unchanged
@@ -51292,29 +51293,29 @@ class Keyboardx86 extends Component {
              * TODO: Create a table that maps these SIMCODEs to the corresponding entries in the SOFTCODES table;
              * these SIMCODEs can be generated by CLICKCODEs or by the special key remapping HACKs in onKeyActive().
              */
-            if (simCode == Keyboardx86.SIMCODE.CTRL_PAUSE) {
-                simCode = Keyboardx86.SIMCODE.NUM_LOCK;
+            if (simCode == KeyboardX86.SIMCODE.CTRL_PAUSE) {
+                simCode = KeyboardX86.SIMCODE.NUM_LOCK;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_BREAK) {
-                simCode = Keyboardx86.SIMCODE.SCROLL_LOCK;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_BREAK) {
+                simCode = KeyboardX86.SIMCODE.SCROLL_LOCK;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_DEL) {
-                simCode = Keyboardx86.SIMCODE.DEL;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_DEL) {
+                simCode = KeyboardX86.SIMCODE.DEL;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_INS) {
-                simCode = Keyboardx86.SIMCODE.INS;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_INS) {
+                simCode = KeyboardX86.SIMCODE.INS;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_ADD) {
-                simCode = Keyboardx86.SIMCODE.NUM_ADD;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_ADD) {
+                simCode = KeyboardX86.SIMCODE.NUM_ADD;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_SUB) {
-                simCode = Keyboardx86.SIMCODE.NUM_SUB;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_SUB) {
+                simCode = KeyboardX86.SIMCODE.NUM_SUB;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ) {
-                simCode = Keyboardx86.SIMCODE.SYS_REQ;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ) {
+                simCode = KeyboardX86.SIMCODE.SYS_REQ;
             }
-            for (let sBinding in Keyboardx86.SOFTCODES) {
-                if (Keyboardx86.SOFTCODES[sBinding] == simCode || Keyboardx86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
+            for (let sBinding in KeyboardX86.SOFTCODES) {
+                if (KeyboardX86.SOFTCODES[sBinding] == simCode || KeyboardX86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
                     let id = sType + '-' + sBinding;
                     control = this.bindings[id];
                     if (control && fDown !== undefined) {
@@ -51330,11 +51331,11 @@ class Keyboardx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -51381,7 +51382,7 @@ class Keyboardx86 extends Component {
      * at least for the first time you right-clicked.  And that wouldn't have helped with paste events triggered by
      * keyboard shortcut (eg, Cmd+V), or with machines where mouse events were being captured as well.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     start()
     {
@@ -51390,7 +51391,7 @@ class Keyboardx86 extends Component {
             this.controlTextKeyboard.focus();
             this.controlTextKeyboard.select();
         }
-        this.injectInit(Keyboardx86.INJECTION.ON_START);
+        this.injectInit(KeyboardX86.INJECTION.ON_START);
     }
 
     /**
@@ -51400,7 +51401,7 @@ class Keyboardx86 extends Component {
      * (buffered input), and BASIC-DOS's INT 0x2B function 0x25 (DOS_UTL_EDITLN), which its COMMAND.COM uses
      * instead.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} bInput (the interrupt's line input function)
      * @param {number} addr
      * @returns {boolean} true to proceed with the software interrupt, false to skip
@@ -51415,7 +51416,7 @@ class Keyboardx86 extends Component {
                 this.fnDOSReady();
                 this.fnDOSReady = null;
             } else {
-                this.injectInit(Keyboardx86.INJECTION.ON_INPUT);
+                this.injectInit(KeyboardX86.INJECTION.ON_INPUT);
             }
         }
         return true;
@@ -51426,7 +51427,7 @@ class Keyboardx86 extends Component {
      *
      * When ESC is used by the browser to disable pointer lock, this gives us the option of mapping a different key to ESC.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fDisabled
      * @param {boolean} [fAllDown] (an experimental option to re-enable processing of all onkeydown/onkeyup events)
      */
@@ -51439,7 +51440,7 @@ class Keyboardx86 extends Component {
     /**
      * resetDevice()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     resetDevice()
     {
@@ -51448,16 +51449,16 @@ class Keyboardx86 extends Component {
          */
         this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard reset\n");
         this.abBuffer = [];
-        this.setResponse(Keyboardx86.CMDRES.BAT_OK);
+        this.setResponse(KeyboardX86.CMDRES.BAT_OK);
     }
 
     /**
      * setModel(sModel)
      *
      * This breaks a model string (eg, "US83") into two parts: modelCountry (eg, "US") and modelKeys (eg, 83).
-     * If the model string isn't recognized, we use Keyboardx86.MODELS[0] (ie, the first entry in the model array).
+     * If the model string isn't recognized, we use KeyboardX86.MODELS[0] (ie, the first entry in the model array).
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string|undefined} sModel
      */
     setModel(sModel)
@@ -51466,10 +51467,10 @@ class Keyboardx86 extends Component {
         this.model = null;
         if (typeof sModel == "string") {
             this.model = sModel.toUpperCase();
-            iModel = Keyboardx86.MODELS.indexOf(this.model);
+            iModel = KeyboardX86.MODELS.indexOf(this.model);
             if (iModel < 0) iModel = 0;
         }
-        sModel = Keyboardx86.MODELS[iModel];
+        sModel = KeyboardX86.MODELS[iModel];
         if (sModel) {
             this.modelCountry = sModel.substr(0, 2);
             this.modelKeys = parseInt(sModel.substr(2), 10);
@@ -51481,7 +51482,7 @@ class Keyboardx86 extends Component {
      *
      * This is the ChipSet's interface to let us know it's ready.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} [b] (set to the data, if any, that the ChipSet just delivered)
      */
     checkBuffer(b)
@@ -51493,7 +51494,7 @@ class Keyboardx86 extends Component {
              * to report BAT_OK immediately after the ACK from a RESET command.  The BAT_OK response should already
              * be in the keyboard's buffer; we just need to give it a little nudge.
              */
-            if (b == Keyboardx86.CMDRES.ACK) {
+            if (b == KeyboardX86.CMDRES.ACK) {
                 fReady = true;
             }
             if (this.cpu) {
@@ -51508,7 +51509,7 @@ class Keyboardx86 extends Component {
      *
      * This is the ChipSet's interface to flush any buffered keyboard data.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     flushBuffer()
     {
@@ -51522,9 +51523,9 @@ class Keyboardx86 extends Component {
      * This is the ChipSet's interface for controlling "Model M" keyboards (ie, those used with MODEL_5170
      * machines).  Commands are delivered through the ChipSet's 8042 Keyboard Controller.
      *
-     * @this {Keyboardx86}
-     * @param {number} bCmd should be one of the Keyboardx86.CMD.* command codes (Model M keyboards only)
-     * @returns {number} response should be one of the Keyboardx86.CMDRES.* response codes, or -1 if unrecognized
+     * @this {KeyboardX86}
+     * @param {number} bCmd should be one of the KeyboardX86.CMD.* command codes (Model M keyboards only)
+     * @returns {number} response should be one of the KeyboardX86.CMDRES.* response codes, or -1 if unrecognized
      */
     receiveCmd(bCmd)
     {
@@ -51534,26 +51535,26 @@ class Keyboardx86 extends Component {
 
         switch(this.bCmdPending || bCmd) {
 
-        case Keyboardx86.CMD.RESET:              // 0xFF
-            b = Keyboardx86.CMDRES.ACK;
+        case KeyboardX86.CMD.RESET:              // 0xFF
+            b = KeyboardX86.CMDRES.ACK;
             this.resetDevice();
             break;
 
-        case Keyboardx86.CMD.SET_RATE:           // 0xF3
+        case KeyboardX86.CMD.SET_RATE:           // 0xF3
             if (this.bCmdPending) {
                 this.setRate(bCmd);
                 bCmd = 0;
             }
-            this.setResponse(Keyboardx86.CMDRES.ACK);
+            this.setResponse(KeyboardX86.CMDRES.ACK);
             this.bCmdPending = bCmd;
             break;
 
-        case Keyboardx86.CMD.SET_LEDS:           // 0xED
+        case KeyboardX86.CMD.SET_LEDS:           // 0xED
             if (this.bCmdPending) {
                 this.setLEDs(bCmd);
                 bCmd = 0;
             }
-            this.setResponse(Keyboardx86.CMDRES.ACK);
+            this.setResponse(KeyboardX86.CMDRES.ACK);
             this.bCmdPending = bCmd;
             break;
 
@@ -51574,7 +51575,7 @@ class Keyboardx86 extends Component {
      * output handler.  For MODEL_5170 machines, this function is called when selected CMD
      * "data bytes" have been written.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fData is true if the keyboard simulated data line should be enabled
      * @param {boolean} fClock is true if the keyboard's simulated clock line should be enabled
      * @returns {boolean} true if keyboard was re-enabled, false if not (or no change)
@@ -51610,7 +51611,7 @@ class Keyboardx86 extends Component {
      *
      * This processes the option byte received after a SET_LEDS command byte.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setLEDs(b)
@@ -51623,7 +51624,7 @@ class Keyboardx86 extends Component {
      *
      * This processes the rate parameter byte received after a SET_RATE command byte.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setRate(b)
@@ -51634,7 +51635,7 @@ class Keyboardx86 extends Component {
     /**
      * setResponse(b)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setResponse(b)
@@ -51651,7 +51652,7 @@ class Keyboardx86 extends Component {
      *
      * This manages communication with the ChipSet's receiveKbdData() interface.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fReady]
      */
     transmitData(fReady)
@@ -51684,7 +51685,7 @@ class Keyboardx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -51713,7 +51714,7 @@ class Keyboardx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -51726,7 +51727,7 @@ class Keyboardx86 extends Component {
     /**
      * reset()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     reset()
     {
@@ -51738,11 +51739,11 @@ class Keyboardx86 extends Component {
             switch(this.chipset.model) {
             case ChipSet.MODEL_5150:
             case ChipSet.MODEL_5160:
-                this.setModel(Keyboardx86.MODELS[0]);
+                this.setModel(KeyboardX86.MODELS[0]);
                 break;
             case ChipSet.MODEL_5170:
             default:
-                this.setModel(Keyboardx86.MODELS[1]);
+                this.setModel(KeyboardX86.MODELS[1]);
                 break;
             }
         }
@@ -51754,7 +51755,7 @@ class Keyboardx86 extends Component {
      *
      * This implements save support for the Keyboard component.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {Object}
      */
     save()
@@ -51769,7 +51770,7 @@ class Keyboardx86 extends Component {
      *
      * This implements restore support for the Keyboard component.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -51781,21 +51782,21 @@ class Keyboardx86 extends Component {
     /**
      * initState(data)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Array} [data]
      * @returns {boolean} true if successful, false if failure
      */
     initState(data)
     {
         if (!data) {
-            data = [false, false, Keyboardx86.INJECTION.ON_INPUT];
+            data = [false, false, KeyboardX86.INJECTION.ON_INPUT];
         } else {
             /**
              * If there is a predefined state for this machine, then the assumption is that any injection
              * sequence can be injected as soon as the machine starts.  Any other kind of state must disable
              * injection, because injection depends on the machine being in a known state.
              */
-            data[2] = this.cmp.sStatePath? Keyboardx86.INJECTION.ON_START : (data[2] || Keyboardx86.INJECTION.NONE);
+            data[2] = this.cmp.sStatePath? KeyboardX86.INJECTION.ON_START : (data[2] || KeyboardX86.INJECTION.NONE);
         }
 
         let i = 0;
@@ -51826,7 +51827,7 @@ class Keyboardx86 extends Component {
     /**
      * saveState()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {Array}
      */
     saveState()
@@ -51846,7 +51847,7 @@ class Keyboardx86 extends Component {
      * In addition to enabling or disabling our own soft keyboard (if any), this also attempts to disable or enable
      * (as appropriate) the textarea control (if any) that machines use to trigger a touch device's built-in keyboard.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fEnable
      */
     enableSoftKeyboard(fEnable)
@@ -51870,7 +51871,7 @@ class Keyboardx86 extends Component {
     /**
      * setSoftKeyState(control, f)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {HTMLElement} control is an HTML control DOM object
      * @param {boolean} f is true if the key represented by e should be "on", false if "off"
      */
@@ -51883,7 +51884,7 @@ class Keyboardx86 extends Component {
     /**
      * addScanCode(bScan)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} bScan
      */
     addScanCode(bScan)
@@ -51896,7 +51897,7 @@ class Keyboardx86 extends Component {
          * as a result of calls from any of the key event handlers established by setBinding().
          */
         if (this.abBuffer) {
-            if (this.abBuffer.length < Keyboardx86.LIMIT.MAX_SCANCODES) {
+            if (this.abBuffer.length < KeyboardX86.LIMIT.MAX_SCANCODES) {
                 if (DESKPRO386) {
                     if (this.chipset && this.chipset.model == ChipSet.MODEL_COMPAQ_DESKPRO386) {
                         /**
@@ -51913,7 +51914,7 @@ class Keyboardx86 extends Component {
                          *      &0070:2F00 C606160401       MOV      [0416],01
                          */
                         if (!this.cpu.isProtMode()) {
-                            this.bus.setByteDirect(ROMx86.BIOS.COMPAQ_KEYCLICK, 0);
+                            this.bus.setByteDirect(ROMX86.BIOS.COMPAQ_KEYCLICK, 0);
                         }
                     }
                 }
@@ -51922,8 +51923,8 @@ class Keyboardx86 extends Component {
                 this.transmitData();
                 return;
             }
-            if (this.abBuffer.length == Keyboardx86.LIMIT.MAX_SCANCODES) {
-                this.abBuffer.push(Keyboardx86.CMDRES.BUFF_FULL);
+            if (this.abBuffer.length == KeyboardX86.LIMIT.MAX_SCANCODES) {
+                this.abBuffer.push(KeyboardX86.CMDRES.BUFF_FULL);
             }
             this.printf("keyboard buffer overflow\n");
         }
@@ -51932,13 +51933,13 @@ class Keyboardx86 extends Component {
     /**
      * injectInit(nCondition)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} nCondition
      */
     injectInit(nCondition)
     {
         if (this.nInjection == nCondition) {
-            this.nInjection = Keyboardx86.INJECTION.NONE;
+            this.nInjection = KeyboardX86.INJECTION.NONE;
             if (this.autoType) this.injectKeys(this.autoType);
         }
     }
@@ -51946,7 +51947,7 @@ class Keyboardx86 extends Component {
     /**
      * injectKeys(sKeys, msDelay)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string} [sKeys] (keys listed in SOFTCODES must be prefixed with '$')
      * @param {number} [msDelay] is an optional injection delay (default is msInjectDefault)
      * @returns {boolean}
@@ -51956,7 +51957,7 @@ class Keyboardx86 extends Component {
         if (sKeys) {
             let sInjectBuffer = this.parseKeys(sKeys);
             if (sInjectBuffer) {
-                this.nInjection = Keyboardx86.INJECTION.NONE;
+                this.nInjection = KeyboardX86.INJECTION.NONE;
                 this.sInjectBuffer = sInjectBuffer;
                 if (DEBUG) this.printf("injectKeys(\"%s\")\n", this.sInjectBuffer.split("\n").join("\\n"));
                 this.msInjectDelay = msDelay || 0;
@@ -51997,13 +51998,13 @@ class Keyboardx86 extends Component {
                 for (let i = 0; i < this.softCodeKeys.length; i++) {
                     let name = this.softCodeKeys[i];
                     if (this.sInjectBuffer.indexOf(name) == 1) {
-                        simCode = Keyboardx86.SOFTCODES[name];
+                        simCode = KeyboardX86.SOFTCODES[name];
                         this.sInjectBuffer = this.sInjectBuffer.substr(name.length + 1);
                         break;
                     }
                     let shortName = (name.indexOf('num-') == 0? name.substr(4) : "");
                     if (shortName && this.sInjectBuffer.indexOf(shortName) == 1) {
-                        simCode = Keyboardx86.SOFTCODES[name];
+                        simCode = KeyboardX86.SOFTCODES[name];
                         this.sInjectBuffer = this.sInjectBuffer.substr(shortName.length + 1);
                         break;
                     }
@@ -52048,7 +52049,7 @@ class Keyboardx86 extends Component {
         }
 
         if (simCode) {
-            let fPress = (Keyboardx86.MODIFIERS[simCode] === undefined);
+            let fPress = (KeyboardX86.MODIFIERS[simCode] === undefined);
             this.addActiveKey(simCode, fPress);
             if (fPress) this.clearActiveKeys(true);
         }
@@ -52108,7 +52109,7 @@ class Keyboardx86 extends Component {
      * Unfortunately, this is something that will be extremely difficult to prevent from breaking down the road.
      * So, heads up to future me....
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string|undefined} sKeys
      * @returns {string|undefined}
      */
@@ -52143,7 +52144,7 @@ class Keyboardx86 extends Component {
     /**
      * waitReady(fnCallReady, sOption)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {function()|null} fnCallReady
      * @param {string} [sOption]
      * @returns {boolean} false if wait required, true otherwise
@@ -52175,7 +52176,7 @@ class Keyboardx86 extends Component {
     /**
      * setLED(control, f)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {HTMLElement} control is an HTML control DOM object
      * @param {boolean} f is true if the LED represented by control should be "on", false if "off"
      */
@@ -52192,15 +52193,15 @@ class Keyboardx86 extends Component {
      *
      * Updates any and all shift-related LEDs with the corresponding state in bitsStateSim.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} [bitState] is the bit in bitsStateSim that may have changed, if known; undefined if not
      */
     updateLEDs(bitState)
     {
         let control;
-        for (let sBinding in Keyboardx86.LEDSTATES) {
+        for (let sBinding in KeyboardX86.LEDSTATES) {
             let id = "led-" + sBinding;
-            let bitLED = Keyboardx86.LEDSTATES[sBinding];
+            let bitLED = KeyboardX86.LEDSTATES[sBinding];
             if ((!bitState || bitState == bitLED) && (control = this.bindings[id])) {
                 this.setLED(control, !!(this.bitsStateSim & bitLED));
             }
@@ -52210,31 +52211,31 @@ class Keyboardx86 extends Component {
     /**
      * toggleCapsLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleCapsLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.CAPS_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.CAPS_LOCK, true);
     }
 
     /**
      * toggleNumLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleNumLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.NUM_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.NUM_LOCK, true);
     }
 
     /**
      * toggleScrollLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleScrollLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.SCROLL_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.SCROLL_LOCK, true);
     }
 
     /**
@@ -52244,7 +52245,7 @@ class Keyboardx86 extends Component {
      * is set, and when fDown is false, it's cleared.  However, for LOCK keys, fDown true means toggle, and fDown false
      * means no change.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode (includes any ONDOWN and/or ONRIGHT modifiers)
      * @param {boolean} [fSim] is true to update simulated state only
      * @param {boolean|null} [fDown] is true for down, false for up, undefined for toggle
@@ -52253,14 +52254,14 @@ class Keyboardx86 extends Component {
     updateShiftState(simCode, fSim, fDown)
     {
         let result = 0;
-        if (Keyboardx86.SIMCODES[simCode]) {
+        if (KeyboardX86.SIMCODES[simCode]) {
             let fRight = (Math.floor(simCode / 1000) & 2);
-            let bitState = Keyboardx86.KEYSTATES[simCode] || 0;
+            let bitState = KeyboardX86.KEYSTATES[simCode] || 0;
             if (bitState) {
-                if (fRight && !(bitState & Keyboardx86.STATE.ALL_RIGHT)) {
+                if (fRight && !(bitState & KeyboardX86.STATE.ALL_RIGHT)) {
                     bitState >>= 1;
                 }
-                if (bitState & Keyboardx86.STATE.ALL_LOCKS) {
+                if (bitState & KeyboardX86.STATE.ALL_LOCKS) {
                     if (fDown === false) return -1;
                     fDown = null;
                 }
@@ -52284,7 +52285,7 @@ class Keyboardx86 extends Component {
                      * and simulate the "up".  That's more work than I think the problem merits.  The user just needs to tap
                      * a single shift key to get out that mode.
                      */
-                    if (bitState & Keyboardx86.STATE.ALL_MODIFIERS) bitState = Keyboardx86.STATE.ALL_MODIFIERS;
+                    if (bitState & KeyboardX86.STATE.ALL_MODIFIERS) bitState = KeyboardX86.STATE.ALL_MODIFIERS;
                 }
                 if (!fSim) {
                     this.bitsState &= ~bitState;
@@ -52296,7 +52297,7 @@ class Keyboardx86 extends Component {
                      * (Pause) that isn't supposed to alter the NUM-LOCK state; similarly, CTRL-SCROLL-LOCK (aka Ctrl-Break)
                      * isn't supposed to alter the SCROLL-LOCK state.
                      */
-                    if (!(this.bitsStateSim & Keyboardx86.STATE.ALL_MODIFIERS) || !(bitState & Keyboardx86.STATE.ALL_LOCKS)) {
+                    if (!(this.bitsStateSim & KeyboardX86.STATE.ALL_MODIFIERS) || !(bitState & KeyboardX86.STATE.ALL_LOCKS)) {
                         this.bitsStateSim &= ~bitState;
                         if (fDown) this.bitsStateSim |= bitState;
                         this.updateLEDs(bitState);
@@ -52311,14 +52312,14 @@ class Keyboardx86 extends Component {
     /**
      * addActiveKey(simCode, fPress)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} [fPress]
      * @returns {boolean} true if added, false if not (eg, not recognized, already added, etc)
      */
     addActiveKey(simCode, fPress)
     {
-        let wCode = Keyboardx86.SIMCODES[simCode] || Keyboardx86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
+        let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
 
         if (!wCode) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "addActiveKey(%d,%s): unrecognized\n", simCode, (fPress? "press" : "down"));
@@ -52333,7 +52334,7 @@ class Keyboardx86 extends Component {
         /**
          * If this simCode is in the KEYSTATE table, then stop all repeating.
          */
-        if (Keyboardx86.KEYSTATES[simCode] && this.aKeysActive.length) {
+        if (KeyboardX86.KEYSTATES[simCode] && this.aKeysActive.length) {
             if (this.aKeysActive[0].nRepeat > 0) this.aKeysActive[0].nRepeat = 0;
         }
 
@@ -52373,7 +52374,7 @@ class Keyboardx86 extends Component {
         }
 
         key.fDown = true;
-        key.nRepeat = (fPress? -1: (Keyboardx86.KEYSTATES[simCode]? 0 : 1));
+        key.nRepeat = (fPress? -1: (KeyboardX86.KEYSTATES[simCode]? 0 : 1));
 
         this.updateActiveKey(key);
         return true;
@@ -52382,7 +52383,7 @@ class Keyboardx86 extends Component {
     /**
      * checkActiveKey()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {number} simCode of active key, 0 if none
      */
     checkActiveKey()
@@ -52393,7 +52394,7 @@ class Keyboardx86 extends Component {
     /**
      * isAlphaKey(code)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} code
      * @returns {boolean} true if alpha key, false if not
      */
@@ -52405,7 +52406,7 @@ class Keyboardx86 extends Component {
     /**
      * toUpperKey(code)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} code
      * @returns {number}
      */
@@ -52422,14 +52423,14 @@ class Keyboardx86 extends Component {
      *
      * Force all active keys to "deactivate" (or, optionally, just any modifiers)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fModifiers] (true to clear modifier keys only; default is ALL keys)
      */
     clearActiveKeys(fModifiers)
     {
         for (let i = 0; i < this.aKeysActive.length; i++) {
             let key = this.aKeysActive[i];
-            if (fModifiers && !Keyboardx86.MODIFIERS[key.simCode]) continue;
+            if (fModifiers && !KeyboardX86.MODIFIERS[key.simCode]) continue;
             if (this.removeActiveKey(key.simCode)) i--;
         }
     }
@@ -52443,7 +52444,7 @@ class Keyboardx86 extends Component {
      */
     removeActiveKey(simCode, fFlush)
     {
-        if (!Keyboardx86.SIMCODES[simCode]) {
+        if (!KeyboardX86.SIMCODES[simCode]) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "removeActiveKey(%d): unrecognized\n", simCode);
             return false;
         }
@@ -52472,7 +52473,7 @@ class Keyboardx86 extends Component {
 
         if (!this.aKeysActive.length && this.fToggleCapsLock) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "removeActiveKey(): inverting caps-lock now\n");
-            this.updateShiftState(Keyboardx86.SIMCODE.CAPS_LOCK);
+            this.updateShiftState(KeyboardX86.SIMCODE.CAPS_LOCK);
             this.fToggleCapsLock = false;
         }
         return fRemoved;
@@ -52540,7 +52541,7 @@ class Keyboardx86 extends Component {
     /**
      * getSimCode(keyCode)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} keyCode
      * @param {boolean} fShifted
      * @returns {number} simCode
@@ -52551,16 +52552,16 @@ class Keyboardx86 extends Component {
         let simCode = keyCode;
 
         if (keyCode >= Keys.ASCII.A && keyCode <= Keys.ASCII.Z) {
-            if (!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT | Keyboardx86.STATE.CAPS_LOCK)) == fShifted) {
+            if (!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT | KeyboardX86.STATE.CAPS_LOCK)) == fShifted) {
                 simCode = keyCode + (Keys.ASCII.a - Keys.ASCII.A);
             }
         }
         else if (keyCode >= Keys.ASCII.a && keyCode <= Keys.ASCII.z) {
-            if (!!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT | Keyboardx86.STATE.CAPS_LOCK)) == fShifted) {
+            if (!!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT | KeyboardX86.STATE.CAPS_LOCK)) == fShifted) {
                 simCode = keyCode - (Keys.ASCII.a - Keys.ASCII.A);
             }
         }
-        else if (!!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT)) == fShifted) {
+        else if (!!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT)) == fShifted) {
             if ((code = Keys.SHIFTED_KEYCODES[keyCode])) {
                 simCode = code;
             }
@@ -52576,7 +52577,7 @@ class Keyboardx86 extends Component {
     /**
      * onFocusChange(fFocus)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fFocus is true if gaining focus, false if losing it
      */
     onFocusChange(fFocus)
@@ -52589,7 +52590,7 @@ class Keyboardx86 extends Component {
          * Since we can't be sure of any shift states after losing focus, we clear them all.
          */
         if (!fFocus) {
-            this.bitsState &= ~Keyboardx86.STATE.ALL_MODIFIERS;
+            this.bitsState &= ~KeyboardX86.STATE.ALL_MODIFIERS;
             this.clearActiveKeys();
         }
     }
@@ -52597,7 +52598,7 @@ class Keyboardx86 extends Component {
     /**
      * onKeyActive(event, fDown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      * @param {boolean} fDown is true for a keyDown event, false for a keyUp event
      * @returns {boolean} true to pass the event along, false to consume it
@@ -52616,7 +52617,7 @@ class Keyboardx86 extends Component {
          * NOTE: isUserAgent struggles to detect iPadOS because Apple insists on pretending that it be indistinguishable
          * from desktop systems, so be aware that this hack may stop working at some undefined point.
          */
-        if (WebLib.isUserAgent("iOS") && (this.bitsState & Keyboardx86.STATE.CTRL)) {
+        if (WebLib.isUserAgent("iOS") && (this.bitsState & KeyboardX86.STATE.CTRL)) {
             if (keyCode == Keys.KEYCODE.CR) {
                 keyCode = Keys.ASCII.C;
             }
@@ -52657,7 +52658,7 @@ class Keyboardx86 extends Component {
          * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
          * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
          */
-        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & Keyboardx86.STATE.CTRLS) && (this.bitsState & Keyboardx86.STATE.ALTS)) {
+        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
             if (fDown) this.cmp.toggleDiagnostics();
             event.preventDefault();
             return false;
@@ -52669,7 +52670,7 @@ class Keyboardx86 extends Component {
             /**
              * Unless the key happens to be ESC, ANY user input at all now cancels injection.
              */
-            if (keyCode != 27) this.nInjection = Keyboardx86.INJECTION.NONE;
+            if (keyCode != 27) this.nInjection = KeyboardX86.INJECTION.NONE;
         }
 
         Component.processScript(this.idMachine);        // and any script, too
@@ -52688,7 +52689,7 @@ class Keyboardx86 extends Component {
             keyCode = simCode = Keys.KEYCODE.ESC;
         }
 
-        if (Keyboardx86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
+        if (KeyboardX86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
 
             simCode += Keys.KEYCODE.ONDOWN;
             if (event.location == Keys.LOCATION.RIGHT) {
@@ -52737,7 +52738,7 @@ class Keyboardx86 extends Component {
                          * we'll still simulate ALT immediately, for those users who press CTRL and then ALT to pop up
                          * Sidekick (as opposed to pressing ALT and then CTRL, which should also work, regardless).
                          */
-                        if (!(this.bitsState & Keyboardx86.STATE.CTRL)) fIgnore = true;
+                        if (!(this.bitsState & KeyboardX86.STATE.CTRL)) fIgnore = true;
                         /**
                          * Reset cKeysPressed so that we can detect the mere "tapping" of the ALT key, which some PCjs
                          * demos depend on (eg, Multi-tasking MS-DOS 4.0).
@@ -52751,7 +52752,7 @@ class Keyboardx86 extends Component {
                              * was just tapped, so as long the ALT key was not already "soft-locked" (based on bitsStateSim),
                              * we will transform this "up" event into a "fake press" event.
                              */
-                            if (!(this.bitsStateSim & (Keyboardx86.STATE.ALT | Keyboardx86.STATE.RALT))) {
+                            if (!(this.bitsStateSim & (KeyboardX86.STATE.ALT | KeyboardX86.STATE.RALT))) {
                                 fDown = fPress = true;
                             }
                         }
@@ -52789,11 +52790,11 @@ class Keyboardx86 extends Component {
                 /**
                  * HACKs for mapping CTRL-BACKSPACE and CTRL-ALT-BACKSPACE to CTRL-BREAK and CTRL-ALT-DEL, respectively.
                  */
-                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == Keyboardx86.STATE.CTRL) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_BREAK;
+                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == KeyboardX86.STATE.CTRL) {
+                    simCode = KeyboardX86.SIMCODE.CTRL_BREAK;
                 }
-                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_DEL;
+                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) {
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_DEL;
                 }
 
                 /**
@@ -52808,15 +52809,15 @@ class Keyboardx86 extends Component {
             /**
              * HACKs for mapping assorted CTRL-ALT sequences involving "normal" keys (eg, PERIOD, EQUALS, and DASH).
              */
-            if ((this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) {
+            if ((this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) {
                 if (keyCode == Keys.KEYCODE.PERIOD) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_DEL;    // in case your operating system won't let you type CTRL-ALT-BACKSPACE either
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_DEL;    // in case your operating system won't let you type CTRL-ALT-BACKSPACE either
                 }
                 if (keyCode == Keys.KEYCODE.EQUALS) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_ADD;    // in case your keyboard doesn't have a numeric keypad '+'
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_ADD;    // in case your keyboard doesn't have a numeric keypad '+'
                 }
                 else if (keyCode == Keys.KEYCODE.DASH) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_SUB;    // in case your keyboard doesn't have a numeric keypad '-'
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_SUB;    // in case your keyboard doesn't have a numeric keypad '-'
                 }
             }
 
@@ -52828,14 +52829,14 @@ class Keyboardx86 extends Component {
              * Also, we don't want to set fIgnore in such cases, because the browser may not give us a press event for
              * these CTRL-key sequences, so we can't risk ignoring them.
              */
-            if (Keyboardx86.SIMCODES[simCode] && (this.bitsState & (Keyboardx86.STATE.CTRLS | Keyboardx86.STATE.ALTS))) {
+            if (KeyboardX86.SIMCODES[simCode] && (this.bitsState & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.ALTS))) {
                 fPass = false;
             }
 
             /**
              * Don't simulate any key not explicitly marked ONDOWN, as well as any key sequence with the CMD key held.
              */
-            if (!this.fAllDown && fPass && fDown || (this.bitsState & Keyboardx86.STATE.CMDS)) {
+            if (!this.fAllDown && fPass && fDown || (this.bitsState & KeyboardX86.STATE.CMDS)) {
                 fIgnore = true;
             }
         }
@@ -52859,8 +52860,8 @@ class Keyboardx86 extends Component {
                  * for ALT keys: if we're about to activate another key and we believe that an ALT key is still down,
                  * we fake an ALT activation first.
                  */
-                if (this.fDelayALT && (this.bitsState & Keyboardx86.STATE.ALTS)) {
-                    let simCodeAlt = Keyboardx86.SIMCODE.ALT;
+                if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+                    let simCodeAlt = KeyboardX86.SIMCODE.ALT;
                     this.printf(MESSAGE.EVENT, "onKeyActive(%d): simulating ALT down\n", simCodeAlt);
                     this.addActiveKey(simCodeAlt);
                 }
@@ -52879,7 +52880,7 @@ class Keyboardx86 extends Component {
     /**
      * onKeyPress(event)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      * @returns {boolean} true to pass the event along, false to consume it
      */
@@ -52904,7 +52905,7 @@ class Keyboardx86 extends Component {
             }
         }
 
-        let fPass = !Keyboardx86.SIMCODES[keyCode] || !!(this.bitsState & Keyboardx86.STATE.CMD);
+        let fPass = !KeyboardX86.SIMCODES[keyCode] || !!(this.bitsState & KeyboardX86.STATE.CMD);
 
         this.printf(MESSAGE.EVENT + MESSAGE.KEY, "onKeyPress(%d): %b\n", keyCode, fPass);
 
@@ -52914,8 +52915,8 @@ class Keyboardx86 extends Component {
              * for ALT keys: if we're about to activate another key and we believe that an ALT key is still down,
              * we fake an ALT activation first.
              */
-            if (this.fDelayALT && (this.bitsState & Keyboardx86.STATE.ALTS)) {
-                let simCodeAlt = Keyboardx86.SIMCODE.ALT;
+            if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+                let simCodeAlt = KeyboardX86.SIMCODE.ALT;
                 this.printf(MESSAGE.EVENT, "onKeyPress(%d): simulating ALT down\n", simCodeAlt);
                 this.addActiveKey(simCodeAlt);
             }
@@ -52934,7 +52935,7 @@ class Keyboardx86 extends Component {
      * is currently displayed on screen.  Hence this handler's job is to override the default "copy" behavior, and
      * instead call the Video component's getTextData() function for the text to be deposited on the clipboard.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onCopy(event)
@@ -52966,7 +52967,7 @@ class Keyboardx86 extends Component {
      * in "this.controlTextKeyboard.value".  I could deliver the same exact text that onCopy() delivers, but where's
      * the fun in that?
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onCut(event)
@@ -52982,7 +52983,7 @@ class Keyboardx86 extends Component {
     /**
      * onPaste(event)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onPaste(event)
@@ -53023,7 +53024,7 @@ class Keyboardx86 extends Component {
     /**
      * simulateKey(simCode, fDown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} fDown
      * @returns {boolean} true if successfully simulated, false if unrecognized/unsupported key
@@ -53034,7 +53035,7 @@ class Keyboardx86 extends Component {
 
         this.updateShiftState(simCode, true, fDown);
 
-        let wCode = Keyboardx86.SIMCODES[simCode] || Keyboardx86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
+        let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
 
         if (wCode !== undefined) {
 
@@ -53048,7 +53049,7 @@ class Keyboardx86 extends Component {
                 return false;
             }
 
-            abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+            abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
 
             let fAlpha = (simCode >= Keys.ASCII.A && simCode <= Keys.ASCII.Z || simCode >= Keys.ASCII.a && simCode <= Keys.ASCII.z);
 
@@ -53059,30 +53060,30 @@ class Keyboardx86 extends Component {
                  * moreover, if any of them need to perform any shift-state modifications, those modifications
                  * may need to be encoded differently.
                  */
-                if (bCode == Keyboardx86.SCANCODE.EXTEND1 || bCode == Keyboardx86.SCANCODE.EXTEND2) {
-                    abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+                if (bCode == KeyboardX86.SCANCODE.EXTEND1 || bCode == KeyboardX86.SCANCODE.EXTEND2) {
+                    abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
                     continue;
                 }
                 let bitsFake = 0;
-                if (bScan == Keyboardx86.SCANCODE.SHIFT) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT))) {
-                        if (!(this.bitsStateSim & Keyboardx86.STATE.CAPS_LOCK) || !fAlpha) {
-                            bitsFake |= Keyboardx86.STATE.SHIFT;
+                if (bScan == KeyboardX86.SCANCODE.SHIFT) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT))) {
+                        if (!(this.bitsStateSim & KeyboardX86.STATE.CAPS_LOCK) || !fAlpha) {
+                            bitsFake |= KeyboardX86.STATE.SHIFT;
                         }
                     }
                 }
-                else if (bScan == Keyboardx86.SCANCODE.CTRL) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.CTRL | Keyboardx86.STATE.RCTRL))) {
-                        bitsFake |= Keyboardx86.STATE.CTRL;
+                else if (bScan == KeyboardX86.SCANCODE.CTRL) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.CTRL | KeyboardX86.STATE.RCTRL))) {
+                        bitsFake |= KeyboardX86.STATE.CTRL;
                     }
                 }
-                else if (bScan == Keyboardx86.SCANCODE.ALT) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.ALT | Keyboardx86.STATE.RALT))) {
-                        bitsFake |= Keyboardx86.STATE.ALT;
+                else if (bScan == KeyboardX86.SCANCODE.ALT) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.ALT | KeyboardX86.STATE.RALT))) {
+                        bitsFake |= KeyboardX86.STATE.ALT;
                     }
                 }
                 else {
-                    abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+                    abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
                 }
                 /**
                  * If we have to fake a modifier key (eg, because some caller wants to simulate a modified key
@@ -53108,7 +53109,7 @@ class Keyboardx86 extends Component {
                     if (fDown) {
                         abScanCodes.unshift(bScan);
                     } else {
-                        abScanCodes.push(bScan | Keyboardx86.SCANCODE.BREAK);
+                        abScanCodes.push(bScan | KeyboardX86.SCANCODE.BREAK);
                     }
                 }
             }
@@ -53128,7 +53129,7 @@ class Keyboardx86 extends Component {
     /**
      * checkActiveKeyShift()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {number|null} bitsState for active key, null if none
      *
      checkActiveKeyShift()
@@ -53138,7 +53139,7 @@ class Keyboardx86 extends Component {
      */
 
     /**
-     * Keyboardx86.init()
+     * KeyboardX86.init()
      *
      * This function operates on every HTML element of class "keyboard", extracting the
      * JSON-encoded parameters for the Keyboard constructor from the element's "data-value"
@@ -53151,7 +53152,7 @@ class Keyboardx86 extends Component {
         for (let iKbd = 0; iKbd < aeKbd.length; iKbd++) {
             let eKbd = aeKbd[iKbd];
             let parmsKbd = Component.getComponentParms(eKbd);
-            let kbd = new Keyboardx86(parmsKbd);
+            let kbd = new KeyboardX86(parmsKbd);
             Component.bindComponentControls(kbd, eKbd, APPCLASS);
         }
     }
@@ -53160,7 +53161,7 @@ class Keyboardx86 extends Component {
 /**
  * Initialize every Keyboard module on the page.
  */
-WebLib.onInit(Keyboardx86.init);
+WebLib.onInit(KeyboardX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/video.js (C) 2012-2026 Jeff Parsons
@@ -53302,7 +53303,7 @@ WebLib.onInit(Keyboardx86.init);
  *
  * VGA support further piggy-backs on the existing EGA support, by adding the extra registers, I/O port
  * handlers, etc, that the VGA requires; any differences in registers common to both EGA and VGA are handled on
- * a case-by-case basis, usually according to the Videox86.CARD value stored in nCard.
+ * a case-by-case basis, usually according to the VideoX86.CARD value stored in nCard.
  *
  * More will be said here about PCjs VGA support later.  But first, a word from IBM: "Video Graphics Array [VGA]
  * Programming Considerations":
@@ -53517,7 +53518,7 @@ let MonitorSpecs;
 
 /**
  * @class Card
- * @property {Debuggerx86} dbg
+ * @property {DebuggerX86} dbg
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
 class Card extends Controller {
@@ -54122,8 +54123,8 @@ class Card extends Controller {
      * of Component, such as Component.assert(), or methods of the parent (video) object.
      *
      * @this {Card}
-     * @param {Videox86} [video]
-     * @param {number} [nCard] (see Videox86.CARD.*)
+     * @param {VideoX86} [video]
+     * @param {number} [nCard] (see VideoX86.CARD.*)
      * @param {Array|null} [data]
      * @param {number} [cbMemory] is specified if the card must allocate its own memory buffer
      */
@@ -54139,11 +54140,11 @@ class Card extends Controller {
 
             this.video = video;
 
-            let specs = Videox86.cardSpecs[nCard];
+            let specs = VideoX86.cardSpecs[nCard];
             let nMonitorType = video.nMonitorType || specs[5];
 
             if (!data || data.length < 6) {
-                data = [false, 0, null, null, 0, new Array(nCard < Videox86.CARD.EGA? Card.CRTC.TOTAL_REGS : Card.CRTC.EGA.TOTAL_REGS)];
+                data = [false, 0, null, null, 0, new Array(nCard < VideoX86.CARD.EGA? Card.CRTC.TOTAL_REGS : Card.CRTC.EGA.TOTAL_REGS)];
             }
 
             /**
@@ -54193,7 +54194,7 @@ class Card extends Controller {
             this.rowStart   = 0;            // initialize to zero and let the first latchStartAddress() call update it
             this.addrMaskHigh = 0x3F;       // card-specific mask for the high (bits 8 and up) of CRTC address registers
 
-            if (nCard < Videox86.CARD.EGA) {
+            if (nCard < VideoX86.CARD.EGA) {
                 this.initMemory(data[6], data[8]);
                 this.setMemoryAccess(Card.READ.PAIRS | Card.WRITE.PAIRS);
             } else {
@@ -54203,7 +54204,7 @@ class Card extends Controller {
                 this.initEGA(data[6], nMonitorType);
             }
 
-            let monitorSpecs = Videox86.monitorSpecs[nMonitorType] || Videox86.monitorSpecs[ChipSet.MONITOR.MONO];
+            let monitorSpecs = VideoX86.monitorSpecs[nMonitorType] || VideoX86.monitorSpecs[ChipSet.MONITOR.MONO];
 
             /**
              * nCyclesVertPeriod determines how frequently startVerticalRetrace() is called.  That function
@@ -54233,7 +54234,7 @@ class Card extends Controller {
              * the blanking interval, so that VRETRACE always remains asserted for the other half.
              */
             let nCyclesVertBlank = this.nCyclesVertPeriod - this.nCyclesVertActive;
-            this.nCyclesVertPorch = Math.min(this.nCyclesHorzPeriod * Videox86.VERT_PORCH_LINES, nCyclesVertBlank >> 1);
+            this.nCyclesVertPorch = Math.min(this.nCyclesHorzPeriod * VideoX86.VERT_PORCH_LINES, nCyclesVertBlank >> 1);
             this.nCyclesVertRetrace = (data[7] || 0);
             this.nCountVertRetrace = 0;
         }
@@ -54383,7 +54384,7 @@ class Card extends Controller {
         this.nColorDontCare = data[24];
         this.offStart       = data[25];     // this is the last CRTC start address latched from CRTC.STARTHI,CRTC.STARTLO
 
-        if (this.nCard == Videox86.CARD.VGA) {
+        if (this.nCard == VideoX86.CARD.VGA) {
             this.regVGAEnable   = data[26];
             this.regDACMask     = data[27];
             this.regDACAddr     = data[28];
@@ -54465,7 +54466,7 @@ class Card extends Controller {
             data[3] = this.regStatus;
             data[4] = this.regCRTIndx | (this.regCRTPrev << 8);
             data[5] = this.regCRTData;
-            data[6] = (this.nCard < Videox86.CARD.EGA? State.compressEvenOdd(this.adwMemory) : this.saveEGA());
+            data[6] = (this.nCard < VideoX86.CARD.EGA? State.compressEvenOdd(this.adwMemory) : this.saveEGA());
             data[7] = this.nCyclesVertRetrace;
             data[8] = this.adwMemory.length;
         }
@@ -54508,7 +54509,7 @@ class Card extends Controller {
         data[24] = this.nColorDontCare;
         data[25] = this.offStart;
 
-        if (this.nCard == Videox86.CARD.VGA) {
+        if (this.nCard == VideoX86.CARD.VGA) {
             data[26] = this.regVGAEnable;
             data[27] = this.regDACMask;
             data[28] = this.regDACAddr;
@@ -54566,7 +54567,7 @@ class Card extends Controller {
              */
             this.dumpRegs("CRTC", this.regCRTIndx, this.regCRTData, this.asCRTCRegs);
 
-            if (this.nCard >= Videox86.CARD.EGA) {
+            if (this.nCard >= VideoX86.CARD.EGA) {
                 this.dumpRegs(" GRC", this.regGRCIndx, this.regGRCData, this.asGRCRegs);
                 this.dumpRegs(" SEQ", this.regSEQIndx, this.regSEQData, this.asSEQRegs);
                 this.dumpRegs(" ATC", this.regATCIndx, this.regATCData, this.asATCRegs);
@@ -54578,7 +54579,7 @@ class Card extends Controller {
                 /**
                  * There are few more EGA regs we could dump, like GRCPos1, GRCPos2, but does anyone care?
                  */
-                if (this.nCard == Videox86.CARD.VGA) {
+                if (this.nCard == VideoX86.CARD.VGA) {
                     this.dumpRegs(" DAC", this.regDACAddr, this.regDACData);
                 }
             }
@@ -54589,15 +54590,15 @@ class Card extends Controller {
              */
             this.dumpRegs(" STATUS1", this.regStatus);
 
-            if (this.nCard == Videox86.CARD.MDA || this.nCard == Videox86.CARD.CGA) {
+            if (this.nCard == VideoX86.CARD.MDA || this.nCard == VideoX86.CARD.CGA) {
                 this.dumpRegs(" MODEREG", this.regMode);
             }
 
-            if (this.nCard == Videox86.CARD.CGA) {
+            if (this.nCard == VideoX86.CARD.CGA) {
                 this.dumpRegs("   COLOR", this.regColor);
             }
 
-            if (this.nCard >= Videox86.CARD.EGA) {
+            if (this.nCard >= VideoX86.CARD.EGA) {
                 this.dbg.printf(" LATCHES: %0X\n", this.latches);
                 this.dbg.printf("  ACCESS: %04X\n",  this.nAccess);
                 this.dbg.printf("  PLANE2: %02X\n", this.bitsDirtyBanks);
@@ -54829,31 +54830,31 @@ class Card extends Controller {
     getCRTCReg(iReg)
     {
         let reg = this.regCRTData[iReg];
-        if (reg != null && this.nCard >= Videox86.CARD.EGA) {
+        if (reg != null && this.nCard >= VideoX86.CARD.EGA) {
             let bOverflowBit8 = 0, bOverflowBit9 = 0, bMaxScanBit9 = 0;
             switch(iReg) {
             case Card.CRTC.EGA.VTOTAL:              // 0x06
                 bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.VTOTAL_BIT8;         // 0x01
-                if (this.nCard == Videox86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VTOTAL_BIT9;
+                if (this.nCard == VideoX86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VTOTAL_BIT9;
                 break;
             case Card.CRTC.EGA.CURSCAN:             // 0x0A
-                if (this.nCard == Videox86.CARD.EGA) bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.CURSCAN_BIT8;
+                if (this.nCard == VideoX86.CARD.EGA) bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.CURSCAN_BIT8;
                 break;
             case Card.CRTC.EGA.VRSTART:             // 0x10
                 bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.VRSTART_BIT8;        // 0x04
-                if (this.nCard == Videox86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VRSTART_BIT9;
+                if (this.nCard == VideoX86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VRSTART_BIT9;
                 break;
             case Card.CRTC.EGA.VDEND:               // 0x12
                 bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.VDEND_BIT8;          // 0x02
-                if (this.nCard == Videox86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VDEND_BIT9;
+                if (this.nCard == VideoX86.CARD.VGA) bOverflowBit9 = Card.CRTC.EGA.OVERFLOW.VDEND_BIT9;
                 break;
             case Card.CRTC.EGA.VBSTART:             // 0x15
                 bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.VBSTART_BIT8;        // 0x08
-                if (this.nCard == Videox86.CARD.VGA) bMaxScanBit9 = Card.CRTC.EGA.MAXSCAN.VBSTART_BIT9;
+                if (this.nCard == VideoX86.CARD.VGA) bMaxScanBit9 = Card.CRTC.EGA.MAXSCAN.VBSTART_BIT9;
                 break;
             case Card.CRTC.EGA.LINECOMP:            // 0x18
                 bOverflowBit8 = Card.CRTC.EGA.OVERFLOW.LINECOMP_BIT8;       // 0x10
-                if (this.nCard == Videox86.CARD.VGA) bMaxScanBit9 = Card.CRTC.EGA.MAXSCAN.LINECOMP_BIT9;
+                if (this.nCard == VideoX86.CARD.VGA) bMaxScanBit9 = Card.CRTC.EGA.MAXSCAN.LINECOMP_BIT9;
                 break;
             }
             if (bOverflowBit8) {
@@ -54874,7 +54875,7 @@ class Card extends Controller {
      * character/attribute text modes, while internally, it looks similar to an EvenOdd arrangement, except that odd
      * dwords not skipped (ie, wasted).  This similarity makes life simpler for updateScreenText().
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} [addr]
      * @returns {number}
@@ -54888,7 +54889,7 @@ class Card extends Controller {
     /**
      * readByteMode0(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} [addr]
      * @returns {number}
@@ -54905,7 +54906,7 @@ class Card extends Controller {
      *
      * See writeByteMode0Chain4 for a description of how writes are distributed across planes.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} [addr]
      * @returns {number}
@@ -54920,7 +54921,7 @@ class Card extends Controller {
     /**
      * readByteMode0EvenOdd(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} [addr]
      * @returns {number}
@@ -54952,7 +54953,7 @@ class Card extends Controller {
      * Also note that, while not well-documented, this mode also affects the internal latches, so we make sure those
      * are updated as well.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} [addr]
      * @returns {number}
@@ -54984,7 +54985,7 @@ class Card extends Controller {
      * character/attribute text modes, while internally, it looks similar to an EvenOdd arrangement, except that odd
      * dwords not skipped (ie, wasted).  This similarity makes life simpler for updateScreenText().
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -54997,7 +54998,7 @@ class Card extends Controller {
         let dw = (this.adw[idw] & ~(0xff << nShift)) | (b << nShift);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
     }
 
@@ -55017,7 +55018,7 @@ class Card extends Controller {
      * but by maintaining nSetMapBits equal to (nSetMapData & ~nSetMapMask), we are able to make the
      * writes slightly more efficient.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55033,7 +55034,7 @@ class Card extends Controller {
         let delta = (this.adw[idw] ^ dw);
         if (delta) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
             // card.bitsDirtyPlanes |= delta;       // we no longer track dirty planes, just dirty font banks
             if (delta & 0x00ff0000) {               // if any plane 2 bits were modified, mark the appropriate font bank dirty
                 let bitDirtyBank = (1 << ((idw >> 13) & 7));
@@ -55076,7 +55077,7 @@ class Card extends Controller {
      * addresses in exactly the same manner; we'd only get into trouble with software that "unchained" or otherwise
      * reconfigured the planes and then made assumptions about existing data in the video buffer.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55093,7 +55094,7 @@ class Card extends Controller {
         let dw = ((b << shift) & card.nSeqMapMask) | (this.adw[idw] & ~((0xff << shift) & card.nSeqMapMask));
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0Chain4(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55101,7 +55102,7 @@ class Card extends Controller {
     /**
      * writeByteMode0EvenOdd(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55120,7 +55121,7 @@ class Card extends Controller {
         dw = (dw & maskMaps) | (this.adw[idw] & ~maskMaps);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0EvenOdd(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55128,7 +55129,7 @@ class Card extends Controller {
     /**
      * writeByteMode0Rot(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55144,7 +55145,7 @@ class Card extends Controller {
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0Rot(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55152,7 +55153,7 @@ class Card extends Controller {
     /**
      * writeByteMode0And(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55169,7 +55170,7 @@ class Card extends Controller {
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0And(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55177,7 +55178,7 @@ class Card extends Controller {
     /**
      * writeByteMode0Or(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55194,7 +55195,7 @@ class Card extends Controller {
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0Or(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55202,7 +55203,7 @@ class Card extends Controller {
     /**
      * writeByteMode0Xor(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55219,7 +55220,7 @@ class Card extends Controller {
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode0Xor(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55227,7 +55228,7 @@ class Card extends Controller {
     /**
      * writeByteMode1(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (ignored; the EGA latches provide the source data)
      * @param {number} [addr]
@@ -55239,7 +55240,7 @@ class Card extends Controller {
         let dw = (this.adw[idw] & ~card.nSeqMapMask) | (card.latches & card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode1(%#010X): %#010X\n", addr, dw);
     }
@@ -55247,7 +55248,7 @@ class Card extends Controller {
     /**
      * writeByteMode1EvenOdd(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (ignored; the EGA latches provide the source data)
      * @param {number} [addr]
@@ -55267,7 +55268,7 @@ class Card extends Controller {
         let dw = (this.adw[idw] & ~maskMaps) | (card.latches & maskMaps);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode1EvenOdd(%#010X): %#010X\n", addr, dw);
     }
@@ -55275,7 +55276,7 @@ class Card extends Controller {
     /**
      * writeByteMode2(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55284,12 +55285,12 @@ class Card extends Controller {
     {
         let card = this.controller;
         let idw = off + this.offset;
-        let dw = Videox86.aEGAByteToDW[b & 0xf];
+        let dw = VideoX86.aEGAByteToDW[b & 0xf];
         dw = (dw & card.nBitMapMask) | (card.latches & ~card.nBitMapMask);
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode2(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55297,7 +55298,7 @@ class Card extends Controller {
     /**
      * writeByteMode2And(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55306,13 +55307,13 @@ class Card extends Controller {
     {
         let card = this.controller;
         let idw = off + this.offset;
-        let dw = Videox86.aEGAByteToDW[b & 0xf];
+        let dw = VideoX86.aEGAByteToDW[b & 0xf];
         dw &= card.latches;
         dw = (dw & card.nBitMapMask) | (card.latches & ~card.nBitMapMask);
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode2And(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55320,7 +55321,7 @@ class Card extends Controller {
     /**
      * writeByteMode2Or(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55329,13 +55330,13 @@ class Card extends Controller {
     {
         let card = this.controller;
         let idw = off + this.offset;
-        let dw = Videox86.aEGAByteToDW[b & 0xf];
+        let dw = VideoX86.aEGAByteToDW[b & 0xf];
         dw |= card.latches;
         dw = (dw & card.nBitMapMask) | (card.latches & ~card.nBitMapMask);
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode2Or(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55343,7 +55344,7 @@ class Card extends Controller {
     /**
      * writeByteMode2Xor(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55352,13 +55353,13 @@ class Card extends Controller {
     {
         let card = this.controller;
         let idw = off + this.offset;
-        let dw = Videox86.aEGAByteToDW[b & 0xf];
+        let dw = VideoX86.aEGAByteToDW[b & 0xf];
         dw ^= card.latches;
         dw = (dw & card.nBitMapMask) | (card.latches & ~card.nBitMapMask);
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode2Xor(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55372,7 +55373,7 @@ class Card extends Controller {
      * Unlike MODE0, we currently have no non-rotate function for MODE3.  If performance dictates, we can add one;
      * ditto for other features like the Sequencer's MAPMASK register (nSeqMapMask).
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b (which should already be pre-masked to 8 bits; see cpu.setByte())
      * @param {number} [addr]
@@ -55388,7 +55389,7 @@ class Card extends Controller {
         dw = (dw & card.nSeqMapMask) | (this.adw[idw] & ~card.nSeqMapMask);
         if (this.adw[idw] != dw) {
             this.adw[idw] = dw;
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
         }
         if (DEBUG) card.video.printf(MESSAGE.MEM + MESSAGE.VIDEO, "writeByteMode3(%#010X): %#04X -> %#010X\n", addr, b, dw);
     }
@@ -55504,14 +55505,14 @@ if (DEBUGGER) {
 let Font;
 
 /**
- * @class Videox86
- * @property {CPUx86} cpu
- * @property {Debuggerx86} dbg
+ * @class VideoX86
+ * @property {CPUX86} cpu
+ * @property {DebuggerX86} dbg
  * @property {number} cUpdates
  * @property {number} msUpdatePrev
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Videox86 extends Component {
+class VideoX86 extends Component {
 
     static TRAPALL = true;      // monitor all I/O by default (not just deltas)
 
@@ -55601,10 +55602,10 @@ class Videox86 extends Component {
      * Each model refers to an array where [0] is the card ID, and [1] is the default mode.
      */
     static MODEL = {
-        "mda": [Videox86.CARD.MDA, Videox86.MODE.MDA_80X25],
-        "cga": [Videox86.CARD.CGA, Videox86.MODE.CGA_80X25],
-        "ega": [Videox86.CARD.EGA, Videox86.MODE.CGA_80X25],
-        "vga": [Videox86.CARD.VGA, Videox86.MODE.CGA_80X25]
+        "mda": [VideoX86.CARD.MDA, VideoX86.MODE.MDA_80X25],
+        "cga": [VideoX86.CARD.CGA, VideoX86.MODE.CGA_80X25],
+        "ega": [VideoX86.CARD.EGA, VideoX86.MODE.CGA_80X25],
+        "vga": [VideoX86.CARD.VGA, VideoX86.MODE.CGA_80X25]
     };
 
     /**
@@ -55713,24 +55714,24 @@ class Videox86 extends Component {
      * containing 32 bits of pixel data.
      */
     static aModeParms = {                                                                   // Mode
-        [Videox86.MODE.CGA_40X25_BW]:        [ 40,  25,  1, 0.5,   0, Videox86.CARD.CGA],   // 0x00
-        [Videox86.MODE.CGA_40X25]:           [ 40,  25,  1, 0.5,   0, Videox86.CARD.CGA],   // 0x01
-        [Videox86.MODE.CGA_80X25_BW]:        [ 80,  25,  1, 0.5,   0, Videox86.CARD.CGA],   // 0x02
-        [Videox86.MODE.CGA_80X25]:           [ 80,  25,  1, 0.5,   0, Videox86.CARD.CGA],   // 0x03
-        [Videox86.MODE.CGA_320X200]:         [320, 200,  8,   4, 192],                      // 0x04
-        [Videox86.MODE.CGA_320X200_BW]:      [320, 200,  8,   4, 192],                      // 0x05
-        [Videox86.MODE.CGA_640X200]:         [640, 200, 16,   8, 192],                      // 0x06
-        [Videox86.MODE.MDA_80X25]:           [ 80,  25,  1, 0.5,   0, Videox86.CARD.MDA],   // 0x07
-        [Videox86.MODE.EGA_320X200]:         [320, 200,  8,   8],                           // 0x0D
-        [Videox86.MODE.EGA_640X200]:         [640, 200,  8,   8],                           // 0x0E
-        [Videox86.MODE.EGA_640X350_MONO]:    [640, 350,  8,   8],                           // 0x0F
-        [Videox86.MODE.EGA_640X350]:         [640, 350,  8,   8],                           // 0x10
-        [Videox86.MODE.VGA_640X480_MONO]:    [640, 480,  8,   8],                           // 0x11
-        [Videox86.MODE.VGA_640X480]:         [640, 480,  8,   8],                           // 0x12
-        [Videox86.MODE.VGA_320X200]:         [320, 200,  4,   1],                           // 0x13
-        [Videox86.MODE.VGA_320X200P]:        [320, 200,  4,   4],                           // 0x14
-        [Videox86.MODE.VGA_320X240P]:        [320, 240,  4,   4],                           // 0x15
-        [Videox86.MODE.VGA_320X400P]:        [320, 400,  4,   4]                            // 0x16
+        [VideoX86.MODE.CGA_40X25_BW]:        [ 40,  25,  1, 0.5,   0, VideoX86.CARD.CGA],   // 0x00
+        [VideoX86.MODE.CGA_40X25]:           [ 40,  25,  1, 0.5,   0, VideoX86.CARD.CGA],   // 0x01
+        [VideoX86.MODE.CGA_80X25_BW]:        [ 80,  25,  1, 0.5,   0, VideoX86.CARD.CGA],   // 0x02
+        [VideoX86.MODE.CGA_80X25]:           [ 80,  25,  1, 0.5,   0, VideoX86.CARD.CGA],   // 0x03
+        [VideoX86.MODE.CGA_320X200]:         [320, 200,  8,   4, 192],                      // 0x04
+        [VideoX86.MODE.CGA_320X200_BW]:      [320, 200,  8,   4, 192],                      // 0x05
+        [VideoX86.MODE.CGA_640X200]:         [640, 200, 16,   8, 192],                      // 0x06
+        [VideoX86.MODE.MDA_80X25]:           [ 80,  25,  1, 0.5,   0, VideoX86.CARD.MDA],   // 0x07
+        [VideoX86.MODE.EGA_320X200]:         [320, 200,  8,   8],                           // 0x0D
+        [VideoX86.MODE.EGA_640X200]:         [640, 200,  8,   8],                           // 0x0E
+        [VideoX86.MODE.EGA_640X350_MONO]:    [640, 350,  8,   8],                           // 0x0F
+        [VideoX86.MODE.EGA_640X350]:         [640, 350,  8,   8],                           // 0x10
+        [VideoX86.MODE.VGA_640X480_MONO]:    [640, 480,  8,   8],                           // 0x11
+        [VideoX86.MODE.VGA_640X480]:         [640, 480,  8,   8],                           // 0x12
+        [VideoX86.MODE.VGA_320X200]:         [320, 200,  4,   1],                           // 0x13
+        [VideoX86.MODE.VGA_320X200P]:        [320, 200,  4,   4],                           // 0x14
+        [VideoX86.MODE.VGA_320X240P]:        [320, 240,  4,   4],                           // 0x15
+        [VideoX86.MODE.VGA_320X400P]:        [320, 400,  4,   4]                            // 0x16
     };
 
     /**
@@ -55870,8 +55871,8 @@ class Videox86 extends Component {
         [0xff, 0xff, 0xff, 0xff]    // 0x0F: ATTR_FGND_WHITE   | ATTR_FGND_BRIGHT (aka white)
     ];
 
-    static aCGAColorSet0 = [Videox86.ATTRS.FGND_GREEN, Videox86.ATTRS.FGND_RED,     Videox86.ATTRS.FGND_BROWN];
-    static aCGAColorSet1 = [Videox86.ATTRS.FGND_CYAN,  Videox86.ATTRS.FGND_MAGENTA, Videox86.ATTRS.FGND_WHITE];
+    static aCGAColorSet0 = [VideoX86.ATTRS.FGND_GREEN, VideoX86.ATTRS.FGND_RED,     VideoX86.ATTRS.FGND_BROWN];
+    static aCGAColorSet1 = [VideoX86.ATTRS.FGND_CYAN,  VideoX86.ATTRS.FGND_MAGENTA, VideoX86.ATTRS.FGND_WHITE];
 
     /**
      * Here is the EGA BIOS default ATC palette register set for color text modes, from which getCardColors()
@@ -55928,10 +55929,10 @@ class Videox86 extends Component {
      * refer to getMemoryAccess().
      */
     static cardSpecs = {
-        [Videox86.CARD.MDA]: ["MDA", Card.MDA.CRTC.INDX.PORT, 0xB0000, 0x01000, 0x01000, ChipSet.MONITOR.MONO],
-        [Videox86.CARD.CGA]: ["CGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x04000, ChipSet.MONITOR.COLOR],
-        [Videox86.CARD.EGA]: ["EGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x10000, ChipSet.MONITOR.EGACOLOR],
-        [Videox86.CARD.VGA]: ["VGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x40000, ChipSet.MONITOR.VGACOLOR]
+        [VideoX86.CARD.MDA]: ["MDA", Card.MDA.CRTC.INDX.PORT, 0xB0000, 0x01000, 0x01000, ChipSet.MONITOR.MONO],
+        [VideoX86.CARD.CGA]: ["CGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x04000, ChipSet.MONITOR.COLOR],
+        [VideoX86.CARD.EGA]: ["EGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x10000, ChipSet.MONITOR.EGACOLOR],
+        [VideoX86.CARD.VGA]: ["VGA", Card.CGA.CRTC.INDX.PORT, 0xB8000, 0x04000, 0x40000, ChipSet.MONITOR.VGACOLOR]
     };
 
     /**
@@ -55951,15 +55952,15 @@ class Videox86 extends Component {
      * more fun to play on an iPad (the space-bar is a commonly required key).
      */
     static KEYGRID = [
-        [Keyboardx86.SIMCODE.HOME, Keyboardx86.SIMCODE.UP,    Keyboardx86.SIMCODE.PGUP],
-        [Keyboardx86.SIMCODE.LEFT, Keyboardx86.SIMCODE.SPACE, Keyboardx86.SIMCODE.RIGHT],
-        [Keyboardx86.SIMCODE.END,  Keyboardx86.SIMCODE.DOWN,  Keyboardx86.SIMCODE.PGDN],
+        [KeyboardX86.SIMCODE.HOME, KeyboardX86.SIMCODE.UP,    KeyboardX86.SIMCODE.PGUP],
+        [KeyboardX86.SIMCODE.LEFT, KeyboardX86.SIMCODE.SPACE, KeyboardX86.SIMCODE.RIGHT],
+        [KeyboardX86.SIMCODE.END,  KeyboardX86.SIMCODE.DOWN,  KeyboardX86.SIMCODE.PGDN],
     ];
 
     /**
-     * Videox86(parmsVideo, canvas, context, textarea, container, aDiagElements)
+     * VideoX86(parmsVideo, canvas, context, textarea, container, aDiagElements)
      *
-     * The Videox86 component can be configured with the following (parmsVideo) properties:
+     * The VideoX86 component can be configured with the following (parmsVideo) properties:
      *
      *      model: model (eg, "mda" for Monochrome Display Adapter)
      *      mode: initial video mode (default is null, which selects a mode based on model)
@@ -55979,7 +55980,7 @@ class Videox86 extends Component {
      * An EGA/VGA may specify the following additional properties:
      *
      *      switches: string representing EGA switches (see "SW1-SW4" documentation below)
-     *      memory: the size of the EGA's on-board memory (overrides EGA's Videox86.cardSpecs)
+     *      memory: the size of the EGA's on-board memory (overrides EGA's VideoX86.cardSpecs)
      *
      * This calls the Bus to allocate a video buffer at the appropriate memory location whenever
      * a reset() or setMode() occurs; setMode() is called whenever a mode change is detected at
@@ -56003,7 +56004,7 @@ class Videox86 extends Component {
      * that's no problem, as we redraw only the one cell containing the cursor (assuming the buffer
      * is otherwise clean).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} parmsVideo
      * @param {HTMLCanvasElement} [canvas]
      * @param {CanvasRenderingContext2D} [context]
@@ -56025,12 +56026,12 @@ class Videox86 extends Component {
          * switches (since those motherboard switches tell us only the type of monitor, not the type of card).
          */
         this.model = parmsVideo['model'];
-        let aModelDefaults = Videox86.MODEL[this.model] || Videox86.MODEL['mda'];
+        let aModelDefaults = VideoX86.MODEL[this.model] || VideoX86.MODEL['mda'];
 
         this.nCard = aModelDefaults[0];
         let irq = parmsVideo['irq'];
         if (irq == undefined) irq = ChipSet.IRQ.VID;
-        this.nIRQ = (this.nCard >= Videox86.CARD.EGA && irq >= 0 && irq <= 15)? irq : undefined;
+        this.nIRQ = (this.nCard >= VideoX86.CARD.EGA && irq >= 0 && irq <= 15)? irq : undefined;
 
         this.nCardFont = 0;
         this.nActiveFont = this.nAlternateFont = 0;
@@ -56045,7 +56046,7 @@ class Videox86 extends Component {
          * powerUp() uses the default mode ONLY if ChipSet doesn't give us a default.
          */
         this.nModeDefault = parmsVideo['mode'];
-        if (this.nModeDefault == null || Videox86.aModeParms[this.nModeDefault] == null) {
+        if (this.nModeDefault == null || VideoX86.aModeParms[this.nModeDefault] == null) {
             this.nModeDefault = aModelDefaults[1];
         }
 
@@ -56055,8 +56056,8 @@ class Videox86 extends Component {
         this.nColsDefault = parmsVideo['charCols'];
         this.nRowsDefault = parmsVideo['charRows'];
         if (this.nColsDefault === undefined || this.nRowsDefault === undefined) {
-            this.nColsDefault = Videox86.aModeParms[this.nModeDefault][0];
-            this.nRowsDefault = Videox86.aModeParms[this.nModeDefault][1];
+            this.nColsDefault = VideoX86.aModeParms[this.nModeDefault][0];
+            this.nRowsDefault = VideoX86.aModeParms[this.nModeDefault][1];
         }
 
         /**
@@ -56129,7 +56130,7 @@ class Videox86 extends Component {
          * initBus() will determine touch-screen support; for now, just record values and set defaults.
          */
         this.sTouchScreen = parmsVideo['touchScreen'];
-        this.nTouchConfig = Videox86.TOUCH.NONE;
+        this.nTouchConfig = VideoX86.TOUCH.NONE;
 
         /**
          * If a Mouse exists, we'll be notified when it requests our canvas, and we make a note of it
@@ -56171,7 +56172,7 @@ class Videox86 extends Component {
          * EGA-compatible mode), only the first 16 entries get used (derived from the ATC); only when a VGA
          * is operating in an 8bpp mode are 256 entries used (derived from the DAC rather than the ATC).
          */
-        this.aRGB = new Array(this.nCard == Videox86.CARD.VGA? 256 : 16);
+        this.aRGB = new Array(this.nCard == VideoX86.CARD.VGA? 256 : 16);
         this.fRGBValid = false;     // whenever this is false, it signals getCardColors() to rebuild aRGB
 
         this.aCellCache = [];
@@ -56279,11 +56280,11 @@ class Videox86 extends Component {
      * This is a notification issued by the Computer component, after all the other components (notably the CPU)
      * have had a chance to initialize.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -56316,23 +56317,23 @@ class Videox86 extends Component {
         /**
          * nCard will be undefined if no model was explicitly set (whereas this.nCard is ALWAYS defined).
          */
-        let aModel = Videox86.MODEL[this.model];
+        let aModel = VideoX86.MODEL[this.model];
         let nCard = aModel && aModel[0];
 
         /**
          * The only time we do NOT want to trap MDA ports is when the model has been explicitly set to CGA.
          */
-        if (nCard !== Videox86.CARD.CGA) {
-            bus.addPortInputTable(this, Videox86.aMDAPortInput);
-            bus.addPortOutputTable(this, Videox86.aMDAPortOutput);
+        if (nCard !== VideoX86.CARD.CGA) {
+            bus.addPortInputTable(this, VideoX86.aMDAPortInput);
+            bus.addPortOutputTable(this, VideoX86.aMDAPortOutput);
         }
 
         /**
          * Similarly, the only time we do NOT want to trap CGA ports is when the model is explicitly set to MDA.
          */
-        if (nCard !== Videox86.CARD.MDA) {
-            bus.addPortInputTable(this, Videox86.aCGAPortInput);
-            bus.addPortOutputTable(this, Videox86.aCGAPortOutput);
+        if (nCard !== VideoX86.CARD.MDA) {
+            bus.addPortInputTable(this, VideoX86.aCGAPortInput);
+            bus.addPortOutputTable(this, VideoX86.aCGAPortOutput);
         }
 
         /**
@@ -56345,14 +56346,14 @@ class Videox86 extends Component {
          * components should be initialized in the order they appear in the machine configuration file.  Any attempt
          * by another component to trap the same ports should be ignored.
          */
-        if (this.nCard >= Videox86.CARD.EGA) {
-            bus.addPortInputTable(this, Videox86.aEGAPortInput);
-            bus.addPortOutputTable(this, Videox86.aEGAPortOutput);
+        if (this.nCard >= VideoX86.CARD.EGA) {
+            bus.addPortInputTable(this, VideoX86.aEGAPortInput);
+            bus.addPortOutputTable(this, VideoX86.aEGAPortOutput);
         }
 
-        if (this.nCard == Videox86.CARD.VGA) {
-            bus.addPortInputTable(this, Videox86.aVGAPortInput);
-            bus.addPortOutputTable(this, Videox86.aVGAPortOutput);
+        if (this.nCard == VideoX86.CARD.VGA) {
+            bus.addPortInputTable(this, VideoX86.aVGAPortInput);
+            bus.addPortOutputTable(this, VideoX86.aVGAPortOutput);
         }
 
         if (DEBUGGER && dbg) {
@@ -56380,7 +56381,7 @@ class Videox86 extends Component {
         this.bEGASwitches = 0x09;   // our default "switches" setting (see aEGAMonitorSwitches)
         this.chipset = cmp.getMachineComponent("ChipSet");
         if (this.chipset && this.sSwitches) {
-            if (this.nCard == Videox86.CARD.EGA) {
+            if (this.nCard == VideoX86.CARD.EGA) {
                 this.bEGASwitches = this.chipset.parseDIPSwitches(this.sSwitches, this.bEGASwitches);
             }
         }
@@ -56392,10 +56393,10 @@ class Videox86 extends Component {
          */
         if (this.sTouchScreen == "mouse") {
             this.mouse = cmp.getMachineComponent("Mouse", false);
-            if (this.mouse) this.captureTouch(Videox86.TOUCH.MOUSE);
+            if (this.mouse) this.captureTouch(VideoX86.TOUCH.MOUSE);
         }
         else if (this.sTouchScreen == "keygrid") {
-            if (this.kbd) this.captureTouch(Videox86.TOUCH.KEYGRID);
+            if (this.kbd) this.captureTouch(VideoX86.TOUCH.KEYGRID);
         }
 
         /**
@@ -56404,7 +56405,7 @@ class Videox86 extends Component {
          * to a user action on iOS devices.
          */
         if (!this.nTouchConfig) {
-            this.captureTouch(Videox86.TOUCH.DEFAULT);
+            this.captureTouch(VideoX86.TOUCH.DEFAULT);
         }
 
         if (this.sFileURL) {
@@ -56434,7 +56435,7 @@ class Videox86 extends Component {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "refresh")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -56501,7 +56502,7 @@ class Videox86 extends Component {
     /**
      * setFocus(fScroll)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fScroll]
      */
     setFocus(fScroll)
@@ -56520,7 +56521,7 @@ class Videox86 extends Component {
      *
      * This is an interface used by the Mouse component, so that it can capture mouse events from the screen.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Mouse} [mouse]
      * @returns {Object|undefined}
      */
@@ -56535,7 +56536,7 @@ class Videox86 extends Component {
      *
      * This is an interface used by the Computer component, so that it can display resource status messages.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {HTMLTextAreaElement|undefined}
      */
     getTextArea()
@@ -56554,7 +56555,7 @@ class Videox86 extends Component {
      * last screen refresh.  The only caveat is that the cell cache may be over-buffering by one entire column and row,
      * but that's easily accounted for (eg, every row must step through nColsBuffer -- not merely nCols -- of cell data).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {string}
      */
     getTextData()
@@ -56579,7 +56580,7 @@ class Videox86 extends Component {
     /**
      * goFullScreen()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {boolean} true if request successful, false if not (eg, failed OR not supported)
      */
     goFullScreen()
@@ -56648,7 +56649,7 @@ class Videox86 extends Component {
     /**
      * notifyFullScreen(fFullScreen)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fFullScreen] (undefined if there was a full-screen error)
      */
     notifyFullScreen(fFullScreen)
@@ -56667,7 +56668,7 @@ class Videox86 extends Component {
     /**
      * lockPointer()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} fLock
      * @returns {boolean} true if request successful, false if not (eg, failed OR not supported)
      */
@@ -56696,7 +56697,7 @@ class Videox86 extends Component {
     /**
      * notifyPointerActive(fActive)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} fActive
      * @returns {boolean} true if autolock enabled AND pointer lock supported, false if not
      */
@@ -56711,7 +56712,7 @@ class Videox86 extends Component {
     /**
      * notifyPointerLocked(fLocked)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} fLocked
      */
     notifyPointerLocked(fLocked)
@@ -56727,8 +56728,8 @@ class Videox86 extends Component {
     /**
      * captureTouch(nTouchConfig)
      *
-     * @this {Videox86}
-     * @param {number} nTouchConfig (must be one of the supported Videox86.TOUCH values)
+     * @this {VideoX86}
+     * @param {number} nTouchConfig (must be one of the supported VideoX86.TOUCH values)
      */
     captureTouch(nTouchConfig)
     {
@@ -56740,7 +56741,7 @@ class Videox86 extends Component {
                 this.nTouchConfig = nTouchConfig;
 
                 let addPassive = false;
-                if (nTouchConfig != Videox86.TOUCH.MOUSE) {
+                if (nTouchConfig != VideoX86.TOUCH.MOUSE) {
                     /**
                      * If we're not capturing touch events for mouse event simulation, then we won't be calling
                      * preventDefault(), which means we should tell Chrome and any other browser that supports
@@ -56769,7 +56770,7 @@ class Videox86 extends Component {
                     addPassive? {passive: true} : false
                 );
 
-                if (nTouchConfig == Videox86.TOUCH.DEFAULT) {
+                if (nTouchConfig == VideoX86.TOUCH.DEFAULT) {
                     return;
                 }
 
@@ -56845,7 +56846,7 @@ class Videox86 extends Component {
     /**
      * onFocusChange(fFocus)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} fFocus is true if gaining focus, false if losing it
      */
     onFocusChange(fFocus)
@@ -56870,21 +56871,21 @@ class Videox86 extends Component {
     /**
      * onTouchStart(event)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Event} event object from a 'touch' event
      */
     onTouchStart(event)
     {
         if (DEBUG) this.printf("onTouchStart()\n");
         this.chipset.startAudio(event);
-        if (this.nTouchConfig == Videox86.TOUCH.DEFAULT) return;
+        if (this.nTouchConfig == VideoX86.TOUCH.DEFAULT) return;
         this.processTouchEvent(event, true);
     }
 
     /**
      * onTouchMove(event)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Event} event object from a 'touch' event
      */
     onTouchMove(event)
@@ -56896,7 +56897,7 @@ class Videox86 extends Component {
     /**
      * onTouchEnd(event)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Event} event object from a 'touch' event
      */
     onTouchEnd(event)
@@ -56912,12 +56913,12 @@ class Videox86 extends Component {
      *
      * What we do with those events here depends on the value of nTouchConfig.  Originally, the only supported
      * configuration was the experimental conversion of touch events into arrow keys, based on an invisible grid
-     * that divided the screen into thirds; that configuration is now identified as Videox86.TOUCH.KEYGRID.
+     * that divided the screen into thirds; that configuration is now identified as VideoX86.TOUCH.KEYGRID.
      *
-     * The new preferred configuration is Videox86.TOUCH.MOUSE, which does little more than allow you to "push" the
-     * simulated mouse around.  If Videox86.TOUCH.MOUSE is enabled, it's already been confirmed the machine has a mouse.
+     * The new preferred configuration is VideoX86.TOUCH.MOUSE, which does little more than allow you to "push" the
+     * simulated mouse around.  If VideoX86.TOUCH.MOUSE is enabled, it's already been confirmed the machine has a mouse.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Event|MouseEvent|TouchEvent} event object from a 'touch' event
      * @param {boolean} [fStart] (true if 'touchstart', false if 'touchend', undefined if 'touchmove')
      */
@@ -56972,7 +56973,7 @@ class Videox86 extends Component {
         xTouch = ((xTouch - xTouchOffset) * xScale);
         yTouch = ((yTouch - yTouchOffset) * yScale);
 
-        if (this.nTouchConfig == Videox86.TOUCH.KEYGRID) {
+        if (this.nTouchConfig == VideoX86.TOUCH.KEYGRID) {
 
             /**
              * We don't want to simulate a key on EVERY touch event; preferably, only touchstart or touchend.  And
@@ -56990,7 +56991,7 @@ class Videox86 extends Component {
                  * At this point, xThird and yThird should both be one of 0, 1 or 2, indicating which horizontal and
                  * vertical third of the virtual screen the touch event occurred.
                  */
-                this.kbd.addActiveKey(Videox86.KEYGRID[yThird][xThird], true);
+                this.kbd.addActiveKey(VideoX86.KEYGRID[yThird][xThird], true);
             }
         } else {
 
@@ -57063,7 +57064,7 @@ class Videox86 extends Component {
     /**
      * startLongTouch()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     startLongTouch()
     {
@@ -57074,7 +57075,7 @@ class Videox86 extends Component {
     /**
      * endLongTouch()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {boolean} true if long touch was active, false if not
      */
     endLongTouch()
@@ -57090,7 +57091,7 @@ class Videox86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -57114,7 +57115,7 @@ class Videox86 extends Component {
                  * until at least msUpdateInterval has passed.  msUpdateInterval is initialized to msUpdateNormal, but
                  * can be increased if the updates are taking too long (eg, too many on-screen changes).
                  */
-                this.msUpdateNormal = (1000 / Videox86.UPDATES_PER_SECOND)|0;
+                this.msUpdateNormal = (1000 / VideoX86.UPDATES_PER_SECOND)|0;
                 this.msUpdateInterval = this.msUpdateNormal;
                 this.msUpdatePrev = this.cmsUpdate = 0;
 
@@ -57135,7 +57136,7 @@ class Videox86 extends Component {
                      * machine resets.  TODO: Figure out why the VGA diagnostic takes more time on real hardware.
                      */
                     card.nCountVertRetrace++;
-                    if (card.nCard === Videox86.CARD.VGA) {
+                    if (card.nCard === VideoX86.CARD.VGA) {
                         if (card.regSEQData[Card.SEQ.CLKMODE.INDX] & Card.SEQ.CLKMODE.SCREEN_OFF) {
                             if (card.nCountVertRetrace & 1) {
                                 return;
@@ -57205,7 +57206,7 @@ class Videox86 extends Component {
      * This is where we might add some method of blanking the display, without the disturbing the video
      * buffer contents, and blocking all further updates to the display.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -57218,7 +57219,7 @@ class Videox86 extends Component {
     /**
      * reset()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     reset()
     {
@@ -57238,20 +57239,20 @@ class Videox86 extends Component {
          * switch settings.  Conversely, when no model is specified, the nCard setting is considered provisional,
          * so the monitor switch settings, if any, are allowed to determine the card type.
          */
-        if (!Videox86.MODEL[this.model]) {
-            this.nCard = (nMonitorType == ChipSet.MONITOR.MONO? Videox86.CARD.MDA : Videox86.CARD.CGA);
+        if (!VideoX86.MODEL[this.model]) {
+            this.nCard = (nMonitorType == ChipSet.MONITOR.MONO? VideoX86.CARD.MDA : VideoX86.CARD.CGA);
         }
 
         let aMonitors;
-        this.nModeDefault = Videox86.MODE.CGA_80X25;
+        this.nModeDefault = VideoX86.MODE.CGA_80X25;
 
         switch (this.nCard) {
-        case Videox86.CARD.VGA:
+        case VideoX86.CARD.VGA:
             nMonitorType = ChipSet.MONITOR.VGACOLOR;
             break;
 
-        case Videox86.CARD.EGA:
-            aMonitors = Videox86.aEGAMonitorSwitches[this.bEGASwitches];
+        case VideoX86.CARD.EGA:
+            aMonitors = VideoX86.aEGAMonitorSwitches[this.bEGASwitches];
             /**
              * TODO: Figure out how to deal with aMonitors[2], the boolean which indicates
              * whether the EGA is driving the primary monitor (true) or the secondary monitor (false).
@@ -57264,12 +57265,12 @@ class Videox86 extends Component {
             if (nMonitorType != ChipSet.MONITOR.MONO) break;
             /* falls through */
 
-        case Videox86.CARD.MDA:
+        case VideoX86.CARD.MDA:
             nMonitorType = ChipSet.MONITOR.MONO;
-            this.nModeDefault = Videox86.MODE.MDA_80X25;
+            this.nModeDefault = VideoX86.MODE.MDA_80X25;
             break;
 
-        case Videox86.CARD.CGA:
+        case VideoX86.CARD.CGA:
             /* falls through */
 
         default:
@@ -57282,10 +57283,10 @@ class Videox86 extends Component {
         }
 
         this.cardActive = null;
-        this.cardMono = this.cardMDA = new Card(this, Videox86.CARD.MDA);
-        this.cardColor = this.cardCGA = new Card(this, Videox86.CARD.CGA);
+        this.cardMono = this.cardMDA = new Card(this, VideoX86.CARD.MDA);
+        this.cardColor = this.cardCGA = new Card(this, VideoX86.CARD.CGA);
 
-        if (this.nCard < Videox86.CARD.EGA) {
+        if (this.nCard < VideoX86.CARD.EGA) {
             this.cardEGA = new Card();      // define a dummy (uninitialized) EGA card for now
         }
         else {
@@ -57322,15 +57323,15 @@ class Videox86 extends Component {
                      * For the EGA, we choose sequential characters; for random characters, copy the MDA/CGA code below.
                      */
                     bChar = (addrScreen >> 1) & 0xff;
-                    bAttr = (dataRandom >> 8) & ~Videox86.ATTRS.BGND_BLINK;    // TODO: turn blink attributes off unless we can ensure blinking is initially disabled
+                    bAttr = (dataRandom >> 8) & ~VideoX86.ATTRS.BGND_BLINK;    // TODO: turn blink attributes off unless we can ensure blinking is initially disabled
                     if ((bAttr >> 4) == (bAttr & 0xf)) {
                         bAttr ^= 0x0f;      // if background matches foreground, invert foreground to ensure character visibility
                     }
                 } else {
                     bChar = dataRandom & 0xff;
                     bAttr = ((dataRandom & 0x100)?
-                        (Videox86.ATTRS.FGND_WHITE | Videox86.ATTRS.BGND_BLACK) :
-                        (Videox86.ATTRS.FGND_BLACK | Videox86.ATTRS.BGND_WHITE)) | ((Videox86.ATTRS.FGND_BRIGHT /* | Videox86.ATTRS.BGND_BLINK */) & (dataRandom >> 8));
+                        (VideoX86.ATTRS.FGND_WHITE | VideoX86.ATTRS.BGND_BLACK) :
+                        (VideoX86.ATTRS.FGND_BLACK | VideoX86.ATTRS.BGND_WHITE)) | ((VideoX86.ATTRS.FGND_BRIGHT /* | VideoX86.ATTRS.BGND_BLINK */) & (dataRandom >> 8));
                 }
                 this.bus.setShortDirect(addrScreen, bChar | (bAttr << 8));
             }
@@ -57344,7 +57345,7 @@ class Videox86 extends Component {
      *
      * Redirect cardMono or cardColor to cardEGA as appropriate.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     enableEGA()
     {
@@ -57362,7 +57363,7 @@ class Videox86 extends Component {
      *
      * This implements save support for the Video component.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {Object}
      */
     save()
@@ -57380,7 +57381,7 @@ class Videox86 extends Component {
      *
      * This implements restore support for the Video component.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -57392,8 +57393,8 @@ class Videox86 extends Component {
         this.nMode = a[2];
 
         this.cardActive = null;
-        this.cardMono = this.cardMDA = new Card(this, Videox86.CARD.MDA, data[0]);
-        this.cardColor = this.cardCGA = new Card(this, Videox86.CARD.CGA, data[1]);
+        this.cardMono = this.cardMDA = new Card(this, VideoX86.CARD.MDA, data[0]);
+        this.cardColor = this.cardCGA = new Card(this, VideoX86.CARD.CGA, data[1]);
 
         /**
          * If no EGA was originally initialized, then cardEGA will remain uninitialized.
@@ -57424,7 +57425,7 @@ class Videox86 extends Component {
     /**
      * doneLoad(sURL, sFontData, nErrorCode)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {string} sURL
      * @param {string} sFontData
      * @param {number} nErrorCode (response from server if anything other than 200)
@@ -57561,13 +57562,13 @@ class Videox86 extends Component {
      * Called by the ROM's copyROM() function whenever a ROM component with a 'notify' attribute containing
      * our component ID has been loaded.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Array.<number>} abROM
      * @param {Array.<number>} [aParms]
      */
     onROMLoad(abROM, aParms)
     {
-        if (this.nCard == Videox86.CARD.EGA) {
+        if (this.nCard == VideoX86.CARD.EGA) {
             /**
              * TODO: Unlike the MDA/CGA font data, we may want to hang onto this data, so that we can
              * regenerate the color font(s) whenever the foreground and/or background colors have changed.
@@ -57593,7 +57594,7 @@ class Videox86 extends Component {
              */
             this.setFontData(abROM, aParms || [0x3160, 0x2230], 8);
         }
-        else if (this.nCard == Videox86.CARD.VGA) {
+        else if (this.nCard == VideoX86.CARD.VGA) {
             if (DEBUG) this.printf("onROMLoad(): VGA fonts loaded\n");
             /**
              * For VGA cards, in the absence of any parameters, we assume that we're receiving the original
@@ -57621,7 +57622,7 @@ class Videox86 extends Component {
      * Also, for the MDA/CGA, we should be discarding the font data after the first buildFont() call, because we
      * should never need to rebuild the fonts for those cards (both their font patterns and colors were hard-coded).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Array.<number>} abFontData is the raw font data, from the ROM font file
      * @param {Array.<number>} aFontOffsets contains offsets into abFontData: [0] for CGA, [1] for MDA/EGA, and [2] for VGA
      * @param {number} [cxFontChar] is a fixed character width to use for all fonts; undefined to use MDA/CGA defaults
@@ -57636,7 +57637,7 @@ class Videox86 extends Component {
     /**
      * getCardColors(nBitsPerPixel)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} [nBitsPerPixel]
      * @returns {Array}
      */
@@ -57646,8 +57647,8 @@ class Videox86 extends Component {
             /**
              * Only 2 total colors.
              */
-            this.aRGB[0] = Videox86.aCGAColors[Videox86.ATTRS.FGND_BLACK];
-            this.aRGB[1] = this.getFontColor(Videox86.aCGAColors, Videox86.ATTRS.FGND_WHITE);
+            this.aRGB[0] = VideoX86.aCGAColors[VideoX86.ATTRS.FGND_BLACK];
+            this.aRGB[1] = this.getFontColor(VideoX86.aCGAColors, VideoX86.ATTRS.FGND_WHITE);
             return this.aRGB;
         }
 
@@ -57673,17 +57674,17 @@ class Videox86 extends Component {
                 if (bBackground & Card.ATC.PALETTE.BRIGHT) regColor |= Card.CGA.COLOR.BRIGHT;
                 if ((this.cardEGA.regATCData[1] & 0x0f) == 0x03) regColor |= Card.CGA.COLOR.COLORSET1;
             }
-            this.aRGB[0] = this.getFontColor(Videox86.aCGAColors, regColor & (Card.CGA.COLOR.BORDER | Card.CGA.COLOR.BRIGHT));
-            let aColorSet = (regColor & Card.CGA.COLOR.COLORSET1)? Videox86.aCGAColorSet1 : Videox86.aCGAColorSet0;
+            this.aRGB[0] = this.getFontColor(VideoX86.aCGAColors, regColor & (Card.CGA.COLOR.BORDER | Card.CGA.COLOR.BRIGHT));
+            let aColorSet = (regColor & Card.CGA.COLOR.COLORSET1)? VideoX86.aCGAColorSet1 : VideoX86.aCGAColorSet0;
             for (let iColor = 0; iColor < aColorSet.length; iColor++) {
-                this.aRGB[iColor + 1] = this.getFontColor(Videox86.aCGAColors, aColorSet[iColor]);
+                this.aRGB[iColor + 1] = this.getFontColor(VideoX86.aCGAColors, aColorSet[iColor]);
             }
             return this.aRGB;
         }
 
         if (this.cardColor === this.cardCGA) {
-            for (let iColor = 0; iColor < Videox86.aCGAColors.length; iColor++) {
-                this.aRGB[iColor] = this.getFontColor(Videox86.aCGAColors, iColor);
+            for (let iColor = 0; iColor < VideoX86.aCGAColors.length; iColor++) {
+                this.aRGB[iColor] = this.getFontColor(VideoX86.aCGAColors, iColor);
             }
             return this.aRGB;
         }
@@ -57722,7 +57723,7 @@ class Videox86 extends Component {
                  * (ie, this is actually a VGA) and it appears to be initialized (ie, the VGA BIOS has been run).
                  */
                 let fDAC = (aDAC && aDAC[255] != null);
-                aRegs = (card.regATCData[15] != null? card.regATCData : Videox86.aEGAPalDef);
+                aRegs = (card.regATCData[15] != null? card.regATCData : VideoX86.aEGAPalDef);
                 for (i = 0; i < 16; i++) {
                     b = aRegs[i] & Card.ATC.PALETTE.MASK;
                     /**
@@ -57773,7 +57774,7 @@ class Videox86 extends Component {
      * values in unison, changing the intensity of the color without changing the hue.  We then calculate an RGB
      * value corresponding to iColor.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Array} aColors
      * @param {number} iColor
      * @returns {Array}
@@ -57816,7 +57817,7 @@ class Videox86 extends Component {
      *
      * Determine the maximum amount we can adjust all RGB entries by without overflowing, and return a new RGB array.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Array} rgb
      * @returns {Array}
      */
@@ -57838,13 +57839,13 @@ class Videox86 extends Component {
     /**
      * getSelectedFonts()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {number} (low byte is "SELB" font number, used when attribute bit 3 is 0; high byte is "SELA" font number)
      */
     getSelectedFonts()
     {
         let bSelect = this.cardEGA.regSEQData[Card.SEQ.CHARMAP.INDX];
-        if (this.nCard < Videox86.CARD.VGA) {
+        if (this.nCard < VideoX86.CARD.VGA) {
             bSelect &= (Card.SEQ.CHARMAP.SELA | Card.SEQ.CHARMAP.SELB);
         }
         if (!(this.cardEGA.regSEQData[Card.SEQ.MEMMODE.INDX] & Card.SEQ.MEMMODE.EXT)) {
@@ -57873,7 +57874,7 @@ class Videox86 extends Component {
      *  2) the font colors have changed (only affected colors are rebuilt, if there are no other changes)
      *  3) the font data has changed (EGA and VGA only, based on plane 2 changes recorded in bitsDirtyBanks)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fRebuild] (true if this is a rebuild; default is false)
      * @returns {boolean}
      */
@@ -57897,19 +57898,19 @@ class Videox86 extends Component {
             let abFontData = this.abFontData;
 
             let aRGBColors, aColorMap;
-            if (this.nCardFont == Videox86.CARD.MDA || this.nMonitorType == ChipSet.MONITOR.MONO) {
+            if (this.nCardFont == VideoX86.CARD.MDA || this.nMonitorType == ChipSet.MONITOR.MONO) {
                 if (!this.colorFont) {
-                    aRGBColors = Videox86.aMDAColors;
+                    aRGBColors = VideoX86.aMDAColors;
                 } else {
                     /**
                      * When overriding MDA colors, we take rgbFont to be the "normal" color (aMDAColors indices 1 and 2), and
                      * then calculate the MDA's corresponding "intense" color (aMDAColors indices 3 and 4) using getIntenseColor().
                      */
-                    aRGBColors = Videox86.aMDAColors.slice();              // start with a copy of aMDAColors
+                    aRGBColors = VideoX86.aMDAColors.slice();              // start with a copy of aMDAColors
                     aRGBColors[1] = aRGBColors[2] = this.rgbFont;
                     aRGBColors[3] = aRGBColors[4] = this.getIntenseColor(this.rgbFont);
                 }
-                aColorMap = Videox86.aMDAColorMap;
+                aColorMap = VideoX86.aMDAColorMap;
             } else {
                 aRGBColors = this.getCardColors();
             }
@@ -57917,7 +57918,7 @@ class Videox86 extends Component {
             let cxChar, cyChar, offData, bitsBanks, cx, cy;
 
             switch (this.nCardFont) {
-            case Videox86.CARD.MDA:
+            case VideoX86.CARD.MDA:
                 if (this.aFontOffsets[1] != null) {
                     if (this.createFont(this.nCardFont, this.cxFontChar || 9, 14, this.aFontOffsets[1], this.cxFontChar? 0 : 0x0800, abFontData, false, aRGBColors, aColorMap)) {
                         fChanges = true;
@@ -57925,7 +57926,7 @@ class Videox86 extends Component {
                 }
                 break;
 
-            case Videox86.CARD.CGA:
+            case VideoX86.CARD.CGA:
                 if (this.aFontOffsets[0] != null) {
                     if (this.createFont(this.nCardFont, this.cxFontChar || 8, 8, this.aFontOffsets[0], 0x0000, abFontData, false, aRGBColors, aColorMap)) {
                         fChanges = true;
@@ -57933,11 +57934,11 @@ class Videox86 extends Component {
                 }
                 break;
 
-            case Videox86.CARD.VGA:
+            case VideoX86.CARD.VGA:
                 nFonts += 4;
                 /* falls through */
 
-            case Videox86.CARD.EGA:
+            case VideoX86.CARD.EGA:
                 nFonts += 4;
                 cxChar = this.cxFontChar || 8;
                 cyChar = 14;
@@ -58013,7 +58014,7 @@ class Videox86 extends Component {
      * (ie, before the character grids).  But now createFont() also creates an aCSSColors array that is saved alongside
      * the font canvas, and updateChar() uses that array in conjunction with fillRect() to draw character backgrounds.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} nFont
      * @param {number} cxChar is the width of the font characters
      * @param {number} cyChar is the height of the font characters
@@ -58077,7 +58078,7 @@ class Videox86 extends Component {
                 }
                 if (DEBUG) {
                     if (!fChanges) {
-                        this.printf("createFont(%d): creating %s font (%d,%d)\n", nFont, Videox86.cardSpecs[this.nCardFont][0], cxChar, cyChar);
+                        this.printf("createFont(%d): creating %s font (%d,%d)\n", nFont, VideoX86.cardSpecs[this.nCardFont][0], cxChar, cyChar);
                     }
                     this.printf("createFontColor(%d): [%s]\n", iColor, rgbColor);
                 }
@@ -58142,7 +58143,7 @@ class Videox86 extends Component {
      * This also yields better performance, since drawImage() is much faster than putImageData().
      * We still have to use putImageData() to build the font canvas, but that's a one-time operation.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Font} font
      * @param {number} iColor
      * @param {Array} rgbColor contains the RGB values for iColor
@@ -58283,7 +58284,7 @@ class Videox86 extends Component {
      * So for a given logical font number (0-3 for the EGA or 0-7 for the VGA), the starting index of
      * "differable" fonts is n * (n - 1) / 2.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} iFont
      * @param {number} iFontPrev
      * @param {number} cyChar (height of every character in both fonts)
@@ -58316,7 +58317,7 @@ class Videox86 extends Component {
      * Unlike createFontDiff(), where iFontPrev is guaranteed to be less than iFont, that may not be true
      * for getFontDiff(), so we must swap them if iFont < iFontPrev.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} iFont
      * @param {number} iFontPrev
      * @returns {Array.<number>}
@@ -58363,7 +58364,7 @@ class Videox86 extends Component {
      * affecting the attribute blink rate (which is currently hard-coded at half the cursor blink rate), and we should look into
      * supporting "half rate" blinking, too.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {boolean} true if there are things to blink, false if not
      */
     checkBlink()
@@ -58373,7 +58374,7 @@ class Videox86 extends Component {
                 this.cBlinks = 0;
                 /**
                  * At this point, we can either fire up our own timer (doBlink), or rely on updateScreen() being
-                 * called by the CPU at regular bursts (eg, Videox86.UPDATES_PER_SECOND = 60) and advance cBlinks at
+                 * called by the CPU at regular bursts (eg, VideoX86.UPDATES_PER_SECOND = 60) and advance cBlinks at
                  * the start of updateScreen() accordingly.
                  *
                  * doBlink() wants to increment cBlinks every 266ms.  On the other hand, if updateScreen() is being
@@ -58418,7 +58419,7 @@ class Videox86 extends Component {
      * drawing wraps around to zero and does not stop until we reach CURSCAN again.  However, this happens only when
      * CURSCAN is <= MAXSCAN; if CURSCAN > MAXSCAN, then nothing is drawn, regardless of CURSCANB.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {boolean} true if the cursor is visible, false if not
      */
     checkCursor()
@@ -58454,7 +58455,7 @@ class Videox86 extends Component {
 
         let bCursorWrap = 0;
 
-        if (this.nCard != Videox86.CARD.EGA) {
+        if (this.nCard != VideoX86.CARD.EGA) {
             /**
              * Live and learn: I originally thought that the EGA introduced funky split cursors, but it turns
              * out that older cards did it, too (well, I've confirmed it on an actual MDA anyway; haven't tried
@@ -58467,7 +58468,7 @@ class Videox86 extends Component {
                  * The VGA didn't support funky split (aka wrap-around) cursors, so as above, we pretend that the
                  * cursor has simply been disabled.
                  */
-                if (this.nCard == Videox86.CARD.VGA) {
+                if (this.nCard == VideoX86.CARD.VGA) {
                     bCursorFlags |= Card.CRTC.CURSCAN_BLINKOFF;
                     bCursorWrap = 0;
                 }
@@ -58485,7 +58486,7 @@ class Videox86 extends Component {
              * but in retrospect, that doesn't seem very faithful.  Better to fix things like this 1) only if
              * the user asks, and 2) preferably with a BIOS patch rather than monkeying with the hardware registers.
              *
-             *      if (this.nCard == Videox86.CARD.EGA) {
+             *      if (this.nCard == VideoX86.CARD.EGA) {
              *          if (bCursorMax == 7 && bCursorStart == 4 && !bCursorEnd) bCursorEnd = 7;
              *      }
              *
@@ -58603,13 +58604,13 @@ class Videox86 extends Component {
     /**
      * removeCursor()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     removeCursor()
     {
         if (this.iCellCursor >= 0) {
             if (this.aCellCache !== undefined && this.iCellCursor < this.aCellCache.length) {
-                let drawCursor = (Videox86.ATTRS.DRAW_CURSOR << 8);
+                let drawCursor = (VideoX86.ATTRS.DRAW_CURSOR << 8);
                 let data = this.aCellCache[this.iCellCursor];
                 if (data & drawCursor) {
                     data &= ~drawCursor;
@@ -58641,7 +58642,7 @@ class Videox86 extends Component {
     /**
      * getCardAccess()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {number} current memory access setting
      */
     getCardAccess()
@@ -58649,7 +58650,7 @@ class Videox86 extends Component {
         let card = this.cardActive;
         let nAccess = Card.READ.PAIRS | Card.WRITE.PAIRS;
 
-        if (card.nCard >= Videox86.CARD.EGA) {
+        if (card.nCard >= VideoX86.CARD.EGA) {
             this.fColor256 = false;
             let regGRCMode = card.regGRCData[Card.GRC.MODE.INDX];
             if (regGRCMode != null) {
@@ -58697,7 +58698,7 @@ class Videox86 extends Component {
                     }
                     break;
                 case Card.GRC.MODE.WRITE.MODE3:
-                    if (this.nCard == Videox86.CARD.VGA) {
+                    if (this.nCard == VideoX86.CARD.VGA) {
                         nWriteAccess = Card.WRITE.MODE3;
                         card.nDataRotate = regDataRotate & Card.GRC.DATAROT.COUNT;
                     }
@@ -58758,7 +58759,7 @@ class Videox86 extends Component {
     /**
      * setCardAccess(nAccess)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} nAccess (one of the Card.ACCESS.* constants)
      * @returns {boolean} true if access may have changed, false if not
      */
@@ -58789,20 +58790,20 @@ class Videox86 extends Component {
      *
      * This is the workhorse of setMode()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     setDimensions()
     {
         this.nCardFont = this.nActiveFont = this.nAlternateFont = 0;
         this.nCols = this.nColsDefault;
         this.nRows = this.nRowsDefault;
-        this.nPointsPerCell = Videox86.aModeParms[Videox86.MODE.MDA_80X25][2];
-        this.nPointsPerByte = Videox86.aModeParms[Videox86.MODE.MDA_80X25][3];
+        this.nPointsPerCell = VideoX86.aModeParms[VideoX86.MODE.MDA_80X25][2];
+        this.nPointsPerByte = VideoX86.aModeParms[VideoX86.MODE.MDA_80X25][3];
         this.cxScreenCell = this.cyScreenCell = 1;
         this.fOverBuffer = false;
 
         let cbPadding = 0, cxCell = 1, cyCell = 1;
-        let modeParms = Videox86.aModeParms[this.nMode];
+        let modeParms = VideoX86.aModeParms[this.nMode];
         if (modeParms) {
 
             this.nCols = modeParms[0];
@@ -58819,7 +58820,7 @@ class Videox86 extends Component {
                  * to match the card.
                  */
                 if (this.model == "vdu") {
-                    this.nCardFont = Videox86.CARD.MDA;
+                    this.nCardFont = VideoX86.CARD.MDA;
                 }
                 else if (this.nCard > this.nCardFont) {
                     this.nCardFont = this.nCard;
@@ -58829,7 +58830,7 @@ class Videox86 extends Component {
                 if (font) {
                     cxCell = font.cxCell;
                     cyCell = font.cyCell;
-                    if (this.nCard >= Videox86.CARD.EGA) {
+                    if (this.nCard >= VideoX86.CARD.EGA) {
                         /**
                          * Since these cards have programmable font height (font.cyChar), we need to divide that
                          * into the screen height (cyScreen) to determine the effective (ie, visible) number of rows.
@@ -58933,7 +58934,7 @@ class Videox86 extends Component {
      * Called whenever the MDA/CGA's mode register (eg, Card.MDA.MODE.PORT, Card.CGA.MODE.PORT) is updated,
      * or whenever the EGA/VGA's GRC.MISC register is updated, or when we've just finished a restore().
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fForce] is used to force a mode update, if we recognize the current mode
      * @returns {boolean} true if successful, false if not
      */
@@ -58953,10 +58954,10 @@ class Videox86 extends Component {
             if (nMode == null) nMode = this.nModeDefault;
         }
         else {
-            if (card.nCard == Videox86.CARD.MDA) {
-                nMode = Videox86.MODE.MDA_80X25;
+            if (card.nCard == VideoX86.CARD.MDA) {
+                nMode = VideoX86.MODE.MDA_80X25;
             }
-            else if (card.nCard >= Videox86.CARD.EGA) {
+            else if (card.nCard >= VideoX86.CARD.EGA) {
                 /**
                  * The sizeBuffer we choose reflects the amount of physical address space that all 4 planes
                  * of EGA memory normally span, NOT the total amount of EGA memory.  So for a 64Kb EGA card,
@@ -58979,7 +58980,7 @@ class Videox86 extends Component {
                         card.addrBuffer = 0xA0000;
                         card.sizeBuffer = cbBuffer;     // 0x20000
                         if ((nCRTCMaxScan & Card.CRTC.EGA.MAXSCAN.SLMASK) <= 1) {
-                            nMode = Videox86.MODE.UNKNOWN;     // no BIOS mode uses this mapping, but we don't want to leave nMode null if we've come this far
+                            nMode = VideoX86.MODE.UNKNOWN;     // no BIOS mode uses this mapping, but we don't want to leave nMode null if we've come this far
                         } else {
                             /**
                              * This mapping is used by Fantasy Land.
@@ -58988,23 +58989,23 @@ class Videox86 extends Component {
                              * For example, can we assume that as long as (MAXSCAN & SLMASK) > 1, we're always in text mode?
                              * And to what extent can we rely on the GRC.MISC.GRAPHICS bit?
                              */
-                            nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? Videox86.MODE.CGA_80X25_BW : Videox86.MODE.CGA_80X25);
+                            nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? VideoX86.MODE.CGA_80X25_BW : VideoX86.MODE.CGA_80X25);
                         }
                         break;
                     case Card.GRC.MISC.MAPA064:
                         card.addrBuffer = 0xA0000;
                         card.sizeBuffer = cbBuffer;     // 0x10000
-                        nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? Videox86.MODE.EGA_640X350_MONO : Videox86.MODE.EGA_640X350);
+                        nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? VideoX86.MODE.EGA_640X350_MONO : VideoX86.MODE.EGA_640X350);
                         break;
                     case Card.GRC.MISC.MAPB032:
                         card.addrBuffer = 0xB0000;
                         card.sizeBuffer = cbBufferText;
-                        nMode = Videox86.MODE.MDA_80X25;
+                        nMode = VideoX86.MODE.MDA_80X25;
                         break;
                     case Card.GRC.MISC.MAPB832:
                         card.addrBuffer = 0xB8000;
                         card.sizeBuffer = cbBufferText;
-                        nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? Videox86.MODE.CGA_80X25_BW : Videox86.MODE.CGA_80X25);
+                        nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? VideoX86.MODE.CGA_80X25_BW : VideoX86.MODE.CGA_80X25);
                         break;
                     default:
                         break;
@@ -59045,7 +59046,7 @@ class Videox86 extends Component {
                     let nCRTCModeCtrl = card.regCRTData[Card.CRTC.EGA.MODECTRL.INDX];
                     let fSEQDotClock = (card.regSEQData[Card.SEQ.CLKMODE.INDX] & Card.SEQ.CLKMODE.DOTCLOCK);
 
-                    if (nMode != Videox86.MODE.UNKNOWN) {
+                    if (nMode != VideoX86.MODE.UNKNOWN) {
                         if (!(regGRCMisc & Card.GRC.MISC.GRAPHICS)) {
                             /**
                              * Here's where we handle text modes; since nMode will have been assigned a default
@@ -59065,7 +59066,7 @@ class Videox86 extends Component {
                              * (NOT logical) card reprogramming during windowed VM creation; the latter seems like a VDD bug,
                              * because only the Windows display driver should be *physically* reprogramming the card then.
                              */
-                            nMode = fSEQDotClock? (7 - nMode) : Videox86.MODE.CGA_640X200;
+                            nMode = fSEQDotClock? (7 - nMode) : VideoX86.MODE.CGA_640X200;
                         } else {
                             /**
                              * Here's where we handle EGA/VGA graphics modes, discriminating among modes 0x0D and up;
@@ -59082,22 +59083,22 @@ class Videox86 extends Component {
                                      */
                                     if (card.regCRTData[Card.CRTC.EGA.VDEND] <= 0x8F) {
                                         if (card.regSEQData[Card.SEQ.MEMMODE.INDX] & Card.SEQ.MEMMODE.CHAIN4) {
-                                            nMode = Videox86.MODE.VGA_320X200;
+                                            nMode = VideoX86.MODE.VGA_320X200;
                                         } else {
-                                            nMode = Videox86.MODE.VGA_320X200P;
+                                            nMode = VideoX86.MODE.VGA_320X200P;
                                         }
                                     }
                                     else { /* (card.regCRTData[Card.CRTC.EGA.VDEND] == 0xDF) */
-                                        nMode = Videox86.MODE.VGA_320X240P;
+                                        nMode = VideoX86.MODE.VGA_320X240P;
                                     }
                                 } else {
-                                    nMode = Videox86.MODE.VGA_320X400P;
+                                    nMode = VideoX86.MODE.VGA_320X400P;
                                 }
                             }
                             else if ((nCRTCMaxScan & Card.CRTC.EGA.MAXSCAN.CONVERT400) || nCRTCVertTotal < 350) {
-                                nMode = (fSEQDotClock? Videox86.MODE.EGA_320X200 : Videox86.MODE.EGA_640X200);
+                                nMode = (fSEQDotClock? VideoX86.MODE.EGA_320X200 : VideoX86.MODE.EGA_640X200);
                             } else if (nCRTCVertTotal >= 480) {
-                                nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? Videox86.MODE.VGA_640X480_MONO : Videox86.MODE.VGA_640X480);
+                                nMode = (this.nMonitorType == ChipSet.MONITOR.MONO? VideoX86.MODE.VGA_640X480_MONO : VideoX86.MODE.VGA_640X480);
                             }
                             if (DEBUG) this.printf("checkMode(%#04X): nCRTCVertTotal=%d\n", nMode, nCRTCVertTotal);
                         }
@@ -59111,12 +59112,12 @@ class Videox86 extends Component {
                  * off, using a hard-coded mode value (0x25) that does NOT necessarily match the the CGA video mode currently in effect.
                  */
                 if (!(card.regMode & Card.CGA.MODE.GRAPHIC_SEL)) {
-                    nMode = ((card.regMode & Card.CGA.MODE._80X25)? Videox86.MODE.CGA_80X25 : Videox86.MODE.CGA_40X25);
+                    nMode = ((card.regMode & Card.CGA.MODE._80X25)? VideoX86.MODE.CGA_80X25 : VideoX86.MODE.CGA_40X25);
                     if (card.regMode & Card.CGA.MODE.BW_SEL) {
                         nMode -= 1;
                     }
                 } else {
-                    nMode = ((card.regMode & Card.CGA.MODE.HIRES_BW)? Videox86.MODE.CGA_640X200 : Videox86.MODE.CGA_320X200_BW);
+                    nMode = ((card.regMode & Card.CGA.MODE.HIRES_BW)? VideoX86.MODE.CGA_640X200 : VideoX86.MODE.CGA_320X200_BW);
                     if (!(card.regMode & Card.CGA.MODE.BW_SEL)) {
                         nMode -= 1;
                     }
@@ -59170,7 +59171,7 @@ class Videox86 extends Component {
      * Set fForce to true to update the mode regardless of previous mode, or false to perform a normal update
      * that bypasses updateScreen() but still calls initCellCache().
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number|null} nMode
      * @param {boolean} [fForce] is set when checkMode() wants to force a mode update
      * @param {boolean} [fRemap] is set when checkMode() detects a change in the buffer mapping
@@ -59198,7 +59199,7 @@ class Videox86 extends Component {
              * (MDA or CGA) never reallocates its memory buffer, it's still a good idea to always force this operation
              * (eg, in case a switch setting changed the active video card).
              */
-            let card = this.cardActive || (nMode == Videox86.MODE.MDA_80X25? this.cardMono : this.cardColor);
+            let card = this.cardActive || (nMode == VideoX86.MODE.MDA_80X25? this.cardMono : this.cardColor);
 
             if (card != this.cardActive || card.addrBuffer != this.addrBuffer || card.sizeBuffer != this.sizeBuffer) {
 
@@ -59225,7 +59226,7 @@ class Videox86 extends Component {
 
                 if (DEBUG) this.printf("setMode(%#04X): adding %#010X bytes to %#010X\n", nMode, this.sizeBuffer, this.addrBuffer);
 
-                if (!this.bus.addMemory(card.addrBuffer, card.sizeBuffer, Memoryx86.TYPE.VIDEO, card)) {
+                if (!this.bus.addMemory(card.addrBuffer, card.sizeBuffer, MemoryX86.TYPE.VIDEO, card)) {
                     /**
                      * TODO: Force this failure case and see how well the Video component deals with it.
                      */
@@ -59251,7 +59252,7 @@ class Videox86 extends Component {
                  * scroll rather than a text scroll to clear the screen, but once again, the coordinates are reversed,
                  * so much of the memory it zeroes is above the first 16K.
                  */
-                if (card.nCard < Videox86.CARD.EGA) {
+                if (card.nCard < VideoX86.CARD.EGA) {
                     let addrBuffer = this.addrBuffer;
                     let aBlocks = this.bus.getMemoryBlocks(addrBuffer, this.sizeBuffer);
                     while ((addrBuffer += this.sizeBuffer) < card.addrBuffer + 0x8000) {
@@ -59280,7 +59281,7 @@ class Videox86 extends Component {
      *
      * Worker function used by createFontColor() and updateScreen() (graphics modes only).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} imageData
      * @param {number} x
      * @param {number} y
@@ -59304,7 +59305,7 @@ class Videox86 extends Component {
      * we don't have to update the entire screen.  This would also allow invalidateCellCache() to honor the fColors
      * flag and bypass initCellCache() when it's set.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @returns {number}
      */
     initCellCache()
@@ -59325,7 +59326,7 @@ class Videox86 extends Component {
      * data in the video buffer has not changed (eg, when the screen is being panned, the page is being flipped,
      * the palette is being cycled, the font is being changed, etc).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fColors] (true if color(s) *may* have changed)
      * @param {number} [nFontSelect] (set along with nFontPrev if font(s) *may* have changed)
      * @param {number} [nFontPrev]
@@ -59399,7 +59400,7 @@ class Videox86 extends Component {
      * To make the cursor blink, we must alternately draw its entire cell with ATTRS.DRAW_CURSOR set, and then
      * draw it again with ATTRS.DRAW_CURSOR clear.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} col
      * @param {number} row
      * @param {number} data (if text mode, character code in low byte, attribute code in high byte)
@@ -59470,7 +59471,7 @@ class Videox86 extends Component {
 
         if (MAXDEBUG) this.printf(MESSAGE.VIDEO + MESSAGE.BUFFER, "updateCharBgnd(%d,%d,%d): filled %d,%d\n", col, row, bChar, xDst, yDst);
 
-        if (bAttr & Videox86.ATTRS.DRAW_FGND) {
+        if (bAttr & VideoX86.ATTRS.DRAW_FGND) {
             /**
              * (bChar & 0xf) is the equivalent of (bChar % 16), and (bChar >> 4) is the equivalent of Math.floor(bChar / 16)
              */
@@ -59486,7 +59487,7 @@ class Videox86 extends Component {
             }
         }
 
-        if (bAttr & Videox86.ATTRS.DRAW_CURSOR) {
+        if (bAttr & VideoX86.ATTRS.DRAW_CURSOR) {
             if (this.cyCursorWrap) {
                 this.drawCursor(0, this.cyCursorWrap, xDst, yDst, iFgnd, font, context);
             }
@@ -59500,7 +59501,7 @@ class Videox86 extends Component {
      * We have factored the cursor-drawing code out of updateChar() so that we can call this function multiple times,
      * in case we have to draw a "split cursor".
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} yCursor
      * @param {number} cyCursor
      * @param {number} xDst
@@ -59550,7 +59551,7 @@ class Videox86 extends Component {
     /**
      * latchStartAddress()
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     latchStartAddress()
     {
@@ -59578,7 +59579,7 @@ class Videox86 extends Component {
      *
      * Fills the screen with black, for a VGA whose screen has been turned off (see outSEQData()).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     blankScreen()
     {
@@ -59597,7 +59598,7 @@ class Videox86 extends Component {
      * memory).  A real adapter displays nothing while video is disabled, but updateScreen() simply stops updating,
      * leaving the random characters on the screen until the BIOS sets a mode.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      */
     clearRandomized()
     {
@@ -59614,7 +59615,7 @@ class Videox86 extends Component {
      * are generally internal updates triggered by an I/O operation or other state change, while non-forced updates
      * are the periodic updates coming from the CPU.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fForce] is used by setMode() to reset the cell cache and force a redraw
      * @returns {boolean}
      */
@@ -59667,7 +59668,7 @@ class Videox86 extends Component {
          * caller left there), and the screen would show that data in the new mode until the BIOS (or the caller)
          * replaced it.
          */
-        if (card === this.cardEGA && card.nCard == Videox86.CARD.VGA) {
+        if (card === this.cardEGA && card.nCard == VideoX86.CARD.VGA) {
             if ((card.regSEQData[Card.SEQ.CLKMODE.INDX] & Card.SEQ.CLKMODE.SCREEN_OFF) || !fEnabled) return false;
         }
 
@@ -59675,7 +59676,7 @@ class Videox86 extends Component {
          * If this is a hardware update (as opposed to, say, a debugger-triggered update, where fForce is set),
          * and cBlinks is "enabled" (ie, >= 0), then advance cBlinks once every 10 updateScreen() calls.
          *
-         * Assuming an updateScreen() frequency of roughly 60 times per second (Videox86.UPDATES_PER_SECOND), performing
+         * Assuming an updateScreen() frequency of roughly 60 times per second (VideoX86.UPDATES_PER_SECOND), performing
          * a "blink update" every 10 times is reasonably close to the hardware blink rate.  However, the effective blink
          * rate will also depend on other factors as well, such as the monitorSpecs for the video hardware being simulated.
          */
@@ -59708,7 +59709,7 @@ class Videox86 extends Component {
          * which will draw from our video buffer (adwMemory) directly; these addresses are only used for bounds
          * checking.
          */
-        if (this.nMode >= Videox86.MODE.VGA_320X200) {
+        if (this.nMode >= VideoX86.MODE.VGA_320X200) {
             addrBuffer = addrScreen = 0xA0000;
             addrScreenLimit = addrScreen + 0x10000;
         }
@@ -59716,7 +59717,7 @@ class Videox86 extends Component {
         let cbScreen = this.cbScreen;
         this.nColsLogical = this.nCols;
 
-        if (this.nCard < Videox86.CARD.EGA) {
+        if (this.nCard < VideoX86.CARD.EGA) {
             /**
              * Any screen (aka "page") offset must be doubled for text modes, due to the attribute bytes.
              */
@@ -59783,7 +59784,7 @@ class Videox86 extends Component {
                 cbScreenWrap -= cbScreen;
             }
         }
-        else if (this.nCard >= Videox86.CARD.EGA) {
+        else if (this.nCard >= VideoX86.CARD.EGA) {
             /**
              * We can leverage our screen wrap support to handle split-screen views as well; we must calculate
              * the number of WHOLE + PARTIAL rows we can draw (which may reduce cbScreen).  TODO: We must also pass
@@ -59829,7 +59830,7 @@ class Videox86 extends Component {
     /**
      * updateScreenCells(addrBuffer, addrScreen, cbScreen, iCell, nCells, fForce, fBlinkUpdate)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} addrBuffer
      * @param {number} addrScreen
      * @param {number} cbScreen
@@ -59917,7 +59918,7 @@ class Videox86 extends Component {
     /**
      * updateScreenText(addrBuffer, addrScreen, addrScreenLimit, iCell, nCells)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} addrBuffer
      * @param {number} addrScreen
      * @param {number} addrScreenLimit
@@ -59943,7 +59944,7 @@ class Videox86 extends Component {
         let card = this.cardActive;
         let cCells = 0, cUpdated = 0;
         let dataBlink = 0;
-        let dataDraw = (Videox86.ATTRS.DRAW_FGND << 8);
+        let dataDraw = (VideoX86.ATTRS.DRAW_FGND << 8);
         let dataMask = 0xfffff;
         let adwMemory = card.adwMemory;
 
@@ -59956,12 +59957,12 @@ class Videox86 extends Component {
         let nShift = (card.nAccess & Card.WRITE.PAIRS)? 1 : 0;
 
         let fBlinkEnable = (card.regMode & Card.MDA.MODE.BLINK_ENABLE);
-        if (this.nCard >= Videox86.CARD.EGA) {
+        if (this.nCard >= VideoX86.CARD.EGA) {
             fBlinkEnable = (card.regATCData[Card.ATC.MODE.INDX] & Card.ATC.MODE.BLINK_ENABLE);
         }
 
         if (fBlinkEnable) {
-            dataBlink = (Videox86.ATTRS.BGND_BLINK << 8);
+            dataBlink = (VideoX86.ATTRS.BGND_BLINK << 8);
             dataMask &= ~dataBlink;
             if (!(this.cBlinks & 0x2)) dataMask &= ~dataDraw;
         }
@@ -59984,7 +59985,7 @@ class Videox86 extends Component {
                 data &= dataMask;
             }
             if (iCell == this.iCellCursor) {
-                data |= ((this.cBlinks & 0x1)? (Videox86.ATTRS.DRAW_CURSOR << 8) : 0);
+                data |= ((this.cBlinks & 0x1)? (VideoX86.ATTRS.DRAW_CURSOR << 8) : 0);
             }
 
 
@@ -60043,7 +60044,7 @@ class Videox86 extends Component {
     /**
      * updateScreenGraphicsCGA(addrScreen, addrScreenLimit)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} addrScreen
      * @param {number} addrScreenLimit
      * @returns {number} (number of cells processed)
@@ -60129,7 +60130,7 @@ class Videox86 extends Component {
      *
      * TODO: Add support for blinking graphics (ATC.MODE.BLINK_ENABLE)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} addrBuffer
      * @param {number} addrScreen
      * @param {number} addrScreenLimit
@@ -60210,7 +60211,7 @@ class Videox86 extends Component {
                      * former is a POSITIVE index that is outside the 32-bit integer range, whereas the latter is a NEGATIVE
                      * index, which is what this code requires.
                      */
-                    let bPixel = Videox86.aEGADWToByte[dwPixel] || 0;
+                    let bPixel = VideoX86.aEGADWToByte[dwPixel] || 0;
                     this.setPixel(this.imageBuffer, x++, y, aPixelColors[bPixel]);
                     data <<= 1;
                 }
@@ -60253,7 +60254,7 @@ class Videox86 extends Component {
      *
      * TODO: Add support for blinking graphics (ATC.MODE.BLINK_ENABLE)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} addrBuffer
      * @param {number} addrScreen
      * @param {number} addrScreenLimit
@@ -60345,7 +60346,7 @@ class Videox86 extends Component {
      *
      * This returns a byte value with two bits set or clear as appropriate: RETRACE and VRETRACE.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @returns {number}
      */
@@ -60368,7 +60369,7 @@ class Videox86 extends Component {
          * bit to trigger this work-around, which involves cutting the number of elapsed cycles in half,
          * as well as skipping every other (odd) vertical retrace in startVerticalRetrace().
          */
-        if (card.nCard === Videox86.CARD.VGA) {
+        if (card.nCard === VideoX86.CARD.VGA) {
             if (card.regSEQData[Card.SEQ.CLKMODE.INDX] & Card.SEQ.CLKMODE.SCREEN_OFF) {
                 nCyclesElapsed >>>= 1;
             }
@@ -60405,7 +60406,7 @@ class Videox86 extends Component {
     /**
      * inMDAIndx(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B4)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number|undefined}
@@ -60418,7 +60419,7 @@ class Videox86 extends Component {
     /**
      * outMDAIndx(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B4)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60431,7 +60432,7 @@ class Videox86 extends Component {
     /**
      * inMDAData(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B5)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number|undefined}
@@ -60444,7 +60445,7 @@ class Videox86 extends Component {
     /**
      * outMDAData(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B5)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60457,7 +60458,7 @@ class Videox86 extends Component {
     /**
      * inMDAMode(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B8)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60470,7 +60471,7 @@ class Videox86 extends Component {
     /**
      * outMDAMode(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3B8)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60483,7 +60484,7 @@ class Videox86 extends Component {
     /**
      * inMDAStatus(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3BA)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60496,7 +60497,7 @@ class Videox86 extends Component {
     /**
      * outFeat(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3BA or 0x3DA)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60516,7 +60517,7 @@ class Videox86 extends Component {
      * primarily for debugging purposes.  Moreover, ATC port reads do NOT toggle the ATC address/data
      * flip-flop; only writes have that effect.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C0)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60537,7 +60538,7 @@ class Videox86 extends Component {
      * primarily for debugging purposes.  Moreover, ATC port reads do NOT toggle the ATC address/data
      * flip-flop; only writes have that effect.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C1)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60554,7 +60555,7 @@ class Videox86 extends Component {
     /**
      * outATC(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C0)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60608,7 +60609,7 @@ class Videox86 extends Component {
             let iReg = card.regATCIndx & Card.ATC.INDX_MASK;
             if (iReg >= Card.ATC.PALETTE_REGS || !fPalEnabled) {
                 let fModified = (card.regATCData[iReg] !== bOut);
-                if (Videox86.TRAPALL || fModified) {
+                if (VideoX86.TRAPALL || fModified) {
                     if (!addrFrom || this.messageEnabled()) {
                         this.printIO(port, bOut, addrFrom, "ATC." + card.asATCRegs[iReg], undefined, true);
                     }
@@ -60635,7 +60636,7 @@ class Videox86 extends Component {
     /**
      * inStatus0(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C2)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60643,7 +60644,7 @@ class Videox86 extends Component {
     inStatus0(port, addrFrom)
     {
         let bSWBit = 0;
-        if (this.nCard == Videox86.CARD.EGA) {
+        if (this.nCard == VideoX86.CARD.EGA) {
             let iBit = 3 - ((this.cardEGA.regMisc & Card.MISC.CLOCK_SELECT) >> 2);    // this is the desired SW # (0-3)
             bSWBit = (this.bEGASwitches & (1 << iBit)) << (Card.STATUS0.SWSENSE_SHIFT - iBit);
         } else {
@@ -60695,7 +60696,7 @@ class Videox86 extends Component {
     }
 
     /**
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C2)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60710,7 +60711,7 @@ class Videox86 extends Component {
     /**
      * inVGAEnable(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C3)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60725,7 +60726,7 @@ class Videox86 extends Component {
     /**
      * outVGAEnable(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C3)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60739,7 +60740,7 @@ class Videox86 extends Component {
     /**
      * inSEQIndx(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C4)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60754,7 +60755,7 @@ class Videox86 extends Component {
     /**
      * outSEQIndx(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C4)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60768,7 +60769,7 @@ class Videox86 extends Component {
     /**
      * inSEQData(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C5)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60785,7 +60786,7 @@ class Videox86 extends Component {
     /**
      * outSEQData(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C5)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60793,7 +60794,7 @@ class Videox86 extends Component {
     outSEQData(port, bOut, addrFrom)
     {
         let bPrev = this.cardEGA.regSEQData[this.cardEGA.regSEQIndx];
-        if (Videox86.TRAPALL || this.cardEGA.regSEQData[this.cardEGA.regSEQIndx] !== bOut) {
+        if (VideoX86.TRAPALL || this.cardEGA.regSEQData[this.cardEGA.regSEQIndx] !== bOut) {
             if (!addrFrom || this.messageEnabled()) {
                 this.printIO(Card.SEQ.DATA.PORT, bOut, addrFrom, "SEQ." + this.cardEGA.asSEQRegs[this.cardEGA.regSEQIndx], undefined, true);
             }
@@ -60813,7 +60814,7 @@ class Videox86 extends Component {
              * redraw immediately, because the VGA BIOS also turns the screen on at the end of a mode set, and the
              * caller may turn it off again before there's anything worth displaying.
              */
-            if (this.cardEGA.nCard == Videox86.CARD.VGA && ((bPrev ^ bOut) & Card.SEQ.CLKMODE.SCREEN_OFF)) {
+            if (this.cardEGA.nCard == VideoX86.CARD.VGA && ((bPrev ^ bOut) & Card.SEQ.CLKMODE.SCREEN_OFF)) {
                 if (bOut & Card.SEQ.CLKMODE.SCREEN_OFF) {
                     this.blankScreen();
                 } else {
@@ -60823,7 +60824,7 @@ class Videox86 extends Component {
             break;
 
         case Card.SEQ.MAPMASK.INDX:
-            this.cardEGA.nSeqMapMask = Videox86.aEGAByteToDW[bOut & Card.SEQ.MAPMASK.MAPS];
+            this.cardEGA.nSeqMapMask = VideoX86.aEGAByteToDW[bOut & Card.SEQ.MAPMASK.MAPS];
             break;
 
         case Card.SEQ.CHARMAP.INDX:
@@ -60884,7 +60885,7 @@ class Videox86 extends Component {
     /**
      * inDACMask(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C6)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60901,14 +60902,14 @@ class Videox86 extends Component {
     /**
      * outDACMask(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C6)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      */
     outDACMask(port, bOut, addrFrom)
     {
-        if (Videox86.TRAPALL || this.cardEGA.regDACMask !== bOut) {
+        if (VideoX86.TRAPALL || this.cardEGA.regDACMask !== bOut) {
             if (!addrFrom || this.messageEnabled()) {
                 this.printIO(Card.DAC.MASK.PORT, bOut, addrFrom, "DAC.MASK", undefined, true);
             }
@@ -60919,7 +60920,7 @@ class Videox86 extends Component {
     /**
      * inDACState(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C7)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60939,7 +60940,7 @@ class Videox86 extends Component {
      * The DAC's address register is readable on a VGA: it's the next color to write, or while the DAC is
      * reading, the next color after the one being read (the DAC reads a color as soon as its address is set).
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C8)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -60959,7 +60960,7 @@ class Videox86 extends Component {
     /**
      * outDACRead(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C7)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60977,7 +60978,7 @@ class Videox86 extends Component {
     /**
      * outDACWrite(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C8)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -60995,7 +60996,7 @@ class Videox86 extends Component {
     /**
      * inDACData(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C9)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61017,7 +61018,7 @@ class Videox86 extends Component {
     /**
      * outDACData(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3C9)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61043,7 +61044,7 @@ class Videox86 extends Component {
     /**
      * inVGAFeat(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CA)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61063,7 +61064,7 @@ class Videox86 extends Component {
      *
      * "A one should be loaded into this location to map host data bus bits 2 and 3 to display planes 2 and 3, respectively."
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CA)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61077,7 +61078,7 @@ class Videox86 extends Component {
     /**
      * inVGAMisc(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CC)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61100,7 +61101,7 @@ class Videox86 extends Component {
      *
      * Note that this register was not readable on the EGA, and when the VGA came along, reads of this port read the Misc reg.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CC)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61114,7 +61115,7 @@ class Videox86 extends Component {
     /**
      * inGRCIndx(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CE)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61129,7 +61130,7 @@ class Videox86 extends Component {
     /**
      * outGRCIndx(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CE)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61143,7 +61144,7 @@ class Videox86 extends Component {
     /**
      * inGRCData(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CF)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61160,14 +61161,14 @@ class Videox86 extends Component {
     /**
      * outGRCData(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3CF)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      */
     outGRCData(port, bOut, addrFrom)
     {
-        if (Videox86.TRAPALL || this.cardEGA.regGRCData[this.cardEGA.regGRCIndx] !== bOut) {
+        if (VideoX86.TRAPALL || this.cardEGA.regGRCData[this.cardEGA.regGRCIndx] !== bOut) {
             if (!addrFrom || this.messageEnabled()) {
                 this.printIO(Card.GRC.DATA.PORT, bOut, addrFrom, "GRC." + this.cardEGA.asGRCRegs[this.cardEGA.regGRCIndx]);
             }
@@ -61175,15 +61176,15 @@ class Videox86 extends Component {
         }
         switch(this.cardEGA.regGRCIndx) {
         case Card.GRC.SRESET.INDX:
-            this.cardEGA.nSetMapData = Videox86.aEGAByteToDW[bOut & 0xf];
+            this.cardEGA.nSetMapData = VideoX86.aEGAByteToDW[bOut & 0xf];
             this.cardEGA.nSetMapBits = this.cardEGA.nSetMapData & ~this.cardEGA.nSetMapMask;
             break;
         case Card.GRC.ESRESET.INDX:
-            this.cardEGA.nSetMapMask = ~Videox86.aEGAByteToDW[bOut & 0xf];
+            this.cardEGA.nSetMapMask = ~VideoX86.aEGAByteToDW[bOut & 0xf];
             this.cardEGA.nSetMapBits = this.cardEGA.nSetMapData & ~this.cardEGA.nSetMapMask;
             break;
         case Card.GRC.COLORCOMP.INDX:
-            this.cardEGA.nColorCompare = Videox86.aEGAByteToDW[bOut & 0xf] & (0x80808080|0);
+            this.cardEGA.nColorCompare = VideoX86.aEGAByteToDW[bOut & 0xf] & (0x80808080|0);
             break;
         case Card.GRC.DATAROT.INDX:
         case Card.GRC.MODE.INDX:
@@ -61196,7 +61197,7 @@ class Videox86 extends Component {
             this.checkMode();
             break;
         case Card.GRC.COLORDC.INDX:
-            this.cardEGA.nColorDontCare = Videox86.aEGAByteToDW[bOut & 0xf] & (0x80808080|0);
+            this.cardEGA.nColorDontCare = VideoX86.aEGAByteToDW[bOut & 0xf] & (0x80808080|0);
             break;
         case Card.GRC.BITMASK.INDX:
             this.cardEGA.nBitMapMask = bOut | (bOut << 8) | (bOut << 16) | (bOut << 24);
@@ -61209,7 +61210,7 @@ class Videox86 extends Component {
     /**
      * inCGAIndx(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D4)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number|undefined}
@@ -61222,7 +61223,7 @@ class Videox86 extends Component {
     /**
      * outCGAIndx(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D4)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61235,7 +61236,7 @@ class Videox86 extends Component {
     /**
      * inCGAData(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D5)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number|undefined}
@@ -61248,7 +61249,7 @@ class Videox86 extends Component {
     /**
      * outCGAData(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D5)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61261,7 +61262,7 @@ class Videox86 extends Component {
     /**
      * inCGAMode(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D8)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61274,7 +61275,7 @@ class Videox86 extends Component {
     /**
      * outCGAMode(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D8)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61287,7 +61288,7 @@ class Videox86 extends Component {
     /**
      * inCGAColor(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D9)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61304,7 +61305,7 @@ class Videox86 extends Component {
     /**
      * outCGAColor(port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3D9)
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61323,7 +61324,7 @@ class Videox86 extends Component {
     /**
      * inCGAStatus(port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {number} port (0x3DA)
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61336,7 +61337,7 @@ class Videox86 extends Component {
     /**
      * inCRTCIndx(card, port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} port
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61363,7 +61364,7 @@ class Videox86 extends Component {
     /**
      * outCRTCIndx(card, port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} port
      * @param {number} bOut
@@ -61379,7 +61380,7 @@ class Videox86 extends Component {
     /**
      * inCRTCData(card, port, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} port
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61414,7 +61415,7 @@ class Videox86 extends Component {
     /**
      * outCRTCData(card, port, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} port
      * @param {number} bOut
@@ -61443,7 +61444,7 @@ class Videox86 extends Component {
             }
 
             let fModified = (card.regCRTData[card.regCRTIndx] !== bOut);
-            if (fModified || Videox86.TRAPALL) {
+            if (fModified || VideoX86.TRAPALL) {
                 if (!addrFrom || this.messageEnabled()) {
                     this.printIO(port /* card.port + 1 */, bOut, addrFrom, "CRTC." + card.asCRTCRegs[card.regCRTIndx]);
                 }
@@ -61504,7 +61505,7 @@ class Videox86 extends Component {
     /**
      * inCardMode(card, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61519,7 +61520,7 @@ class Videox86 extends Component {
     /**
      * outCardMode(card, bOut, addrFrom)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} bOut
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
@@ -61543,7 +61544,7 @@ class Videox86 extends Component {
      * ATC address/data flip-flop to "address" mode, which we emulate by setting cardEGA.fATCData to false, indicating
      * that the ATC is not in "data" mode.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Object} card
      * @param {number} [addrFrom] (not defined whenever the Debugger tries to read the specified port)
      * @returns {number}
@@ -61627,7 +61628,7 @@ class Videox86 extends Component {
     /**
      * dumpVideo(asArgs)
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {Array.<string>} asArgs
      */
     dumpVideo(asArgs)
@@ -61655,7 +61656,7 @@ class Videox86 extends Component {
      * and checkCursor() call.  updateScreen() is driven by CPU bursts, so piggy-backing on that to drive
      * blink updates seems preferable to having another active timer in the system.
      *
-     * @this {Videox86}
+     * @this {VideoX86}
      * @param {boolean} [fStart]
      *
      doBlink(fStart)
@@ -61675,7 +61676,7 @@ class Videox86 extends Component {
      */
 
     /**
-     * Videox86.init()
+     * VideoX86.init()
      *
      * This function operates on every HTML element of class "video", extracting the
      * JSON-encoded parameters for the Video constructor from the element's "data-value"
@@ -61859,7 +61860,7 @@ class Videox86 extends Component {
              */
             let container;
             if (element.style) container = element;
-            let video = new Videox86(parmsVideo, canvas, context, textarea /* || input */, container, aDiagElements);
+            let video = new VideoX86(parmsVideo, canvas, context, textarea /* || input */, container, aDiagElements);
 
             /**
              * Bind any video-specific controls (eg, the Refresh button). There are no essential controls, however;
@@ -61873,53 +61874,53 @@ class Videox86 extends Component {
      * Port input/output notification tables
      */
     static aMDAPortInput = {
-        0x3B0: Videox86.prototype.inMDAIndx,           // duplicate of 0x3B4
-        0x3B1: Videox86.prototype.inMDAData,           // duplicate of 0x3B5
-        0x3B2: Videox86.prototype.inMDAIndx,           // duplicate of 0x3B4
-        0x3B3: Videox86.prototype.inMDAData,           // duplicate of 0x3B5
-        0x3B4: Videox86.prototype.inMDAIndx,           // technically, not actually readable, but I want the Debugger to be able to read this
-        0x3B5: Videox86.prototype.inMDAData,           // technically, the only CRTC Data registers that are readable are R14-R17
-        0x3B6: Videox86.prototype.inMDAIndx,           // duplicate of 0x3B4
-        0x3B7: Videox86.prototype.inMDAData,           // duplicate of 0x3B5
-        0x3B8: Videox86.prototype.inMDAMode,           // technically, not actually readable, but I want the Debugger to be able to read this
-        0x3BA: Videox86.prototype.inMDAStatus
+        0x3B0: VideoX86.prototype.inMDAIndx,           // duplicate of 0x3B4
+        0x3B1: VideoX86.prototype.inMDAData,           // duplicate of 0x3B5
+        0x3B2: VideoX86.prototype.inMDAIndx,           // duplicate of 0x3B4
+        0x3B3: VideoX86.prototype.inMDAData,           // duplicate of 0x3B5
+        0x3B4: VideoX86.prototype.inMDAIndx,           // technically, not actually readable, but I want the Debugger to be able to read this
+        0x3B5: VideoX86.prototype.inMDAData,           // technically, the only CRTC Data registers that are readable are R14-R17
+        0x3B6: VideoX86.prototype.inMDAIndx,           // duplicate of 0x3B4
+        0x3B7: VideoX86.prototype.inMDAData,           // duplicate of 0x3B5
+        0x3B8: VideoX86.prototype.inMDAMode,           // technically, not actually readable, but I want the Debugger to be able to read this
+        0x3BA: VideoX86.prototype.inMDAStatus
     };
 
     static aMDAPortOutput = {
-        0x3B0: Videox86.prototype.outMDAIndx,          // duplicate of 0x3B4
-        0x3B1: Videox86.prototype.outMDAData,          // duplicate of 0x3B5
-        0x3B2: Videox86.prototype.outMDAIndx,          // duplicate of 0x3B4
-        0x3B3: Videox86.prototype.outMDAData,          // duplicate of 0x3B5
-        0x3B4: Videox86.prototype.outMDAIndx,
-        0x3B5: Videox86.prototype.outMDAData,
-        0x3B6: Videox86.prototype.outMDAIndx,          // duplicate of 0x3B4
-        0x3B7: Videox86.prototype.outMDAData,          // duplicate of 0x3B5
-        0x3B8: Videox86.prototype.outMDAMode
+        0x3B0: VideoX86.prototype.outMDAIndx,          // duplicate of 0x3B4
+        0x3B1: VideoX86.prototype.outMDAData,          // duplicate of 0x3B5
+        0x3B2: VideoX86.prototype.outMDAIndx,          // duplicate of 0x3B4
+        0x3B3: VideoX86.prototype.outMDAData,          // duplicate of 0x3B5
+        0x3B4: VideoX86.prototype.outMDAIndx,
+        0x3B5: VideoX86.prototype.outMDAData,
+        0x3B6: VideoX86.prototype.outMDAIndx,          // duplicate of 0x3B4
+        0x3B7: VideoX86.prototype.outMDAData,          // duplicate of 0x3B5
+        0x3B8: VideoX86.prototype.outMDAMode
     };
 
     static aCGAPortInput = {
-        0x3D4: Videox86.prototype.inCGAIndx,           // technically, not actually readable, but I want the Debugger to be able to read this
-        0x3D5: Videox86.prototype.inCGAData,           // technically, the only CRTC Data registers that are readable are R14-R17
-        0x3D8: Videox86.prototype.inCGAMode,           // technically, not actually readable, but I want the Debugger to be able to read this
-        0x3D9: Videox86.prototype.inCGAColor,          // technically, not actually readable, but I want the Debugger to be able to read this
-        0x3DA: Videox86.prototype.inCGAStatus
+        0x3D4: VideoX86.prototype.inCGAIndx,           // technically, not actually readable, but I want the Debugger to be able to read this
+        0x3D5: VideoX86.prototype.inCGAData,           // technically, the only CRTC Data registers that are readable are R14-R17
+        0x3D8: VideoX86.prototype.inCGAMode,           // technically, not actually readable, but I want the Debugger to be able to read this
+        0x3D9: VideoX86.prototype.inCGAColor,          // technically, not actually readable, but I want the Debugger to be able to read this
+        0x3DA: VideoX86.prototype.inCGAStatus
     };
 
     static aCGAPortOutput = {
-        0x3D4: Videox86.prototype.outCGAIndx,
-        0x3D5: Videox86.prototype.outCGAData,
-        0x3D8: Videox86.prototype.outCGAMode,
-        0x3D9: Videox86.prototype.outCGAColor
+        0x3D4: VideoX86.prototype.outCGAIndx,
+        0x3D5: VideoX86.prototype.outCGAData,
+        0x3D8: VideoX86.prototype.outCGAMode,
+        0x3D9: VideoX86.prototype.outCGAColor
     };
 
     static aEGAPortInput = {
-        0x3C0: Videox86.prototype.inATCIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
-        0x3C1: Videox86.prototype.inATCData,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
-        0x3C2: Videox86.prototype.inStatus0,
-        0x3C4: Videox86.prototype.inSEQIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
-        0x3C5: Videox86.prototype.inSEQData,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
-        0x3CE: Videox86.prototype.inGRCIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
-        0x3CF: Videox86.prototype.inGRCData            // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3C0: VideoX86.prototype.inATCIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3C1: VideoX86.prototype.inATCData,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3C2: VideoX86.prototype.inStatus0,
+        0x3C4: VideoX86.prototype.inSEQIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3C5: VideoX86.prototype.inSEQData,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3CE: VideoX86.prototype.inGRCIndx,           // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
+        0x3CF: VideoX86.prototype.inGRCData            // technically, only readable on a VGA, but I want the Debugger to be able to read this, too
     };
 
     /**
@@ -61928,35 +61929,35 @@ class Videox86 extends Component {
      * OUTs to port 0x3C0 (and/or byte OUTs to port 0x3C1) actually work?  Possibly, but highly unlikely.
      */
     static aEGAPortOutput = {
-        0x3BA: Videox86.prototype.outFeat,
-        0x3C0: Videox86.prototype.outATC,
-        0x3C1: Videox86.prototype.outATC,              // the EGA BIOS writes to this port (see C000:0416), implying that 0x3C0 and 0x3C1 both decode the same register
-        0x3C2: Videox86.prototype.outMisc,             // FYI, since this overlaps with STATUS0.PORT, there's currently no way for the Debugger to read the Misc register
-        0x3C4: Videox86.prototype.outSEQIndx,
-        0x3C5: Videox86.prototype.outSEQData,
-        0x3CA: Videox86.prototype.outGRCPos2,
-        0x3CC: Videox86.prototype.outGRCPos1,
-        0x3CE: Videox86.prototype.outGRCIndx,
-        0x3CF: Videox86.prototype.outGRCData,
-        0x3DA: Videox86.prototype.outFeat
+        0x3BA: VideoX86.prototype.outFeat,
+        0x3C0: VideoX86.prototype.outATC,
+        0x3C1: VideoX86.prototype.outATC,              // the EGA BIOS writes to this port (see C000:0416), implying that 0x3C0 and 0x3C1 both decode the same register
+        0x3C2: VideoX86.prototype.outMisc,             // FYI, since this overlaps with STATUS0.PORT, there's currently no way for the Debugger to read the Misc register
+        0x3C4: VideoX86.prototype.outSEQIndx,
+        0x3C5: VideoX86.prototype.outSEQData,
+        0x3CA: VideoX86.prototype.outGRCPos2,
+        0x3CC: VideoX86.prototype.outGRCPos1,
+        0x3CE: VideoX86.prototype.outGRCIndx,
+        0x3CF: VideoX86.prototype.outGRCData,
+        0x3DA: VideoX86.prototype.outFeat
     };
 
     static aVGAPortInput = {
-        0x3C3: Videox86.prototype.inVGAEnable,
-        0x3C6: Videox86.prototype.inDACMask,
-        0x3C7: Videox86.prototype.inDACState,
-        0x3C8: Videox86.prototype.inDACWrite,
-        0x3C9: Videox86.prototype.inDACData,
-        0x3CA: Videox86.prototype.inVGAFeat,
-        0x3CC: Videox86.prototype.inVGAMisc
+        0x3C3: VideoX86.prototype.inVGAEnable,
+        0x3C6: VideoX86.prototype.inDACMask,
+        0x3C7: VideoX86.prototype.inDACState,
+        0x3C8: VideoX86.prototype.inDACWrite,
+        0x3C9: VideoX86.prototype.inDACData,
+        0x3CA: VideoX86.prototype.inVGAFeat,
+        0x3CC: VideoX86.prototype.inVGAMisc
     };
 
     static aVGAPortOutput = {
-        0x3C3: Videox86.prototype.outVGAEnable,
-        0x3C6: Videox86.prototype.outDACMask,
-        0x3C7: Videox86.prototype.outDACRead,
-        0x3C8: Videox86.prototype.outDACWrite,
-        0x3C9: Videox86.prototype.outDACData
+        0x3C3: VideoX86.prototype.outVGAEnable,
+        0x3C6: VideoX86.prototype.outDACMask,
+        0x3C7: VideoX86.prototype.outDACRead,
+        0x3C8: VideoX86.prototype.outDACWrite,
+        0x3C9: VideoX86.prototype.outDACData
     };
 
 }
@@ -61964,7 +61965,7 @@ class Videox86 extends Component {
 /**
  * Initialize every Video module on the page.
  */
-WebLib.onInit(Videox86.init);
+WebLib.onInit(VideoX86.init);
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/parallel.js (C) 2012-2026 Jeff Parsons
@@ -62177,9 +62178,9 @@ class ParallelPort extends Component {
      *
      * @this {ParallelPort}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -63794,9 +63795,9 @@ class SerialPort extends Component {
      *
      * @this {SerialPort}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -65704,9 +65705,9 @@ class SoundBlaster extends Component {
      *
      * @this {SoundBlaster}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -67250,9 +67251,9 @@ class NE2000 extends Component {
      *
      * @this {NE2000}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -68820,9 +68821,9 @@ class Mouse extends Component {
      *
      * @this {Mouse}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -69827,9 +69828,9 @@ class Disk extends Component {
      *
      * @this {Disk}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -73567,9 +73568,9 @@ class FDC extends Component {
      *
      * @this {FDC}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -77365,9 +77366,9 @@ class HDC extends Component {
      *
      * @this {HDC}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -80766,7 +80767,7 @@ class DbgLib extends Component {
      *      base: the base to use for most numeric input/output (default is 16)
      *
      * The DbgLib component is a shared component containing a subset of functionality used by
-     * the other CPU-specific Debuggers (eg, Debuggerx86).  Over time, the goal is to factor out as
+     * the other CPU-specific Debuggers (eg, DebuggerX86).  Over time, the goal is to factor out as
      * much common debugging support as possible from those components into this one.
      *
      * @this {DbgLib}
@@ -82085,9 +82086,9 @@ DbgLib.EVENTS = {
  */
 
 /** @typedef {{ off: (number|undefined), sel: (number|undefined), addr: (number|undefined), type: (number|undefined), fData32: (boolean|undefined), fAddr32: (boolean|undefined), fData32Orig: (boolean|undefined), fAddr32Orig: (boolean|undefined), fTempBreak: (boolean|undefined), sCmd: (string|undefined), aCmds: (Array.<string>|undefined), nCPUCycles: (number|undefined), nDebugCycles: (number|undefined), nDebugState: (number|undefined) }} */
-let DbgAddrx86;
+let DbgAddrX86;
 
-/** @typedef {{ vector: (number|undefined), type: (number|undefined), dbgAddr: (DbgAddrx86|undefined) }} */
+/** @typedef {{ vector: (number|undefined), type: (number|undefined), dbgAddr: (DbgAddrX86|undefined) }} */
 let VectorBP;
 
 /**
@@ -82122,17 +82123,17 @@ let VectorBP;
  */
 
 /**
- * @class Debuggerx86
+ * @class DebuggerX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-class Debuggerx86 extends DbgLib {
+class DebuggerX86 extends DbgLib {
     /**
-     * Debuggerx86(parmsDbg)
+     * DebuggerX86(parmsDbg)
      *
-     * The Debuggerx86 component is an optional component that implements a variety of user commands
+     * The DebuggerX86 component is an optional component that implements a variety of user commands
      * for controlling the CPU, dumping and editing memory, etc.
      *
-     * Debuggerx86 extends the shared Debugger component and supports the following optional (parmsDbg)
+     * DebuggerX86 extends the shared Debugger component and supports the following optional (parmsDbg)
      * properties:
      *
      *      commands: string containing zero or more commands, separated by ';'
@@ -82140,7 +82141,7 @@ class Debuggerx86 extends DbgLib {
      *      messages: string containing zero or more message categories to enable;
      *      multiple categories must be separated by ',' or ';'.  Parsed by messageInit().
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Object} parmsDbg
      */
     constructor(parmsDbg)
@@ -82258,11 +82259,11 @@ class Debuggerx86 extends DbgLib {
     /**
      * initBus(bus, cpu, dbg)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -82297,23 +82298,23 @@ class Debuggerx86 extends DbgLib {
         /**
          * Allocate a special segment "register", for use whenever a requested selector is not currently loaded
          */
-        this.segDebugger = new Segx86(this.cpu, Segx86.ID.DBG, "DBG");
+        this.segDebugger = new SegX86(this.cpu, SegX86.ID.DBG, "DBG");
 
-        this.aaOpDescs = Debuggerx86.aaOpDescs;
+        this.aaOpDescs = DebuggerX86.aaOpDescs;
         if (this.cpu.model >= X86.MODEL_80186) {
-            this.aaOpDescs = Debuggerx86.aaOpDescs.slice();
-            this.aaOpDescs[0x0F] = Debuggerx86.aOpDescUndefined;
+            this.aaOpDescs = DebuggerX86.aaOpDescs.slice();
+            this.aaOpDescs[0x0F] = DebuggerX86.aOpDescUndefined;
             if (this.cpu.model >= X86.MODEL_80286) {
                 /**
                  * TODO: Consider whether the aOpDesc0F table should be split in two: one for 80286-only instructions,
-                 * and one for both 80286 and 80386.  For now, the Debugger is not as strict as the CPUx86 is about
+                 * and one for both 80286 and 80386.  For now, the Debugger is not as strict as the CPUX86 is about
                  * the instructions it supports for each type of CPU, in part because an 80286 machine could still be
                  * presented with 80386-only code that is simply "skipped over" when then CPU doesn't support it.
                  *
                  * Obviously I'm not being entirely consistent, since I don't disassemble *any* 0x0F opcodes for any
                  * pre-80286 CPUs.  But at least I'm being up front about it.
                  */
-                this.aaOpDescs[0x0F] = Debuggerx86.aOpDesc0F;
+                this.aaOpDescs[0x0F] = DebuggerX86.aOpDesc0F;
                 if (I386 && this.cpu.model >= X86.MODEL_80386) this.cchReg = 8;
             }
         }
@@ -82344,8 +82345,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * addSegmentInfo(dbgAddr, nSegment, sel, fCode, fPrint)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr (address of module name)
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr (address of module name)
      * @param {number} nSegment (logical segment number)
      * @param {number} sel (current selector)
      * @param {boolean} fCode (true if code segment, false if data segment)
@@ -82369,7 +82370,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * removeSegmentInfo(sel, fPrint)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} sel
      * @param {boolean|null} [fPrint] (false means we're merely monitoring OR we don't really care about these notifications)
      */
@@ -82388,8 +82389,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * addSectionInfo(dbgAddr, fCode, fPrint)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr (address of D386_Device_Params)
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr (address of D386_Device_Params)
      * @param {boolean} fCode (true if code section, false if data section)
      * @param {boolean|null} [fPrint] (false means we're merely monitoring, so let WDEB386 print its own notifications)
      */
@@ -82428,9 +82429,9 @@ class Debuggerx86 extends DbgLib {
     /**
      * removeSectionInfo(nSegment, dbgAddr, fPrint)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} nSegment (logical segment number)
-     * @param {DbgAddrx86} dbgAddr (address of module)
+     * @param {DbgAddrX86} dbgAddr (address of module)
      * @param {boolean|null} [fPrint] (false means we're merely monitoring OR we don't really care about these notifications)
      */
     removeSectionInfo(nSegment, dbgAddr, fPrint)
@@ -82470,7 +82471,7 @@ class Debuggerx86 extends DbgLib {
      * loaded (to load it, you must either run WDEB386.EXE or install the VxD via SYSTEM.INI).  Regrettably,
      * Windows 95 assumes that if WDEB386 support is present, then a DEBUG VxD must be present as well.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {boolean} (true to proceed with the INT 0x30 software interrupt)
      */
@@ -82514,7 +82515,7 @@ class Debuggerx86 extends DbgLib {
      * for all INT 0x41 requests, so that all requests are consumed, since there's no guarantee
      * that a valid INT 0x41 handler will exist inside the machine.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {boolean} (true to proceed with the INT 0x41 software interrupt, false to skip)
      */
@@ -82701,7 +82702,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This intercepts calls to the Windows Debugger real-mode interface (INT 0x68).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {boolean} (true to proceed with the INT 0x68 software interrupt, false to skip)
      */
@@ -82886,7 +82887,7 @@ class Debuggerx86 extends DbgLib {
      *
      *          7 - enable memory context functions
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @returns {boolean} (must always return false to skip the call, because the call is using a CALLBREAK address)
      */
     callWindowsDebuggerPMInit()
@@ -82904,7 +82905,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "debugInput")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -82995,7 +82996,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * updateFocus()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     updateFocus()
     {
@@ -83005,7 +83006,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getCPUMode()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @returns {boolean} (true if protected mode, false if not)
      */
     getCPUMode()
@@ -83016,12 +83017,12 @@ class Debuggerx86 extends DbgLib {
     /**
      * getAddressType()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @returns {number}
      */
     getAddressType()
     {
-        return this.getCPUMode()? Debuggerx86.ADDRTYPE.PROT : Debuggerx86.ADDRTYPE.REAL;
+        return this.getCPUMode()? DebuggerX86.ADDRTYPE.PROT : DebuggerX86.ADDRTYPE.REAL;
     }
 
     /**
@@ -83033,10 +83034,10 @@ class Debuggerx86 extends DbgLib {
      * switched the processor from real to protected mode.  Actually loading the selector from the GDT/LDT
      * should be done only as a last resort.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number|undefined} sel
      * @param {number} [type] (defaults to getAddressType())
-     * @returns {Segx86|null} (seg)
+     * @returns {SegX86|null} (seg)
      */
     getSegment(sel, type)
     {
@@ -83057,10 +83058,10 @@ class Debuggerx86 extends DbgLib {
              * Even if nSuppressBreaks is set, we'll allow the call in real-mode,
              * because a loadReal() request using segDebugger should generally be safe.
              */
-            if (this.nSuppressBreaks && type == Debuggerx86.ADDRTYPE.PROT || !this.segDebugger) return null;
+            if (this.nSuppressBreaks && type == DebuggerX86.ADDRTYPE.PROT || !this.segDebugger) return null;
         }
         let seg = this.segDebugger;
-        if (type != Debuggerx86.ADDRTYPE.PROT) {
+        if (type != DebuggerX86.ADDRTYPE.PROT) {
             seg.loadReal(sel);
             seg.limit = 0xffff;         // although an ACTUAL real-mode segment load would not modify the limit,
             seg.offMax = 0x10000;       // proper segDebugger operation requires that we update the limit ourselves
@@ -83073,8 +83074,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getAddr(dbgAddr, fWrite, nb)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86|undefined} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86|undefined} dbgAddr
      * @param {boolean} [fWrite]
      * @param {number} [nb] number of bytes to check (1, 2 or 4); default is 1
      * @returns {number} (is the corresponding linear address, or X86.ADDR_INVALID)
@@ -83113,8 +83114,8 @@ class Debuggerx86 extends DbgLib {
      *
      * We must route all our memory requests through the CPU now, in case paging is enabled.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [inc]
      * @returns {number}
      */
@@ -83126,7 +83127,7 @@ class Debuggerx86 extends DbgLib {
             /**
              * TODO: Determine what we should do about the fact that we're masking any error from probeAddr()
              */
-            b = this.cpu.probeAddr(addr, 1, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL) | 0;
+            b = this.cpu.probeAddr(addr, 1, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL) | 0;
             if (inc) this.incAddr(dbgAddr, inc);
         }
         return b;
@@ -83135,8 +83136,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getWord(dbgAddr, fAdvance)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fAdvance]
      * @returns {number}
      */
@@ -83148,8 +83149,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getShort(dbgAddr, inc)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [inc]
      * @returns {number}
      */
@@ -83161,7 +83162,7 @@ class Debuggerx86 extends DbgLib {
             /**
              * TODO: Determine what we should do about the fact that we're masking any error from probeAddr()
              */
-            w = this.cpu.probeAddr(addr, 2, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL) | 0;
+            w = this.cpu.probeAddr(addr, 2, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL) | 0;
             if (inc) this.incAddr(dbgAddr, inc);
         }
         return w;
@@ -83170,8 +83171,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getLong(dbgAddr, inc)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [inc]
      * @returns {number}
      */
@@ -83183,7 +83184,7 @@ class Debuggerx86 extends DbgLib {
             /**
              * TODO: Determine what we should do about the fact that we're masking any error from probeAddr()
              */
-            l = this.cpu.probeAddr(addr, 4, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL) | 0;
+            l = this.cpu.probeAddr(addr, 4, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL) | 0;
             if (inc) this.incAddr(dbgAddr, inc);
         }
         return l;
@@ -83197,8 +83198,8 @@ class Debuggerx86 extends DbgLib {
      * WARNING: Be careful with the editing commands that use function, because we don't have a safe
      * counterpart to cpu.probeAddr().
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} b
      * @param {number} [inc]
      * @param {boolean} [fNoUpdate] (when doing a large number of setByte() calls, set this to true and call cpu.updateCPU() when you're done)
@@ -83207,7 +83208,7 @@ class Debuggerx86 extends DbgLib {
     {
         let addr = this.getAddr(dbgAddr, true, 1);
         if (addr !== X86.ADDR_INVALID) {
-            if (dbgAddr.type != Debuggerx86.ADDRTYPE.PHYSICAL) {
+            if (dbgAddr.type != DebuggerX86.ADDRTYPE.PHYSICAL) {
                 this.cpu.setByte(addr, b);
             } else {
                 this.bus.setByteDirect(addr, b);
@@ -83225,8 +83226,8 @@ class Debuggerx86 extends DbgLib {
      * WARNING: Be careful with the editing commands that use function, because we don't have a safe
      * counterpart to cpu.probeAddr().
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} w
      * @param {number} [inc]
      * @param {boolean} [fFast]
@@ -83235,7 +83236,7 @@ class Debuggerx86 extends DbgLib {
     {
         let addr = this.getAddr(dbgAddr, true, 2);
         if (addr !== X86.ADDR_INVALID) {
-            if (dbgAddr.type != Debuggerx86.ADDRTYPE.PHYSICAL) {
+            if (dbgAddr.type != DebuggerX86.ADDRTYPE.PHYSICAL) {
                 this.cpu.setShort(addr, w);
             } else {
                 this.bus.setShortDirect(addr, w);
@@ -83248,16 +83249,16 @@ class Debuggerx86 extends DbgLib {
     /**
      * newAddr(off, sel, addr, type, fData32, fAddr32)
      *
-     * Returns a NEW DbgAddrx86 object, initialized with specified values and/or defaults.
+     * Returns a NEW DbgAddrX86 object, initialized with specified values and/or defaults.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} [off] (default is zero)
      * @param {number} [sel] (default is undefined)
      * @param {number} [addr] (default is undefined)
      * @param {number} [type] (default is based on current CPU mode)
      * @param {boolean} [fData32] (default is the current CPU operand size)
      * @param {boolean} [fAddr32] (default is the current CPU address size)
-     * @returns {DbgAddrx86}
+     * @returns {DbgAddrX86}
      */
     newAddr(off, sel, addr, type, fData32, fAddr32)
     {
@@ -83267,8 +83268,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getAddrPrefix(dbgAddr)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string}
      */
     getAddrPrefix(dbgAddr)
@@ -83276,17 +83277,17 @@ class Debuggerx86 extends DbgLib {
         let ch;
 
         switch (dbgAddr.type) {
-        case Debuggerx86.ADDRTYPE.REAL:
-        case Debuggerx86.ADDRTYPE.V86:
+        case DebuggerX86.ADDRTYPE.REAL:
+        case DebuggerX86.ADDRTYPE.V86:
             ch = '&';
             break;
-        case Debuggerx86.ADDRTYPE.PROT:
+        case DebuggerX86.ADDRTYPE.PROT:
             ch = '#';
             break;
-        case Debuggerx86.ADDRTYPE.LINEAR:
+        case DebuggerX86.ADDRTYPE.LINEAR:
             ch = '%';
             break;
-        case Debuggerx86.ADDRTYPE.PHYSICAL:
+        case DebuggerX86.ADDRTYPE.PHYSICAL:
             ch = '%%';
             break;
         default:
@@ -83299,17 +83300,17 @@ class Debuggerx86 extends DbgLib {
     /**
      * setAddr(dbgAddr, off, sel, addr, type, fData32, fAddr32)
      *
-     * Updates an EXISTING DbgAddrx86 object, initialized with specified values and/or defaults.
+     * Updates an EXISTING DbgAddrX86 object, initialized with specified values and/or defaults.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [off] (default is zero)
      * @param {number} [sel] (default is undefined)
      * @param {number} [addr] (default is undefined)
      * @param {number} [type] (default is based on current CPU mode)
      * @param {boolean} [fData32] (default is the current CPU operand size)
      * @param {boolean} [fAddr32] (default is the current CPU address size)
-     * @returns {DbgAddrx86}
+     * @returns {DbgAddrX86}
      */
     setAddr(dbgAddr, off, sel, addr, type, fData32, fAddr32)
     {
@@ -83326,12 +83327,12 @@ class Debuggerx86 extends DbgLib {
     /**
      * packAddr(dbgAddr)
      *
-     * Packs a DbgAddrx86 object into an Array suitable for saving in a machine state object.
+     * Packs a DbgAddrX86 object into an Array suitable for saving in a machine state object.
      *
      * NOTE: Element 6 was previously used to maintain an override count; that's no longer needed, hence the 0.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @returns {Array}
      */
     packAddr(dbgAddr)
@@ -83342,11 +83343,11 @@ class Debuggerx86 extends DbgLib {
     /**
      * unpackAddr(aAddr)
      *
-     * Unpacks a DbgAddrx86 object from an Array created by packAddr() and restored from a saved machine state.
+     * Unpacks a DbgAddrX86 object from an Array created by packAddr() and restored from a saved machine state.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aAddr
-     * @returns {DbgAddrx86}
+     * @returns {DbgAddrX86}
      */
     unpackAddr(aAddr)
     {
@@ -83358,8 +83359,8 @@ class Debuggerx86 extends DbgLib {
      *
      * Used by incAddr() and parseAddr() to ensure that the (updated) dbgAddr offset is within segment bounds.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fUpdate] (true to update segment info)
      * @returns {boolean}
      */
@@ -83410,19 +83411,19 @@ class Debuggerx86 extends DbgLib {
      * Bus.nBusLimit; in the case of X86.ADDR_INVALID, that will generally refer to the top of the physical
      * address space.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sAddr
      * @param {boolean} [fCode] (true if target is code, false if target is data)
      * @param {boolean} [fNoChecks] (true when setting breakpoints that may not be valid now, but will be later)
      * @param {boolean} [fQuiet]
-     * @returns {DbgAddrx86|undefined}
+     * @returns {DbgAddrX86|undefined}
      */
     parseAddr(sAddr, fCode, fNoChecks, fQuiet)
     {
         let dbgAddr;
         let dbgAddrNext = (fCode? this.dbgAddrNextCode : this.dbgAddrNextData);
 
-        let type = fNoChecks? Debuggerx86.ADDRTYPE.NONE : dbgAddrNext.type;
+        let type = fNoChecks? DebuggerX86.ADDRTYPE.NONE : dbgAddrNext.type;
         let off = dbgAddrNext.off, sel = dbgAddrNext.sel, addr = dbgAddrNext.addr;
 
         if (sAddr !== undefined) {
@@ -83434,23 +83435,23 @@ class Debuggerx86 extends DbgLib {
 
             switch(ch) {
             case '&':
-                type = Debuggerx86.ADDRTYPE.REAL;
+                type = DebuggerX86.ADDRTYPE.REAL;
                 break;
             case '#':
-                type = Debuggerx86.ADDRTYPE.PROT;
+                type = DebuggerX86.ADDRTYPE.PROT;
                 break;
             case '%':
-                type = Debuggerx86.ADDRTYPE.LINEAR;
+                type = DebuggerX86.ADDRTYPE.LINEAR;
                 ch = sAddr.charAt(1);
                 if (ch == '%') {
-                    type = Debuggerx86.ADDRTYPE.PHYSICAL;
+                    type = DebuggerX86.ADDRTYPE.PHYSICAL;
                     ch += ch;
                 }
                 off = addr = 0;
                 sel = undefined;        // we still have code that relies on this crutch, instead of the type field
                 break;
             default:
-                if (iColon >= 0) type = Debuggerx86.ADDRTYPE.NONE;
+                if (iColon >= 0) type = DebuggerX86.ADDRTYPE.NONE;
                 ch = '';
                 break;
             }
@@ -83492,8 +83493,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * parseAddrOptions(dbgAddr, sLine)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {string} [sLine]
      */
     parseAddrOptions(dbgAddr, sLine)
@@ -83511,7 +83512,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Returns the given string with the given address references replaced with the contents of the address.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} s
      * @param {string} sAddr
      * @returns {string}
@@ -83525,8 +83526,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * incAddr(dbgAddr, inc)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [inc] contains value to increment dbgAddr by (default is 1)
      */
     incAddr(dbgAddr, inc)
@@ -83547,7 +83548,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * toHexOffset(off, sel, fAddr32)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number|undefined} [off]
      * @param {number|undefined} [sel]
      * @param {boolean} [fAddr32] is true for 32-bit ADDRESS size
@@ -83564,8 +83565,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * toHexAddr(dbgAddr)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string} (the hex representation of the address)
      */
     toHexAddr(dbgAddr)
@@ -83574,7 +83575,7 @@ class Debuggerx86 extends DbgLib {
         /**
          * TODO: Revisit the decision to check sel == undefined; I would rather see these decisions based on type.
          */
-        return (dbgAddr.type >= Debuggerx86.ADDRTYPE.LINEAR || dbgAddr.sel == undefined)? (ch + StrLib.toHex(dbgAddr.addr)) : (ch + this.toHexOffset(dbgAddr.off, dbgAddr.sel, dbgAddr.fAddr32));
+        return (dbgAddr.type >= DebuggerX86.ADDRTYPE.LINEAR || dbgAddr.sel == undefined)? (ch + StrLib.toHex(dbgAddr.addr)) : (ch + this.toHexOffset(dbgAddr.off, dbgAddr.sel, dbgAddr.fAddr32));
     }
 
     /**
@@ -83584,8 +83585,8 @@ class Debuggerx86 extends DbgLib {
      * a '$'-terminated string -- mainly because I'm lazy and didn't feel like writing a separate get() function.
      * Yes, a zero-terminated string containing a '$' will be prematurely terminated -- not a big deal.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {number} [cchMax] (default is 256)
      * @returns {string} (and dbgAddr advanced past the terminating zero)
      */
@@ -83604,7 +83605,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * dumpBackTrack(asArgs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpBackTrack(asArgs)
@@ -83615,11 +83616,11 @@ class Debuggerx86 extends DbgLib {
             let dbgAddr = this.parseAddr(sAddr, true, true, true);
             if (dbgAddr) {
                 let addr = this.getAddr(dbgAddr);
-                if (dbgAddr.type != Debuggerx86.ADDRTYPE.PHYSICAL) {
+                if (dbgAddr.type != DebuggerX86.ADDRTYPE.PHYSICAL) {
                     let pageInfo = this.getPageInfo(addr);
                     if (pageInfo) {
                         dbgAddr.addr = pageInfo.addrPhys;
-                        dbgAddr.type = Debuggerx86.ADDRTYPE.PHYSICAL;
+                        dbgAddr.type = DebuggerX86.ADDRTYPE.PHYSICAL;
                     }
                 }
                 sInfo = this.toHexAddr(dbgAddr) + ": " + (this.bus.getSymbol(addr, true) || sInfo);
@@ -83645,7 +83646,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * dumpBlocks(aBlocks, sAddr, fLinear)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBlocks
      * @param {string} [sAddr] (optional block address)
      * @param {boolean} [fLinear] (true if linear, physical otherwise)
@@ -83681,23 +83682,23 @@ class Debuggerx86 extends DbgLib {
              * "validated" when a CPU operation touches the corresponding page, and they should be only
              * be "invalidated" when the CPU wants to flush the TLB (ie, whenever CR3 is updated).
              */
-            if (block && block.type == Memoryx86.TYPE.UNPAGED) {
+            if (block && block.type == MemoryX86.TYPE.UNPAGED) {
                 block = this.cpu.mapPageBlock(addr, false, true);
             }
             if (block.type == typePrev) {
                 if (!cPrev++) this.printf("...\n");
             } else {
                 typePrev = block.type;
-                let sType = Memoryx86.TYPE.NAMES[typePrev];
-                if (typePrev == Memoryx86.TYPE.PAGED) {
+                let sType = MemoryX86.TYPE.NAMES[typePrev];
+                if (typePrev == MemoryX86.TYPE.PAGED) {
                     block = block.blockPhys;
 
-                    sType += " -> " + Memoryx86.TYPE.NAMES[block.type];
+                    sType += " -> " + MemoryX86.TYPE.NAMES[block.type];
                 }
                 if (block) {
                     this.printf("%08x  %%%08x  %%%%%08x  %#06x  %#06x  %s\n", block.id, i << this.cpu.nBlockShift, block.addr, block.used, block.size, sType);
                 }
-                if (typePrev != Memoryx86.TYPE.NONE && typePrev != Memoryx86.TYPE.UNPAGED) typePrev = -1;
+                if (typePrev != MemoryX86.TYPE.NONE && typePrev != MemoryX86.TYPE.UNPAGED) typePrev = -1;
                 cPrev = 0;
             }
             addr += this.cpu.nBlockSize;
@@ -83710,7 +83711,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Dumps Bus allocations.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs (asArgs[0] is an optional block address)
      */
     dumpBus(asArgs)
@@ -83734,7 +83735,7 @@ class Debuggerx86 extends DbgLib {
      * mode and selectors in protected mode.  DOS is wherever its INT 20h handler is (DM gets DOS's segment from
      * DOS_MSC_GETVARS instead, which we can't call).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     dumpArena()
     {
@@ -83743,8 +83744,8 @@ class Debuggerx86 extends DbgLib {
         let getShort = function(addr) { return cpu.probeAddr(addr, 2, true) & 0xffff; };
         let getLong = function(addr) { return cpu.probeAddr(addr, 4, true) >>> 0; };
         let getPhys = function(addr) {
-            if (addr !== X86.ADDR_INVALID && (addr >>> 0) >= Debuggerx86.BASICDOS.LIN_BASE) {
-                addr = (addr >>> 0) - Debuggerx86.BASICDOS.LIN_BASE;
+            if (addr !== X86.ADDR_INVALID && (addr >>> 0) >= DebuggerX86.BASICDOS.LIN_BASE) {
+                addr = (addr >>> 0) - DebuggerX86.BASICDOS.LIN_BASE;
             }
             return addr;
         };
@@ -83767,8 +83768,8 @@ class Debuggerx86 extends DbgLib {
          * Gather the blocks, describing each MCB the way the 8086 CPU driver's CPU_QUERY function does.
          */
         let aBlocks = [];
-        let addr = (getShort(Debuggerx86.BASICDOS.CPU_ARENA + 2) << 4) + getShort(Debuggerx86.BASICDOS.CPU_ARENA);
-        let fPMB = (getShort(Debuggerx86.BASICDOS.CPU_ARENA) != 0);
+        let addr = (getShort(DebuggerX86.BASICDOS.CPU_ARENA + 2) << 4) + getShort(DebuggerX86.BASICDOS.CPU_ARENA);
+        let fPMB = (getShort(DebuggerX86.BASICDOS.CPU_ARENA) != 0);
         while (addr && aBlocks.length < 1024) {     // (CPU_ARENA is zero until CPU sets it, if RAM was zeroed)
             let sig = getByte(addr), block;
             if (sig != 0x4D && sig != 0x5A) break;
@@ -83777,7 +83778,7 @@ class Debuggerx86 extends DbgLib {
                 addr += 0x20;
             } else {
                 let owner = getShort(addr + 1), paras = getShort(addr + 3);
-                block = {type: owner? Debuggerx86.BASICDOS.PMB_USED : 0, owner: owner, addr: addr + 0x10, len: paras << 4, mcbType: getByte(addr + 5), name: addr + 8};
+                block = {type: owner? DebuggerX86.BASICDOS.PMB_USED : 0, owner: owner, addr: addr + 0x10, len: paras << 4, mcbType: getByte(addr + 5), name: addr + 8};
                 addr += (paras + 1) << 4;
             }
             aBlocks.push(block);
@@ -83789,7 +83790,7 @@ class Debuggerx86 extends DbgLib {
         }
         let fProt = cpu.isProtMode();
         let selDOS = getShort(getPhys(cpu.addrIDT) + (0x20 << (fProt? 3 : 2)) + 2);
-        let addrDOS = getLinear(selDOS, 0, fProt? Debuggerx86.ADDRTYPE.PROT : Debuggerx86.ADDRTYPE.REAL);
+        let addrDOS = getLinear(selDOS, 0, fProt? DebuggerX86.ADDRTYPE.PROT : DebuggerX86.ADDRTYPE.REAL);
         let addrCur = 0;
         let printSpan = function(addrEnd) {
             dbg.printf("%06X %06X ", addrCur & 0xffffff, (addrEnd - addrCur) & 0xffffff);
@@ -83799,12 +83800,12 @@ class Debuggerx86 extends DbgLib {
             if (addrEnd != addrCur) {
                 let fDOS = (addrDOS !== X86.ADDR_INVALID && addrDOS >= addrCur && addrDOS < addrEnd);
                 printSpan(addrEnd);
-                dbg.printf("%04X <%s>\n", Debuggerx86.BASICDOS.OWNER_SYS, fDOS? "DOS" : "SYS");
+                dbg.printf("%04X <%s>\n", DebuggerX86.BASICDOS.OWNER_SYS, fDOS? "DOS" : "SYS");
             }
         };
         let printDrivers = function(addrStart, addrEnd) {
             addrCur = addrStart;
-            let off = getShort(Debuggerx86.BASICDOS.DD_LIST), sel = getShort(Debuggerx86.BASICDOS.DD_LIST + 2);
+            let off = getShort(DebuggerX86.BASICDOS.DD_LIST), sel = getShort(DebuggerX86.BASICDOS.DD_LIST + 2);
             for (let n = 0; off != 0xffff && n < 256; n++) {
                 let addrDrv = getLinear(sel, off);
                 if (addrDrv === X86.ADDR_INVALID) break;
@@ -83814,7 +83815,7 @@ class Debuggerx86 extends DbgLib {
                 printSys(addrDrv);
                 let addrNext = (off == 0xffff? X86.ADDR_INVALID : getLinear(sel, off));
                 printSpan(addrNext !== X86.ADDR_INVALID && addrNext > addrCur && addrNext <= addrEnd? addrNext : addrEnd);
-                dbg.printf("%04X %s\n", Debuggerx86.BASICDOS.OWNER_SYS, getName(addrDrv + 0x0A));
+                dbg.printf("%04X %s\n", DebuggerX86.BASICDOS.OWNER_SYS, getName(addrDrv + 0x0A));
             }
             printSys(addrEnd);
         };
@@ -83825,7 +83826,7 @@ class Debuggerx86 extends DbgLib {
             if (!i && block.addr) {
                 printDrivers(0, block.addr - 0x10);
             }
-            if (block.type == Debuggerx86.BASICDOS.PMB_USED && block.owner == Debuggerx86.BASICDOS.OWNER_SYS && !fNamed) {
+            if (block.type == DebuggerX86.BASICDOS.PMB_USED && block.owner == DebuggerX86.BASICDOS.OWNER_SYS && !fNamed) {
                 printDrivers(block.addr, block.addr + block.len);
                 continue;
             }
@@ -83835,10 +83836,10 @@ class Debuggerx86 extends DbgLib {
                 continue;
             }
             let type = block.type;
-            if (type == Debuggerx86.BASICDOS.PMB_USED) {
-                type = (block.owner <= Debuggerx86.BASICDOS.OWNER_SYS? block.owner : (block.mcbType || 0xff));
+            if (type == DebuggerX86.BASICDOS.PMB_USED) {
+                type = (block.owner <= DebuggerX86.BASICDOS.OWNER_SYS? block.owner : (block.mcbType || 0xff));
             }
-            let sType = Debuggerx86.BASICDOS.TYPES[type];
+            let sType = DebuggerX86.BASICDOS.TYPES[type];
             this.printf("%s\n", sType? '<' + sType + '>' : "");
         }
     }
@@ -83849,7 +83850,7 @@ class Debuggerx86 extends DbgLib {
      * Dumps DOS MCBs (Memory Control Blocks), starting with the given MCB segment, or without one, BASIC-DOS's
      * memory arena (see dumpArena()).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpDOS(asArgs)
@@ -83866,7 +83867,7 @@ class Debuggerx86 extends DbgLib {
         }
         this.printf("dumpMCB(%#06x)\n", mcb);
         while (mcb) {
-            let dbgAddr = this.newAddr(0, mcb, undefined, Debuggerx86.ADDRTYPE.REAL);
+            let dbgAddr = this.newAddr(0, mcb, undefined, DebuggerX86.ADDRTYPE.REAL);
             let bSig = this.getByte(dbgAddr, 1);
             let wPID = this.getShort(dbgAddr, 2);
             let wParas = this.getShort(dbgAddr, 5);
@@ -83881,7 +83882,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Dumps an IDT vector entry.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpIDT(asArgs)
@@ -83920,7 +83921,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Dumps page allocations.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs (asArgs[0] is an optional block address)
      */
     dumpMem(asArgs)
@@ -83931,7 +83932,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getPageEntry(addrPE, lPE, fPTE)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addrPE
      * @param {number} lPE
      * @param {boolean} [fPTE] (true if the entry is a PTE, false if it's a PDE)
@@ -83951,7 +83952,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getPageInfo(addr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {Object|null}
      */
@@ -83983,7 +83984,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Dumps page table information about the given linear address.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpPage(asArgs)
@@ -84020,7 +84021,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Dumps a descriptor for the given selector.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpSel(asArgs)
@@ -84038,7 +84039,7 @@ class Debuggerx86 extends DbgLib {
             return;
         }
 
-        let seg = this.getSegment(sel, Debuggerx86.ADDRTYPE.PROT);
+        let seg = this.getSegment(sel, DebuggerX86.ADDRTYPE.PROT);
         this.printf("dumpSel(%#06x): %%%0*x\n", seg? seg.sel : sel, this.cchAddr, seg? seg.addrDesc : null);
         if (!seg) return;
 
@@ -84058,7 +84059,7 @@ class Debuggerx86 extends DbgLib {
             if (seg.type & X86.DESC.ACC.TYPE.ACCESSED) sType += ",accessed";
         }
         else {
-            let sysDesc = Debuggerx86.SYSDESCS[seg.type];
+            let sysDesc = DebuggerX86.SYSDESCS[seg.type];
             if (sysDesc) {
                 sType = sysDesc[0];
                 fGate = sysDesc[1];
@@ -84088,7 +84089,7 @@ class Debuggerx86 extends DbgLib {
      * supported filter is "call", which filters the history buffer for all CALL and RET instructions
      * from the specified previous point forward.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sPrev] is a (decimal) number of instructions to rewind to (default is 10)
      * @param {string} [sLines] is a (decimal) number of instructions to print (default is, again, 10)
      * @param {string} [sComment] (should be either "history" or "cycles"; default is "history")
@@ -84215,7 +84216,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This dumps a TSS using the given selector.  If none is specified, the current TR is used.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     dumpTSS(asArgs)
@@ -84231,7 +84232,7 @@ class Debuggerx86 extends DbgLib {
                 this.printf("invalid task selector: %s\n", sSel);
                 return;
             }
-            seg = this.getSegment(sel, Debuggerx86.ADDRTYPE.PROT);
+            seg = this.getSegment(sel, DebuggerX86.ADDRTYPE.PROT);
         }
 
         this.printf("dumpTSS(%#06x): %%0*x\n", seg? seg.sel : sel, this.cchAddr, seg? seg.base : null);
@@ -84240,7 +84241,7 @@ class Debuggerx86 extends DbgLib {
         let sDump = "";
         let type = seg.type & ~X86.DESC.ACC.TYPE.TSS_BUSY;
         let cch = (type == X86.DESC.ACC.TYPE.TSS286? 4 : 8);
-        let aTSSFields = (type == X86.DESC.ACC.TYPE.TSS286? Debuggerx86.TSS286 : Debuggerx86.TSS386);
+        let aTSSFields = (type == X86.DESC.ACC.TYPE.TSS286? DebuggerX86.TSS286 : DebuggerX86.TSS386);
         let off, addr, v;
         for (let sField in aTSSFields) {
             off = aTSSFields[sField];
@@ -84274,7 +84275,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Since we're not sure what Disk the module was loaded from, we have to check all of them.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sModule
      * @param {number} nSegment
      * @returns {Object}
@@ -84299,7 +84300,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * messageInit(sEnable)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sEnable contains zero or more message categories to enable, separated by ','
      */
     messageInit(sEnable)
@@ -84324,7 +84325,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * messageDump(bitMessage, fnDumper)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} bitMessage is one Messages category flag
      * @param {function(Array.<string>)} fnDumper is a function the Debugger can use to dump data for that category
      * @returns {boolean} (true if successfully registered, false if not)
@@ -84343,7 +84344,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getRegIndex(sReg, off)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sReg
      * @param {number} [off] optional offset into sReg
      * @returns {number} (register index, or -1 if not found)
@@ -84353,10 +84354,10 @@ class Debuggerx86 extends DbgLib {
         let i;
         sReg = sReg.toUpperCase();
         if (off == null) {
-            i = UsrLib.indexOf(Debuggerx86.REGS, sReg);
+            i = UsrLib.indexOf(DebuggerX86.REGS, sReg);
         } else {
-            i = UsrLib.indexOf(Debuggerx86.REGS, sReg.substr(off, 3));
-            if (i < 0) i = UsrLib.indexOf(Debuggerx86.REGS, sReg.substr(off, 2));
+            i = UsrLib.indexOf(DebuggerX86.REGS, sReg.substr(off, 3));
+            if (i < 0) i = UsrLib.indexOf(DebuggerX86.REGS, sReg.substr(off, 2));
         }
         return i;
     }
@@ -84364,7 +84365,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getRegString(iReg)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} iReg
      * @returns {string}
      */
@@ -84374,49 +84375,49 @@ class Debuggerx86 extends DbgLib {
         let n = this.getRegValue(iReg);
         if (n != null) {
             switch(iReg) {
-            case Debuggerx86.REG_AL:
-            case Debuggerx86.REG_CL:
-            case Debuggerx86.REG_DL:
-            case Debuggerx86.REG_BL:
-            case Debuggerx86.REG_AH:
-            case Debuggerx86.REG_CH:
-            case Debuggerx86.REG_DH:
-            case Debuggerx86.REG_BH:
+            case DebuggerX86.REG_AL:
+            case DebuggerX86.REG_CL:
+            case DebuggerX86.REG_DL:
+            case DebuggerX86.REG_BL:
+            case DebuggerX86.REG_AH:
+            case DebuggerX86.REG_CH:
+            case DebuggerX86.REG_DH:
+            case DebuggerX86.REG_BH:
                 cch = 2;
                 break;
-            case Debuggerx86.REG_AX:
-            case Debuggerx86.REG_CX:
-            case Debuggerx86.REG_DX:
-            case Debuggerx86.REG_BX:
-            case Debuggerx86.REG_SP:
-            case Debuggerx86.REG_BP:
-            case Debuggerx86.REG_SI:
-            case Debuggerx86.REG_DI:
-            case Debuggerx86.REG_IP:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_ES:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_CS:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_SS:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_DS:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_FS:
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_GS:
+            case DebuggerX86.REG_AX:
+            case DebuggerX86.REG_CX:
+            case DebuggerX86.REG_DX:
+            case DebuggerX86.REG_BX:
+            case DebuggerX86.REG_SP:
+            case DebuggerX86.REG_BP:
+            case DebuggerX86.REG_SI:
+            case DebuggerX86.REG_DI:
+            case DebuggerX86.REG_IP:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_ES:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_CS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_SS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_DS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_FS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_GS:
                 cch = 4;
                 break;
-            case Debuggerx86.REG_EAX:
-            case Debuggerx86.REG_ECX:
-            case Debuggerx86.REG_EDX:
-            case Debuggerx86.REG_EBX:
-            case Debuggerx86.REG_ESP:
-            case Debuggerx86.REG_EBP:
-            case Debuggerx86.REG_ESI:
-            case Debuggerx86.REG_EDI:
-            case Debuggerx86.REG_CR0:
-            case Debuggerx86.REG_CR1:
-            case Debuggerx86.REG_CR2:
-            case Debuggerx86.REG_CR3:
-            case Debuggerx86.REG_EIP:
+            case DebuggerX86.REG_EAX:
+            case DebuggerX86.REG_ECX:
+            case DebuggerX86.REG_EDX:
+            case DebuggerX86.REG_EBX:
+            case DebuggerX86.REG_ESP:
+            case DebuggerX86.REG_EBP:
+            case DebuggerX86.REG_ESI:
+            case DebuggerX86.REG_EDI:
+            case DebuggerX86.REG_CR0:
+            case DebuggerX86.REG_CR1:
+            case DebuggerX86.REG_CR2:
+            case DebuggerX86.REG_CR3:
+            case DebuggerX86.REG_EIP:
                 cch = 8;
                 break;
-            case Debuggerx86.REG_PS:
+            case DebuggerX86.REG_PS:
                 cch = this.cchReg;
                 break;
             }
@@ -84427,7 +84428,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getRegValue(iReg)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} iReg
      * @returns {number|undefined}
      */
@@ -84437,123 +84438,123 @@ class Debuggerx86 extends DbgLib {
         if (iReg >= 0) {
             let cpu = this.cpu;
             switch(iReg) {
-            case Debuggerx86.REG_AL:
+            case DebuggerX86.REG_AL:
                 n = cpu.regEAX & 0xff;
                 break;
-            case Debuggerx86.REG_CL:
+            case DebuggerX86.REG_CL:
                 n = cpu.regECX & 0xff;
                 break;
-            case Debuggerx86.REG_DL:
+            case DebuggerX86.REG_DL:
                 n = cpu.regEDX & 0xff;
                 break;
-            case Debuggerx86.REG_BL:
+            case DebuggerX86.REG_BL:
                 n = cpu.regEBX & 0xff;
                 break;
-            case Debuggerx86.REG_AH:
+            case DebuggerX86.REG_AH:
                 n = (cpu.regEAX >> 8) & 0xff;
                 break;
-            case Debuggerx86.REG_CH:
+            case DebuggerX86.REG_CH:
                 n = (cpu.regECX >> 8) & 0xff;
                 break;
-            case Debuggerx86.REG_DH:
+            case DebuggerX86.REG_DH:
                 n = (cpu.regEDX >> 8) & 0xff;
                 break;
-            case Debuggerx86.REG_BH:
+            case DebuggerX86.REG_BH:
                 n = (cpu.regEBX >> 8) & 0xff;
                 break;
-            case Debuggerx86.REG_AX:
+            case DebuggerX86.REG_AX:
                 n = cpu.regEAX & 0xffff;
                 break;
-            case Debuggerx86.REG_CX:
+            case DebuggerX86.REG_CX:
                 n = cpu.regECX & 0xffff;
                 break;
-            case Debuggerx86.REG_DX:
+            case DebuggerX86.REG_DX:
                 n = cpu.regEDX & 0xffff;
                 break;
-            case Debuggerx86.REG_BX:
+            case DebuggerX86.REG_BX:
                 n = cpu.regEBX & 0xffff;
                 break;
-            case Debuggerx86.REG_SP:
+            case DebuggerX86.REG_SP:
                 n = cpu.getSP() & 0xffff;
                 break;
-            case Debuggerx86.REG_BP:
+            case DebuggerX86.REG_BP:
                 n = cpu.regEBP & 0xffff;
                 break;
-            case Debuggerx86.REG_SI:
+            case DebuggerX86.REG_SI:
                 n = cpu.regESI & 0xffff;
                 break;
-            case Debuggerx86.REG_DI:
+            case DebuggerX86.REG_DI:
                 n = cpu.regEDI & 0xffff;
                 break;
-            case Debuggerx86.REG_IP:
+            case DebuggerX86.REG_IP:
                 n = cpu.getIP() & 0xffff;
                 break;
-            case Debuggerx86.REG_PS:
+            case DebuggerX86.REG_PS:
                 n = cpu.getPS();
                 break;
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_ES:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_ES:
                 n = cpu.getES();
                 break;
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_CS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_CS:
                 n = cpu.getCS();
                 break;
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_SS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_SS:
                 n = cpu.getSS();
                 break;
-            case Debuggerx86.REG_SEG + Debuggerx86.REG_DS:
+            case DebuggerX86.REG_SEG + DebuggerX86.REG_DS:
                 n = cpu.getDS();
                 break;
             default:
                 if (this.cpu.model == X86.MODEL_80286) {
-                    if (iReg == Debuggerx86.REG_CR0) {
+                    if (iReg == DebuggerX86.REG_CR0) {
                         n = cpu.regCR0;
                     }
                 }
                 else if (I386 && this.cpu.model >= X86.MODEL_80386) {
                     switch(iReg) {
-                    case Debuggerx86.REG_EAX:
+                    case DebuggerX86.REG_EAX:
                         n = cpu.regEAX;
                         break;
-                    case Debuggerx86.REG_ECX:
+                    case DebuggerX86.REG_ECX:
                         n = cpu.regECX;
                         break;
-                    case Debuggerx86.REG_EDX:
+                    case DebuggerX86.REG_EDX:
                         n = cpu.regEDX;
                         break;
-                    case Debuggerx86.REG_EBX:
+                    case DebuggerX86.REG_EBX:
                         n = cpu.regEBX;
                         break;
-                    case Debuggerx86.REG_ESP:
+                    case DebuggerX86.REG_ESP:
                         n = cpu.getSP();
                         break;
-                    case Debuggerx86.REG_EBP:
+                    case DebuggerX86.REG_EBP:
                         n = cpu.regEBP;
                         break;
-                    case Debuggerx86.REG_ESI:
+                    case DebuggerX86.REG_ESI:
                         n = cpu.regESI;
                         break;
-                    case Debuggerx86.REG_EDI:
+                    case DebuggerX86.REG_EDI:
                         n = cpu.regEDI;
                         break;
-                    case Debuggerx86.REG_CR0:
+                    case DebuggerX86.REG_CR0:
                         n = cpu.regCR0;
                         break;
-                    case Debuggerx86.REG_CR1:
+                    case DebuggerX86.REG_CR1:
                         n = cpu.regCR1;
                         break;
-                    case Debuggerx86.REG_CR2:
+                    case DebuggerX86.REG_CR2:
                         n = cpu.regCR2;
                         break;
-                    case Debuggerx86.REG_CR3:
+                    case DebuggerX86.REG_CR3:
                         n = cpu.regCR3;
                         break;
-                    case Debuggerx86.REG_SEG + Debuggerx86.REG_FS:
+                    case DebuggerX86.REG_SEG + DebuggerX86.REG_FS:
                         n = cpu.getFS();
                         break;
-                    case Debuggerx86.REG_SEG + Debuggerx86.REG_GS:
+                    case DebuggerX86.REG_SEG + DebuggerX86.REG_GS:
                         n = cpu.getGS();
                         break;
-                    case Debuggerx86.REG_EIP:
+                    case DebuggerX86.REG_EIP:
                         n = cpu.getIP();
                         break;
                     }
@@ -84567,7 +84568,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * replaceRegs(s)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} s
      * @returns {string}
      */
@@ -84587,7 +84588,7 @@ class Debuggerx86 extends DbgLib {
         while ((i = s.indexOf('@', i)) >= 0) {
             let iReg = this.getRegIndex(s, i + 1);
             if (iReg >= 0) {
-                s = s.substr(0, i) + this.getRegString(iReg) + s.substr(i + 1 + Debuggerx86.REGS[iReg].length);
+                s = s.substr(0, i) + this.getRegString(iReg) + s.substr(i + 1 + DebuggerX86.REGS[iReg].length);
             }
             i++;
         }
@@ -84643,7 +84644,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * message(sMessage, bitsMessage)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sMessage
      * @param {number} [bitsMessage]
      */
@@ -84683,7 +84684,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * messageInt(nInt, addr, fForce)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} nInt
      * @param {number} addr (LIP after the "INT n" instruction has been fetched but not dispatched)
      * @param {boolean} [fForce] (true if the message should be forced)
@@ -84707,12 +84708,12 @@ class Debuggerx86 extends DbgLib {
              * Display all software interrupts if CPU messages are enabled (and it's not an "annoying" interrupt);
              * note that in some cases, even "annoying" interrupts can be turned with an extra message category.
              */
-            fMessage = this.messageEnabled(MESSAGE.CPU) && Debuggerx86.INT_ANNOYING.indexOf(nInt) < 0;
+            fMessage = this.messageEnabled(MESSAGE.CPU) && DebuggerX86.INT_ANNOYING.indexOf(nInt) < 0;
             if (!fMessage) {
                 /**
                  * Alternatively, display this software interrupt if its corresponding message category is enabled.
                  */
-                nCategory = Debuggerx86.INT_MESSAGES[nInt];
+                nCategory = DebuggerX86.INT_MESSAGES[nInt];
                 if (nCategory) {
                     if (this.messageEnabled(nCategory)) {
                         fMessage = true;
@@ -84754,7 +84755,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * messageIntReturn(nInt, nLevel, nCycles)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} nInt
      * @param {number} nLevel
      * @param {number} nCycles
@@ -84768,7 +84769,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * messageIO(component, port, bOut, addrFrom, name, bIn, bitsMessage)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Component} component
      * @param {number} port
      * @param {number} [bOut] if an output operation
@@ -84806,7 +84807,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * init()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     init()
     {
@@ -84829,7 +84830,7 @@ class Debuggerx86 extends DbgLib {
      * That is, if the history arrays need to be allocated and haven't already been allocated, then allocate them,
      * and if the arrays are no longer needed, then deallocate them.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fQuiet]
      */
     historyInit(fQuiet)
@@ -84845,7 +84846,7 @@ class Debuggerx86 extends DbgLib {
             return;
         }
         if (!this.aOpcodeHistory || !this.aOpcodeHistory.length) {
-            this.aOpcodeHistory = new Array(Debuggerx86.HISTORY_LIMIT);
+            this.aOpcodeHistory = new Array(DebuggerX86.HISTORY_LIMIT);
             for (i = 0; i < this.aOpcodeHistory.length; i++) {
                 /**
                  * Preallocate dummy Addr (Array) objects in every history slot, so that
@@ -84869,7 +84870,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * startCPU(fUpdateFocus, fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fUpdateFocus]
      * @param {boolean} [fQuiet]
      * @returns {boolean} (true if run request successful, false if not)
@@ -84885,7 +84886,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * stepCPU(nCycles, fRegs, fUpdateCPU)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} nCycles (0 for one instruction without checking breakpoints)
      * @param {boolean} [fRegs] is true to display registers after step (default is false)
      * @param {boolean} [fUpdateCPU] is false to disable calls to updateCPU() (default is true)
@@ -84943,7 +84944,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * stopCPU()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fComplete]
      * @returns {boolean}
      */
@@ -84955,7 +84956,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * updateStatus(fRegs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fRegs] (default is true)
      */
     updateStatus(fRegs)
@@ -84980,7 +84981,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Make sure the CPU is ready (finished initializing), not busy (already running), and not in an error state.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fQuiet]
      * @returns {boolean}
      */
@@ -84996,7 +84997,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} (true if successful, false if failure)
@@ -85025,7 +85026,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean}
@@ -85041,7 +85042,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This is a notification handler, called by the Computer, to inform us of a reset.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} fQuiet (true only when called from our own powerUp handler)
      */
     reset(fQuiet)
@@ -85060,7 +85061,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This implements (very rudimentary) save support for the Debugger component.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @returns {Object}
      */
     save()
@@ -85080,7 +85081,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This implements (very rudimentary) restore support for the Debugger component.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Object} data
      * @returns {boolean} (true if successful, false if failure)
      */
@@ -85125,7 +85126,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This is a notification handler, called by the Computer, to inform us the CPU has started.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} ms
      * @param {number} nCycles
      */
@@ -85145,7 +85146,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This is a notification handler, called by the Computer, to inform us the CPU has now stopped.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} ms
      * @param {number} nCycles
      */
@@ -85226,7 +85227,7 @@ class Debuggerx86 extends DbgLib {
      * "checked" Memory access functions to deal with those breakpoints in the corresponding Memory blocks.  So I've
      * simplified the test below.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fRelease] is true for release criteria only; default is false (any criteria)
      * @returns {boolean} (true if every instruction needs to pass through checkInstruction(), false if not)
      */
@@ -85241,7 +85242,7 @@ class Debuggerx86 extends DbgLib {
      * This "check" function is called by the CPU to inform us about the next instruction to be executed,
      * giving us an opportunity to look for "exec" breakpoints and update opcode frequencies and instruction history.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @param {number} nState is < 0 if stepping, 0 if starting, or > 0 if running
      * @returns {boolean} (true if breakpoint hit, false if not)
@@ -85356,7 +85357,7 @@ class Debuggerx86 extends DbgLib {
      *
      * If we return true, we "trump" the machine's Debug register(s); false allows normal Debug register processing.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @param {number} [nb] (# of bytes; default is 1)
      * @returns {boolean} (true if breakpoint hit, false if not)
@@ -85381,7 +85382,7 @@ class Debuggerx86 extends DbgLib {
      *
      * If we return true, we "trump" the machine's Debug register(s); false allows normal Debug register processing.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @param {number} [nb] (# of bytes; default is 1)
      * @returns {boolean} (true if breakpoint hit, false if not)
@@ -85400,7 +85401,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This "check" function is called by the Bus component to inform us that port input occurred.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} port
      * @param {number} size
      * @param {number} data
@@ -85421,7 +85422,7 @@ class Debuggerx86 extends DbgLib {
      *
      * This "check" function is called by the Bus component to inform us that port output occurred.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} port
      * @param {number} size
      * @param {number} data
@@ -85440,7 +85441,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * clearBreakpoints()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     clearBreakpoints()
     {
@@ -85449,14 +85450,14 @@ class Debuggerx86 extends DbgLib {
         if (this.aBreakRead !== undefined) {
             for (i = 1; i < this.aBreakRead.length; i++) {
                 dbgAddr = this.aBreakRead[i];
-                this.cpu.removeMemBreak(this.getAddr(dbgAddr), false, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL);
+                this.cpu.removeMemBreak(this.getAddr(dbgAddr), false, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL);
             }
         }
         this.aBreakRead = ["br"];
         if (this.aBreakWrite !== undefined) {
             for (i = 1; i < this.aBreakWrite.length; i++) {
                 dbgAddr = this.aBreakWrite[i];
-                this.cpu.removeMemBreak(this.getAddr(dbgAddr), true, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL);
+                this.cpu.removeMemBreak(this.getAddr(dbgAddr), true, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL);
             }
         }
         this.aBreakWrite = ["bw"];
@@ -85489,9 +85490,9 @@ class Debuggerx86 extends DbgLib {
      * also consider a more WDEB386-like syntax, where "br" is used to set a variety of access-specific
      * breakpoints, using modifiers like "r1", "r2", "w1", "w2, etc.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBreak
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fTempBreak]
      * @param {boolean} [fQuiet]
      * @returns {boolean} (true if breakpoint added, false if already exists)
@@ -85516,7 +85517,7 @@ class Debuggerx86 extends DbgLib {
 
         if (aBreak != this.aBreakExec) {
             let addr = this.getAddr(dbgAddr);
-            if (addr === X86.ADDR_INVALID || !this.cpu.addMemBreak(addr, aBreak == this.aBreakWrite, dbgAddr.type == Debuggerx86.ADDRTYPE.PHYSICAL)) {
+            if (addr === X86.ADDR_INVALID || !this.cpu.addMemBreak(addr, aBreak == this.aBreakWrite, dbgAddr.type == DebuggerX86.ADDRTYPE.PHYSICAL)) {
                 this.printf("invalid address: %s\n", this.toHexAddr(dbgAddr));
                 fSuccess = false;
             }
@@ -85549,9 +85550,9 @@ class Debuggerx86 extends DbgLib {
     /**
      * findBreakpoint(aBreak, dbgAddr, fRemove, fTempBreak, fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBreak
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fRemove]
      * @param {boolean} [fTempBreak]
      * @param {boolean} [fQuiet]
@@ -85573,7 +85574,7 @@ class Debuggerx86 extends DbgLib {
                         }
                         aBreak.splice(i, 1);
                         if (aBreak != this.aBreakExec) {
-                            this.cpu.removeMemBreak(addr, aBreak == this.aBreakWrite, dbgAddrBreak.type == Debuggerx86.ADDRTYPE.PHYSICAL);
+                            this.cpu.removeMemBreak(addr, aBreak == this.aBreakWrite, dbgAddrBreak.type == DebuggerX86.ADDRTYPE.PHYSICAL);
                         }
                         /**
                          * We'll mirror the logic in addBreakpoint() and leave the history buffer alone if this
@@ -85595,7 +85596,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * listBreakpoints(aBreak)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBreak
      * @returns {number} (of breakpoints listed, 0 if none)
      */
@@ -85612,7 +85613,7 @@ class Debuggerx86 extends DbgLib {
      *
      * TODO: We may need to start printing linear addresses also (if any), because segmented address can be ambiguous.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBreak
      * @param {number} i
      * @param {string} [sAction]
@@ -85626,7 +85627,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * restoreBreakpoints(aBreak, aDbgAddr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array} aBreak
      * @param {Array} aDbgAddr
      */
@@ -85642,8 +85643,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * setTempBreakpoint(dbgAddr)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr of new temp breakpoint
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr of new temp breakpoint
      */
     setTempBreakpoint(dbgAddr)
     {
@@ -85653,7 +85654,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * clearTempBreakpoint(addr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number|undefined} [addr] clear all temp breakpoints if no address specified
      */
     clearTempBreakpoint(addr)
@@ -85675,7 +85676,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * mapBreakpoint(addr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {number}
      */
@@ -85699,7 +85700,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * checkBreakpoint(addr, nb, aBreak, fTempBreak)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @param {number} nb (# of bytes)
      * @param {Array} aBreak
@@ -85824,7 +85825,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * addVectorBP(vector, chType)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} vector
      * @param {string} chType
      * @returns {boolean} (true if breakpoint added, false if error)
@@ -85834,8 +85835,8 @@ class Debuggerx86 extends DbgLib {
         let i = this.findVectorBP(vector);
         if (i < 0) {
             let dbgAddr;
-            let type = (chType == '#' || !chType && this.getCPUMode())? Debuggerx86.ADDRTYPE.PROT : Debuggerx86.ADDRTYPE.REAL;
-            if (type != Debuggerx86.ADDRTYPE.PROT) {
+            let type = (chType == '#' || !chType && this.getCPUMode())? DebuggerX86.ADDRTYPE.PROT : DebuggerX86.ADDRTYPE.REAL;
+            if (type != DebuggerX86.ADDRTYPE.PROT) {
                 let addr = this.cpu.getLong(vector << 2);
                 let off = addr & 0xffff;
                 let sel = (addr >> 16) & 0xffff;
@@ -85853,7 +85854,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * checkVectorBP(vector, nBytes, fProt)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} vector
      * @param {number} nBytes
      * @param {boolean} fProt (true if protected-mode interrupt)
@@ -85894,7 +85895,7 @@ class Debuggerx86 extends DbgLib {
                 let i = this.findVectorBP(vector);
                 if (i >= 0) {
                     let vbp = this.aVectorBP[i];
-                    if (fProt == (vbp.type == Debuggerx86.ADDRTYPE.PROT)) {
+                    if (fProt == (vbp.type == DebuggerX86.ADDRTYPE.PROT)) {
                         this.printf("break on vector %02X\n", vector);
                         this.stopCPU();
                         if (nBytes) {
@@ -85911,7 +85912,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * checkVectorAddr(addr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} addr
      * @returns {boolean}
      */
@@ -85935,7 +85936,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * findVectorBP(vector)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} vector
      * @returns {number}
      */
@@ -85952,7 +85953,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * listVectorBP(vector, enabled)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} [vector]
      * @param {boolean} [enabled]
      */
@@ -85963,7 +85964,7 @@ class Debuggerx86 extends DbgLib {
             let vbp = this.aVectorBP[i];
             if (vector == undefined || vbp.vector == vector) {
                 let s = (enabled? "enabled" : "disabled");
-                if (vbp.type == Debuggerx86.ADDRTYPE.PROT) {
+                if (vbp.type == DebuggerX86.ADDRTYPE.PROT) {
                     this.printf("vector #%02X %s\n", vbp.vector, s);
                 } else {
                     this.printf("vector &%02X %s (%04X:%04X)\n", vbp.vector, s, vbp.dbgAddr.sel, vbp.dbgAddr.off);
@@ -85978,7 +85979,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * removeVectorBP(vector)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} vector
      * @returns {boolean} (true if breakpoint removed, false if error)
      */
@@ -85997,8 +85998,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * getInstruction(dbgAddr, sComment, nSequence)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {string} [sComment] is an associated comment
      * @param {number} [nSequence] is an associated sequence number, -1 or undefined if none
      * @returns {string} (and dbgAddr is updated to the next instruction)
@@ -86006,7 +86007,7 @@ class Debuggerx86 extends DbgLib {
     getInstruction(dbgAddr, sComment, nSequence)
     {
         let bModRM = -1;
-        let asOpcodes = Debuggerx86.INS_NAMES;
+        let asOpcodes = DebuggerX86.INS_NAMES;
         let dbgAddrIns = this.newAddr(dbgAddr.off, dbgAddr.sel, dbgAddr.addr, dbgAddr.type);
 
         /**
@@ -86024,14 +86025,14 @@ class Debuggerx86 extends DbgLib {
             aOpDesc = this.aaOpDescs[bOpcode];
             iIns = aOpDesc[0];
             let type = aOpDesc[1];
-            if (type == Debuggerx86.TYPE_PREFIX) {
+            if (type == DebuggerX86.TYPE_PREFIX) {
                 if (bOpcode >= X86.OPCODE.LOCK) {
                     sPrefix = asOpcodes[iIns];
                 } else {
                     sSegment = asOpcodes[iIns]; // eg, ES:, CS:, SS:, DS:
                 }
             }
-            else if (type == (Debuggerx86.TYPE_PREFIX | Debuggerx86.TYPE_80386)) {
+            else if (type == (DebuggerX86.TYPE_PREFIX | DebuggerX86.TYPE_80386)) {
                 if (this.cpu.model < X86.MODEL_80386) break;
                 if (bOpcode == X86.OPCODE.OS) {
                     if (!fDataPrefix) {
@@ -86051,18 +86052,18 @@ class Debuggerx86 extends DbgLib {
             }
         } while (cMaxOverrides--);
 
-        if (iIns == Debuggerx86.INS.OP0F) {
+        if (iIns == DebuggerX86.INS.OP0F) {
             let b = this.getByte(dbgAddr, 1);
-            aOpDesc = Debuggerx86.aaOp0FDescs[b] || Debuggerx86.aOpDescUndefined;
+            aOpDesc = DebuggerX86.aaOp0FDescs[b] || DebuggerX86.aOpDescUndefined;
             bOpcode |= (b << 8);
             iIns = aOpDesc[0];
         }
 
-        if (iIns == Debuggerx86.INS.ESC) {
+        if (iIns == DebuggerX86.INS.ESC) {
             bModRM = this.getByte(dbgAddr, 1);
             let aOpFPUDesc = this.getFPUInstruction(bOpcode, bModRM);
             if (aOpFPUDesc) {
-                asOpcodes = Debuggerx86.FINS_NAMES;
+                asOpcodes = DebuggerX86.FINS_NAMES;
                 aOpDesc = aOpFPUDesc;
                 iIns = aOpDesc[0];
             }
@@ -86070,7 +86071,7 @@ class Debuggerx86 extends DbgLib {
 
         if (iIns >= asOpcodes.length) {
             bModRM = this.getByte(dbgAddr, 1);
-            aOpDesc = Debuggerx86.aaGrpDescs[iIns - asOpcodes.length][(bModRM >> 3) & 0x7];
+            aOpDesc = DebuggerX86.aaGrpDescs[iIns - asOpcodes.length][(bModRM >> 3) & 0x7];
             iIns = aOpDesc[0];
         }
 
@@ -86079,13 +86080,13 @@ class Debuggerx86 extends DbgLib {
         let sOperands = "";
 
         if (dbgAddr.fData32) {
-            if (iIns == Debuggerx86.INS.CBW) {
+            if (iIns == DebuggerX86.INS.CBW) {
                 sOpcode = "CWDE";       // sign-extend AX into EAX, instead of AL into AX
             }
-            else if (iIns == Debuggerx86.INS.CWD) {
+            else if (iIns == DebuggerX86.INS.CWD) {
                 sOpcode = "CDQ";        // sign-extend EAX into EDX:EAX, instead of AX into DX:AX
             }
-            else if (iIns >= Debuggerx86.INS.POPA && iIns <= Debuggerx86.INS.PUSHA) {
+            else if (iIns >= DebuggerX86.INS.POPA && iIns <= DebuggerX86.INS.PUSHA) {
                 sOpcode += 'D';         // transform POPA/POPF/PUSHF/PUSHA to POPAD/POPFD/PUSHFD/PUSHAD as appropriate
             }
         }
@@ -86103,12 +86104,12 @@ class Debuggerx86 extends DbgLib {
             let type = aOpDesc[iOperand];
             if (type === undefined) continue;
 
-            if (typeCPU < 0) typeCPU = type >> Debuggerx86.TYPE_CPU_SHIFT;
+            if (typeCPU < 0) typeCPU = type >> DebuggerX86.TYPE_CPU_SHIFT;
 
-            if (iIns == Debuggerx86.INS.LOADALL) {
-                if (typeCPU == Debuggerx86.CPU_80286) {
+            if (iIns == DebuggerX86.INS.LOADALL) {
+                if (typeCPU == DebuggerX86.CPU_80286) {
                     sOperands = "[%800]";
-                } else if (typeCPU == Debuggerx86.CPU_80386) {
+                } else if (typeCPU == DebuggerX86.CPU_80386) {
                     /**
                      * NOTE: The 80386 LOADALL documentation, such as it is, doesn't suggest that segment
                      * overrides are allowed, but then again, it doesn't say they're not; we'll disassemble
@@ -86120,16 +86121,16 @@ class Debuggerx86 extends DbgLib {
                 }
             }
 
-            let typeSize = type & Debuggerx86.TYPE_SIZE;
-            if (typeSize == Debuggerx86.TYPE_NONE) {
+            let typeSize = type & DebuggerX86.TYPE_SIZE;
+            if (typeSize == DebuggerX86.TYPE_NONE) {
                 continue;
             }
-            let typeMode = type & Debuggerx86.TYPE_MODE;
-            if (typeMode >= Debuggerx86.TYPE_MODRM) {
+            let typeMode = type & DebuggerX86.TYPE_MODE;
+            if (typeMode >= DebuggerX86.TYPE_MODRM) {
                 if (bModRM < 0) {
                     bModRM = this.getByte(dbgAddr, 1);
                 }
-                if (typeMode < Debuggerx86.TYPE_MODREG) {
+                if (typeMode < DebuggerX86.TYPE_MODREG) {
                     /**
                      * This test also encompasses TYPE_MODMEM, which is basically the inverse of the case
                      * below (ie, only Mod values *other* than 11 are allowed); however, I believe that in
@@ -86139,7 +86140,7 @@ class Debuggerx86 extends DbgLib {
                      */
                     sOperand = this.getModRMOperand(sOpcode, sSegment, bModRM, type, cOperands, dbgAddr);
                 }
-                else if (typeMode == Debuggerx86.TYPE_MODREG) {
+                else if (typeMode == DebuggerX86.TYPE_MODREG) {
                     /**
                      * TYPE_MODREG instructions assume that Mod is 11 (only certain early 80486 steppings
                      * actually *required* that Mod contain 11) and always treat RM as a register (which we
@@ -86154,13 +86155,13 @@ class Debuggerx86 extends DbgLib {
                     sOperand = this.getRegOperand((bModRM >> 3) & 0x7, type, dbgAddr);
                 }
             }
-            else if (typeMode == Debuggerx86.TYPE_ONE) {
+            else if (typeMode == DebuggerX86.TYPE_ONE) {
                 sOperand = '1';
             }
-            else if (typeMode == Debuggerx86.TYPE_IMM) {
+            else if (typeMode == DebuggerX86.TYPE_IMM) {
                 sOperand = this.getImmOperand(type, dbgAddr);
             }
-            else if (typeMode == Debuggerx86.TYPE_IMMOFF) {
+            else if (typeMode == DebuggerX86.TYPE_IMMOFF) {
                 if (!dbgAddr.fAddr32) {
                     cch = 4;
                     off = this.getShort(dbgAddr, 2);
@@ -86170,8 +86171,8 @@ class Debuggerx86 extends DbgLib {
                 }
                 sOperand = sSegment + '[' + StrLib.toHex(off, cch) + ']';
             }
-            else if (typeMode == Debuggerx86.TYPE_IMMREL) {
-                if (typeSize == Debuggerx86.TYPE_BYTE) {
+            else if (typeMode == DebuggerX86.TYPE_IMMREL) {
+                if (typeSize == DebuggerX86.TYPE_BYTE) {
                     disp = ((this.getByte(dbgAddr, 1) << 24) >> 24);
                 }
                 else {
@@ -86182,22 +86183,22 @@ class Debuggerx86 extends DbgLib {
                 let aSymbol = this.findSymbol(this.newAddr(off, dbgAddr.sel));
                 if (aSymbol[0]) sOperand += " (" + aSymbol[0] + ")";
             }
-            else if (typeMode == Debuggerx86.TYPE_IMPREG) {
-                if (typeSize == Debuggerx86.TYPE_ST) {
+            else if (typeMode == DebuggerX86.TYPE_IMPREG) {
+                if (typeSize == DebuggerX86.TYPE_ST) {
                     sOperand = "ST";
-                } else if (typeSize == Debuggerx86.TYPE_STREG) {
+                } else if (typeSize == DebuggerX86.TYPE_STREG) {
                     sOperand = "ST(" + (bModRM & 0x7) + ")";
                 } else {
-                    sOperand = this.getRegOperand((type & Debuggerx86.TYPE_IREG) >> 8, type, dbgAddr);
+                    sOperand = this.getRegOperand((type & DebuggerX86.TYPE_IREG) >> 8, type, dbgAddr);
                 }
             }
-            else if (typeMode == Debuggerx86.TYPE_IMPSEG) {
-                sOperand = this.getRegOperand((type & Debuggerx86.TYPE_IREG) >> 8, Debuggerx86.TYPE_SEGREG, dbgAddr);
+            else if (typeMode == DebuggerX86.TYPE_IMPSEG) {
+                sOperand = this.getRegOperand((type & DebuggerX86.TYPE_IREG) >> 8, DebuggerX86.TYPE_SEGREG, dbgAddr);
             }
-            else if (typeMode == Debuggerx86.TYPE_DSSI) {
+            else if (typeMode == DebuggerX86.TYPE_DSSI) {
                 sOperand = (sSegment || "DS:") + "[SI]";
             }
-            else if (typeMode == Debuggerx86.TYPE_ESDI) {
+            else if (typeMode == DebuggerX86.TYPE_ESDI) {
                 sOperand = (sSegment || "ES:") + "[DI]";
             }
             if (!sOperand || !sOperand.length) {
@@ -86240,8 +86241,8 @@ class Debuggerx86 extends DbgLib {
         sLine += StrLib.pad(sOpcode, -8);
         if (sOperands) sLine += ' ' + sOperands;
 
-        if (this.cpu.model < Debuggerx86.CPUS[typeCPU]) {
-            sComment = Debuggerx86.CPUS[typeCPU] + " CPU only";
+        if (this.cpu.model < DebuggerX86.CPUS[typeCPU]) {
+            sComment = DebuggerX86.CPUS[typeCPU] + " CPU only";
         }
 
         if (sComment) {
@@ -86261,7 +86262,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getFPUInstruction(bOpcode, bModRM)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} bOpcode
      * @param {number} bModRM
      * @returns {Array|null} (FPU instruction group, or null if none)
@@ -86289,7 +86290,7 @@ class Debuggerx86 extends DbgLib {
             modReg = (reg << 4) | r_m;
         }
 
-        let aaOpDesc = Debuggerx86.aaaOpFPUDescs[bOpcode];
+        let aaOpDesc = DebuggerX86.aaaOpFPUDescs[bOpcode];
         if (aaOpDesc) aOpDesc = aaOpDesc[modReg];
 
         return aOpDesc;
@@ -86298,41 +86299,41 @@ class Debuggerx86 extends DbgLib {
     /**
      * getImmOperand(type, dbgAddr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} type
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string} (operand)
      */
     getImmOperand(type, dbgAddr)
     {
         let aSymbol;
         let sOperand = ' ';
-        let typeSize = type & Debuggerx86.TYPE_SIZE;
+        let typeSize = type & DebuggerX86.TYPE_SIZE;
 
         switch (typeSize) {
-        case Debuggerx86.TYPE_BYTE:
+        case DebuggerX86.TYPE_BYTE:
             /**
              * There's the occasional immediate byte we don't need to display (eg, the 0x0A
              * following an AAM or AAD instruction), so we suppress the byte if it lacks a TYPE_IN
              * or TYPE_OUT designation (and TYPE_BOTH, as the name implies, includes both).
              */
-            if (type & Debuggerx86.TYPE_BOTH) {
+            if (type & DebuggerX86.TYPE_BOTH) {
                 sOperand = StrLib.toHex(this.getByte(dbgAddr, 1), 2);
             }
             break;
-        case Debuggerx86.TYPE_SBYTE:
+        case DebuggerX86.TYPE_SBYTE:
             sOperand = StrLib.toHex((this.getByte(dbgAddr, 1) << 24) >> 24);
             break;
-        case Debuggerx86.TYPE_WORD:
+        case DebuggerX86.TYPE_WORD:
             if (dbgAddr.fData32) {
                 sOperand = StrLib.toHex(this.getLong(dbgAddr, 4), 8);
                 break;
             }
             /* falls through */
-        case Debuggerx86.TYPE_SHORT:
+        case DebuggerX86.TYPE_SHORT:
             sOperand = StrLib.toHex(this.getShort(dbgAddr, 2), 4);
             break;
-        case Debuggerx86.TYPE_FARP:
+        case DebuggerX86.TYPE_FARP:
             dbgAddr = this.newAddr(this.getWord(dbgAddr, true), this.getShort(dbgAddr, 2), undefined, dbgAddr.type, dbgAddr.fData32, dbgAddr.fAddr32);
             sOperand = this.toHexAddr(dbgAddr);
             aSymbol = this.findSymbol(dbgAddr);
@@ -86348,49 +86349,49 @@ class Debuggerx86 extends DbgLib {
     /**
      * getRegOperand(bReg, type, dbgAddr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} bReg
      * @param {number} type
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string} (operand)
      */
     getRegOperand(bReg, type, dbgAddr)
     {
-        let typeMode = type & Debuggerx86.TYPE_MODE;
-        if (typeMode == Debuggerx86.TYPE_SEGREG) {
-            if (bReg > Debuggerx86.REG_GS ||
-                bReg >= Debuggerx86.REG_FS && this.cpu.model < X86.MODEL_80386) return "??";
-            bReg += Debuggerx86.REG_SEG;
+        let typeMode = type & DebuggerX86.TYPE_MODE;
+        if (typeMode == DebuggerX86.TYPE_SEGREG) {
+            if (bReg > DebuggerX86.REG_GS ||
+                bReg >= DebuggerX86.REG_FS && this.cpu.model < X86.MODEL_80386) return "??";
+            bReg += DebuggerX86.REG_SEG;
         }
-        else if (typeMode == Debuggerx86.TYPE_CTLREG) {
-            bReg += Debuggerx86.REG_CR0;
+        else if (typeMode == DebuggerX86.TYPE_CTLREG) {
+            bReg += DebuggerX86.REG_CR0;
         }
-        else if (typeMode == Debuggerx86.TYPE_DBGREG) {
-            bReg += Debuggerx86.REG_DR0;
+        else if (typeMode == DebuggerX86.TYPE_DBGREG) {
+            bReg += DebuggerX86.REG_DR0;
         }
-        else if (typeMode == Debuggerx86.TYPE_TSTREG) {
-            bReg += Debuggerx86.REG_TR0;
+        else if (typeMode == DebuggerX86.TYPE_TSTREG) {
+            bReg += DebuggerX86.REG_TR0;
         }
         else {
-            let typeSize = type & Debuggerx86.TYPE_SIZE;
-            if (typeSize >= Debuggerx86.TYPE_SHORT) {
-                if (bReg < Debuggerx86.REG_AX) {
-                    bReg += Debuggerx86.REG_AX - Debuggerx86.REG_AL;
+            let typeSize = type & DebuggerX86.TYPE_SIZE;
+            if (typeSize >= DebuggerX86.TYPE_SHORT) {
+                if (bReg < DebuggerX86.REG_AX) {
+                    bReg += DebuggerX86.REG_AX - DebuggerX86.REG_AL;
                 }
-                if (typeSize == Debuggerx86.TYPE_LONG || typeSize == Debuggerx86.TYPE_WORD && dbgAddr.fData32) {
-                    bReg += Debuggerx86.REG_EAX - Debuggerx86.REG_AX;
+                if (typeSize == DebuggerX86.TYPE_LONG || typeSize == DebuggerX86.TYPE_WORD && dbgAddr.fData32) {
+                    bReg += DebuggerX86.REG_EAX - DebuggerX86.REG_AX;
                 }
             }
         }
-        return Debuggerx86.REGS[bReg];
+        return DebuggerX86.REGS[bReg];
     }
 
     /**
      * getSIBOperand(bMod, dbgAddr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} bMod
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string} (operand)
      */
     getSIBOperand(bMod, dbgAddr)
@@ -86404,11 +86405,11 @@ class Debuggerx86 extends DbgLib {
          * Unless bMod is zero AND bBase is 5, there's always a base register.
          */
         if (bMod || bBase != 5) {
-            sOperand = Debuggerx86.RMS[bBase + 8];
+            sOperand = DebuggerX86.RMS[bBase + 8];
         }
         if (bIndex != 4) {
             if (sOperand) sOperand += '+';
-            sOperand += Debuggerx86.RMS[bIndex + 8];
+            sOperand += DebuggerX86.RMS[bIndex + 8];
             if (bScale) sOperand += '*' + (0x1 << bScale);
         }
         /**
@@ -86424,13 +86425,13 @@ class Debuggerx86 extends DbgLib {
     /**
      * getModRMOperand(sOpcode, sSegment, bModRM, type, cOperands, dbgAddr)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sOpcode
      * @param {string} sSegment
      * @param {number} bModRM
      * @param {number} type
      * @param {number} cOperands (if 1, memory operands are prefixed with the size; otherwise, size can be inferred)
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @returns {string} (operand)
      */
     getModRMOperand(sOpcode, sSegment, bModRM, type, cOperands, dbgAddr)
@@ -86451,7 +86452,7 @@ class Debuggerx86 extends DbgLib {
                         sOperand = this.getSIBOperand(bMod, dbgAddr);
                     }
                 }
-                if (!sOperand) sOperand = Debuggerx86.RMS[bRM];
+                if (!sOperand) sOperand = DebuggerX86.RMS[bRM];
             }
             if (bMod == 1) {
                 disp = this.getByte(dbgAddr, 1);
@@ -86476,18 +86477,18 @@ class Debuggerx86 extends DbgLib {
             sOperand = sSegment + '[' + sOperand + ']';
             if (cOperands == 1) {
                 let sType = "";
-                type &= Debuggerx86.TYPE_SIZE;
-                if (type == Debuggerx86.TYPE_WORD) {
-                    type = (dbgAddr.fData32? Debuggerx86.TYPE_LONG : Debuggerx86.TYPE_SHORT);
+                type &= DebuggerX86.TYPE_SIZE;
+                if (type == DebuggerX86.TYPE_WORD) {
+                    type = (dbgAddr.fData32? DebuggerX86.TYPE_LONG : DebuggerX86.TYPE_SHORT);
                 }
                 switch(type) {
-                case Debuggerx86.TYPE_FARP:
+                case DebuggerX86.TYPE_FARP:
                     sType = "FAR";
                     break;
-                case Debuggerx86.TYPE_BYTE:
+                case DebuggerX86.TYPE_BYTE:
                     sType = "BYTE";
                     break;
-                case Debuggerx86.TYPE_SHORT:
+                case DebuggerX86.TYPE_SHORT:
                     if (fInteger) {
                         sType = "INT16";
                         break;
@@ -86495,31 +86496,31 @@ class Debuggerx86 extends DbgLib {
                     /* falls through */
                     sType = "WORD";
                     break;
-                case Debuggerx86.TYPE_LONG:
+                case DebuggerX86.TYPE_LONG:
                     sType = "DWORD";
                     break;
-                case Debuggerx86.TYPE_SINT:
+                case DebuggerX86.TYPE_SINT:
                     if (fInteger) {
                         sType = "INT32";
                         break;
                     }
                     /* falls through */
-                case Debuggerx86.TYPE_SREAL:
+                case DebuggerX86.TYPE_SREAL:
                     sType = "REAL32";
                     break;
-                case Debuggerx86.TYPE_LINT:
+                case DebuggerX86.TYPE_LINT:
                     if (fInteger) {
                         sType = "INT64";
                         break;
                     }
                     /* falls through */
-                case Debuggerx86.TYPE_LREAL:
+                case DebuggerX86.TYPE_LREAL:
                     sType = "REAL64";
                     break;
-                case Debuggerx86.TYPE_TREAL:
+                case DebuggerX86.TYPE_TREAL:
                     sType = "REAL80";
                     break;
-                case Debuggerx86.TYPE_BCD80:
+                case DebuggerX86.TYPE_BCD80:
                     sType = "BCD80";
                     break;
                 }
@@ -86537,10 +86538,10 @@ class Debuggerx86 extends DbgLib {
      *
      * TODO: Unimplemented.  See parseInstruction() in /machines/osi/c1p/modules/v2/debugger.js for a working implementation.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sOp
      * @param {string|undefined} sOperand
-     * @param {DbgAddrx86} dbgAddr of memory where this instruction is being assembled
+     * @param {DbgAddrX86} dbgAddr of memory where this instruction is being assembled
      * @returns {Array.<number>} (of opcode bytes; if the instruction can't be parsed, the array will be empty)
      */
     parseInstruction(sOp, sOperand, dbgAddr)
@@ -86553,7 +86554,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getFlagOutput(sFlag)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sFlag
      * @returns {string} (value of flag)
      */
@@ -86598,7 +86599,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getLimitString(l)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} l
      * @returns {string}
      */
@@ -86610,23 +86611,23 @@ class Debuggerx86 extends DbgLib {
     /**
      * getRegOutput(iReg)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} iReg
      * @returns {string}
      */
     getRegOutput(iReg)
     {
-        if (iReg >= Debuggerx86.REG_AX && iReg <= Debuggerx86.REG_DI && this.cchReg > 4) iReg += Debuggerx86.REG_EAX - Debuggerx86.REG_AX;
-        let sReg = Debuggerx86.REGS[iReg];
-        if (iReg == Debuggerx86.REG_CR0 && this.cpu.model == X86.MODEL_80286) sReg = "MS";
+        if (iReg >= DebuggerX86.REG_AX && iReg <= DebuggerX86.REG_DI && this.cchReg > 4) iReg += DebuggerX86.REG_EAX - DebuggerX86.REG_AX;
+        let sReg = DebuggerX86.REGS[iReg];
+        if (iReg == DebuggerX86.REG_CR0 && this.cpu.model == X86.MODEL_80286) sReg = "MS";
         return sReg + '=' + this.getRegString(iReg) + ' ';
     }
 
     /**
      * getSegOutput(seg, fProt)
      *
-     * @this {Debuggerx86}
-     * @param {Segx86} seg
+     * @this {DebuggerX86}
+     * @param {SegX86} seg
      * @param {boolean} [fProt]
      * @returns {string}
      */
@@ -86638,7 +86639,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * getDTROutput(sName, sel, addr, addrLimit)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sName
      * @param {number|null|*} sel
      * @param {number} addr
@@ -86690,7 +86691,7 @@ class Debuggerx86 extends DbgLib {
      * Note that even when the processor is in real mode, you can always use the "rp" command to force a protected-mode
      * dump, in case you need to verify any selector base or limit values, since those also affect real-mode operation.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fProt]
      * @returns {string}
      */
@@ -86699,14 +86700,14 @@ class Debuggerx86 extends DbgLib {
         let s;
         if (fProt === undefined) fProt = this.getCPUMode();
 
-        s = this.getRegOutput(Debuggerx86.REG_AX) +
-            this.getRegOutput(Debuggerx86.REG_BX) +
-            this.getRegOutput(Debuggerx86.REG_CX) +
-            this.getRegOutput(Debuggerx86.REG_DX) + (this.cchReg > 4? '\n' : '') +
-            this.getRegOutput(Debuggerx86.REG_SP) +
-            this.getRegOutput(Debuggerx86.REG_BP) +
-            this.getRegOutput(Debuggerx86.REG_SI) +
-            this.getRegOutput(Debuggerx86.REG_DI) + '\n' +
+        s = this.getRegOutput(DebuggerX86.REG_AX) +
+            this.getRegOutput(DebuggerX86.REG_BX) +
+            this.getRegOutput(DebuggerX86.REG_CX) +
+            this.getRegOutput(DebuggerX86.REG_DX) + (this.cchReg > 4? '\n' : '') +
+            this.getRegOutput(DebuggerX86.REG_SP) +
+            this.getRegOutput(DebuggerX86.REG_BP) +
+            this.getRegOutput(DebuggerX86.REG_SI) +
+            this.getRegOutput(DebuggerX86.REG_DI) + '\n' +
             this.getSegOutput(this.cpu.segSS, fProt) + ' ' +
             this.getSegOutput(this.cpu.segDS, fProt) + ' ' +
             this.getSegOutput(this.cpu.segES, fProt) + ' ';
@@ -86728,9 +86729,9 @@ class Debuggerx86 extends DbgLib {
                  this.getDTROutput("GD", null, this.cpu.addrGDT, this.cpu.addrGDTLimit) + ' ' +
                  this.getDTROutput("ID", null, this.cpu.addrIDT, this.cpu.addrIDTLimit) + ' ';
             s += sTR + ' ' + sA20;
-            s += this.getRegOutput(Debuggerx86.REG_CR0);
+            s += this.getRegOutput(DebuggerX86.REG_CR0);
             if (I386 && this.cpu.model >= X86.MODEL_80386) {
-                s += this.getRegOutput(Debuggerx86.REG_CR2) + this.getRegOutput(Debuggerx86.REG_CR3);
+                s += this.getRegOutput(DebuggerX86.REG_CR2) + this.getRegOutput(DebuggerX86.REG_CR3);
             }
         } else {
             if (I386 && this.cpu.model >= X86.MODEL_80386) {
@@ -86739,7 +86740,7 @@ class Debuggerx86 extends DbgLib {
             }
         }
 
-        s += this.getRegOutput(Debuggerx86.REG_PS) +
+        s += this.getRegOutput(DebuggerX86.REG_PS) +
              this.getFlagOutput('V') + this.getFlagOutput('D') + this.getFlagOutput('I') + this.getFlagOutput('T') +
              this.getFlagOutput('S') + this.getFlagOutput('Z') + this.getFlagOutput('A') + this.getFlagOutput('P') + this.getFlagOutput('C');
 
@@ -86749,7 +86750,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * comparePairs(p1, p2)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number|string|Array|Object} p1
      * @param {number|string|Array|Object} p2
      * @returns {number}
@@ -86830,7 +86831,7 @@ class Debuggerx86 extends DbgLib {
      * hand-edited files, we can't assume that, and we need to ensure that findSymbol()'s binarySearch() operates
      * properly.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|null} sModule
      * @param {number} nSegment (zero if undefined)
      * @param {number} sel (the default segment/selector for all symbols in this group)
@@ -86894,9 +86895,9 @@ class Debuggerx86 extends DbgLib {
     /**
      * addVxDSymbol(id, dbgAddr, fPrint)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} id
-     * @param {DbgAddrx86} dbgAddr
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fPrint]
      * @returns {boolean|null} (true if symbol added OR matching symbol already exists, false if not)
      */
@@ -86973,7 +86974,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * removeSymbols(sModule, nSegment)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|null|*} sModule
      * @param {number} [nSegment] (segment # if sModule set, selector if sModule clear)
      * @returns {string|null} (name of the module removed, or null if no module was found)
@@ -86999,7 +87000,7 @@ class Debuggerx86 extends DbgLib {
      * TODO: Add "numerical" and "alphabetical" dump options. This is simply dumping them in whatever
      * order they appeared in the original MAP file.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     dumpSymbols()
     {
@@ -87030,8 +87031,8 @@ class Debuggerx86 extends DbgLib {
      * If fNearest is true, and no exact match was found, then the Array returned will contain TWO sets of
      * entries: [0]-[3] will refer to closest preceding symbol, and [4]-[7] will refer to the closest subsequent symbol.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fNearest]
      * @returns {Array} (where [0] == symbol name, [1] == symbol value, [2] == any annotation, and [3] == any associated comment)
      */
@@ -87076,9 +87077,9 @@ class Debuggerx86 extends DbgLib {
      *
      * Search aSymbolTable for sSymbol, and if found, return a dbgAddr (same as parseAddr())
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sSymbol
-     * @returns {DbgAddrx86|undefined}
+     * @returns {DbgAddrX86|undefined}
      */
     findSymbolAddr(sSymbol)
     {
@@ -87143,13 +87144,13 @@ class Debuggerx86 extends DbgLib {
     /**
      * doHelp()
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      */
     doHelp()
     {
         let s = "debugger commands:";
-        for (let sCommand in Debuggerx86.COMMANDS) {
-            s += '\n  ' + StrLib.pad(sCommand, -7) + Debuggerx86.COMMANDS[sCommand];
+        for (let sCommand in DebuggerX86.COMMANDS) {
+            s += '\n  ' + StrLib.pad(sCommand, -7) + DebuggerX86.COMMANDS[sCommand];
         }
         if (!this.checksEnabled()) s += "\nnote: frequency/history disabled if no exec breakpoints";
         this.printf("%s\n", s);
@@ -87182,7 +87183,7 @@ class Debuggerx86 extends DbgLib {
      * NOTE: As the previous example implies, you can even assemble new instructions into ROM address space;
      * as our setByte() function explains, the ROM write-notification handlers only refuse writes from the CPU.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs is the complete argument array, beginning with the "a" command in asArgs[0]
      */
     doAssemble(asArgs)
@@ -87235,7 +87236,7 @@ class Debuggerx86 extends DbgLib {
      * clear them.  Because "bi" and "bo" commands are piggy-backing on Bus functions, those breakpoints
      * are currently outside the realm of what the "bl" and "bc" commands are aware of.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      * @param {string} [sLine] (the complete command-line)
      */
@@ -87353,7 +87354,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doClear(sCmd)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sCmd] (eg, "cls" or "clear")
      */
     doClear(sCmd)
@@ -87367,7 +87368,7 @@ class Debuggerx86 extends DbgLib {
      * For memory dumps, the second parameter (sLen) is interpreted as a length (by default, in hex)
      * only if it contains an 'l' prefix; otherwise it's interpreted as an ending address (inclusive).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs (formerly sCmd, [sAddr], [sLen] and [sBytes])
      */
     doDump(asArgs)
@@ -87523,7 +87524,7 @@ class Debuggerx86 extends DbgLib {
                 /**
                  * To be more DEBUG-like, when an ending address is used instead of a length, we treat it inclusively, hence the "+ 1".
                  */
-                if (dbgAddr.type != Debuggerx86.ADDRTYPE.LINEAR) {
+                if (dbgAddr.type != DebuggerX86.ADDRTYPE.LINEAR) {
                     len = dbgAddrEnd.off - dbgAddr.off + 1;
                 } else {
                     len = dbgAddrEnd.addr - dbgAddr.addr + 1;
@@ -87589,7 +87590,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doEdit(asArgs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     doEdit(asArgs)
@@ -87677,7 +87678,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doFreqs(sParm)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sParm
      */
     doFreqs(sParm)
@@ -87710,7 +87711,7 @@ class Debuggerx86 extends DbgLib {
                     let bOpcode = aaSortedOpcodeCounts[i][0];
                     let cFreq = aaSortedOpcodeCounts[i][1];
                     if (cFreq) {
-                        this.printf("%s (%#04x): %d times\n", (Debuggerx86.INS_NAMES[this.aaOpDescs[bOpcode][0]] + "  ").substr(0, 5), bOpcode, cFreq);
+                        this.printf("%s (%#04x): %d times\n", (DebuggerX86.INS_NAMES[this.aaOpDescs[bOpcode][0]] + "  ").substr(0, 5), bOpcode, cFreq);
                         cData++;
                     }
                 }
@@ -87724,7 +87725,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doHalt(fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {boolean} [fQuiet]
      */
     doHalt(fQuiet)
@@ -87745,7 +87746,7 @@ class Debuggerx86 extends DbgLib {
      * Also, if no variable named "a" exists, "a" will evaluate to 0x0A, so the expression "a==10" becomes
      * "0x0A==0x10" (false), whereas the expression "a==10." becomes "0x0A==0x0A" (true).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCmd
      * @param {boolean} [fQuiet]
      * @returns {boolean} (true if expression is non-zero, false if zero (or undefined due to a parse error))
@@ -87764,7 +87765,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doInfo(asArgs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      * @returns {boolean} (true only if the instruction info command ("n") is supported)
      */
@@ -87783,7 +87784,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Simulate a 1-byte port input operation.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sPort
      */
     doInput(sPort)
@@ -87817,7 +87818,7 @@ class Debuggerx86 extends DbgLib {
      * These messages also reset the system variable $ops (by updating cOpcodesStart), to make it easier to see
      * how many opcodes were executed since these interrupts "started".
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sInt
      * @returns {boolean} (true if successful, false if not)
      */
@@ -87847,7 +87848,7 @@ class Debuggerx86 extends DbgLib {
      * Other supported shorthand: "var" with no parameters prints the values of all variables, and "let {variable}"
      * prints the value of the specified variable.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCmd
      * @returns {boolean} (true if valid "var" assignment, false if not)
      */
@@ -87880,7 +87881,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doList(sAddr, fPrint)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sAddr
      * @param {boolean} [fPrint]
      * @returns {string|null}
@@ -87941,7 +87942,7 @@ class Debuggerx86 extends DbgLib {
      *
      *      d disk [drive #]
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     doLoad(asArgs)
@@ -88037,7 +88038,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doMessages(asArgs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     doMessages(asArgs)
@@ -88121,7 +88122,7 @@ class Debuggerx86 extends DbgLib {
      *
      * When using the "click" action, specify 0 for Mouse.BUTTON.LEFT or 2 for Mouse.BUTTON.RIGHT.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sAction
      * @param {string} sDelta
      */
@@ -88161,7 +88162,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doExecOptions(asArgs)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} asArgs
      */
     doExecOptions(asArgs)
@@ -88237,7 +88238,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Simulate a 1-byte port output operation.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sPort
      * @param {string|undefined} sByte (string representation of 1 byte)
      */
@@ -88268,7 +88269,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doRegisters(asArgs, fInstruction)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} [asArgs]
      * @param {boolean} [fInstruction] (true to include the current instruction; default is true)
      */
@@ -88542,7 +88543,7 @@ class Debuggerx86 extends DbgLib {
      *
      * NOTE: If we're called, the existence of an FPU has already been verified.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {Array.<string>} [asArgs]
      */
     doFPURegisters(asArgs)
@@ -88554,7 +88555,7 @@ class Debuggerx86 extends DbgLib {
             let a = fpu.readFPUStack(i);
             if (!a) break;
             let sValue = StrLib.pad(a[2].toFixed(15), 24);
-            this.printf("ST%d: %s  %x,%x  [%d:%s]\n", i, sValue, a[4], a[3], a[0], Debuggerx86.FPU_TAGS[a[1]]);
+            this.printf("ST%d: %s  %x,%x  [%d:%s]\n", i, sValue, a[4], a[3], a[0], DebuggerX86.FPU_TAGS[a[1]]);
             // this.printf("  REG%d %s%s%s\n", a[0], StrLib.toBin(a[7], 16), StrLib.toBin(a[6]), StrLib.toBin(a[5]));
         }
         this.printf("    B3SSS210ESPUOZDI               xxxIRRPPIxPUOZDI\n");
@@ -88564,7 +88565,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doRun(sCmd, sAddr, sLine, fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCmd
      * @param {string|undefined} [sAddr]
      * @param {string} [sLine] (the complete command-line)
@@ -88590,7 +88591,7 @@ class Debuggerx86 extends DbgLib {
      * NOTE: If the string to print is a quoted string, then we run it through replaceRegs(), so that
      * you can take advantage of all the special replacement options used for software interrupt logging.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCmd
      */
     doPrint(sCmd)
@@ -88607,7 +88608,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doStep(sCmd)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sCmd] "p" or "pr"
      */
     doStep(sCmd)
@@ -88744,8 +88745,8 @@ class Debuggerx86 extends DbgLib {
      * Given a possible return address (typically from the stack), look for a matching CALL (or INT) that
      * immediately precedes that address.
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      * @param {boolean} [fFar]
      * @returns {string|null} (CALL instruction at or near dbgAddr, or null if none)
      */
@@ -88785,7 +88786,7 @@ class Debuggerx86 extends DbgLib {
      *
      * Use "k" for a normal stack trace and "ks" for a stack trace with symbolic info.
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sCmd]
      * @param {string} [sAddr] (not used yet)
      */
@@ -88864,7 +88865,7 @@ class Debuggerx86 extends DbgLib {
      * However, generally a more useful command is "bn", which allows you to break after some
      * number of instructions have been executed (as opposed to some number of cycles).
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sCmd] ("t", "tc", or "tr")
      * @param {string} [sCount] # of instructions to step
      */
@@ -88898,8 +88899,8 @@ class Debuggerx86 extends DbgLib {
     /**
      * initAddrSize(dbgAddr)
      *
-     * @this {Debuggerx86}
-     * @param {DbgAddrx86} dbgAddr
+     * @this {DebuggerX86}
+     * @param {DbgAddrX86} dbgAddr
      */
     initAddrSize(dbgAddr)
     {
@@ -88920,7 +88921,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * isStringIns(bOpcode)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {number} bOpcode
      * @returns {boolean} (true if string instruction, false if not)
      */
@@ -88932,7 +88933,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doUnassemble(sAddr, sAddrEnd, n)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} [sAddr]
      * @param {string} [sAddrEnd]
      * @param {number} [n]
@@ -88999,7 +89000,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * parseCommand(sCmd, fSave, chSep)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string|undefined} sCmd
      * @param {boolean} [fSave] is true to save the command, false if not
      * @param {string} [chSep] is the command separator character (default is ';')
@@ -89093,7 +89094,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doCommand(sCmd, fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCmd
      * @param {boolean} [fQuiet]
      * @returns {boolean} (true if command processed, false if unrecognized)
@@ -89273,7 +89274,7 @@ class Debuggerx86 extends DbgLib {
     /**
      * doCommands(sCommands, fSave, fQuiet)
      *
-     * @this {Debuggerx86}
+     * @this {DebuggerX86}
      * @param {string} sCommands
      * @param {boolean} [fSave]
      * @param {boolean} [fQuiet]
@@ -89289,7 +89290,7 @@ class Debuggerx86 extends DbgLib {
     }
 
     /**
-     * Debuggerx86.init()
+     * DebuggerX86.init()
      *
      * This function operates on every HTML element of class "debugger", extracting the
      * JSON-encoded parameters for the Debugger constructor from the element's "data-value"
@@ -89302,7 +89303,7 @@ class Debuggerx86 extends DbgLib {
         for (let iDbg = 0; iDbg < aeDbg.length; iDbg++) {
             let eDbg = aeDbg[iDbg];
             let parmsDbg = Component.getComponentParms(eDbg);
-            let dbg = new Debuggerx86(parmsDbg);
+            let dbg = new DebuggerX86(parmsDbg);
             Component.bindComponentControls(dbg, eDbg, APPCLASS);
         }
     }
@@ -89326,7 +89327,7 @@ if (DEBUGGER) {
     /**
      * Information regarding interrupts of interest (used by messageInt() and others)
      */
-    Debuggerx86.INT_MESSAGES = {
+    DebuggerX86.INT_MESSAGES = {
         0x10:       MESSAGE.VIDEO,
         0x13:       MESSAGE.FDC,
         0x15:       MESSAGE.CHIPSET,
@@ -89342,9 +89343,9 @@ if (DEBUGGER) {
      * note that some of these can still be enabled if you really want them (eg, RTC can be turned on
      * with RTC messages, ALT_TIMER with TIMER messages, etc).
      */
-    Debuggerx86.INT_ANNOYING = [Interrupts.TIMER, Interrupts.TMR_BREAK, Interrupts.DOS_IDLE, Interrupts.DOS_NETBIOS, Interrupts.VIDEO_VGA];
+    DebuggerX86.INT_ANNOYING = [Interrupts.TIMER, Interrupts.TMR_BREAK, Interrupts.DOS_IDLE, Interrupts.DOS_NETBIOS, Interrupts.VIDEO_VGA];
 
-    Debuggerx86.COMMANDS = {
+    DebuggerX86.COMMANDS = {
         '?':     "help/print",
         'a [#]': "assemble",            // TODO: Implement this command someday
         'b [#]': "breakpoint",          // multiple variations (use b? to list them)
@@ -89374,14 +89375,14 @@ if (DEBUGGER) {
     };
 
     /**
-     * Supported address types; the type field in a DbgAddrx86 object may be one of:
+     * Supported address types; the type field in a DbgAddrX86 object may be one of:
      *
      *      NONE, REAL, PROT, V86, LINEAR or PHYSICAL
      *
      * REAL and V86 addresses are specified with a '&' prefix, PROT addresses with a '#' prefix,
      * LINEAR addresses with '%', and PHYSICAL addresses with '%%'.
      */
-    Debuggerx86.ADDRTYPE = {
+    DebuggerX86.ADDRTYPE = {
         NONE:       0x00,
         REAL:       0x01,
         PROT:       0x02,
@@ -89395,7 +89396,7 @@ if (DEBUGGER) {
      * PMBTYPE_USED (see cpu.inc), MCBOWNER_SYSTEM (see dosapi.inc), and the names that DEBUG.COM's DM command
      * displays for each block type (a PMB type, an owner, or an MCB type; see MA_TYPES in dbgdev.asm).
      */
-    Debuggerx86.BASICDOS = {
+    DebuggerX86.BASICDOS = {
         DD_LIST:    0x50A,
         CPU_ARENA:  0x514,
         LIN_BASE:   0xC0000000,     // with paging, the linear address of physical memory
@@ -89416,7 +89417,7 @@ if (DEBUGGER) {
      * NOTE: While this list started alphabetical, there are a few wrinkles; eg, POPA/POPF/PUSHF/PUSHA are
      * sequential to make it easier to detect instructions that require a D suffix when the operand size is 32 bits.
      */
-    Debuggerx86.INS = {
+    DebuggerX86.INS = {
         NONE:   0,   AAA:    1,   AAD:    2,   AAM:    3,   AAS:    4,   ADC:    5,   ADD:    6,   AND:    7,
         ARPL:   8,   AS:     9,   BOUND:  10,  BSF:    11,  BSR:    12,  BT:     13,  BTC:    14,  BTR:    15,
         BTS:    16,  CALL:   17,  CBW:    18,  CLC:    19,  CLD:    20,  CLI:    21,  CLTS:   22,  CMC:    23,
@@ -89445,7 +89446,7 @@ if (DEBUGGER) {
     /**
      * CPU instruction names (mnemonics), indexed by CPU instruction ordinal (above)
      */
-    Debuggerx86.INS_NAMES = [
+    DebuggerX86.INS_NAMES = [
         "INVALID","AAA",    "AAD",    "AAM",    "AAS",    "ADC",    "ADD",    "AND",
         "ARPL",   "AS:",    "BOUND",  "BSF",    "BSR",    "BT",     "BTC",    "BTR",
         "BTS",    "CALL",   "CBW",    "CLC",    "CLD",    "CLI",    "CLTS",   "CMC",
@@ -89492,7 +89493,7 @@ if (DEBUGGER) {
      * Also, unlike the CPU instructions, there is no NONE ("INVALID") instruction; if an ESC instruction
      * can't be decoded as a valid FPU instruction, then it should remain an ESC instruction.
      */
-    Debuggerx86.FINS = {
+    DebuggerX86.FINS = {
         FLD:    0,   FST:    1,   FSTP:   2,   FXCH:   3,   FILD:   4,   FIST:   5,   FISTP:  6,   FBLD:   7,
         FBSTP:  8,   FADD:   9,   FADDP:  10,  FIADD:  11,  FSUB:   12,  FSUBP:  13,  FISUB:  14,  FSUBR:  15,
         FSUBRP: 16,  FISUBR: 17,  FMUL:   18,  FMULP:  19,  FIMUL:  20,  FDIV:   21,  FDIVP:  22,  FIDIV:  23,
@@ -89509,7 +89510,7 @@ if (DEBUGGER) {
     /**
      * FPU instruction names (mnemonics), indexed by FPU instruction ordinal (above)
      */
-    Debuggerx86.FINS_NAMES = [
+    DebuggerX86.FINS_NAMES = [
         "FLD",    "FST",    "FSTP",   "FXCH",   "FILD",   "FIST",   "FISTP",  "FBLD",
         "FBSTP",  "FADD",   "FADDP",  "FIADD",  "FSUB",   "FSUBP",  "FISUB",  "FSUBR",
         "FSUBRP", "FISUBR", "FMUL",   "FMULP",  "FIMUL",  "FDIV",   "FDIVP",  "FIDIV",
@@ -89523,60 +89524,60 @@ if (DEBUGGER) {
         "FSTSWAX"
     ];
 
-    Debuggerx86.FPU_TAGS = ["VALID", "ZERO ", "SPEC ", "EMPTY"];
+    DebuggerX86.FPU_TAGS = ["VALID", "ZERO ", "SPEC ", "EMPTY"];
 
-    Debuggerx86.CPU_8086  = 0;
-    Debuggerx86.CPU_80186 = 1;
-    Debuggerx86.CPU_80286 = 2;
-    Debuggerx86.CPU_80386 = 3;
-    Debuggerx86.CPUS = [8086, 80186, 80286, 80386];
+    DebuggerX86.CPU_8086  = 0;
+    DebuggerX86.CPU_80186 = 1;
+    DebuggerX86.CPU_80286 = 2;
+    DebuggerX86.CPU_80386 = 3;
+    DebuggerX86.CPUS = [8086, 80186, 80286, 80386];
 
     /**
      * ModRM masks and definitions
      */
-    Debuggerx86.REG_AL         = 0x00;          // bits 0-2 are standard Reg encodings
-    Debuggerx86.REG_CL         = 0x01;
-    Debuggerx86.REG_DL         = 0x02;
-    Debuggerx86.REG_BL         = 0x03;
-    Debuggerx86.REG_AH         = 0x04;
-    Debuggerx86.REG_CH         = 0x05;
-    Debuggerx86.REG_DH         = 0x06;
-    Debuggerx86.REG_BH         = 0x07;
-    Debuggerx86.REG_AX         = 0x08;
-    Debuggerx86.REG_CX         = 0x09;
-    Debuggerx86.REG_DX         = 0x0A;
-    Debuggerx86.REG_BX         = 0x0B;
-    Debuggerx86.REG_SP         = 0x0C;
-    Debuggerx86.REG_BP         = 0x0D;
-    Debuggerx86.REG_SI         = 0x0E;
-    Debuggerx86.REG_DI         = 0x0F;
-    Debuggerx86.REG_SEG        = 0x10;
-    Debuggerx86.REG_IP         = 0x16;
-    Debuggerx86.REG_PS         = 0x17;
-    Debuggerx86.REG_EAX        = 0x18;
-    Debuggerx86.REG_ECX        = 0x19;
-    Debuggerx86.REG_EDX        = 0x1A;
-    Debuggerx86.REG_EBX        = 0x1B;
-    Debuggerx86.REG_ESP        = 0x1C;
-    Debuggerx86.REG_EBP        = 0x1D;
-    Debuggerx86.REG_ESI        = 0x1E;
-    Debuggerx86.REG_EDI        = 0x1F;
-    Debuggerx86.REG_CR0        = 0x20;
-    Debuggerx86.REG_CR1        = 0x21;
-    Debuggerx86.REG_CR2        = 0x22;
-    Debuggerx86.REG_CR3        = 0x23;
-    Debuggerx86.REG_DR0        = 0x28;
-    Debuggerx86.REG_DR1        = 0x29;
-    Debuggerx86.REG_DR2        = 0x2A;
-    Debuggerx86.REG_DR3        = 0x2B;
-    Debuggerx86.REG_DR6        = 0x2E;
-    Debuggerx86.REG_DR7        = 0x2F;
-    Debuggerx86.REG_TR0        = 0x30;
-    Debuggerx86.REG_TR6        = 0x36;
-    Debuggerx86.REG_TR7        = 0x37;
-    Debuggerx86.REG_EIP        = 0x38;
+    DebuggerX86.REG_AL         = 0x00;          // bits 0-2 are standard Reg encodings
+    DebuggerX86.REG_CL         = 0x01;
+    DebuggerX86.REG_DL         = 0x02;
+    DebuggerX86.REG_BL         = 0x03;
+    DebuggerX86.REG_AH         = 0x04;
+    DebuggerX86.REG_CH         = 0x05;
+    DebuggerX86.REG_DH         = 0x06;
+    DebuggerX86.REG_BH         = 0x07;
+    DebuggerX86.REG_AX         = 0x08;
+    DebuggerX86.REG_CX         = 0x09;
+    DebuggerX86.REG_DX         = 0x0A;
+    DebuggerX86.REG_BX         = 0x0B;
+    DebuggerX86.REG_SP         = 0x0C;
+    DebuggerX86.REG_BP         = 0x0D;
+    DebuggerX86.REG_SI         = 0x0E;
+    DebuggerX86.REG_DI         = 0x0F;
+    DebuggerX86.REG_SEG        = 0x10;
+    DebuggerX86.REG_IP         = 0x16;
+    DebuggerX86.REG_PS         = 0x17;
+    DebuggerX86.REG_EAX        = 0x18;
+    DebuggerX86.REG_ECX        = 0x19;
+    DebuggerX86.REG_EDX        = 0x1A;
+    DebuggerX86.REG_EBX        = 0x1B;
+    DebuggerX86.REG_ESP        = 0x1C;
+    DebuggerX86.REG_EBP        = 0x1D;
+    DebuggerX86.REG_ESI        = 0x1E;
+    DebuggerX86.REG_EDI        = 0x1F;
+    DebuggerX86.REG_CR0        = 0x20;
+    DebuggerX86.REG_CR1        = 0x21;
+    DebuggerX86.REG_CR2        = 0x22;
+    DebuggerX86.REG_CR3        = 0x23;
+    DebuggerX86.REG_DR0        = 0x28;
+    DebuggerX86.REG_DR1        = 0x29;
+    DebuggerX86.REG_DR2        = 0x2A;
+    DebuggerX86.REG_DR3        = 0x2B;
+    DebuggerX86.REG_DR6        = 0x2E;
+    DebuggerX86.REG_DR7        = 0x2F;
+    DebuggerX86.REG_TR0        = 0x30;
+    DebuggerX86.REG_TR6        = 0x36;
+    DebuggerX86.REG_TR7        = 0x37;
+    DebuggerX86.REG_EIP        = 0x38;
 
-    Debuggerx86.REGS = [
+    DebuggerX86.REGS = [
         "AL",  "CL",  "DL",  "BL",  "AH",  "CH",  "DH",  "BH",
         "AX",  "CX",  "DX",  "BX",  "SP",  "BP",  "SI",  "DI",
         "ES",  "CS",  "SS",  "DS",  "FS",  "GS",  "IP",  "PS",
@@ -89587,30 +89588,30 @@ if (DEBUGGER) {
         "EIP"
     ];
 
-    Debuggerx86.REG_ES         = 0x00;          // bits 0-1 are standard SegReg encodings
-    Debuggerx86.REG_CS         = 0x01;
-    Debuggerx86.REG_SS         = 0x02;
-    Debuggerx86.REG_DS         = 0x03;
-    Debuggerx86.REG_FS         = 0x04;
-    Debuggerx86.REG_GS         = 0x05;
-    Debuggerx86.REG_UNKNOWN    = 0x00;
+    DebuggerX86.REG_ES         = 0x00;          // bits 0-1 are standard SegReg encodings
+    DebuggerX86.REG_CS         = 0x01;
+    DebuggerX86.REG_SS         = 0x02;
+    DebuggerX86.REG_DS         = 0x03;
+    DebuggerX86.REG_FS         = 0x04;
+    DebuggerX86.REG_GS         = 0x05;
+    DebuggerX86.REG_UNKNOWN    = 0x00;
 
-    Debuggerx86.MOD_NODISP     = 0x00;          // use RM below, no displacement
-    Debuggerx86.MOD_DISP8      = 0x01;          // use RM below + 8-bit displacement
-    Debuggerx86.MOD_DISP16     = 0x02;          // use RM below + 16-bit displacement
-    Debuggerx86.MOD_REGISTER   = 0x03;          // use REG above
+    DebuggerX86.MOD_NODISP     = 0x00;          // use RM below, no displacement
+    DebuggerX86.MOD_DISP8      = 0x01;          // use RM below + 8-bit displacement
+    DebuggerX86.MOD_DISP16     = 0x02;          // use RM below + 16-bit displacement
+    DebuggerX86.MOD_REGISTER   = 0x03;          // use REG above
 
-    Debuggerx86.RM_BXSI        = 0x00;
-    Debuggerx86.RM_BXDI        = 0x01;
-    Debuggerx86.RM_BPSI        = 0x02;
-    Debuggerx86.RM_BPDI        = 0x03;
-    Debuggerx86.RM_SI          = 0x04;
-    Debuggerx86.RM_DI          = 0x05;
-    Debuggerx86.RM_BP          = 0x06;
-    Debuggerx86.RM_IMMOFF      = Debuggerx86.RM_BP;       // only if MOD_NODISP
-    Debuggerx86.RM_BX          = 0x07;
+    DebuggerX86.RM_BXSI        = 0x00;
+    DebuggerX86.RM_BXDI        = 0x01;
+    DebuggerX86.RM_BPSI        = 0x02;
+    DebuggerX86.RM_BPDI        = 0x03;
+    DebuggerX86.RM_SI          = 0x04;
+    DebuggerX86.RM_DI          = 0x05;
+    DebuggerX86.RM_BP          = 0x06;
+    DebuggerX86.RM_IMMOFF      = DebuggerX86.RM_BP;       // only if MOD_NODISP
+    DebuggerX86.RM_BX          = 0x07;
 
-    Debuggerx86.RMS = [
+    DebuggerX86.RMS = [
         "BX+SI", "BX+DI", "BP+SI", "BP+DI", "SI",    "DI",    "BP",    "BX",
         "EAX",   "ECX",   "EDX",   "EBX",   "ESP",   "EBP",   "ESI",   "EDI"
     ];
@@ -89621,24 +89622,24 @@ if (DEBUGGER) {
      * Note that the letters in () in the comments refer to Intel's
      * nomenclature used in Appendix A of the 80386 Programmers Reference Manual.
      */
-    Debuggerx86.TYPE_SIZE      = 0x000F;        // size field
-    Debuggerx86.TYPE_MODE      = 0x00F0;        // mode field
-    Debuggerx86.TYPE_IREG      = 0x0F00;        // implied register field
-    Debuggerx86.TYPE_OTHER     = 0xF000;        // "other" field
+    DebuggerX86.TYPE_SIZE      = 0x000F;        // size field
+    DebuggerX86.TYPE_MODE      = 0x00F0;        // mode field
+    DebuggerX86.TYPE_IREG      = 0x0F00;        // implied register field
+    DebuggerX86.TYPE_OTHER     = 0xF000;        // "other" field
 
     /**
      * TYPE_SIZE values.  Some definitions use duplicate values when the operands are the
      * same size and the Debugger doesn't need to make a distinction.
      */
-    Debuggerx86.TYPE_NONE      = 0x0000;        //     (all other TYPE fields ignored)
-    Debuggerx86.TYPE_BYTE      = 0x0001;        // (b) byte, regardless of operand size
-    Debuggerx86.TYPE_SBYTE     = 0x0002;        //     byte sign-extended to word
-    Debuggerx86.TYPE_SHORT     = 0x0003;        // (w) 16-bit value
-    Debuggerx86.TYPE_WORD      = 0x0004;        // (v) 16-bit or 32-bit value
-    Debuggerx86.TYPE_LONG      = 0x0005;        // (d) 32-bit value
-    Debuggerx86.TYPE_SEGP      = 0x0006;        // (p) 32-bit or 48-bit pointer
-    Debuggerx86.TYPE_FARP      = 0x0007;        // (p) 32-bit or 48-bit pointer for JMP/CALL
-    Debuggerx86.TYPE_PREFIX    = 0x0008;        //     (treat similarly to TYPE_NONE)
+    DebuggerX86.TYPE_NONE      = 0x0000;        //     (all other TYPE fields ignored)
+    DebuggerX86.TYPE_BYTE      = 0x0001;        // (b) byte, regardless of operand size
+    DebuggerX86.TYPE_SBYTE     = 0x0002;        //     byte sign-extended to word
+    DebuggerX86.TYPE_SHORT     = 0x0003;        // (w) 16-bit value
+    DebuggerX86.TYPE_WORD      = 0x0004;        // (v) 16-bit or 32-bit value
+    DebuggerX86.TYPE_LONG      = 0x0005;        // (d) 32-bit value
+    DebuggerX86.TYPE_SEGP      = 0x0006;        // (p) 32-bit or 48-bit pointer
+    DebuggerX86.TYPE_FARP      = 0x0007;        // (p) 32-bit or 48-bit pointer for JMP/CALL
+    DebuggerX86.TYPE_PREFIX    = 0x0008;        //     (treat similarly to TYPE_NONE)
     /**
      * The remaining TYPE_SIZE values are for the FPU.  Note that there are not enough values
      * within this nibble for every type to have a unique value, so to differentiate between two
@@ -89647,81 +89648,81 @@ if (DEBUGGER) {
      * so-called "word-integer"); since a word-integer is always 16 bits, we specify TYPE_SHORT,
      * which the Debugger should display as "INT16" for FI* instructions.
      */
-    Debuggerx86.TYPE_ST        = 0x0009;        //     FPU ST (implicit stack top)
-    Debuggerx86.TYPE_STREG     = 0x000A;        //     FPU ST (explicit stack register, relative to top)
-    Debuggerx86.TYPE_SINT      = 0x000B;        //     FPU SI (short-integer; 32-bit); displayed as "INT32"
-    Debuggerx86.TYPE_SREAL     = 0x000B;        //     FPU SR (short-real; 32-bit); displayed as "REAL32"
-    Debuggerx86.TYPE_LINT      = 0x000C;        //     FPU LI (long-integer; 64-bit); displayed as "INT64"
-    Debuggerx86.TYPE_LREAL     = 0x000C;        //     FPU LR (long-real; 64-bit); displayed as "REAL64"
-    Debuggerx86.TYPE_TREAL     = 0x000D;        //     FPU TR (temp-real; 80-bit); displayed as "REAL80"
-    Debuggerx86.TYPE_BCD80     = 0x000E;        //     FPU PD (packed-decimal; 18 BCD digits in 80 bits, bits 72-78 unused, sign in bit 79); displayed as "BCD80"
-    Debuggerx86.TYPE_ENV       = 0x000F;        //     FPU ENV (environment; 14 bytes in real-mode, 28 bytes in protected-mode)
-    Debuggerx86.TYPE_FPU       = 0x000F;        //     FPU SAVE (save/restore; 94 bytes in real-mode, 108 bytes in protected-mode)
+    DebuggerX86.TYPE_ST        = 0x0009;        //     FPU ST (implicit stack top)
+    DebuggerX86.TYPE_STREG     = 0x000A;        //     FPU ST (explicit stack register, relative to top)
+    DebuggerX86.TYPE_SINT      = 0x000B;        //     FPU SI (short-integer; 32-bit); displayed as "INT32"
+    DebuggerX86.TYPE_SREAL     = 0x000B;        //     FPU SR (short-real; 32-bit); displayed as "REAL32"
+    DebuggerX86.TYPE_LINT      = 0x000C;        //     FPU LI (long-integer; 64-bit); displayed as "INT64"
+    DebuggerX86.TYPE_LREAL     = 0x000C;        //     FPU LR (long-real; 64-bit); displayed as "REAL64"
+    DebuggerX86.TYPE_TREAL     = 0x000D;        //     FPU TR (temp-real; 80-bit); displayed as "REAL80"
+    DebuggerX86.TYPE_BCD80     = 0x000E;        //     FPU PD (packed-decimal; 18 BCD digits in 80 bits, bits 72-78 unused, sign in bit 79); displayed as "BCD80"
+    DebuggerX86.TYPE_ENV       = 0x000F;        //     FPU ENV (environment; 14 bytes in real-mode, 28 bytes in protected-mode)
+    DebuggerX86.TYPE_FPU       = 0x000F;        //     FPU SAVE (save/restore; 94 bytes in real-mode, 108 bytes in protected-mode)
 
     /**
      * TYPE_MODE values.  Order is somewhat important, as all values implying the presence
      * of a ModRM byte are assumed to be >= TYPE_MODRM.
      */
-    Debuggerx86.TYPE_IMM       = 0x0000;        // (I) immediate data
-    Debuggerx86.TYPE_ONE       = 0x0010;        //     implicit 1 (eg, shifts/rotates)
-    Debuggerx86.TYPE_IMMOFF    = 0x0020;        // (A) immediate offset
-    Debuggerx86.TYPE_IMMREL    = 0x0030;        // (J) immediate relative
-    Debuggerx86.TYPE_DSSI      = 0x0040;        // (X) memory addressed by DS:SI
-    Debuggerx86.TYPE_ESDI      = 0x0050;        // (Y) memory addressed by ES:DI
-    Debuggerx86.TYPE_IMPREG    = 0x0060;        //     implicit register in TYPE_IREG
-    Debuggerx86.TYPE_IMPSEG    = 0x0070;        //     implicit segment reg in TYPE_IREG
-    Debuggerx86.TYPE_MODRM     = 0x0080;        // (E) standard ModRM decoding
-    Debuggerx86.TYPE_MODMEM    = 0x0090;        // (M) ModRM refers to memory only
-    Debuggerx86.TYPE_MODREG    = 0x00A0;        // (R) ModRM refers to register only
-    Debuggerx86.TYPE_REG       = 0x00B0;        // (G) standard Reg decoding
-    Debuggerx86.TYPE_SEGREG    = 0x00C0;        // (S) Reg selects segment register
-    Debuggerx86.TYPE_CTLREG    = 0x00D0;        // (C) Reg selects control register
-    Debuggerx86.TYPE_DBGREG    = 0x00E0;        // (D) Reg selects debug register
-    Debuggerx86.TYPE_TSTREG    = 0x00F0;        // (T) Reg selects test register
+    DebuggerX86.TYPE_IMM       = 0x0000;        // (I) immediate data
+    DebuggerX86.TYPE_ONE       = 0x0010;        //     implicit 1 (eg, shifts/rotates)
+    DebuggerX86.TYPE_IMMOFF    = 0x0020;        // (A) immediate offset
+    DebuggerX86.TYPE_IMMREL    = 0x0030;        // (J) immediate relative
+    DebuggerX86.TYPE_DSSI      = 0x0040;        // (X) memory addressed by DS:SI
+    DebuggerX86.TYPE_ESDI      = 0x0050;        // (Y) memory addressed by ES:DI
+    DebuggerX86.TYPE_IMPREG    = 0x0060;        //     implicit register in TYPE_IREG
+    DebuggerX86.TYPE_IMPSEG    = 0x0070;        //     implicit segment reg in TYPE_IREG
+    DebuggerX86.TYPE_MODRM     = 0x0080;        // (E) standard ModRM decoding
+    DebuggerX86.TYPE_MODMEM    = 0x0090;        // (M) ModRM refers to memory only
+    DebuggerX86.TYPE_MODREG    = 0x00A0;        // (R) ModRM refers to register only
+    DebuggerX86.TYPE_REG       = 0x00B0;        // (G) standard Reg decoding
+    DebuggerX86.TYPE_SEGREG    = 0x00C0;        // (S) Reg selects segment register
+    DebuggerX86.TYPE_CTLREG    = 0x00D0;        // (C) Reg selects control register
+    DebuggerX86.TYPE_DBGREG    = 0x00E0;        // (D) Reg selects debug register
+    DebuggerX86.TYPE_TSTREG    = 0x00F0;        // (T) Reg selects test register
 
     /**
      * TYPE_IREG values, based on the REG_* constants.
      * For convenience, they include TYPE_IMPREG or TYPE_IMPSEG as appropriate.
      */
-    Debuggerx86.TYPE_AL = (Debuggerx86.REG_AL << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_CL = (Debuggerx86.REG_CL << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_DL = (Debuggerx86.REG_DL << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_BL = (Debuggerx86.REG_BL << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_AH = (Debuggerx86.REG_AH << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_CH = (Debuggerx86.REG_CH << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_DH = (Debuggerx86.REG_DH << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_BH = (Debuggerx86.REG_BH << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_BYTE);
-    Debuggerx86.TYPE_AX = (Debuggerx86.REG_AX << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_CX = (Debuggerx86.REG_CX << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_DX = (Debuggerx86.REG_DX << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_BX = (Debuggerx86.REG_BX << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_SP = (Debuggerx86.REG_SP << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_BP = (Debuggerx86.REG_BP << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_SI = (Debuggerx86.REG_SI << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_DI = (Debuggerx86.REG_DI << 8 | Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_WORD);
-    Debuggerx86.TYPE_ES = (Debuggerx86.REG_ES << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
-    Debuggerx86.TYPE_CS = (Debuggerx86.REG_CS << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
-    Debuggerx86.TYPE_SS = (Debuggerx86.REG_SS << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
-    Debuggerx86.TYPE_DS = (Debuggerx86.REG_DS << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
-    Debuggerx86.TYPE_FS = (Debuggerx86.REG_FS << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
-    Debuggerx86.TYPE_GS = (Debuggerx86.REG_GS << 8 | Debuggerx86.TYPE_IMPSEG | Debuggerx86.TYPE_SHORT);
+    DebuggerX86.TYPE_AL = (DebuggerX86.REG_AL << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_CL = (DebuggerX86.REG_CL << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_DL = (DebuggerX86.REG_DL << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_BL = (DebuggerX86.REG_BL << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_AH = (DebuggerX86.REG_AH << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_CH = (DebuggerX86.REG_CH << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_DH = (DebuggerX86.REG_DH << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_BH = (DebuggerX86.REG_BH << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_BYTE);
+    DebuggerX86.TYPE_AX = (DebuggerX86.REG_AX << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_CX = (DebuggerX86.REG_CX << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_DX = (DebuggerX86.REG_DX << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_BX = (DebuggerX86.REG_BX << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_SP = (DebuggerX86.REG_SP << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_BP = (DebuggerX86.REG_BP << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_SI = (DebuggerX86.REG_SI << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_DI = (DebuggerX86.REG_DI << 8 | DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_WORD);
+    DebuggerX86.TYPE_ES = (DebuggerX86.REG_ES << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
+    DebuggerX86.TYPE_CS = (DebuggerX86.REG_CS << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
+    DebuggerX86.TYPE_SS = (DebuggerX86.REG_SS << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
+    DebuggerX86.TYPE_DS = (DebuggerX86.REG_DS << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
+    DebuggerX86.TYPE_FS = (DebuggerX86.REG_FS << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
+    DebuggerX86.TYPE_GS = (DebuggerX86.REG_GS << 8 | DebuggerX86.TYPE_IMPSEG | DebuggerX86.TYPE_SHORT);
 
     /**
      * TYPE_OTHER bit definitions
      */
-    Debuggerx86.TYPE_IN    = 0x1000;            // operand is input
-    Debuggerx86.TYPE_OUT   = 0x2000;            // operand is output
-    Debuggerx86.TYPE_BOTH  = (Debuggerx86.TYPE_IN | Debuggerx86.TYPE_OUT);
-    Debuggerx86.TYPE_8086  = (Debuggerx86.CPU_8086 << 14);
-    Debuggerx86.TYPE_8087  = Debuggerx86.TYPE_8086;
-    Debuggerx86.TYPE_80186 = (Debuggerx86.CPU_80186 << 14);
-    Debuggerx86.TYPE_80286 = (Debuggerx86.CPU_80286 << 14);
-    Debuggerx86.TYPE_80287 = Debuggerx86.TYPE_80286;
-    Debuggerx86.TYPE_80386 = (Debuggerx86.CPU_80386 << 14);
-    Debuggerx86.TYPE_80387 = Debuggerx86.TYPE_80386;
-    Debuggerx86.TYPE_CPU_SHIFT = 14;
+    DebuggerX86.TYPE_IN    = 0x1000;            // operand is input
+    DebuggerX86.TYPE_OUT   = 0x2000;            // operand is output
+    DebuggerX86.TYPE_BOTH  = (DebuggerX86.TYPE_IN | DebuggerX86.TYPE_OUT);
+    DebuggerX86.TYPE_8086  = (DebuggerX86.CPU_8086 << 14);
+    DebuggerX86.TYPE_8087  = DebuggerX86.TYPE_8086;
+    DebuggerX86.TYPE_80186 = (DebuggerX86.CPU_80186 << 14);
+    DebuggerX86.TYPE_80286 = (DebuggerX86.CPU_80286 << 14);
+    DebuggerX86.TYPE_80287 = DebuggerX86.TYPE_80286;
+    DebuggerX86.TYPE_80386 = (DebuggerX86.CPU_80386 << 14);
+    DebuggerX86.TYPE_80387 = DebuggerX86.TYPE_80386;
+    DebuggerX86.TYPE_CPU_SHIFT = 14;
 
-    Debuggerx86.HISTORY_LIMIT = DEBUG? 100000 : 1000;
+    DebuggerX86.HISTORY_LIMIT = DEBUG? 100000 : 1000;
 
     /**
      * Opcode 0x0F has a distinguished history:
@@ -89734,13 +89735,13 @@ if (DEBUGGER) {
      * opcode appropriately, by setting the opcode's entry in aaOpDescs accordingly.  0x0F in aaOpDescs points
      * to the 8086 table: aOpDescPopCS.
      *
-     * Note that we must NOT modify aaOpDescs directly.  this.aaOpDescs will point to Debuggerx86.aaOpDescs
+     * Note that we must NOT modify aaOpDescs directly.  this.aaOpDescs will point to DebuggerX86.aaOpDescs
      * if the processor is an 8086, because that's the processor that the hard-coded contents of the table
      * represent; for all other processors, this.aaOpDescs will contain a copy of the table that we can modify.
      */
-    Debuggerx86.aOpDescPopCS     = [Debuggerx86.INS.POP,  Debuggerx86.TYPE_CS   | Debuggerx86.TYPE_OUT];
-    Debuggerx86.aOpDescUndefined = [Debuggerx86.INS.NONE, Debuggerx86.TYPE_NONE];
-    Debuggerx86.aOpDesc0F        = [Debuggerx86.INS.OP0F, Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_BOTH];
+    DebuggerX86.aOpDescPopCS     = [DebuggerX86.INS.POP,  DebuggerX86.TYPE_CS   | DebuggerX86.TYPE_OUT];
+    DebuggerX86.aOpDescUndefined = [DebuggerX86.INS.NONE, DebuggerX86.TYPE_NONE];
+    DebuggerX86.aOpDesc0F        = [DebuggerX86.INS.OP0F, DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_BOTH];
 
     /**
      * The aaOpDescs array is indexed by opcode, and each element is a sub-array (aOpDesc) that describes
@@ -89755,698 +89756,698 @@ if (DEBUGGER) {
      * present (or contains zero), the opcode has no (or only implied) operands; if [2] is not present, the
      * opcode has only a single operand.  And so on.
      */
-    Debuggerx86.aaOpDescs = [
-    /* 0x00 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x01 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x02 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x03 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x04 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x05 */ [Debuggerx86.INS.ADD,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x06 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_ES     | Debuggerx86.TYPE_IN],
-    /* 0x07 */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_ES     | Debuggerx86.TYPE_OUT],
+    DebuggerX86.aaOpDescs = [
+    /* 0x00 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x01 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x02 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x03 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x04 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x05 */ [DebuggerX86.INS.ADD,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x06 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_ES     | DebuggerX86.TYPE_IN],
+    /* 0x07 */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_ES     | DebuggerX86.TYPE_OUT],
 
-    /* 0x08 */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x09 */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x0A */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x0B */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x0C */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x0D */ [Debuggerx86.INS.OR,    Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x0E */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_CS     | Debuggerx86.TYPE_IN],
-    /* 0x0F */ Debuggerx86.aOpDescPopCS,
+    /* 0x08 */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x09 */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x0A */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x0B */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x0C */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x0D */ [DebuggerX86.INS.OR,    DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x0E */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_CS     | DebuggerX86.TYPE_IN],
+    /* 0x0F */ DebuggerX86.aOpDescPopCS,
 
-    /* 0x10 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x11 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x12 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x13 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x14 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x15 */ [Debuggerx86.INS.ADC,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x16 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_SS     | Debuggerx86.TYPE_IN],
-    /* 0x17 */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_SS     | Debuggerx86.TYPE_OUT],
+    /* 0x10 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x11 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x12 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x13 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x14 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x15 */ [DebuggerX86.INS.ADC,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x16 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_SS     | DebuggerX86.TYPE_IN],
+    /* 0x17 */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_SS     | DebuggerX86.TYPE_OUT],
 
-    /* 0x18 */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x19 */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x1A */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x1B */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x1C */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x1D */ [Debuggerx86.INS.SBB,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x1E */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_DS     | Debuggerx86.TYPE_IN],
-    /* 0x1F */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_DS     | Debuggerx86.TYPE_OUT],
+    /* 0x18 */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x19 */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x1A */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x1B */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x1C */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x1D */ [DebuggerX86.INS.SBB,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x1E */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_DS     | DebuggerX86.TYPE_IN],
+    /* 0x1F */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_DS     | DebuggerX86.TYPE_OUT],
 
-    /* 0x20 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x21 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x22 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x23 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x24 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x25 */ [Debuggerx86.INS.AND,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x26 */ [Debuggerx86.INS.ES,    Debuggerx86.TYPE_PREFIX],
-    /* 0x27 */ [Debuggerx86.INS.DAA],
+    /* 0x20 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x21 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x22 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x23 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x24 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x25 */ [DebuggerX86.INS.AND,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x26 */ [DebuggerX86.INS.ES,    DebuggerX86.TYPE_PREFIX],
+    /* 0x27 */ [DebuggerX86.INS.DAA],
 
-    /* 0x28 */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x29 */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x2A */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x2B */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x2C */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x2D */ [Debuggerx86.INS.SUB,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x2E */ [Debuggerx86.INS.CS,    Debuggerx86.TYPE_PREFIX],
-    /* 0x2F */ [Debuggerx86.INS.DAS],
+    /* 0x28 */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x29 */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x2A */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x2B */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x2C */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x2D */ [DebuggerX86.INS.SUB,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x2E */ [DebuggerX86.INS.CS,    DebuggerX86.TYPE_PREFIX],
+    /* 0x2F */ [DebuggerX86.INS.DAS],
 
-    /* 0x30 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x31 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x32 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x33 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x34 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x35 */ [Debuggerx86.INS.XOR,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x36 */ [Debuggerx86.INS.SS,    Debuggerx86.TYPE_PREFIX],
-    /* 0x37 */ [Debuggerx86.INS.AAA],
+    /* 0x30 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x31 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x32 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x33 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x34 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x35 */ [DebuggerX86.INS.XOR,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x36 */ [DebuggerX86.INS.SS,    DebuggerX86.TYPE_PREFIX],
+    /* 0x37 */ [DebuggerX86.INS.AAA],
 
-    /* 0x38 */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x39 */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x3A */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x3B */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x3C */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x3D */ [Debuggerx86.INS.CMP,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x3E */ [Debuggerx86.INS.DS,    Debuggerx86.TYPE_PREFIX],
-    /* 0x3F */ [Debuggerx86.INS.AAS],
+    /* 0x38 */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x39 */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x3A */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x3B */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x3C */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x3D */ [DebuggerX86.INS.CMP,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x3E */ [DebuggerX86.INS.DS,    DebuggerX86.TYPE_PREFIX],
+    /* 0x3F */ [DebuggerX86.INS.AAS],
 
-    /* 0x40 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH],
-    /* 0x41 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_CX     | Debuggerx86.TYPE_BOTH],
-    /* 0x42 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_BOTH],
-    /* 0x43 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_BX     | Debuggerx86.TYPE_BOTH],
-    /* 0x44 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_SP     | Debuggerx86.TYPE_BOTH],
-    /* 0x45 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_BP     | Debuggerx86.TYPE_BOTH],
-    /* 0x46 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_SI     | Debuggerx86.TYPE_BOTH],
-    /* 0x47 */ [Debuggerx86.INS.INC,   Debuggerx86.TYPE_DI     | Debuggerx86.TYPE_BOTH],
+    /* 0x40 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH],
+    /* 0x41 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_CX     | DebuggerX86.TYPE_BOTH],
+    /* 0x42 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_BOTH],
+    /* 0x43 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_BX     | DebuggerX86.TYPE_BOTH],
+    /* 0x44 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_SP     | DebuggerX86.TYPE_BOTH],
+    /* 0x45 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_BP     | DebuggerX86.TYPE_BOTH],
+    /* 0x46 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_SI     | DebuggerX86.TYPE_BOTH],
+    /* 0x47 */ [DebuggerX86.INS.INC,   DebuggerX86.TYPE_DI     | DebuggerX86.TYPE_BOTH],
 
-    /* 0x48 */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH],
-    /* 0x49 */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_CX     | Debuggerx86.TYPE_BOTH],
-    /* 0x4A */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_BOTH],
-    /* 0x4B */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_BX     | Debuggerx86.TYPE_BOTH],
-    /* 0x4C */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_SP     | Debuggerx86.TYPE_BOTH],
-    /* 0x4D */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_BP     | Debuggerx86.TYPE_BOTH],
-    /* 0x4E */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_SI     | Debuggerx86.TYPE_BOTH],
-    /* 0x4F */ [Debuggerx86.INS.DEC,   Debuggerx86.TYPE_DI     | Debuggerx86.TYPE_BOTH],
+    /* 0x48 */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH],
+    /* 0x49 */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_CX     | DebuggerX86.TYPE_BOTH],
+    /* 0x4A */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_BOTH],
+    /* 0x4B */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_BX     | DebuggerX86.TYPE_BOTH],
+    /* 0x4C */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_SP     | DebuggerX86.TYPE_BOTH],
+    /* 0x4D */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_BP     | DebuggerX86.TYPE_BOTH],
+    /* 0x4E */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_SI     | DebuggerX86.TYPE_BOTH],
+    /* 0x4F */ [DebuggerX86.INS.DEC,   DebuggerX86.TYPE_DI     | DebuggerX86.TYPE_BOTH],
 
-    /* 0x50 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_IN],
-    /* 0x51 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_CX     | Debuggerx86.TYPE_IN],
-    /* 0x52 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_IN],
-    /* 0x53 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_BX     | Debuggerx86.TYPE_IN],
-    /* 0x54 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_SP     | Debuggerx86.TYPE_IN],
-    /* 0x55 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_BP     | Debuggerx86.TYPE_IN],
-    /* 0x56 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_SI     | Debuggerx86.TYPE_IN],
-    /* 0x57 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_DI     | Debuggerx86.TYPE_IN],
+    /* 0x50 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_IN],
+    /* 0x51 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_CX     | DebuggerX86.TYPE_IN],
+    /* 0x52 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_IN],
+    /* 0x53 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_BX     | DebuggerX86.TYPE_IN],
+    /* 0x54 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_SP     | DebuggerX86.TYPE_IN],
+    /* 0x55 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_BP     | DebuggerX86.TYPE_IN],
+    /* 0x56 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_SI     | DebuggerX86.TYPE_IN],
+    /* 0x57 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_DI     | DebuggerX86.TYPE_IN],
 
-    /* 0x58 */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT],
-    /* 0x59 */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_CX     | Debuggerx86.TYPE_OUT],
-    /* 0x5A */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_OUT],
-    /* 0x5B */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_BX     | Debuggerx86.TYPE_OUT],
-    /* 0x5C */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_SP     | Debuggerx86.TYPE_OUT],
-    /* 0x5D */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_BP     | Debuggerx86.TYPE_OUT],
-    /* 0x5E */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_SI     | Debuggerx86.TYPE_OUT],
-    /* 0x5F */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_DI     | Debuggerx86.TYPE_OUT],
+    /* 0x58 */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT],
+    /* 0x59 */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_CX     | DebuggerX86.TYPE_OUT],
+    /* 0x5A */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_OUT],
+    /* 0x5B */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_BX     | DebuggerX86.TYPE_OUT],
+    /* 0x5C */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_SP     | DebuggerX86.TYPE_OUT],
+    /* 0x5D */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_BP     | DebuggerX86.TYPE_OUT],
+    /* 0x5E */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_SI     | DebuggerX86.TYPE_OUT],
+    /* 0x5F */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_DI     | DebuggerX86.TYPE_OUT],
 
-    /* 0x60 */ [Debuggerx86.INS.PUSHA, Debuggerx86.TYPE_NONE   | Debuggerx86.TYPE_80186],
-    /* 0x61 */ [Debuggerx86.INS.POPA,  Debuggerx86.TYPE_NONE   | Debuggerx86.TYPE_80186],
-    /* 0x62 */ [Debuggerx86.INS.BOUND, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x63 */ [Debuggerx86.INS.ARPL,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0x64 */ [Debuggerx86.INS.FS,    Debuggerx86.TYPE_PREFIX | Debuggerx86.TYPE_80386],
-    /* 0x65 */ [Debuggerx86.INS.GS,    Debuggerx86.TYPE_PREFIX | Debuggerx86.TYPE_80386],
-    /* 0x66 */ [Debuggerx86.INS.OS,    Debuggerx86.TYPE_PREFIX | Debuggerx86.TYPE_80386],
-    /* 0x67 */ [Debuggerx86.INS.AS,    Debuggerx86.TYPE_PREFIX | Debuggerx86.TYPE_80386],
+    /* 0x60 */ [DebuggerX86.INS.PUSHA, DebuggerX86.TYPE_NONE   | DebuggerX86.TYPE_80186],
+    /* 0x61 */ [DebuggerX86.INS.POPA,  DebuggerX86.TYPE_NONE   | DebuggerX86.TYPE_80186],
+    /* 0x62 */ [DebuggerX86.INS.BOUND, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x63 */ [DebuggerX86.INS.ARPL,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0x64 */ [DebuggerX86.INS.FS,    DebuggerX86.TYPE_PREFIX | DebuggerX86.TYPE_80386],
+    /* 0x65 */ [DebuggerX86.INS.GS,    DebuggerX86.TYPE_PREFIX | DebuggerX86.TYPE_80386],
+    /* 0x66 */ [DebuggerX86.INS.OS,    DebuggerX86.TYPE_PREFIX | DebuggerX86.TYPE_80386],
+    /* 0x67 */ [DebuggerX86.INS.AS,    DebuggerX86.TYPE_PREFIX | DebuggerX86.TYPE_80386],
 
-    /* 0x68 */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80186],
-    /* 0x69 */ [Debuggerx86.INS.IMUL,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x6A */ [Debuggerx86.INS.PUSH,  Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80186],
-    /* 0x6B */ [Debuggerx86.INS.IMUL,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-    /* 0x6C */ [Debuggerx86.INS.INS,   Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_DX    | Debuggerx86.TYPE_IN],
-    /* 0x6D */ [Debuggerx86.INS.INS,   Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_DX    | Debuggerx86.TYPE_IN],
-    /* 0x6E */ [Debuggerx86.INS.OUTS,  Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_IN    | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_DSSI | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x6F */ [Debuggerx86.INS.OUTS,  Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_IN    | Debuggerx86.TYPE_80186, Debuggerx86.TYPE_DSSI | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0x68 */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80186],
+    /* 0x69 */ [DebuggerX86.INS.IMUL,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x6A */ [DebuggerX86.INS.PUSH,  DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80186],
+    /* 0x6B */ [DebuggerX86.INS.IMUL,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+    /* 0x6C */ [DebuggerX86.INS.INS,   DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_DX    | DebuggerX86.TYPE_IN],
+    /* 0x6D */ [DebuggerX86.INS.INS,   DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_DX    | DebuggerX86.TYPE_IN],
+    /* 0x6E */ [DebuggerX86.INS.OUTS,  DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_IN    | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_DSSI | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x6F */ [DebuggerX86.INS.OUTS,  DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_IN    | DebuggerX86.TYPE_80186, DebuggerX86.TYPE_DSSI | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0x70 */ [Debuggerx86.INS.JO,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x71 */ [Debuggerx86.INS.JNO,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x72 */ [Debuggerx86.INS.JC,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x73 */ [Debuggerx86.INS.JNC,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x74 */ [Debuggerx86.INS.JZ,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x75 */ [Debuggerx86.INS.JNZ,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x76 */ [Debuggerx86.INS.JBE,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x77 */ [Debuggerx86.INS.JA,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
+    /* 0x70 */ [DebuggerX86.INS.JO,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x71 */ [DebuggerX86.INS.JNO,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x72 */ [DebuggerX86.INS.JC,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x73 */ [DebuggerX86.INS.JNC,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x74 */ [DebuggerX86.INS.JZ,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x75 */ [DebuggerX86.INS.JNZ,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x76 */ [DebuggerX86.INS.JBE,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x77 */ [DebuggerX86.INS.JA,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
 
-    /* 0x78 */ [Debuggerx86.INS.JS,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x79 */ [Debuggerx86.INS.JNS,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7A */ [Debuggerx86.INS.JP,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7B */ [Debuggerx86.INS.JNP,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7C */ [Debuggerx86.INS.JL,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7D */ [Debuggerx86.INS.JGE,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7E */ [Debuggerx86.INS.JLE,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x7F */ [Debuggerx86.INS.JG,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
+    /* 0x78 */ [DebuggerX86.INS.JS,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x79 */ [DebuggerX86.INS.JNS,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7A */ [DebuggerX86.INS.JP,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7B */ [DebuggerX86.INS.JNP,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7C */ [DebuggerX86.INS.JL,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7D */ [DebuggerX86.INS.JGE,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7E */ [DebuggerX86.INS.JLE,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x7F */ [DebuggerX86.INS.JG,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
 
-    /* 0x80 */ [Debuggerx86.INS.GRP1B, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x81 */ [Debuggerx86.INS.GRP1W, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x82 */ [Debuggerx86.INS.GRP1B, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x83 */ [Debuggerx86.INS.GRP1SW,Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x84 */ [Debuggerx86.INS.TEST,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x85 */ [Debuggerx86.INS.TEST,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_REG   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x86 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-    /* 0x87 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
+    /* 0x80 */ [DebuggerX86.INS.GRP1B, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x81 */ [DebuggerX86.INS.GRP1W, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x82 */ [DebuggerX86.INS.GRP1B, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x83 */ [DebuggerX86.INS.GRP1SW,DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x84 */ [DebuggerX86.INS.TEST,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x85 */ [DebuggerX86.INS.TEST,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_REG   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x86 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+    /* 0x87 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
 
-    /* 0x88 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x89 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x8A */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0x8B */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x8C */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_SEGREG | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0x8D */ [Debuggerx86.INS.LEA,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_WORD ],
-    /* 0x8E */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_SEGREG | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0x8F */ [Debuggerx86.INS.POP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT],
+    /* 0x88 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x89 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x8A */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0x8B */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x8C */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_SEGREG | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0x8D */ [DebuggerX86.INS.LEA,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_WORD ],
+    /* 0x8E */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_SEGREG | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0x8F */ [DebuggerX86.INS.POP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT],
 
-    /* 0x90 */ [Debuggerx86.INS.NOP],
-    /* 0x91 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_CX  | Debuggerx86.TYPE_BOTH],
-    /* 0x92 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_DX  | Debuggerx86.TYPE_BOTH],
-    /* 0x93 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_BX  | Debuggerx86.TYPE_BOTH],
-    /* 0x94 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_SP  | Debuggerx86.TYPE_BOTH],
-    /* 0x95 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_BP  | Debuggerx86.TYPE_BOTH],
-    /* 0x96 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_SI  | Debuggerx86.TYPE_BOTH],
-    /* 0x97 */ [Debuggerx86.INS.XCHG,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_BOTH,   Debuggerx86.TYPE_DI  | Debuggerx86.TYPE_BOTH],
+    /* 0x90 */ [DebuggerX86.INS.NOP],
+    /* 0x91 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_CX  | DebuggerX86.TYPE_BOTH],
+    /* 0x92 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_DX  | DebuggerX86.TYPE_BOTH],
+    /* 0x93 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_BX  | DebuggerX86.TYPE_BOTH],
+    /* 0x94 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_SP  | DebuggerX86.TYPE_BOTH],
+    /* 0x95 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_BP  | DebuggerX86.TYPE_BOTH],
+    /* 0x96 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_SI  | DebuggerX86.TYPE_BOTH],
+    /* 0x97 */ [DebuggerX86.INS.XCHG,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_BOTH,   DebuggerX86.TYPE_DI  | DebuggerX86.TYPE_BOTH],
 
-    /* 0x98 */ [Debuggerx86.INS.CBW],
-    /* 0x99 */ [Debuggerx86.INS.CWD],
-    /* 0x9A */ [Debuggerx86.INS.CALL,  Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_FARP |  Debuggerx86.TYPE_IN],
-    /* 0x9B */ [Debuggerx86.INS.WAIT],
-    /* 0x9C */ [Debuggerx86.INS.PUSHF],
-    /* 0x9D */ [Debuggerx86.INS.POPF],
-    /* 0x9E */ [Debuggerx86.INS.SAHF],
-    /* 0x9F */ [Debuggerx86.INS.LAHF],
+    /* 0x98 */ [DebuggerX86.INS.CBW],
+    /* 0x99 */ [DebuggerX86.INS.CWD],
+    /* 0x9A */ [DebuggerX86.INS.CALL,  DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_FARP |  DebuggerX86.TYPE_IN],
+    /* 0x9B */ [DebuggerX86.INS.WAIT],
+    /* 0x9C */ [DebuggerX86.INS.PUSHF],
+    /* 0x9D */ [DebuggerX86.INS.POPF],
+    /* 0x9E */ [DebuggerX86.INS.SAHF],
+    /* 0x9F */ [DebuggerX86.INS.LAHF],
 
-    /* 0xA0 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMMOFF | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xA1 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMMOFF | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xA2 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_IMMOFF | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,     Debuggerx86.TYPE_AL    | Debuggerx86.TYPE_IN],
-    /* 0xA3 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_IMMOFF | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,     Debuggerx86.TYPE_AX    | Debuggerx86.TYPE_IN],
-    /* 0xA4 */ [Debuggerx86.INS.MOVSB, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,     Debuggerx86.TYPE_DSSI  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xA5 */ [Debuggerx86.INS.MOVSW, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,     Debuggerx86.TYPE_DSSI  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xA6 */ [Debuggerx86.INS.CMPSB, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,      Debuggerx86.TYPE_DSSI  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xA7 */ [Debuggerx86.INS.CMPSW, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,      Debuggerx86.TYPE_DSSI  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0xA0 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMMOFF | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xA1 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMMOFF | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xA2 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_IMMOFF | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,     DebuggerX86.TYPE_AL    | DebuggerX86.TYPE_IN],
+    /* 0xA3 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_IMMOFF | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,     DebuggerX86.TYPE_AX    | DebuggerX86.TYPE_IN],
+    /* 0xA4 */ [DebuggerX86.INS.MOVSB, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,     DebuggerX86.TYPE_DSSI  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xA5 */ [DebuggerX86.INS.MOVSW, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,     DebuggerX86.TYPE_DSSI  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xA6 */ [DebuggerX86.INS.CMPSB, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,      DebuggerX86.TYPE_DSSI  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xA7 */ [DebuggerX86.INS.CMPSW, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,      DebuggerX86.TYPE_DSSI  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0xA8 */ [Debuggerx86.INS.TEST,  Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xA9 */ [Debuggerx86.INS.TEST,  Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xAA */ [Debuggerx86.INS.STOSB, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_AL    | Debuggerx86.TYPE_IN],
-    /* 0xAB */ [Debuggerx86.INS.STOSW, Debuggerx86.TYPE_ESDI   | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_AX    | Debuggerx86.TYPE_IN],
-    /* 0xAC */ [Debuggerx86.INS.LODSB, Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_DSSI | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xAD */ [Debuggerx86.INS.LODSW, Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_DSSI | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xAE */ [Debuggerx86.INS.SCASB, Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_ESDI | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xAF */ [Debuggerx86.INS.SCASW, Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_IN,     Debuggerx86.TYPE_ESDI | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0xA8 */ [DebuggerX86.INS.TEST,  DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xA9 */ [DebuggerX86.INS.TEST,  DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xAA */ [DebuggerX86.INS.STOSB, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_AL    | DebuggerX86.TYPE_IN],
+    /* 0xAB */ [DebuggerX86.INS.STOSW, DebuggerX86.TYPE_ESDI   | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_AX    | DebuggerX86.TYPE_IN],
+    /* 0xAC */ [DebuggerX86.INS.LODSB, DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_DSSI | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xAD */ [DebuggerX86.INS.LODSW, DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_DSSI | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xAE */ [DebuggerX86.INS.SCASB, DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_ESDI | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xAF */ [DebuggerX86.INS.SCASW, DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_IN,     DebuggerX86.TYPE_ESDI | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0xB0 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB1 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_CL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB2 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_DL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB3 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_BL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB4 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_AH     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB5 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_CH     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB6 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_DH     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xB7 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_BH     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
+    /* 0xB0 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB1 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_CL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB2 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_DL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB3 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_BL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB4 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_AH     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB5 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_CH     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB6 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_DH     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xB7 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_BH     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
 
-    /* 0xB8 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xB9 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_CX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBA */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBB */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_BX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBC */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_SP     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBD */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_BP     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBE */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_SI     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xBF */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_DI     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0xB8 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xB9 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_CX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBA */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBB */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_BX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBC */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_SP     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBD */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_BP     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBE */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_SI     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xBF */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_DI     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0xC0 */ [Debuggerx86.INS.GRP2B, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80186,  Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xC1 */ [Debuggerx86.INS.GRP2W, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80186,  Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xC2 */ [Debuggerx86.INS.RET,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0xC3 */ [Debuggerx86.INS.RET],
-    /* 0xC4 */ [Debuggerx86.INS.LES,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_MODMEM  | Debuggerx86.TYPE_SEGP  | Debuggerx86.TYPE_IN],
-    /* 0xC5 */ [Debuggerx86.INS.LDS,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_MODMEM  | Debuggerx86.TYPE_SEGP  | Debuggerx86.TYPE_IN],
-    /* 0xC6 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_IMM     | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xC7 */ [Debuggerx86.INS.MOV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,   Debuggerx86.TYPE_IMM     | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0xC0 */ [DebuggerX86.INS.GRP2B, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80186,  DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xC1 */ [DebuggerX86.INS.GRP2W, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80186,  DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xC2 */ [DebuggerX86.INS.RET,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0xC3 */ [DebuggerX86.INS.RET],
+    /* 0xC4 */ [DebuggerX86.INS.LES,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_MODMEM  | DebuggerX86.TYPE_SEGP  | DebuggerX86.TYPE_IN],
+    /* 0xC5 */ [DebuggerX86.INS.LDS,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_MODMEM  | DebuggerX86.TYPE_SEGP  | DebuggerX86.TYPE_IN],
+    /* 0xC6 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_IMM     | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xC7 */ [DebuggerX86.INS.MOV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,   DebuggerX86.TYPE_IMM     | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0xC8 */ [Debuggerx86.INS.ENTER, Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80186,    Debuggerx86.TYPE_IMM   | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xC9 */ [Debuggerx86.INS.LEAVE, Debuggerx86.TYPE_NONE   | Debuggerx86.TYPE_80186],
-    /* 0xCA */ [Debuggerx86.INS.RETF,  Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0xCB */ [Debuggerx86.INS.RETF],
-    /* 0xCC */ [Debuggerx86.INS.INT3],
-    /* 0xCD */ [Debuggerx86.INS.INT,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xCE */ [Debuggerx86.INS.INTO],
-    /* 0xCF */ [Debuggerx86.INS.IRET],
+    /* 0xC8 */ [DebuggerX86.INS.ENTER, DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80186,    DebuggerX86.TYPE_IMM   | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xC9 */ [DebuggerX86.INS.LEAVE, DebuggerX86.TYPE_NONE   | DebuggerX86.TYPE_80186],
+    /* 0xCA */ [DebuggerX86.INS.RETF,  DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0xCB */ [DebuggerX86.INS.RETF],
+    /* 0xCC */ [DebuggerX86.INS.INT3],
+    /* 0xCD */ [DebuggerX86.INS.INT,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xCE */ [DebuggerX86.INS.INTO],
+    /* 0xCF */ [DebuggerX86.INS.IRET],
 
-    /* 0xD0 */ [Debuggerx86.INS.GRP2B1,Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH,  Debuggerx86.TYPE_ONE    | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xD1 */ [Debuggerx86.INS.GRP2W1,Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH,  Debuggerx86.TYPE_ONE    | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xD2 */ [Debuggerx86.INS.GRP2BC,Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH,  Debuggerx86.TYPE_CL     | Debuggerx86.TYPE_IN],
-    /* 0xD3 */ [Debuggerx86.INS.GRP2WC,Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH,  Debuggerx86.TYPE_CL     | Debuggerx86.TYPE_IN],
-    /* 0xD4 */ [Debuggerx86.INS.AAM,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE],
-    /* 0xD5 */ [Debuggerx86.INS.AAD,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE],
-    /* 0xD6 */ [Debuggerx86.INS.SALC],
-    /* 0xD7 */ [Debuggerx86.INS.XLAT],
+    /* 0xD0 */ [DebuggerX86.INS.GRP2B1,DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH,  DebuggerX86.TYPE_ONE    | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xD1 */ [DebuggerX86.INS.GRP2W1,DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH,  DebuggerX86.TYPE_ONE    | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xD2 */ [DebuggerX86.INS.GRP2BC,DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH,  DebuggerX86.TYPE_CL     | DebuggerX86.TYPE_IN],
+    /* 0xD3 */ [DebuggerX86.INS.GRP2WC,DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH,  DebuggerX86.TYPE_CL     | DebuggerX86.TYPE_IN],
+    /* 0xD4 */ [DebuggerX86.INS.AAM,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE],
+    /* 0xD5 */ [DebuggerX86.INS.AAD,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE],
+    /* 0xD6 */ [DebuggerX86.INS.SALC],
+    /* 0xD7 */ [DebuggerX86.INS.XLAT],
 
-    /* 0xD8 */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xD9 */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDA */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDB */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDC */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDD */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDE */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xDF */ [Debuggerx86.INS.ESC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
+    /* 0xD8 */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xD9 */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDA */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDB */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDC */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDD */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDE */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xDF */ [DebuggerX86.INS.ESC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
 
-    /* 0xE0 */ [Debuggerx86.INS.LOOPNZ,Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xE1 */ [Debuggerx86.INS.LOOPZ, Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xE2 */ [Debuggerx86.INS.LOOP,  Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xE3 */ [Debuggerx86.INS.JCXZ,  Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xE4 */ [Debuggerx86.INS.IN,    Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xE5 */ [Debuggerx86.INS.IN,    Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_IMM  | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-    /* 0xE6 */ [Debuggerx86.INS.OUT,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,    Debuggerx86.TYPE_AL   | Debuggerx86.TYPE_IN],
-    /* 0xE7 */ [Debuggerx86.INS.OUT,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,    Debuggerx86.TYPE_AX   | Debuggerx86.TYPE_IN],
+    /* 0xE0 */ [DebuggerX86.INS.LOOPNZ,DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xE1 */ [DebuggerX86.INS.LOOPZ, DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xE2 */ [DebuggerX86.INS.LOOP,  DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xE3 */ [DebuggerX86.INS.JCXZ,  DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xE4 */ [DebuggerX86.INS.IN,    DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xE5 */ [DebuggerX86.INS.IN,    DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_IMM  | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+    /* 0xE6 */ [DebuggerX86.INS.OUT,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,    DebuggerX86.TYPE_AL   | DebuggerX86.TYPE_IN],
+    /* 0xE7 */ [DebuggerX86.INS.OUT,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,    DebuggerX86.TYPE_AX   | DebuggerX86.TYPE_IN],
 
-    /* 0xE8 */ [Debuggerx86.INS.CALL,  Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xE9 */ [Debuggerx86.INS.JMP,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-    /* 0xEA */ [Debuggerx86.INS.JMP,   Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_FARP  | Debuggerx86.TYPE_IN],
-    /* 0xEB */ [Debuggerx86.INS.JMP,   Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-    /* 0xEC */ [Debuggerx86.INS.IN,    Debuggerx86.TYPE_AL     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_DX   | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0xED */ [Debuggerx86.INS.IN,    Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_OUT,    Debuggerx86.TYPE_DX   | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-    /* 0xEE */ [Debuggerx86.INS.OUT,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN,    Debuggerx86.TYPE_AL    | Debuggerx86.TYPE_IN],
-    /* 0xEF */ [Debuggerx86.INS.OUT,   Debuggerx86.TYPE_DX     | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN,    Debuggerx86.TYPE_AX    | Debuggerx86.TYPE_IN],
+    /* 0xE8 */ [DebuggerX86.INS.CALL,  DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xE9 */ [DebuggerX86.INS.JMP,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+    /* 0xEA */ [DebuggerX86.INS.JMP,   DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_FARP  | DebuggerX86.TYPE_IN],
+    /* 0xEB */ [DebuggerX86.INS.JMP,   DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+    /* 0xEC */ [DebuggerX86.INS.IN,    DebuggerX86.TYPE_AL     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_DX   | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0xED */ [DebuggerX86.INS.IN,    DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_OUT,    DebuggerX86.TYPE_DX   | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+    /* 0xEE */ [DebuggerX86.INS.OUT,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN,    DebuggerX86.TYPE_AL    | DebuggerX86.TYPE_IN],
+    /* 0xEF */ [DebuggerX86.INS.OUT,   DebuggerX86.TYPE_DX     | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN,    DebuggerX86.TYPE_AX    | DebuggerX86.TYPE_IN],
 
-    /* 0xF0 */ [Debuggerx86.INS.LOCK,  Debuggerx86.TYPE_PREFIX],
-    /* 0xF1 */ [Debuggerx86.INS.INT1,  Debuggerx86.TYPE_NONE   | Debuggerx86.TYPE_80386],
-    /* 0xF2 */ [Debuggerx86.INS.REPNZ, Debuggerx86.TYPE_PREFIX],
-    /* 0xF3 */ [Debuggerx86.INS.REPZ,  Debuggerx86.TYPE_PREFIX],
-    /* 0xF4 */ [Debuggerx86.INS.HLT],
-    /* 0xF5 */ [Debuggerx86.INS.CMC],
-    /* 0xF6 */ [Debuggerx86.INS.GRP3B, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-    /* 0xF7 */ [Debuggerx86.INS.GRP3W, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
+    /* 0xF0 */ [DebuggerX86.INS.LOCK,  DebuggerX86.TYPE_PREFIX],
+    /* 0xF1 */ [DebuggerX86.INS.INT1,  DebuggerX86.TYPE_NONE   | DebuggerX86.TYPE_80386],
+    /* 0xF2 */ [DebuggerX86.INS.REPNZ, DebuggerX86.TYPE_PREFIX],
+    /* 0xF3 */ [DebuggerX86.INS.REPZ,  DebuggerX86.TYPE_PREFIX],
+    /* 0xF4 */ [DebuggerX86.INS.HLT],
+    /* 0xF5 */ [DebuggerX86.INS.CMC],
+    /* 0xF6 */ [DebuggerX86.INS.GRP3B, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+    /* 0xF7 */ [DebuggerX86.INS.GRP3W, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
 
-    /* 0xF8 */ [Debuggerx86.INS.CLC],
-    /* 0xF9 */ [Debuggerx86.INS.STC],
-    /* 0xFA */ [Debuggerx86.INS.CLI],
-    /* 0xFB */ [Debuggerx86.INS.STI],
-    /* 0xFC */ [Debuggerx86.INS.CLD],
-    /* 0xFD */ [Debuggerx86.INS.STD],
-    /* 0xFE */ [Debuggerx86.INS.GRP4B, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-    /* 0xFF */ [Debuggerx86.INS.GRP4W, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH]
+    /* 0xF8 */ [DebuggerX86.INS.CLC],
+    /* 0xF9 */ [DebuggerX86.INS.STC],
+    /* 0xFA */ [DebuggerX86.INS.CLI],
+    /* 0xFB */ [DebuggerX86.INS.STI],
+    /* 0xFC */ [DebuggerX86.INS.CLD],
+    /* 0xFD */ [DebuggerX86.INS.STD],
+    /* 0xFE */ [DebuggerX86.INS.GRP4B, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+    /* 0xFF */ [DebuggerX86.INS.GRP4W, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH]
     ];
 
-    Debuggerx86.aaOp0FDescs = {
-        0x00: [Debuggerx86.INS.GRP6,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_BOTH],
-        0x01: [Debuggerx86.INS.GRP7,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_BOTH],
-        0x02: [Debuggerx86.INS.LAR,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN],
-        0x03: [Debuggerx86.INS.LSL,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN],
-        0x05: [Debuggerx86.INS.LOADALL,Debuggerx86.TYPE_80286],
-        0x06: [Debuggerx86.INS.CLTS,   Debuggerx86.TYPE_80286],
-        0x07: [Debuggerx86.INS.LOADALL,Debuggerx86.TYPE_80386],   // TODO: implied operand is ES:[(E)DI]
-        0x20: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_CTLREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x21: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_DBGREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x22: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_CTLREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x23: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_DBGREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x24: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_TSTREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x26: [Debuggerx86.INS.MOV,    Debuggerx86.TYPE_TSTREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODREG | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_IN],
-        0x80: [Debuggerx86.INS.JO,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x81: [Debuggerx86.INS.JNO,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x82: [Debuggerx86.INS.JC,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x83: [Debuggerx86.INS.JNC,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x84: [Debuggerx86.INS.JZ,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x85: [Debuggerx86.INS.JNZ,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x86: [Debuggerx86.INS.JBE,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x87: [Debuggerx86.INS.JA,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x88: [Debuggerx86.INS.JS,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x89: [Debuggerx86.INS.JNS,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8A: [Debuggerx86.INS.JP,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8B: [Debuggerx86.INS.JNP,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8C: [Debuggerx86.INS.JL,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8D: [Debuggerx86.INS.JGE,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8E: [Debuggerx86.INS.JLE,    Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x8F: [Debuggerx86.INS.JG,     Debuggerx86.TYPE_IMMREL | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386],
-        0x90: [Debuggerx86.INS.SETO,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x91: [Debuggerx86.INS.SETNO,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x92: [Debuggerx86.INS.SETC,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x93: [Debuggerx86.INS.SETNC,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x94: [Debuggerx86.INS.SETZ,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x95: [Debuggerx86.INS.SETNZ,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x96: [Debuggerx86.INS.SETBE,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x97: [Debuggerx86.INS.SETNBE, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x98: [Debuggerx86.INS.SETS,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x99: [Debuggerx86.INS.SETNS,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9A: [Debuggerx86.INS.SETP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9B: [Debuggerx86.INS.SETNP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9C: [Debuggerx86.INS.SETL,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9D: [Debuggerx86.INS.SETGE,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9E: [Debuggerx86.INS.SETLE,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0x9F: [Debuggerx86.INS.SETG,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386],
-        0xA0: [Debuggerx86.INS.PUSH,   Debuggerx86.TYPE_FS     | Debuggerx86.TYPE_IN    | Debuggerx86.TYPE_80386],
-        0xA1: [Debuggerx86.INS.POP,    Debuggerx86.TYPE_FS     | Debuggerx86.TYPE_OUT   | Debuggerx86.TYPE_80386],
-        0xA3: [Debuggerx86.INS.BT,     Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN   | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xA4: [Debuggerx86.INS.SHLD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        0xA5: [Debuggerx86.INS.SHLD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_CL  | Debuggerx86.TYPE_IN],
-        0xA6: [Debuggerx86.INS.XBTS,   Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_AX  | Debuggerx86.TYPE_IN,  Debuggerx86.TYPE_CL    | Debuggerx86.TYPE_IN],
-        0xA7: [Debuggerx86.INS.IBTS,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_AX     | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_CL  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xA8: [Debuggerx86.INS.PUSH,   Debuggerx86.TYPE_GS     | Debuggerx86.TYPE_IN    | Debuggerx86.TYPE_80386],
-        0xA9: [Debuggerx86.INS.POP,    Debuggerx86.TYPE_GS     | Debuggerx86.TYPE_OUT   | Debuggerx86.TYPE_80386],
-        0xAB: [Debuggerx86.INS.BTS,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xAC: [Debuggerx86.INS.SHRD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        0xAD: [Debuggerx86.INS.SHRD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN, Debuggerx86.TYPE_CL  | Debuggerx86.TYPE_IN],
-        0xAF: [Debuggerx86.INS.IMUL,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xB2: [Debuggerx86.INS.LSS,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,                           Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_SEGP  | Debuggerx86.TYPE_IN],
-        0xB3: [Debuggerx86.INS.BTR,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xB4: [Debuggerx86.INS.LFS,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,                           Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_SEGP  | Debuggerx86.TYPE_IN],
-        0xB5: [Debuggerx86.INS.LGS,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT,                           Debuggerx86.TYPE_MODMEM | Debuggerx86.TYPE_SEGP  | Debuggerx86.TYPE_IN],
-        0xB6: [Debuggerx86.INS.MOVZX,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-        0xB7: [Debuggerx86.INS.MOVZX,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-        0xBA: [Debuggerx86.INS.GRP8,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_IMM    | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-        0xBB: [Debuggerx86.INS.BTC,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xBC: [Debuggerx86.INS.BSF,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xBD: [Debuggerx86.INS.BSR,    Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        0xBE: [Debuggerx86.INS.MOVSX,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-        0xBF: [Debuggerx86.INS.MOVSX,  Debuggerx86.TYPE_REG    | Debuggerx86.TYPE_LONG  | Debuggerx86.TYPE_OUT  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN]
+    DebuggerX86.aaOp0FDescs = {
+        0x00: [DebuggerX86.INS.GRP6,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_BOTH],
+        0x01: [DebuggerX86.INS.GRP7,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_BOTH],
+        0x02: [DebuggerX86.INS.LAR,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN],
+        0x03: [DebuggerX86.INS.LSL,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN],
+        0x05: [DebuggerX86.INS.LOADALL,DebuggerX86.TYPE_80286],
+        0x06: [DebuggerX86.INS.CLTS,   DebuggerX86.TYPE_80286],
+        0x07: [DebuggerX86.INS.LOADALL,DebuggerX86.TYPE_80386],   // TODO: implied operand is ES:[(E)DI]
+        0x20: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_CTLREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x21: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_DBGREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x22: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_CTLREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x23: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_DBGREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x24: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_TSTREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x26: [DebuggerX86.INS.MOV,    DebuggerX86.TYPE_TSTREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODREG | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_IN],
+        0x80: [DebuggerX86.INS.JO,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x81: [DebuggerX86.INS.JNO,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x82: [DebuggerX86.INS.JC,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x83: [DebuggerX86.INS.JNC,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x84: [DebuggerX86.INS.JZ,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x85: [DebuggerX86.INS.JNZ,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x86: [DebuggerX86.INS.JBE,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x87: [DebuggerX86.INS.JA,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x88: [DebuggerX86.INS.JS,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x89: [DebuggerX86.INS.JNS,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8A: [DebuggerX86.INS.JP,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8B: [DebuggerX86.INS.JNP,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8C: [DebuggerX86.INS.JL,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8D: [DebuggerX86.INS.JGE,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8E: [DebuggerX86.INS.JLE,    DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x8F: [DebuggerX86.INS.JG,     DebuggerX86.TYPE_IMMREL | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386],
+        0x90: [DebuggerX86.INS.SETO,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x91: [DebuggerX86.INS.SETNO,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x92: [DebuggerX86.INS.SETC,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x93: [DebuggerX86.INS.SETNC,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x94: [DebuggerX86.INS.SETZ,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x95: [DebuggerX86.INS.SETNZ,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x96: [DebuggerX86.INS.SETBE,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x97: [DebuggerX86.INS.SETNBE, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x98: [DebuggerX86.INS.SETS,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x99: [DebuggerX86.INS.SETNS,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9A: [DebuggerX86.INS.SETP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9B: [DebuggerX86.INS.SETNP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9C: [DebuggerX86.INS.SETL,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9D: [DebuggerX86.INS.SETGE,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9E: [DebuggerX86.INS.SETLE,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0x9F: [DebuggerX86.INS.SETG,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386],
+        0xA0: [DebuggerX86.INS.PUSH,   DebuggerX86.TYPE_FS     | DebuggerX86.TYPE_IN    | DebuggerX86.TYPE_80386],
+        0xA1: [DebuggerX86.INS.POP,    DebuggerX86.TYPE_FS     | DebuggerX86.TYPE_OUT   | DebuggerX86.TYPE_80386],
+        0xA3: [DebuggerX86.INS.BT,     DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN   | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xA4: [DebuggerX86.INS.SHLD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        0xA5: [DebuggerX86.INS.SHLD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_CL  | DebuggerX86.TYPE_IN],
+        0xA6: [DebuggerX86.INS.XBTS,   DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_AX  | DebuggerX86.TYPE_IN,  DebuggerX86.TYPE_CL    | DebuggerX86.TYPE_IN],
+        0xA7: [DebuggerX86.INS.IBTS,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_AX     | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_CL  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xA8: [DebuggerX86.INS.PUSH,   DebuggerX86.TYPE_GS     | DebuggerX86.TYPE_IN    | DebuggerX86.TYPE_80386],
+        0xA9: [DebuggerX86.INS.POP,    DebuggerX86.TYPE_GS     | DebuggerX86.TYPE_OUT   | DebuggerX86.TYPE_80386],
+        0xAB: [DebuggerX86.INS.BTS,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xAC: [DebuggerX86.INS.SHRD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        0xAD: [DebuggerX86.INS.SHRD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN, DebuggerX86.TYPE_CL  | DebuggerX86.TYPE_IN],
+        0xAF: [DebuggerX86.INS.IMUL,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xB2: [DebuggerX86.INS.LSS,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,                           DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_SEGP  | DebuggerX86.TYPE_IN],
+        0xB3: [DebuggerX86.INS.BTR,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xB4: [DebuggerX86.INS.LFS,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,                           DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_SEGP  | DebuggerX86.TYPE_IN],
+        0xB5: [DebuggerX86.INS.LGS,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT,                           DebuggerX86.TYPE_MODMEM | DebuggerX86.TYPE_SEGP  | DebuggerX86.TYPE_IN],
+        0xB6: [DebuggerX86.INS.MOVZX,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+        0xB7: [DebuggerX86.INS.MOVZX,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+        0xBA: [DebuggerX86.INS.GRP8,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_IMM    | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+        0xBB: [DebuggerX86.INS.BTC,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xBC: [DebuggerX86.INS.BSF,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xBD: [DebuggerX86.INS.BSR,    DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        0xBE: [DebuggerX86.INS.MOVSX,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+        0xBF: [DebuggerX86.INS.MOVSX,  DebuggerX86.TYPE_REG    | DebuggerX86.TYPE_LONG  | DebuggerX86.TYPE_OUT  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN]
     };
 
     /**
-     * Be sure to keep the following table in sync with FPUx86.aaOps
+     * Be sure to keep the following table in sync with FPUX86.aaOps
      */
-    Debuggerx86.aaaOpFPUDescs = {
+    DebuggerX86.aaaOpFPUDescs = {
         0xD8: {
-            0x00: [Debuggerx86.FINS.FADD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x01: [Debuggerx86.FINS.FMUL,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FCOM,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x03: [Debuggerx86.FINS.FCOMP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x04: [Debuggerx86.FINS.FSUB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FSUBR,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FDIV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x07: [Debuggerx86.FINS.FDIVR,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x30: [Debuggerx86.FINS.FADD,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x31: [Debuggerx86.FINS.FMUL,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x32: [Debuggerx86.FINS.FCOM,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x33: [Debuggerx86.FINS.FCOMP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x34: [Debuggerx86.FINS.FSUB,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x35: [Debuggerx86.FINS.FSUBR,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x36: [Debuggerx86.FINS.FDIV,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x37: [Debuggerx86.FINS.FDIVR,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST    | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN]
+            0x00: [DebuggerX86.FINS.FADD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x01: [DebuggerX86.FINS.FMUL,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FCOM,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x03: [DebuggerX86.FINS.FCOMP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x04: [DebuggerX86.FINS.FSUB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FSUBR,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FDIV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x07: [DebuggerX86.FINS.FDIVR,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x30: [DebuggerX86.FINS.FADD,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x31: [DebuggerX86.FINS.FMUL,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x32: [DebuggerX86.FINS.FCOM,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x33: [DebuggerX86.FINS.FCOMP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x34: [DebuggerX86.FINS.FSUB,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x35: [DebuggerX86.FINS.FSUBR,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x36: [DebuggerX86.FINS.FDIV,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x37: [DebuggerX86.FINS.FDIVR,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST    | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN]
         },
         0xD9: {
-            0x00: [Debuggerx86.FINS.FLD,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FST,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_OUT],
-            0x03: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SREAL | Debuggerx86.TYPE_OUT],
-            0x04: [Debuggerx86.FINS.FLDENV, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_ENV   | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FLDCW,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FSTENV, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_ENV   | Debuggerx86.TYPE_OUT],
-            0x07: [Debuggerx86.FINS.FSTCW,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT],
-            0x30: [Debuggerx86.FINS.FLD,    Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT],
-            0x31: [Debuggerx86.FINS.FXCH,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT],
-            0x32: [Debuggerx86.FINS.FNOP],
-            0x33: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT],   // Obsolete encoding
-            0x40: [Debuggerx86.FINS.FCHS],
-            0x41: [Debuggerx86.FINS.FABS],
-            0x44: [Debuggerx86.FINS.FTST],
-            0x45: [Debuggerx86.FINS.FXAM],
-            0x50: [Debuggerx86.FINS.FLD1],
-            0x51: [Debuggerx86.FINS.FLDL2T],
-            0x52: [Debuggerx86.FINS.FLDL2E],
-            0x53: [Debuggerx86.FINS.FLDPI],
-            0x54: [Debuggerx86.FINS.FLDLG2],
-            0x55: [Debuggerx86.FINS.FLDLN2],
-            0x56: [Debuggerx86.FINS.FLDZ],
-            0x60: [Debuggerx86.FINS.F2XM1],
-            0x61: [Debuggerx86.FINS.FYL2X],
-            0x62: [Debuggerx86.FINS.FPTAN],
-            0x63: [Debuggerx86.FINS.FPATAN],
-            0x64: [Debuggerx86.FINS.FXTRACT],
-            0x66: [Debuggerx86.FINS.FDECSTP],
-            0x67: [Debuggerx86.FINS.FINCSTP],
-            0x70: [Debuggerx86.FINS.FPREM],
-            0x71: [Debuggerx86.FINS.FYL2XP1],
-            0x72: [Debuggerx86.FINS.FSQRT],
-            0x74: [Debuggerx86.FINS.FRNDINT],
-            0x75: [Debuggerx86.FINS.FSCALE]
+            0x00: [DebuggerX86.FINS.FLD,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FST,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_OUT],
+            0x03: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SREAL | DebuggerX86.TYPE_OUT],
+            0x04: [DebuggerX86.FINS.FLDENV, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_ENV   | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FLDCW,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FSTENV, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_ENV   | DebuggerX86.TYPE_OUT],
+            0x07: [DebuggerX86.FINS.FSTCW,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT],
+            0x30: [DebuggerX86.FINS.FLD,    DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT],
+            0x31: [DebuggerX86.FINS.FXCH,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT],
+            0x32: [DebuggerX86.FINS.FNOP],
+            0x33: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT],   // Obsolete encoding
+            0x40: [DebuggerX86.FINS.FCHS],
+            0x41: [DebuggerX86.FINS.FABS],
+            0x44: [DebuggerX86.FINS.FTST],
+            0x45: [DebuggerX86.FINS.FXAM],
+            0x50: [DebuggerX86.FINS.FLD1],
+            0x51: [DebuggerX86.FINS.FLDL2T],
+            0x52: [DebuggerX86.FINS.FLDL2E],
+            0x53: [DebuggerX86.FINS.FLDPI],
+            0x54: [DebuggerX86.FINS.FLDLG2],
+            0x55: [DebuggerX86.FINS.FLDLN2],
+            0x56: [DebuggerX86.FINS.FLDZ],
+            0x60: [DebuggerX86.FINS.F2XM1],
+            0x61: [DebuggerX86.FINS.FYL2X],
+            0x62: [DebuggerX86.FINS.FPTAN],
+            0x63: [DebuggerX86.FINS.FPATAN],
+            0x64: [DebuggerX86.FINS.FXTRACT],
+            0x66: [DebuggerX86.FINS.FDECSTP],
+            0x67: [DebuggerX86.FINS.FINCSTP],
+            0x70: [DebuggerX86.FINS.FPREM],
+            0x71: [DebuggerX86.FINS.FYL2XP1],
+            0x72: [DebuggerX86.FINS.FSQRT],
+            0x74: [DebuggerX86.FINS.FRNDINT],
+            0x75: [DebuggerX86.FINS.FSCALE]
         },
         0xDA: {
-            0x00: [Debuggerx86.FINS.FIADD,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x01: [Debuggerx86.FINS.FIMUL,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FICOM,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x03: [Debuggerx86.FINS.FICOMP, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x04: [Debuggerx86.FINS.FISUB,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FISUBR, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FIDIV,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN],
-            0x07: [Debuggerx86.FINS.FIDIVR, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT | Debuggerx86.TYPE_IN]
+            0x00: [DebuggerX86.FINS.FIADD,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x01: [DebuggerX86.FINS.FIMUL,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FICOM,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x03: [DebuggerX86.FINS.FICOMP, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x04: [DebuggerX86.FINS.FISUB,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FISUBR, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FIDIV,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN],
+            0x07: [DebuggerX86.FINS.FIDIVR, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT | DebuggerX86.TYPE_IN]
         },
         0xDB: {
-            0x00: [Debuggerx86.FINS.FILD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT  | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FIST,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT  | Debuggerx86.TYPE_OUT],
-            0x03: [Debuggerx86.FINS.FISTP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SINT  | Debuggerx86.TYPE_OUT],
-            0x05: [Debuggerx86.FINS.FLD,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_TREAL | Debuggerx86.TYPE_IN],
-            0x07: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_TREAL | Debuggerx86.TYPE_OUT],
-            0x40: [Debuggerx86.FINS.FENI],
-            0x41: [Debuggerx86.FINS.FDISI],
-            0x42: [Debuggerx86.FINS.FCLEX],
-            0x43: [Debuggerx86.FINS.FINIT],
-            0x44: [Debuggerx86.FINS.FSETPM,  Debuggerx86.TYPE_80287],
-            0x73: [Debuggerx86.FINS.FSINCOS, Debuggerx86.TYPE_80387]
+            0x00: [DebuggerX86.FINS.FILD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT  | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FIST,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT  | DebuggerX86.TYPE_OUT],
+            0x03: [DebuggerX86.FINS.FISTP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SINT  | DebuggerX86.TYPE_OUT],
+            0x05: [DebuggerX86.FINS.FLD,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_TREAL | DebuggerX86.TYPE_IN],
+            0x07: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_TREAL | DebuggerX86.TYPE_OUT],
+            0x40: [DebuggerX86.FINS.FENI],
+            0x41: [DebuggerX86.FINS.FDISI],
+            0x42: [DebuggerX86.FINS.FCLEX],
+            0x43: [DebuggerX86.FINS.FINIT],
+            0x44: [DebuggerX86.FINS.FSETPM,  DebuggerX86.TYPE_80287],
+            0x73: [DebuggerX86.FINS.FSINCOS, DebuggerX86.TYPE_80387]
         },
         0xDC: {
-            0x00: [Debuggerx86.FINS.FADD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x01: [Debuggerx86.FINS.FMUL,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FCOM,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x03: [Debuggerx86.FINS.FCOMP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x04: [Debuggerx86.FINS.FSUB,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FSUBR,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FDIV,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x07: [Debuggerx86.FINS.FDIVR,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x30: [Debuggerx86.FINS.FADD,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x31: [Debuggerx86.FINS.FMUL,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x32: [Debuggerx86.FINS.FCOM,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x33: [Debuggerx86.FINS.FCOMP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x34: [Debuggerx86.FINS.FSUBR,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x35: [Debuggerx86.FINS.FSUB,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x36: [Debuggerx86.FINS.FDIVR,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x37: [Debuggerx86.FINS.FDIV,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN]
+            0x00: [DebuggerX86.FINS.FADD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x01: [DebuggerX86.FINS.FMUL,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FCOM,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x03: [DebuggerX86.FINS.FCOMP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x04: [DebuggerX86.FINS.FSUB,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FSUBR,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FDIV,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x07: [DebuggerX86.FINS.FDIVR,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x30: [DebuggerX86.FINS.FADD,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x31: [DebuggerX86.FINS.FMUL,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x32: [DebuggerX86.FINS.FCOM,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x33: [DebuggerX86.FINS.FCOMP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x34: [DebuggerX86.FINS.FSUBR,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x35: [DebuggerX86.FINS.FSUB,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x36: [DebuggerX86.FINS.FDIVR,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x37: [DebuggerX86.FINS.FDIV,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN]
         },
         0xDD: {
-            0x00: [Debuggerx86.FINS.FLD,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FST,    Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_OUT],
-            0x03: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LREAL | Debuggerx86.TYPE_OUT],
-            0x04: [Debuggerx86.FINS.FRSTOR, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_FPU   | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FSAVE,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_FPU   | Debuggerx86.TYPE_OUT],
-            0x07: [Debuggerx86.FINS.FSTSW,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT],
-            0x30: [Debuggerx86.FINS.FFREE,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x31: [Debuggerx86.FINS.FXCH,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT],   // Obsolete encoding
-            0x32: [Debuggerx86.FINS.FST,    Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x33: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN]
+            0x00: [DebuggerX86.FINS.FLD,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FST,    DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_OUT],
+            0x03: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LREAL | DebuggerX86.TYPE_OUT],
+            0x04: [DebuggerX86.FINS.FRSTOR, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_FPU   | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FSAVE,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_FPU   | DebuggerX86.TYPE_OUT],
+            0x07: [DebuggerX86.FINS.FSTSW,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT],
+            0x30: [DebuggerX86.FINS.FFREE,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x31: [DebuggerX86.FINS.FXCH,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT],   // Obsolete encoding
+            0x32: [DebuggerX86.FINS.FST,    DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x33: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN]
         },
         0xDE: {
-            0x00: [Debuggerx86.FINS.FIADD,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x01: [Debuggerx86.FINS.FIMUL,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FICOM,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x03: [Debuggerx86.FINS.FICOMP, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x04: [Debuggerx86.FINS.FISUB,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FISUBR, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FIDIV,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x07: [Debuggerx86.FINS.FIDIVR, Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x30: [Debuggerx86.FINS.FADDP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x31: [Debuggerx86.FINS.FMULP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x32: [Debuggerx86.FINS.FCOMP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x33: [Debuggerx86.FINS.FCOMPP, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],
-            0x34: [Debuggerx86.FINS.FSUBRP, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x35: [Debuggerx86.FINS.FSUBP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x36: [Debuggerx86.FINS.FDIVRP, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN],
-            0x37: [Debuggerx86.FINS.FDIVP,  Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_ST | Debuggerx86.TYPE_IN]
+            0x00: [DebuggerX86.FINS.FIADD,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x01: [DebuggerX86.FINS.FIMUL,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FICOM,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x03: [DebuggerX86.FINS.FICOMP, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x04: [DebuggerX86.FINS.FISUB,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FISUBR, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FIDIV,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x07: [DebuggerX86.FINS.FIDIVR, DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x30: [DebuggerX86.FINS.FADDP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x31: [DebuggerX86.FINS.FMULP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x32: [DebuggerX86.FINS.FCOMP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x33: [DebuggerX86.FINS.FCOMPP, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],
+            0x34: [DebuggerX86.FINS.FSUBRP, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x35: [DebuggerX86.FINS.FSUBP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x36: [DebuggerX86.FINS.FDIVRP, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN],
+            0x37: [DebuggerX86.FINS.FDIVP,  DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_ST | DebuggerX86.TYPE_IN]
         },
         0xDF: {
-            0x00: [Debuggerx86.FINS.FILD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_IN],
-            0x02: [Debuggerx86.FINS.FIST,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT],
-            0x03: [Debuggerx86.FINS.FISTP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_SHORT | Debuggerx86.TYPE_OUT],
-            0x04: [Debuggerx86.FINS.FBLD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BCD80 | Debuggerx86.TYPE_IN],
-            0x05: [Debuggerx86.FINS.FILD,   Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LINT  | Debuggerx86.TYPE_IN],
-            0x06: [Debuggerx86.FINS.FBSTP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_BCD80 | Debuggerx86.TYPE_OUT],
-            0x07: [Debuggerx86.FINS.FISTP,  Debuggerx86.TYPE_MODRM  | Debuggerx86.TYPE_LINT  | Debuggerx86.TYPE_OUT],
-            0x30: [Debuggerx86.FINS.FFREEP, Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x31: [Debuggerx86.FINS.FXCH,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_OUT],   // Obsolete encoding
-            0x32: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x33: [Debuggerx86.FINS.FSTP,   Debuggerx86.TYPE_IMPREG | Debuggerx86.TYPE_STREG | Debuggerx86.TYPE_IN],    // Obsolete encoding
-            0x34: [Debuggerx86.FINS.FSTSWAX, Debuggerx86.TYPE_80287]
+            0x00: [DebuggerX86.FINS.FILD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_IN],
+            0x02: [DebuggerX86.FINS.FIST,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT],
+            0x03: [DebuggerX86.FINS.FISTP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_SHORT | DebuggerX86.TYPE_OUT],
+            0x04: [DebuggerX86.FINS.FBLD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BCD80 | DebuggerX86.TYPE_IN],
+            0x05: [DebuggerX86.FINS.FILD,   DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LINT  | DebuggerX86.TYPE_IN],
+            0x06: [DebuggerX86.FINS.FBSTP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_BCD80 | DebuggerX86.TYPE_OUT],
+            0x07: [DebuggerX86.FINS.FISTP,  DebuggerX86.TYPE_MODRM  | DebuggerX86.TYPE_LINT  | DebuggerX86.TYPE_OUT],
+            0x30: [DebuggerX86.FINS.FFREEP, DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x31: [DebuggerX86.FINS.FXCH,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_OUT],   // Obsolete encoding
+            0x32: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x33: [DebuggerX86.FINS.FSTP,   DebuggerX86.TYPE_IMPREG | DebuggerX86.TYPE_STREG | DebuggerX86.TYPE_IN],    // Obsolete encoding
+            0x34: [DebuggerX86.FINS.FSTSWAX, DebuggerX86.TYPE_80287]
         }
     };
 
-    Debuggerx86.aaGrpDescs = [
+    DebuggerX86.aaGrpDescs = [
       [
         /* GRP1B */
-        [Debuggerx86.INS.ADD,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.OR,   Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ADC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SBB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.AND,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SUB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.XOR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.CMP,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ADD,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.OR,   DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ADC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SBB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.AND,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SUB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.XOR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.CMP,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP1W */
-        [Debuggerx86.INS.ADD,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.OR,   Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ADC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SBB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.AND,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SUB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.XOR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.CMP,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ADD,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.OR,   DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ADC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SBB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.AND,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SUB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.XOR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.CMP,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP1SW */
-        [Debuggerx86.INS.ADD,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.OR,   Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ADC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SBB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.AND,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SUB,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.XOR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.CMP,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_SBYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ADD,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.OR,   DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ADC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SBB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.AND,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SUB,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.XOR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.CMP,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_SBYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2B */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2W */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH | Debuggerx86.TYPE_80286, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH | DebuggerX86.TYPE_80286, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2B1 */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2W1 */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_ONE | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_ONE | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2BC */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP2WC */
-        [Debuggerx86.INS.ROL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.ROR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.RCR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.SHR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.SAR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH, Debuggerx86.TYPE_CL | Debuggerx86.TYPE_IN]
+        [DebuggerX86.INS.ROL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.ROR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.RCR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.SHR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.SAR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH, DebuggerX86.TYPE_CL | DebuggerX86.TYPE_IN]
       ],
       [
         /* GRP3B */
-        [Debuggerx86.INS.TEST, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.NOT,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.NEG,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.MUL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.IMUL, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.DIV,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.IDIV, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH]
+        [DebuggerX86.INS.TEST, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.NOT,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.NEG,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.MUL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.IMUL, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.DIV,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.IDIV, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH]
       ],
       [
         /* GRP3W */
-        [Debuggerx86.INS.TEST, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN,   Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.NOT,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.NEG,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.MUL,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.IMUL, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.DIV,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.IDIV, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH]
+        [DebuggerX86.INS.TEST, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN,   DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.NOT,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.NEG,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.MUL,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.IMUL, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.DIV,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.IDIV, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH]
       ],
       [
         /* GRP4B */
-        [Debuggerx86.INS.INC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.DEC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_BYTE  | Debuggerx86.TYPE_BOTH],
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined
+        [DebuggerX86.INS.INC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.DEC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_BYTE  | DebuggerX86.TYPE_BOTH],
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined
       ],
       [
         /* GRP4W */
-        [Debuggerx86.INS.INC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.DEC,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_BOTH],
-        [Debuggerx86.INS.CALL, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.CALL, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_FARP  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.JMP,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.JMP,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_FARP  | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.PUSH, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN],
-         Debuggerx86.aOpDescUndefined
+        [DebuggerX86.INS.INC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.DEC,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_BOTH],
+        [DebuggerX86.INS.CALL, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.CALL, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_FARP  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.JMP,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.JMP,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_FARP  | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.PUSH, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN],
+         DebuggerX86.aOpDescUndefined
       ],
       [ /* OP0F */ ],
       [
         /* GRP6 */
-        [Debuggerx86.INS.SLDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.STR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.LLDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.LTR,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.VERR, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.VERW, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined
+        [DebuggerX86.INS.SLDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.STR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.LLDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.LTR,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.VERR, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.VERW, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined
       ],
       [
         /* GRP7 */
-        [Debuggerx86.INS.SGDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.SIDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.LGDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.LIDT, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-        [Debuggerx86.INS.SMSW, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80286],
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.LMSW, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_SHORT| Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80286],
-         Debuggerx86.aOpDescUndefined
+        [DebuggerX86.INS.SGDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.SIDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.LGDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.LIDT, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+        [DebuggerX86.INS.SMSW, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80286],
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.LMSW, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_SHORT| DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80286],
+         DebuggerX86.aOpDescUndefined
       ],
       [
         /* GRP8 */
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-         Debuggerx86.aOpDescUndefined,
-        [Debuggerx86.INS.BT,  Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_IN  | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.BTS, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.BTR, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN],
-        [Debuggerx86.INS.BTC, Debuggerx86.TYPE_MODRM | Debuggerx86.TYPE_WORD  | Debuggerx86.TYPE_OUT | Debuggerx86.TYPE_80386, Debuggerx86.TYPE_IMM | Debuggerx86.TYPE_BYTE | Debuggerx86.TYPE_IN]
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+         DebuggerX86.aOpDescUndefined,
+        [DebuggerX86.INS.BT,  DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_IN  | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.BTS, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.BTR, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN],
+        [DebuggerX86.INS.BTC, DebuggerX86.TYPE_MODRM | DebuggerX86.TYPE_WORD  | DebuggerX86.TYPE_OUT | DebuggerX86.TYPE_80386, DebuggerX86.TYPE_IMM | DebuggerX86.TYPE_BYTE | DebuggerX86.TYPE_IN]
       ]
     ];
 
     /**
      * Table of system (non-segment) descriptors, including indicators of which ones are gates.
      */
-    Debuggerx86.SYSDESCS = {
+    DebuggerX86.SYSDESCS = {
         0x0100: ["tss286",       false],
         0x0200: ["ldt",          false],
         0x0300: ["busy tss286",  false],
@@ -90464,7 +90465,7 @@ if (DEBUGGER) {
     /**
      * TSS field names and offsets used by dumpTSS()
      */
-    Debuggerx86.TSS286 = {
+    DebuggerX86.TSS286 = {
         "PREV_TSS":     0x00,
         "CPL0_SP":      0x02,
         "CPL0_SS":      0x04,
@@ -90488,7 +90489,7 @@ if (DEBUGGER) {
         "TASK_DS":      0x28,
         "TASK_LDT":     0x2a
     };
-    Debuggerx86.TSS386 = {
+    DebuggerX86.TSS386 = {
         "PREV_TSS":     0x00,
         "CPL0_ESP":     0x04,
         "CPL0_SS":      0x08,
@@ -90520,7 +90521,7 @@ if (DEBUGGER) {
     /**
      * Initialize every Debugger module on the page (as IF there's ever going to be more than one ;-))
      */
-    WebLib.onInit(Debuggerx86.init);
+    WebLib.onInit(DebuggerX86.init);
 
 }   // endif DEBUGGER
 
@@ -90651,10 +90652,10 @@ class Computer extends Component {
          * Find the appropriate CPU (and Debugger and Control Panel, if any)
          *
          * CLOSURE COMPILER TIP: To override the type of a right-hand expression (as we need to do here,
-         * where we know getComponentByType() will only return an CPUx86 object or null), wrap the expression
+         * where we know getComponentByType() will only return an CPUX86 object or null), wrap the expression
          * in parentheses.  I never knew this until I stumbled across it in "Closure: The Definitive Guide".
          */
-        this.cpu = /** @type {CPUx86} */ (Component.getComponentByType("CPU", this.id));
+        this.cpu = /** @type {CPUX86} */ (Component.getComponentByType("CPU", this.id));
         if (!this.cpu) {
             Component.error("Unable to find CPU component");
             return;
@@ -90664,10 +90665,10 @@ class Computer extends Component {
          * We now record whether or not the machine was originally configured with an FPU (this.fpu),
          * but even when not, we still initialize an FPU, so that the machine can be dynamically reconfigured.
          */
-        this.fpu = /** @type {FPUx86} */ (Component.getComponentByType("FPU", this.id));
-        if (!this.fpu) new FPUx86({'id': this.idMachine + ".fpu"});
+        this.fpu = /** @type {FPUX86} */ (Component.getComponentByType("FPU", this.id));
+        if (!this.fpu) new FPUX86({'id': this.idMachine + ".fpu"});
 
-        this.dbg = /** @type {Debuggerx86} */ (Component.getComponentByType("Debugger", this.id));
+        this.dbg = /** @type {DebuggerX86} */ (Component.getComponentByType("Debugger", this.id));
 
         /**
          * Enumerate all the Video components for diagnostic displays, focus changes, and updateStatus() calls.
@@ -90680,7 +90681,7 @@ class Computer extends Component {
         /**
          * Initialize the Bus component
          */
-        this.bus = new Busx86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
+        this.bus = new BusX86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
 
         /**
          * Iterate through all the components and override their notice() and print() methods
@@ -92311,7 +92312,7 @@ class Computer extends Component {
      * neither.  In theory, there could be BOTH, but that would be unusual.
      *
      * TODO: Consider alternate approaches to these largely register-oriented display updates.  Ordinarily, we like to
-     * separate logic from presentation, and currently the CPUx86 contains both, since it's the component that intimately
+     * separate logic from presentation, and currently the CPUX86 contains both, since it's the component that intimately
      * knows the names, number, sizes, etc, of all the active registers.  The Panel component is the logical candidate,
      * but Panel is an optional component; generally, only machines that include Debugger also include Panel.
      *
@@ -93617,7 +93618,7 @@ globals.window['sendEvent']    = WebLib.doPageEvent;
 function savePC(idMachine, sPCJSFile, callback)
 {
     let cmp = /** @type {Computer} */ (Component.getComponentByType("Computer", idMachine));
-    let dbg = false; // /** @type {Debugger} */ (Component.getComponentByType("Debuggerx86", idMachine));
+    let dbg = false; // /** @type {Debugger} */ (Component.getComponentByType("DebuggerX86", idMachine));
     if (cmp) {
         let sState = cmp.powerOff(true);
         let sParms = cmp.saveMachineParms();

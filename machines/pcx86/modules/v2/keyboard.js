@@ -10,7 +10,7 @@
 import ChipSet from "./chipset.js";
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
-import ROMx86 from "./rom.js";
+import ROMX86 from "./rom.js";
 import Component from "../../../modules/v2/component.js";
 import Keys from "../../../modules/v2/keys.js";
 import State from "../../../modules/v2/state.js";
@@ -19,10 +19,10 @@ import WebLib from "../../../modules/v2/weblib.js";
 import { APPCLASS, COMPILED, DEBUG, DESKPRO386, MAXDEBUG } from "./defines.js";
 
 /**
- * @class Keyboardx86
+ * @class KeyboardX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-export default class Keyboardx86 extends Component {
+export default class KeyboardX86 extends Component {
 
     /**
      * Supported keyboard models (the first entry is the default if the specified model isn't recognized)
@@ -471,31 +471,31 @@ export default class Keyboardx86 extends Component {
      * Maps KEYCODES of modifier keys to their corresponding (default) STATES bit above.
      */
     static MODIFIERS = {
-        [Keyboardx86.SIMCODE.RSHIFT]:      Keyboardx86.STATE.RSHIFT,
-        [Keyboardx86.SIMCODE.SHIFT]:       Keyboardx86.STATE.SHIFT,
-        [Keyboardx86.SIMCODE.CTRL]:        Keyboardx86.STATE.CTRL,
-        [Keyboardx86.SIMCODE.ALT]:         Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:        Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.CMD]:         Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.RCMD]:        Keyboardx86.STATE.RCMD,
-        [Keyboardx86.SIMCODE.FF_CMD]:      Keyboardx86.STATE.CMD
+        [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
+        [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
+        [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
+        [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD
     };
 
     /**
      * Maps KEYCODES of all modifier and lock keys to their corresponding (default) STATES bit above.
      */
     static KEYSTATES = {
-        [Keyboardx86.SIMCODE.RSHIFT]:      Keyboardx86.STATE.RSHIFT,
-        [Keyboardx86.SIMCODE.SHIFT]:       Keyboardx86.STATE.SHIFT,
-        [Keyboardx86.SIMCODE.CTRL]:        Keyboardx86.STATE.CTRL,
-        [Keyboardx86.SIMCODE.ALT]:         Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:        Keyboardx86.STATE.ALT,
-        [Keyboardx86.SIMCODE.CMD]:         Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.RCMD]:        Keyboardx86.STATE.RCMD,
-        [Keyboardx86.SIMCODE.FF_CMD]:      Keyboardx86.STATE.CMD,
-        [Keyboardx86.SIMCODE.CAPS_LOCK]:   Keyboardx86.STATE.CAPS_LOCK,
-        [Keyboardx86.SIMCODE.NUM_LOCK]:    Keyboardx86.STATE.NUM_LOCK,
-        [Keyboardx86.SIMCODE.SCROLL_LOCK]: Keyboardx86.STATE.SCROLL_LOCK
+        [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
+        [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
+        [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
+        [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD,
+        [KeyboardX86.SIMCODE.CAPS_LOCK]:   KeyboardX86.STATE.CAPS_LOCK,
+        [KeyboardX86.SIMCODE.NUM_LOCK]:    KeyboardX86.STATE.NUM_LOCK,
+        [KeyboardX86.SIMCODE.SCROLL_LOCK]: KeyboardX86.STATE.SCROLL_LOCK
     };
 
     /**
@@ -507,41 +507,41 @@ export default class Keyboardx86 extends Component {
      * that use lower-case and dashes to upper-case and underscores before performing property lookup.
      */
     static CLICKCODES = {
-        'TAB':              Keyboardx86.SIMCODE.TAB,
-        'ESC':              Keyboardx86.SIMCODE.ESC,
-        'F1':               Keyboardx86.SIMCODE.F1,
-        'F2':               Keyboardx86.SIMCODE.F2,
-        'F3':               Keyboardx86.SIMCODE.F3,
-        'F4':               Keyboardx86.SIMCODE.F4,
-        'F5':               Keyboardx86.SIMCODE.F5,
-        'F6':               Keyboardx86.SIMCODE.F6,
-        'F7':               Keyboardx86.SIMCODE.F7,
-        'F8':               Keyboardx86.SIMCODE.F8,
-        'F9':               Keyboardx86.SIMCODE.F9,
-        'F10':              Keyboardx86.SIMCODE.F10,
-        'LEFT':             Keyboardx86.SIMCODE.LEFT,
-        'UP':               Keyboardx86.SIMCODE.UP,
-        'RIGHT':            Keyboardx86.SIMCODE.RIGHT,
-        'DOWN':             Keyboardx86.SIMCODE.DOWN,
-        'NUM_HOME':         Keyboardx86.SIMCODE.HOME,
-        'NUM_END':          Keyboardx86.SIMCODE.END,
-        'NUM_PGUP':         Keyboardx86.SIMCODE.PGUP,
-        'NUM_PGDN':         Keyboardx86.SIMCODE.PGDN,
-        'ALT':              Keyboardx86.SIMCODE.ALT,
-        'SYS_REQ':          Keyboardx86.SIMCODE.SYS_REQ,
+        'TAB':              KeyboardX86.SIMCODE.TAB,
+        'ESC':              KeyboardX86.SIMCODE.ESC,
+        'F1':               KeyboardX86.SIMCODE.F1,
+        'F2':               KeyboardX86.SIMCODE.F2,
+        'F3':               KeyboardX86.SIMCODE.F3,
+        'F4':               KeyboardX86.SIMCODE.F4,
+        'F5':               KeyboardX86.SIMCODE.F5,
+        'F6':               KeyboardX86.SIMCODE.F6,
+        'F7':               KeyboardX86.SIMCODE.F7,
+        'F8':               KeyboardX86.SIMCODE.F8,
+        'F9':               KeyboardX86.SIMCODE.F9,
+        'F10':              KeyboardX86.SIMCODE.F10,
+        'LEFT':             KeyboardX86.SIMCODE.LEFT,
+        'UP':               KeyboardX86.SIMCODE.UP,
+        'RIGHT':            KeyboardX86.SIMCODE.RIGHT,
+        'DOWN':             KeyboardX86.SIMCODE.DOWN,
+        'NUM_HOME':         KeyboardX86.SIMCODE.HOME,
+        'NUM_END':          KeyboardX86.SIMCODE.END,
+        'NUM_PGUP':         KeyboardX86.SIMCODE.PGUP,
+        'NUM_PGDN':         KeyboardX86.SIMCODE.PGDN,
+        'ALT':              KeyboardX86.SIMCODE.ALT,
+        'SYS_REQ':          KeyboardX86.SIMCODE.SYS_REQ,
         /**
          * These bindings are for convenience (common key combinations that can be bound to a single control)
          */
-        'CTRL_C':           Keyboardx86.SIMCODE.CTRL_C,
-        'CTRL_PAUSE':       Keyboardx86.SIMCODE.CTRL_PAUSE,
-        'CTRL_BREAK':       Keyboardx86.SIMCODE.CTRL_BREAK,
-        'CTRL_ALT_DEL':     Keyboardx86.SIMCODE.CTRL_ALT_DEL,
-        'CTRL_ALT_INS':     Keyboardx86.SIMCODE.CTRL_ALT_INS,
-        'CTRL_ALT_ADD':     Keyboardx86.SIMCODE.CTRL_ALT_ADD,
-        'CTRL_ALT_SUB':     Keyboardx86.SIMCODE.CTRL_ALT_SUB,
-        'CTRL_ALT_ENTER':   Keyboardx86.SIMCODE.CTRL_ALT_ENTER,
-        'CTRL_ALT_SYS_REQ': Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ,
-        'SHIFT_TAB':        Keyboardx86.SIMCODE.SHIFT_TAB
+        'CTRL_C':           KeyboardX86.SIMCODE.CTRL_C,
+        'CTRL_PAUSE':       KeyboardX86.SIMCODE.CTRL_PAUSE,
+        'CTRL_BREAK':       KeyboardX86.SIMCODE.CTRL_BREAK,
+        'CTRL_ALT_DEL':     KeyboardX86.SIMCODE.CTRL_ALT_DEL,
+        'CTRL_ALT_INS':     KeyboardX86.SIMCODE.CTRL_ALT_INS,
+        'CTRL_ALT_ADD':     KeyboardX86.SIMCODE.CTRL_ALT_ADD,
+        'CTRL_ALT_SUB':     KeyboardX86.SIMCODE.CTRL_ALT_SUB,
+        'CTRL_ALT_ENTER':   KeyboardX86.SIMCODE.CTRL_ALT_ENTER,
+        'CTRL_ALT_SYS_REQ': KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ,
+        'SHIFT_TAB':        KeyboardX86.SIMCODE.SHIFT_TAB
     };
 
     /**
@@ -593,7 +593,7 @@ export default class Keyboardx86 extends Component {
      * assumes we're doing.
      */
     static SOFTCODES = {
-        /*  1 */    'esc':          Keyboardx86.SIMCODE.ESC,
+        /*  1 */    'esc':          KeyboardX86.SIMCODE.ESC,
         /*  2 */    '1':            Keys.ASCII['1'],
         /*  3 */    '2':            Keys.ASCII['2'],
         /*  4 */    '3':            Keys.ASCII['3'],
@@ -607,8 +607,8 @@ export default class Keyboardx86 extends Component {
         /* 12 */    '-':            Keys.ASCII['-'],
         /* 13 */    '=':            Keys.ASCII['='],
         /* 43 */    'bslash':       Keys.ASCII['\\'],               // listed before 'bs' so that injectKeys() doesn't mismatch
-        /* 14 */    'bs':           Keyboardx86.SIMCODE.BS,
-        /* 15 */    'tab':          Keyboardx86.SIMCODE.TAB,
+        /* 14 */    'bs':           KeyboardX86.SIMCODE.BS,
+        /* 15 */    'tab':          KeyboardX86.SIMCODE.TAB,
         /* 16 */    'q':            Keys.ASCII.q,
         /* 17 */    'w':            Keys.ASCII.w,
         /* 18 */    'e':            Keys.ASCII.e,
@@ -622,7 +622,8 @@ export default class Keyboardx86 extends Component {
         /* 26 */    '[':            Keys.ASCII['['],
         /* 27 */    ']':            Keys.ASCII[']'],
         /* 28 */    'enter':        Keys.KEYCODE.CR,
-        /* 29 */    'ctrl':         Keyboardx86.SIMCODE.CTRL,
+                    'ctrl-break':   KeyboardX86.SIMCODE.CTRL_BREAK,    // 'ctrl'+'scroll-lock'; listed before 'ctrl' so that injectKeys() doesn't mismatch
+        /* 29 */    'ctrl':         KeyboardX86.SIMCODE.CTRL,
         /* 30 */    'a':            Keys.ASCII.a,
         /* 31 */    's':            Keys.ASCII.s,
         /* 32 */    'd':            Keys.ASCII.d,
@@ -635,7 +636,7 @@ export default class Keyboardx86 extends Component {
         /* 39 */    ';':            Keys.ASCII[';'],
         /* 40 */    'quote':        Keys.ASCII["'"],                // formerly "squote"
         /* 41 */    '`':            Keys.ASCII['`'],                // formerly "bquote"
-        /* 42 */    'shift':        Keyboardx86.SIMCODE.SHIFT,           // formerly "lshift"
+        /* 42 */    'shift':        KeyboardX86.SIMCODE.SHIFT,           // formerly "lshift"
         /* 43 */    '\\':           Keys.ASCII['\\'],               // formerly "bslash"
         /* 44 */    'z':            Keys.ASCII.z,
         /* 45 */    'x':            Keys.ASCII.x,
@@ -647,23 +648,23 @@ export default class Keyboardx86 extends Component {
         /* 51 */    ',':            Keys.ASCII[','],
         /* 52 */    '.':            Keys.ASCII['.'],
         /* 53 */    '/':            Keys.ASCII['/'],
-        /* 54 */    'right-shift':  Keyboardx86.SIMCODE.RSHIFT,        // formerly "rshift"
-        /* 55 */    'prtsc':        Keyboardx86.SIMCODE.PRTSC,         // unshifted '*'; becomes dedicated 'Print Screen' key on 101-key keyboards
-        /* 56 */    'alt':          Keyboardx86.SIMCODE.ALT,
-        /* 57 */    'space':        Keyboardx86.SIMCODE.SPACE,
-        /* 58 */    'caps-lock':    Keyboardx86.SIMCODE.CAPS_LOCK,
-        /* 68 */    'f10':          Keyboardx86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
-        /* 59 */    'f1':           Keyboardx86.SIMCODE.F1,
-        /* 60 */    'f2':           Keyboardx86.SIMCODE.F2,
-        /* 61 */    'f3':           Keyboardx86.SIMCODE.F3,
-        /* 62 */    'f4':           Keyboardx86.SIMCODE.F4,
-        /* 63 */    'f5':           Keyboardx86.SIMCODE.F5,
-        /* 64 */    'f6':           Keyboardx86.SIMCODE.F6,
-        /* 65 */    'f7':           Keyboardx86.SIMCODE.F7,
-        /* 66 */    'f8':           Keyboardx86.SIMCODE.F8,
-        /* 67 */    'f9':           Keyboardx86.SIMCODE.F9,
-        /* 69 */    'num-lock':     Keyboardx86.SIMCODE.NUM_LOCK,
-        /* 70 */    'scroll-lock':  Keyboardx86.SIMCODE.SCROLL_LOCK,   // TODO: 0xe046 on 101-key keyboards?
+        /* 54 */    'right-shift':  KeyboardX86.SIMCODE.RSHIFT,        // formerly "rshift"
+        /* 55 */    'prtsc':        KeyboardX86.SIMCODE.PRTSC,         // unshifted '*'; becomes dedicated 'Print Screen' key on 101-key keyboards
+        /* 56 */    'alt':          KeyboardX86.SIMCODE.ALT,
+        /* 57 */    'space':        KeyboardX86.SIMCODE.SPACE,
+        /* 58 */    'caps-lock':    KeyboardX86.SIMCODE.CAPS_LOCK,
+        /* 68 */    'f10':          KeyboardX86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
+        /* 59 */    'f1':           KeyboardX86.SIMCODE.F1,
+        /* 60 */    'f2':           KeyboardX86.SIMCODE.F2,
+        /* 61 */    'f3':           KeyboardX86.SIMCODE.F3,
+        /* 62 */    'f4':           KeyboardX86.SIMCODE.F4,
+        /* 63 */    'f5':           KeyboardX86.SIMCODE.F5,
+        /* 64 */    'f6':           KeyboardX86.SIMCODE.F6,
+        /* 65 */    'f7':           KeyboardX86.SIMCODE.F7,
+        /* 66 */    'f8':           KeyboardX86.SIMCODE.F8,
+        /* 67 */    'f9':           KeyboardX86.SIMCODE.F9,
+        /* 69 */    'num-lock':     KeyboardX86.SIMCODE.NUM_LOCK,
+        /* 70 */    'scroll-lock':  KeyboardX86.SIMCODE.SCROLL_LOCK,   // TODO: 0xe046 on 101-key keyboards?
 
         /**
          * Yes, distinguishing keys 71 through 83 with the 'num-' prefix seems like overkill, but it was
@@ -676,20 +677,20 @@ export default class Keyboardx86 extends Component {
          * on the theory that key injection users won't really care precisely which version of the key is used.
          */
 
-        /* 71 */    'num-home':     Keyboardx86.SIMCODE.HOME,          // formerly "home"
-        /* 72 */    'num-up':       Keyboardx86.SIMCODE.UP,            // formerly "up-arrow"
-        /* 73 */    'num-pgup':     Keyboardx86.SIMCODE.PGUP,          // formerly "page-up"
-        /* 74 */    'num-sub':      Keyboardx86.SIMCODE.NUM_SUB,       // formerly "num-minus"
-        /* 75 */    'num-left':     Keyboardx86.SIMCODE.LEFT,          // formerly "left-arrow"
-        /* 76 */    'num-center':   Keyboardx86.SIMCODE.NUM_CENTER,    // formerly "center"
-        /* 77 */    'num-right':    Keyboardx86.SIMCODE.RIGHT,         // formerly "right-arrow"
-        /* 78 */    'num-add':      Keyboardx86.SIMCODE.NUM_ADD,       // formerly "num-plus"
-        /* 79 */    'num-end':      Keyboardx86.SIMCODE.END,           // formerly "end"
-        /* 80 */    'num-down':     Keyboardx86.SIMCODE.DOWN,          // formerly "down-arrow"
-        /* 81 */    'num-pgdn':     Keyboardx86.SIMCODE.PGDN,          // formerly "page-down"
-        /* 82 */    'num-ins':      Keyboardx86.SIMCODE.INS,           // formerly "ins"
-        /* 83 */    'num-del':      Keyboardx86.SIMCODE.DEL,           // formerly "del"
-        /* 84 */    'sys-req':      Keyboardx86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
+        /* 71 */    'num-home':     KeyboardX86.SIMCODE.HOME,          // formerly "home"
+        /* 72 */    'num-up':       KeyboardX86.SIMCODE.UP,            // formerly "up-arrow"
+        /* 73 */    'num-pgup':     KeyboardX86.SIMCODE.PGUP,          // formerly "page-up"
+        /* 74 */    'num-sub':      KeyboardX86.SIMCODE.NUM_SUB,       // formerly "num-minus"
+        /* 75 */    'num-left':     KeyboardX86.SIMCODE.LEFT,          // formerly "left-arrow"
+        /* 76 */    'num-center':   KeyboardX86.SIMCODE.NUM_CENTER,    // formerly "center"
+        /* 77 */    'num-right':    KeyboardX86.SIMCODE.RIGHT,         // formerly "right-arrow"
+        /* 78 */    'num-add':      KeyboardX86.SIMCODE.NUM_ADD,       // formerly "num-plus"
+        /* 79 */    'num-end':      KeyboardX86.SIMCODE.END,           // formerly "end"
+        /* 80 */    'num-down':     KeyboardX86.SIMCODE.DOWN,          // formerly "down-arrow"
+        /* 81 */    'num-pgdn':     KeyboardX86.SIMCODE.PGDN,          // formerly "page-down"
+        /* 82 */    'num-ins':      KeyboardX86.SIMCODE.INS,           // formerly "ins"
+        /* 83 */    'num-del':      KeyboardX86.SIMCODE.DEL,           // formerly "del"
+        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
 
         /**
          * If I ever add 101-key keyboard support (and it's not clear that I will), then the following entries
@@ -698,37 +699,37 @@ export default class Keyboardx86 extends Component {
          * mapped directly to SCANCODES.
          */
 
-    //  /* 84 */    'pause':        Keyboardx86.SCANCODE.PAUSE,        // 101-key keyboard only
-    //  /* 85 */    'f11':          Keyboardx86.SCANCODE.F11,
-    //  /* 86 */    'f12':          Keyboardx86.SCANCODE.F12,
-    //  /* 87 */    'num-enter':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.ENTER << 8),
-    //  /* 88 */    'right-ctrl':   Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.CTRL << 8),
-    //  /* 89 */    'num-div':      Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.SLASH << 8),
-    //  /* 90 */    'num-mul':      Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.PRTSC << 8),
-    //  /* 91 */    'right-alt':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.ALT << 8),
-    //  /* 92 */    'home':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_HOME << 8),
-    //  /* 93 */    'up':           Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_UP << 8),
-    //  /* 94 */    'pgup':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_PGUP << 8),
-    //  /* 95 */    'left':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_LEFT << 8),
-    //  /* 96 */    'right':        Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_RIGHT << 8),
-    //  /* 97 */    'end':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_END << 8),
-    //  /* 98 */    'down':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_DOWN << 8),
-    //  /* 99 */    'pgdn':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_PGDN << 8),
-    //  /*100 */    'ins':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_INS << 8),
-    //  /*101 */    'del':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.NUM_DEL << 8),
+    //  /* 84 */    'pause':        KeyboardX86.SCANCODE.PAUSE,        // 101-key keyboard only
+    //  /* 85 */    'f11':          KeyboardX86.SCANCODE.F11,
+    //  /* 86 */    'f12':          KeyboardX86.SCANCODE.F12,
+    //  /* 87 */    'num-enter':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ENTER << 8),
+    //  /* 88 */    'right-ctrl':   KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.CTRL << 8),
+    //  /* 89 */    'num-div':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.SLASH << 8),
+    //  /* 90 */    'num-mul':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.PRTSC << 8),
+    //  /* 91 */    'right-alt':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ALT << 8),
+    //  /* 92 */    'home':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_HOME << 8),
+    //  /* 93 */    'up':           KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_UP << 8),
+    //  /* 94 */    'pgup':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGUP << 8),
+    //  /* 95 */    'left':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_LEFT << 8),
+    //  /* 96 */    'right':        KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_RIGHT << 8),
+    //  /* 97 */    'end':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_END << 8),
+    //  /* 98 */    'down':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DOWN << 8),
+    //  /* 99 */    'pgdn':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGDN << 8),
+    //  /*100 */    'ins':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_INS << 8),
+    //  /*101 */    'del':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DEL << 8),
 
-    //  /*102 */    'win':          Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.WIN << 8),
-    //  /*103 */    'right-win':    Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.RWIN << 8),
-    //  /*104 */    'menu':         Keyboardx86.SCANCODE.EXTEND1 | (Keyboardx86.SCANCODE.MENU << 8)
+    //  /*102 */    'win':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.WIN << 8),
+    //  /*103 */    'right-win':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.RWIN << 8),
+    //  /*104 */    'menu':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.MENU << 8)
     };
 
     /**
      * Maps "soft-key" definitions (above) of shift/modifier keys to their corresponding (default) STATES bit.
      */
     static LEDSTATES = {
-        'caps-lock':    Keyboardx86.STATE.CAPS_LOCK,
-        'num-lock':     Keyboardx86.STATE.NUM_LOCK,
-        'scroll-lock':  Keyboardx86.STATE.SCROLL_LOCK
+        'caps-lock':    KeyboardX86.STATE.CAPS_LOCK,
+        'num-lock':     KeyboardX86.STATE.NUM_LOCK,
+        'scroll-lock':  KeyboardX86.STATE.SCROLL_LOCK
     };
 
     /**
@@ -749,147 +750,147 @@ export default class Keyboardx86 extends Component {
      * that conflict with the state(s) required for the character in question.
      */
     static SIMCODES = {
-        [Keyboardx86.SIMCODE.ESC]:          Keyboardx86.SCANCODE.ESC,
-        [Keys.ASCII['1']]:                  Keyboardx86.SCANCODE.ONE,
-        [Keys.ASCII['!']]:                  Keyboardx86.SCANCODE.ONE    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['2']]:                  Keyboardx86.SCANCODE.TWO,
-        [Keys.ASCII['@']]:                  Keyboardx86.SCANCODE.TWO    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['3']]:                  Keyboardx86.SCANCODE.THREE,
-        [Keys.ASCII['#']]:                  Keyboardx86.SCANCODE.THREE  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['4']]:                  Keyboardx86.SCANCODE.FOUR,
-        [Keys.ASCII['$']]:                  Keyboardx86.SCANCODE.FOUR   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['5']]:                  Keyboardx86.SCANCODE.FIVE,
-        [Keys.ASCII['%']]:                  Keyboardx86.SCANCODE.FIVE   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['6']]:                  Keyboardx86.SCANCODE.SIX,
-        [Keys.ASCII['^']]:                  Keyboardx86.SCANCODE.SIX    | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['7']]:                  Keyboardx86.SCANCODE.SEVEN,
-        [Keys.ASCII['&']]:                  Keyboardx86.SCANCODE.SEVEN  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['8']]:                  Keyboardx86.SCANCODE.EIGHT,
-        [Keys.ASCII['*']]:                  Keyboardx86.SCANCODE.EIGHT  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['9']]:                  Keyboardx86.SCANCODE.NINE,
-        [Keys.ASCII['(']]:                  Keyboardx86.SCANCODE.NINE   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['0']]:                  Keyboardx86.SCANCODE.ZERO,
-        [Keys.ASCII[')']]:                  Keyboardx86.SCANCODE.ZERO   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['-']]:                  Keyboardx86.SCANCODE.DASH,
-        [Keys.ASCII['_']]:                  Keyboardx86.SCANCODE.DASH   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['=']]:                  Keyboardx86.SCANCODE.EQUALS,
-        [Keys.ASCII['+']]:                  Keyboardx86.SCANCODE.EQUALS | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.BS]:           Keyboardx86.SCANCODE.BS,
-        [Keyboardx86.SIMCODE.TAB]:          Keyboardx86.SCANCODE.TAB,
-        [Keys.ASCII.q]:                     Keyboardx86.SCANCODE.Q,
-        [Keys.ASCII.Q]:                     Keyboardx86.SCANCODE.Q      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.w]:                     Keyboardx86.SCANCODE.W,
-        [Keys.ASCII.W]:                     Keyboardx86.SCANCODE.W      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.e]:                     Keyboardx86.SCANCODE.E,
-        [Keys.ASCII.E]:                     Keyboardx86.SCANCODE.E      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.r]:                     Keyboardx86.SCANCODE.R,
-        [Keys.ASCII.R]:                     Keyboardx86.SCANCODE.R      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.t]:                     Keyboardx86.SCANCODE.T,
-        [Keys.ASCII.T]:                     Keyboardx86.SCANCODE.T      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.y]:                     Keyboardx86.SCANCODE.Y,
-        [Keys.ASCII.Y]:                     Keyboardx86.SCANCODE.Y      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.u]:                     Keyboardx86.SCANCODE.U,
-        [Keys.ASCII.U]:                     Keyboardx86.SCANCODE.U      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.i]:                     Keyboardx86.SCANCODE.I,
-        [Keys.ASCII.I]:                     Keyboardx86.SCANCODE.I      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.o]:                     Keyboardx86.SCANCODE.O,
-        [Keys.ASCII.O]:                     Keyboardx86.SCANCODE.O      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.p]:                     Keyboardx86.SCANCODE.P,
-        [Keys.ASCII.P]:                     Keyboardx86.SCANCODE.P      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['[']]:                  Keyboardx86.SCANCODE.LBRACK,
-        [Keys.ASCII['{']]:                  Keyboardx86.SCANCODE.LBRACK | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[']']]:                  Keyboardx86.SCANCODE.RBRACK,
-        [Keys.ASCII['}']]:                  Keyboardx86.SCANCODE.RBRACK | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.KEYCODE.CR]:                  Keyboardx86.SCANCODE.ENTER,
-        [Keyboardx86.SIMCODE.CTRL]:         Keyboardx86.SCANCODE.CTRL,
-        [Keys.ASCII.a]:                     Keyboardx86.SCANCODE.A,
-        [Keys.ASCII.A]:                     Keyboardx86.SCANCODE.A      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.s]:                     Keyboardx86.SCANCODE.S,
-        [Keys.ASCII.S]:                     Keyboardx86.SCANCODE.S      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.d]:                     Keyboardx86.SCANCODE.D,
-        [Keys.ASCII.D]:                     Keyboardx86.SCANCODE.D      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.f]:                     Keyboardx86.SCANCODE.F,
-        [Keys.ASCII.F]:                     Keyboardx86.SCANCODE.F      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.g]:                     Keyboardx86.SCANCODE.G,
-        [Keys.ASCII.G]:                     Keyboardx86.SCANCODE.G      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.h]:                     Keyboardx86.SCANCODE.H,
-        [Keys.ASCII.H]:                     Keyboardx86.SCANCODE.H      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.j]:                     Keyboardx86.SCANCODE.J,
-        [Keys.ASCII.J]:                     Keyboardx86.SCANCODE.J      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.k]:                     Keyboardx86.SCANCODE.K,
-        [Keys.ASCII.K]:                     Keyboardx86.SCANCODE.K      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.l]:                     Keyboardx86.SCANCODE.L,
-        [Keys.ASCII.L]:                     Keyboardx86.SCANCODE.L      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[';']]:                  Keyboardx86.SCANCODE.SEMI,
-        [Keys.ASCII[':']]:                  Keyboardx86.SCANCODE.SEMI   | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII["'"]]:                  Keyboardx86.SCANCODE.QUOTE,
-        [Keys.ASCII['"']]:                  Keyboardx86.SCANCODE.QUOTE  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['`']]:                  Keyboardx86.SCANCODE.BQUOTE,
-        [Keys.ASCII['~']]:                  Keyboardx86.SCANCODE.BQUOTE | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.SHIFT]:        Keyboardx86.SCANCODE.SHIFT,
-        [Keys.ASCII['\\']]:                 Keyboardx86.SCANCODE.BSLASH,
-        [Keys.ASCII['|']]:                  Keyboardx86.SCANCODE.BSLASH | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.z]:                     Keyboardx86.SCANCODE.Z,
-        [Keys.ASCII.Z]:                     Keyboardx86.SCANCODE.Z      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.x]:                     Keyboardx86.SCANCODE.X,
-        [Keys.ASCII.X]:                     Keyboardx86.SCANCODE.X      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.c]:                     Keyboardx86.SCANCODE.C,
-        [Keys.ASCII.C]:                     Keyboardx86.SCANCODE.C      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.v]:                     Keyboardx86.SCANCODE.V,
-        [Keys.ASCII.V]:                     Keyboardx86.SCANCODE.V      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.b]:                     Keyboardx86.SCANCODE.B,
-        [Keys.ASCII.B]:                     Keyboardx86.SCANCODE.B      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.n]:                     Keyboardx86.SCANCODE.N,
-        [Keys.ASCII.N]:                     Keyboardx86.SCANCODE.N      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII.m]:                     Keyboardx86.SCANCODE.M,
-        [Keys.ASCII.M]:                     Keyboardx86.SCANCODE.M      | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII[',']]:                  Keyboardx86.SCANCODE.COMMA,
-        [Keys.ASCII['<']]:                  Keyboardx86.SCANCODE.COMMA  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['.']]:                  Keyboardx86.SCANCODE.PERIOD,
-        [Keys.ASCII['>']]:                  Keyboardx86.SCANCODE.PERIOD | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keys.ASCII['/']]:                  Keyboardx86.SCANCODE.SLASH,
-        [Keys.ASCII['?']]:                  Keyboardx86.SCANCODE.SLASH  | (Keyboardx86.SCANCODE.SHIFT << 8),
-        [Keyboardx86.SIMCODE.RSHIFT]:       Keyboardx86.SCANCODE.RSHIFT,
-        [Keyboardx86.SIMCODE.PRTSC]:        Keyboardx86.SCANCODE.PRTSC,
-        [Keyboardx86.SIMCODE.ALT]:          Keyboardx86.SCANCODE.ALT,
-        [Keyboardx86.SIMCODE.RALT]:         Keyboardx86.SCANCODE.ALT,
-        [Keyboardx86.SIMCODE.SPACE]:        Keyboardx86.SCANCODE.SPACE,
-        [Keyboardx86.SIMCODE.CAPS_LOCK]:    Keyboardx86.SCANCODE.CAPS_LOCK,
-        [Keyboardx86.SIMCODE.F1]:           Keyboardx86.SCANCODE.F1,
-        [Keyboardx86.SIMCODE.F2]:           Keyboardx86.SCANCODE.F2,
-        [Keyboardx86.SIMCODE.F3]:           Keyboardx86.SCANCODE.F3,
-        [Keyboardx86.SIMCODE.F4]:           Keyboardx86.SCANCODE.F4,
-        [Keyboardx86.SIMCODE.F5]:           Keyboardx86.SCANCODE.F5,
-        [Keyboardx86.SIMCODE.F6]:           Keyboardx86.SCANCODE.F6,
-        [Keyboardx86.SIMCODE.F7]:           Keyboardx86.SCANCODE.F7,
-        [Keyboardx86.SIMCODE.F8]:           Keyboardx86.SCANCODE.F8,
-        [Keyboardx86.SIMCODE.F9]:           Keyboardx86.SCANCODE.F9,
-        [Keyboardx86.SIMCODE.F10]:          Keyboardx86.SCANCODE.F10,
-        [Keyboardx86.SIMCODE.NUM_LOCK]:     Keyboardx86.SCANCODE.NUM_LOCK,
-        [Keyboardx86.SIMCODE.SCROLL_LOCK]:  Keyboardx86.SCANCODE.SCROLL_LOCK,
-        [Keyboardx86.SIMCODE.HOME]:         Keyboardx86.SCANCODE.NUM_HOME,
-        [Keyboardx86.SIMCODE.NUM_HOME]:     Keyboardx86.SCANCODE.NUM_HOME,
-        [Keyboardx86.SIMCODE.UP]:           Keyboardx86.SCANCODE.NUM_UP,
-        [Keyboardx86.SIMCODE.NUM_UP]:       Keyboardx86.SCANCODE.NUM_UP,
-        [Keyboardx86.SIMCODE.PGUP]:         Keyboardx86.SCANCODE.NUM_PGUP,
-        [Keyboardx86.SIMCODE.NUM_PGUP]:     Keyboardx86.SCANCODE.NUM_PGUP,
-        [Keyboardx86.SIMCODE.LEFT]:         Keyboardx86.SCANCODE.NUM_LEFT,
-        [Keyboardx86.SIMCODE.NUM_LEFT]:     Keyboardx86.SCANCODE.NUM_LEFT,
-        [Keyboardx86.SIMCODE.NUM_CENTER]:   Keyboardx86.SCANCODE.NUM_CENTER,
-        [Keyboardx86.SIMCODE.RIGHT]:        Keyboardx86.SCANCODE.NUM_RIGHT,
-        [Keyboardx86.SIMCODE.NUM_RIGHT]:    Keyboardx86.SCANCODE.NUM_RIGHT,
-        [Keyboardx86.SIMCODE.END]:          Keyboardx86.SCANCODE.NUM_END,
-        [Keyboardx86.SIMCODE.NUM_END]:      Keyboardx86.SCANCODE.NUM_END,
-        [Keyboardx86.SIMCODE.DOWN]:         Keyboardx86.SCANCODE.NUM_DOWN,
-        [Keyboardx86.SIMCODE.NUM_DOWN]:     Keyboardx86.SCANCODE.NUM_DOWN,
-        [Keyboardx86.SIMCODE.PGDN]:         Keyboardx86.SCANCODE.NUM_PGDN,
-        [Keyboardx86.SIMCODE.NUM_PGDN]:     Keyboardx86.SCANCODE.NUM_PGDN,
-        [Keyboardx86.SIMCODE.INS]:          Keyboardx86.SCANCODE.NUM_INS,
-        [Keyboardx86.SIMCODE.NUM_INS]:      Keyboardx86.SCANCODE.NUM_INS,
-        [Keyboardx86.SIMCODE.NUM_ADD]:      Keyboardx86.SCANCODE.NUM_ADD,
-        [Keyboardx86.SIMCODE.NUM_SUB]:      Keyboardx86.SCANCODE.NUM_SUB,
-        [Keyboardx86.SIMCODE.DEL]:          Keyboardx86.SCANCODE.NUM_DEL,
-        [Keyboardx86.SIMCODE.NUM_DEL]:      Keyboardx86.SCANCODE.NUM_DEL,
+        [KeyboardX86.SIMCODE.ESC]:          KeyboardX86.SCANCODE.ESC,
+        [Keys.ASCII['1']]:                  KeyboardX86.SCANCODE.ONE,
+        [Keys.ASCII['!']]:                  KeyboardX86.SCANCODE.ONE    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['2']]:                  KeyboardX86.SCANCODE.TWO,
+        [Keys.ASCII['@']]:                  KeyboardX86.SCANCODE.TWO    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['3']]:                  KeyboardX86.SCANCODE.THREE,
+        [Keys.ASCII['#']]:                  KeyboardX86.SCANCODE.THREE  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['4']]:                  KeyboardX86.SCANCODE.FOUR,
+        [Keys.ASCII['$']]:                  KeyboardX86.SCANCODE.FOUR   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['5']]:                  KeyboardX86.SCANCODE.FIVE,
+        [Keys.ASCII['%']]:                  KeyboardX86.SCANCODE.FIVE   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['6']]:                  KeyboardX86.SCANCODE.SIX,
+        [Keys.ASCII['^']]:                  KeyboardX86.SCANCODE.SIX    | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['7']]:                  KeyboardX86.SCANCODE.SEVEN,
+        [Keys.ASCII['&']]:                  KeyboardX86.SCANCODE.SEVEN  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['8']]:                  KeyboardX86.SCANCODE.EIGHT,
+        [Keys.ASCII['*']]:                  KeyboardX86.SCANCODE.EIGHT  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['9']]:                  KeyboardX86.SCANCODE.NINE,
+        [Keys.ASCII['(']]:                  KeyboardX86.SCANCODE.NINE   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['0']]:                  KeyboardX86.SCANCODE.ZERO,
+        [Keys.ASCII[')']]:                  KeyboardX86.SCANCODE.ZERO   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['-']]:                  KeyboardX86.SCANCODE.DASH,
+        [Keys.ASCII['_']]:                  KeyboardX86.SCANCODE.DASH   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['=']]:                  KeyboardX86.SCANCODE.EQUALS,
+        [Keys.ASCII['+']]:                  KeyboardX86.SCANCODE.EQUALS | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.BS]:           KeyboardX86.SCANCODE.BS,
+        [KeyboardX86.SIMCODE.TAB]:          KeyboardX86.SCANCODE.TAB,
+        [Keys.ASCII.q]:                     KeyboardX86.SCANCODE.Q,
+        [Keys.ASCII.Q]:                     KeyboardX86.SCANCODE.Q      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.w]:                     KeyboardX86.SCANCODE.W,
+        [Keys.ASCII.W]:                     KeyboardX86.SCANCODE.W      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.e]:                     KeyboardX86.SCANCODE.E,
+        [Keys.ASCII.E]:                     KeyboardX86.SCANCODE.E      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.r]:                     KeyboardX86.SCANCODE.R,
+        [Keys.ASCII.R]:                     KeyboardX86.SCANCODE.R      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.t]:                     KeyboardX86.SCANCODE.T,
+        [Keys.ASCII.T]:                     KeyboardX86.SCANCODE.T      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.y]:                     KeyboardX86.SCANCODE.Y,
+        [Keys.ASCII.Y]:                     KeyboardX86.SCANCODE.Y      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.u]:                     KeyboardX86.SCANCODE.U,
+        [Keys.ASCII.U]:                     KeyboardX86.SCANCODE.U      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.i]:                     KeyboardX86.SCANCODE.I,
+        [Keys.ASCII.I]:                     KeyboardX86.SCANCODE.I      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.o]:                     KeyboardX86.SCANCODE.O,
+        [Keys.ASCII.O]:                     KeyboardX86.SCANCODE.O      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.p]:                     KeyboardX86.SCANCODE.P,
+        [Keys.ASCII.P]:                     KeyboardX86.SCANCODE.P      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['[']]:                  KeyboardX86.SCANCODE.LBRACK,
+        [Keys.ASCII['{']]:                  KeyboardX86.SCANCODE.LBRACK | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[']']]:                  KeyboardX86.SCANCODE.RBRACK,
+        [Keys.ASCII['}']]:                  KeyboardX86.SCANCODE.RBRACK | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.KEYCODE.CR]:                  KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.CTRL]:         KeyboardX86.SCANCODE.CTRL,
+        [Keys.ASCII.a]:                     KeyboardX86.SCANCODE.A,
+        [Keys.ASCII.A]:                     KeyboardX86.SCANCODE.A      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.s]:                     KeyboardX86.SCANCODE.S,
+        [Keys.ASCII.S]:                     KeyboardX86.SCANCODE.S      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.d]:                     KeyboardX86.SCANCODE.D,
+        [Keys.ASCII.D]:                     KeyboardX86.SCANCODE.D      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.f]:                     KeyboardX86.SCANCODE.F,
+        [Keys.ASCII.F]:                     KeyboardX86.SCANCODE.F      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.g]:                     KeyboardX86.SCANCODE.G,
+        [Keys.ASCII.G]:                     KeyboardX86.SCANCODE.G      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.h]:                     KeyboardX86.SCANCODE.H,
+        [Keys.ASCII.H]:                     KeyboardX86.SCANCODE.H      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.j]:                     KeyboardX86.SCANCODE.J,
+        [Keys.ASCII.J]:                     KeyboardX86.SCANCODE.J      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.k]:                     KeyboardX86.SCANCODE.K,
+        [Keys.ASCII.K]:                     KeyboardX86.SCANCODE.K      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.l]:                     KeyboardX86.SCANCODE.L,
+        [Keys.ASCII.L]:                     KeyboardX86.SCANCODE.L      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[';']]:                  KeyboardX86.SCANCODE.SEMI,
+        [Keys.ASCII[':']]:                  KeyboardX86.SCANCODE.SEMI   | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII["'"]]:                  KeyboardX86.SCANCODE.QUOTE,
+        [Keys.ASCII['"']]:                  KeyboardX86.SCANCODE.QUOTE  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['`']]:                  KeyboardX86.SCANCODE.BQUOTE,
+        [Keys.ASCII['~']]:                  KeyboardX86.SCANCODE.BQUOTE | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.SHIFT]:        KeyboardX86.SCANCODE.SHIFT,
+        [Keys.ASCII['\\']]:                 KeyboardX86.SCANCODE.BSLASH,
+        [Keys.ASCII['|']]:                  KeyboardX86.SCANCODE.BSLASH | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.z]:                     KeyboardX86.SCANCODE.Z,
+        [Keys.ASCII.Z]:                     KeyboardX86.SCANCODE.Z      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.x]:                     KeyboardX86.SCANCODE.X,
+        [Keys.ASCII.X]:                     KeyboardX86.SCANCODE.X      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.c]:                     KeyboardX86.SCANCODE.C,
+        [Keys.ASCII.C]:                     KeyboardX86.SCANCODE.C      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.v]:                     KeyboardX86.SCANCODE.V,
+        [Keys.ASCII.V]:                     KeyboardX86.SCANCODE.V      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.b]:                     KeyboardX86.SCANCODE.B,
+        [Keys.ASCII.B]:                     KeyboardX86.SCANCODE.B      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.n]:                     KeyboardX86.SCANCODE.N,
+        [Keys.ASCII.N]:                     KeyboardX86.SCANCODE.N      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII.m]:                     KeyboardX86.SCANCODE.M,
+        [Keys.ASCII.M]:                     KeyboardX86.SCANCODE.M      | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII[',']]:                  KeyboardX86.SCANCODE.COMMA,
+        [Keys.ASCII['<']]:                  KeyboardX86.SCANCODE.COMMA  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['.']]:                  KeyboardX86.SCANCODE.PERIOD,
+        [Keys.ASCII['>']]:                  KeyboardX86.SCANCODE.PERIOD | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [Keys.ASCII['/']]:                  KeyboardX86.SCANCODE.SLASH,
+        [Keys.ASCII['?']]:                  KeyboardX86.SCANCODE.SLASH  | (KeyboardX86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.RSHIFT]:       KeyboardX86.SCANCODE.RSHIFT,
+        [KeyboardX86.SIMCODE.PRTSC]:        KeyboardX86.SCANCODE.PRTSC,
+        [KeyboardX86.SIMCODE.ALT]:          KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:         KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.SPACE]:        KeyboardX86.SCANCODE.SPACE,
+        [KeyboardX86.SIMCODE.CAPS_LOCK]:    KeyboardX86.SCANCODE.CAPS_LOCK,
+        [KeyboardX86.SIMCODE.F1]:           KeyboardX86.SCANCODE.F1,
+        [KeyboardX86.SIMCODE.F2]:           KeyboardX86.SCANCODE.F2,
+        [KeyboardX86.SIMCODE.F3]:           KeyboardX86.SCANCODE.F3,
+        [KeyboardX86.SIMCODE.F4]:           KeyboardX86.SCANCODE.F4,
+        [KeyboardX86.SIMCODE.F5]:           KeyboardX86.SCANCODE.F5,
+        [KeyboardX86.SIMCODE.F6]:           KeyboardX86.SCANCODE.F6,
+        [KeyboardX86.SIMCODE.F7]:           KeyboardX86.SCANCODE.F7,
+        [KeyboardX86.SIMCODE.F8]:           KeyboardX86.SCANCODE.F8,
+        [KeyboardX86.SIMCODE.F9]:           KeyboardX86.SCANCODE.F9,
+        [KeyboardX86.SIMCODE.F10]:          KeyboardX86.SCANCODE.F10,
+        [KeyboardX86.SIMCODE.NUM_LOCK]:     KeyboardX86.SCANCODE.NUM_LOCK,
+        [KeyboardX86.SIMCODE.SCROLL_LOCK]:  KeyboardX86.SCANCODE.SCROLL_LOCK,
+        [KeyboardX86.SIMCODE.HOME]:         KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.NUM_HOME]:     KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.UP]:           KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.NUM_UP]:       KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.PGUP]:         KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.NUM_PGUP]:     KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.LEFT]:         KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.NUM_LEFT]:     KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.NUM_CENTER]:   KeyboardX86.SCANCODE.NUM_CENTER,
+        [KeyboardX86.SIMCODE.RIGHT]:        KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.NUM_RIGHT]:    KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.END]:          KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.NUM_END]:      KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.DOWN]:         KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.NUM_DOWN]:     KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.PGDN]:         KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.NUM_PGDN]:     KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.INS]:          KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.NUM_INS]:      KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.NUM_ADD]:      KeyboardX86.SCANCODE.NUM_ADD,
+        [KeyboardX86.SIMCODE.NUM_SUB]:      KeyboardX86.SCANCODE.NUM_SUB,
+        [KeyboardX86.SIMCODE.DEL]:          KeyboardX86.SCANCODE.NUM_DEL,
+        [KeyboardX86.SIMCODE.NUM_DEL]:      KeyboardX86.SCANCODE.NUM_DEL,
 
         /**
          * The next 6 entries are for keys that existed only on 101-key keyboards (well, except for SYS_REQ,
@@ -907,57 +908,57 @@ export default class Keyboardx86 extends Component {
          * TODO: Add entries for 'num-mul', 'num-div', 'num-enter', the stand-alone arrow keys, etc, AND at the same time,
          * make sure that keys with multi-byte sequences (eg, 0xe0 0x1c) work properly.
          */
-        [Keyboardx86.SIMCODE.SYS_REQ]:      Keyboardx86.SCANCODE.SYS_REQ,
-        [Keyboardx86.SIMCODE.F11]:          Keyboardx86.SCANCODE.F11,
-        [Keyboardx86.SIMCODE.F12]:          Keyboardx86.SCANCODE.F12,
-        [Keyboardx86.SIMCODE.CMD]:          Keyboardx86.SCANCODE.WIN,
-        [Keyboardx86.SIMCODE.RCMD]:         Keyboardx86.SCANCODE.MENU,
-        [Keyboardx86.SIMCODE.FF_CMD]:       Keyboardx86.SCANCODE.WIN,
+        [KeyboardX86.SIMCODE.SYS_REQ]:      KeyboardX86.SCANCODE.SYS_REQ,
+        [KeyboardX86.SIMCODE.F11]:          KeyboardX86.SCANCODE.F11,
+        [KeyboardX86.SIMCODE.F12]:          KeyboardX86.SCANCODE.F12,
+        [KeyboardX86.SIMCODE.CMD]:          KeyboardX86.SCANCODE.WIN,
+        [KeyboardX86.SIMCODE.RCMD]:         KeyboardX86.SCANCODE.MENU,
+        [KeyboardX86.SIMCODE.FF_CMD]:       KeyboardX86.SCANCODE.WIN,
 
-        [Keyboardx86.SIMCODE.SHIFT_TAB]:    Keyboardx86.SCANCODE.TAB | (Keyboardx86.SCANCODE.SHIFT << 8),
+        [KeyboardX86.SIMCODE.SHIFT_TAB]:    KeyboardX86.SCANCODE.TAB | (KeyboardX86.SCANCODE.SHIFT << 8),
 
-        [Keyboardx86.SIMCODE.CTRL_A]:       Keyboardx86.SCANCODE.A           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_B]:       Keyboardx86.SCANCODE.B           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_C]:       Keyboardx86.SCANCODE.C           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_D]:       Keyboardx86.SCANCODE.D           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_E]:       Keyboardx86.SCANCODE.E           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_F]:       Keyboardx86.SCANCODE.F           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_G]:       Keyboardx86.SCANCODE.G           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_H]:       Keyboardx86.SCANCODE.H           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_I]:       Keyboardx86.SCANCODE.I           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_J]:       Keyboardx86.SCANCODE.J           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_K]:       Keyboardx86.SCANCODE.K           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_L]:       Keyboardx86.SCANCODE.L           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_M]:       Keyboardx86.SCANCODE.M           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_N]:       Keyboardx86.SCANCODE.N           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_O]:       Keyboardx86.SCANCODE.O           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_P]:       Keyboardx86.SCANCODE.P           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Q]:       Keyboardx86.SCANCODE.Q           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_R]:       Keyboardx86.SCANCODE.R           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_S]:       Keyboardx86.SCANCODE.S           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_T]:       Keyboardx86.SCANCODE.T           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_U]:       Keyboardx86.SCANCODE.U           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_V]:       Keyboardx86.SCANCODE.V           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_W]:       Keyboardx86.SCANCODE.W           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_X]:       Keyboardx86.SCANCODE.X           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Y]:       Keyboardx86.SCANCODE.Y           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_Z]:       Keyboardx86.SCANCODE.Z           | (Keyboardx86.SCANCODE.CTRL << 8),
-        [Keyboardx86.SIMCODE.CTRL_BREAK]:   Keyboardx86.SCANCODE.SCROLL_LOCK | (Keyboardx86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_A]:       KeyboardX86.SCANCODE.A           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_B]:       KeyboardX86.SCANCODE.B           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_C]:       KeyboardX86.SCANCODE.C           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_D]:       KeyboardX86.SCANCODE.D           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_E]:       KeyboardX86.SCANCODE.E           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_F]:       KeyboardX86.SCANCODE.F           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_G]:       KeyboardX86.SCANCODE.G           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_H]:       KeyboardX86.SCANCODE.H           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_I]:       KeyboardX86.SCANCODE.I           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_J]:       KeyboardX86.SCANCODE.J           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_K]:       KeyboardX86.SCANCODE.K           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_L]:       KeyboardX86.SCANCODE.L           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_M]:       KeyboardX86.SCANCODE.M           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_N]:       KeyboardX86.SCANCODE.N           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_O]:       KeyboardX86.SCANCODE.O           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_P]:       KeyboardX86.SCANCODE.P           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Q]:       KeyboardX86.SCANCODE.Q           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_R]:       KeyboardX86.SCANCODE.R           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_S]:       KeyboardX86.SCANCODE.S           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_T]:       KeyboardX86.SCANCODE.T           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_U]:       KeyboardX86.SCANCODE.U           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_V]:       KeyboardX86.SCANCODE.V           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_W]:       KeyboardX86.SCANCODE.W           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_X]:       KeyboardX86.SCANCODE.X           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Y]:       KeyboardX86.SCANCODE.Y           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_Z]:       KeyboardX86.SCANCODE.Z           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_BREAK]:   KeyboardX86.SCANCODE.SCROLL_LOCK | (KeyboardX86.SCANCODE.CTRL << 8),
 
-        [Keyboardx86.SIMCODE.CTRL_ALT_DEL]:     Keyboardx86.SCANCODE.NUM_DEL | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_INS]:     Keyboardx86.SCANCODE.NUM_INS | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_ADD]:     Keyboardx86.SCANCODE.NUM_ADD | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_SUB]:     Keyboardx86.SCANCODE.NUM_SUB | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_ENTER]:   Keyboardx86.SCANCODE.ENTER   | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16),
-        [Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ]: Keyboardx86.SCANCODE.SYS_REQ | (Keyboardx86.SCANCODE.CTRL << 8) | (Keyboardx86.SCANCODE.ALT << 16)
+        [KeyboardX86.SIMCODE.CTRL_ALT_DEL]:     KeyboardX86.SCANCODE.NUM_DEL | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_INS]:     KeyboardX86.SCANCODE.NUM_INS | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_ADD]:     KeyboardX86.SCANCODE.NUM_ADD | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_SUB]:     KeyboardX86.SCANCODE.NUM_SUB | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_ENTER]:   KeyboardX86.SCANCODE.ENTER   | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
+        [KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ]: KeyboardX86.SCANCODE.SYS_REQ | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16)
     };
 
     /**
-     * Keyboardx86(parmsKbd)
+     * KeyboardX86(parmsKbd)
      *
      * The Keyboard component can be configured with the following (parmsKbd) properties:
      *
-     *      model: keyboard model string, which must match one of the values listed in Keyboardx86.MODELS:
+     *      model: keyboard model string, which must match one of the values listed in KeyboardX86.MODELS:
      *
      *          "US83" (default)
      *          "US84"
@@ -976,7 +977,7 @@ export default class Keyboardx86 extends Component {
      * scan code sets, which the 8042 controller would then convert to PC-compatible scan codes.  That's probably
      * more important to implement, because that feature was introduced with the 84-key keyboard on the PC AT.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} parmsKbd
      */
     constructor(parmsKbd)
@@ -1083,7 +1084,7 @@ export default class Keyboardx86 extends Component {
         this.msInjectDelay   = 0;           // set by the initial injectKeys() call
         this.msDoubleClick   = 250;         // used by mousedown/mouseup handlers to soft-lock modifier keys
         this.cKeysPressed    = 0;           // count of keys pressed since the last time it was reset
-        this.softCodeKeys    = Object.keys(Keyboardx86.SOFTCODES);
+        this.softCodeKeys    = Object.keys(KeyboardX86.SOFTCODES);
 
         /**
          * Remove all single-character SOFTCODE keys from the softCodeKeys array, because those SOFTCODES
@@ -1103,7 +1104,7 @@ export default class Keyboardx86 extends Component {
         this.autoType = parmsKbd['autoType'];
         this.fDOSReady = false;
         this.fnDOSReady = this.fnInjectReady = null;
-        this.nInjection = Keyboardx86.INJECTION.ON_INPUT;
+        this.nInjection = KeyboardX86.INJECTION.ON_INPUT;
 
         /**
          * HACK: We set fAllDown to false to ignore all down/up events for keys not explicitly marked as ONDOWN;
@@ -1125,7 +1126,7 @@ export default class Keyboardx86 extends Component {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "esc")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -1262,7 +1263,7 @@ export default class Keyboardx86 extends Component {
                  * Maintain support for older button codes; eg, map button code "ctrl-c" to CLICKCODE "CTRL_C"
                  */
                 sCode = sBinding.toUpperCase().replace(/-/g, '_');
-                if (Keyboardx86.CLICKCODES[sCode] !== undefined && sHTMLType == "button") {
+                if (KeyboardX86.CLICKCODES[sCode] !== undefined && sHTMLType == "button") {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding click-code '%s'\n", sCode);
                     controlText.onclick = function(kbd, sKey, simCode) {
@@ -1273,10 +1274,10 @@ export default class Keyboardx86 extends Component {
                             kbd.updateShiftState(simCode, true);    // future-proofing if/when any LOCK keys are added to CLICKCODES
                             kbd.addActiveKey(simCode, true);
                         };
-                    }(this, sCode, Keyboardx86.CLICKCODES[sCode]);
+                    }(this, sCode, KeyboardX86.CLICKCODES[sCode]);
                     return true;
                 }
-                else if (Keyboardx86.SOFTCODES[sBinding] !== undefined) {
+                else if (KeyboardX86.SOFTCODES[sBinding] !== undefined) {
                     /**
                      * TODO: Fix this rather fragile code, which depends on the current structure of the given xxxx-softkeys.xml
                      */
@@ -1288,7 +1289,7 @@ export default class Keyboardx86 extends Component {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding soft-code '%s'\n", sBinding);
                     let msLastEvent = 0, nClickState = 0;
-                    let fStateKey = (Keyboardx86.KEYSTATES[Keyboardx86.SOFTCODES[sBinding]] <= Keyboardx86.STATE.ALL_MODIFIERS);
+                    let fStateKey = (KeyboardX86.KEYSTATES[KeyboardX86.SOFTCODES[sBinding]] <= KeyboardX86.STATE.ALL_MODIFIERS);
                     let fnDown = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingDown(event) {
                             let msDelta = event.timeStamp - msLastEvent;
@@ -1298,7 +1299,7 @@ export default class Keyboardx86 extends Component {
                             kbd.sInjectBuffer = "";                 // key events should stop any injection currently in progress
                             kbd.addActiveKey(simCode);
                         };
-                    }(this, sBinding, Keyboardx86.SOFTCODES[sBinding]);
+                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
                     let fnUp = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingUp(event) {
                             if (nClickState) {
@@ -1313,7 +1314,7 @@ export default class Keyboardx86 extends Component {
                                 }
                             }
                         };
-                    }(this, sBinding, Keyboardx86.SOFTCODES[sBinding]);
+                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
                     if ('ontouchstart' in window) {
                         controlText.ontouchstart = fnDown;
                         controlText.ontouchend = fnUp;
@@ -1347,7 +1348,7 @@ export default class Keyboardx86 extends Component {
      *
      * Keyboard control event focus helper.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     updateFocus(event)
@@ -1370,7 +1371,7 @@ export default class Keyboardx86 extends Component {
      * would contain MORE entries than the SOFTCODES table, because there are multiple simCodes that correspond
      * to a given soft key (eg, '1' and '!' both map to the same soft key).
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {string} sType is the type of control (eg, "button" or "key")
      * @param {boolean} [fDown] is true if the key is going down, false if up, or undefined if unchanged
@@ -1392,29 +1393,29 @@ export default class Keyboardx86 extends Component {
              * TODO: Create a table that maps these SIMCODEs to the corresponding entries in the SOFTCODES table;
              * these SIMCODEs can be generated by CLICKCODEs or by the special key remapping HACKs in onKeyActive().
              */
-            if (simCode == Keyboardx86.SIMCODE.CTRL_PAUSE) {
-                simCode = Keyboardx86.SIMCODE.NUM_LOCK;
+            if (simCode == KeyboardX86.SIMCODE.CTRL_PAUSE) {
+                simCode = KeyboardX86.SIMCODE.NUM_LOCK;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_BREAK) {
-                simCode = Keyboardx86.SIMCODE.SCROLL_LOCK;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_BREAK) {
+                simCode = KeyboardX86.SIMCODE.SCROLL_LOCK;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_DEL) {
-                simCode = Keyboardx86.SIMCODE.DEL;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_DEL) {
+                simCode = KeyboardX86.SIMCODE.DEL;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_INS) {
-                simCode = Keyboardx86.SIMCODE.INS;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_INS) {
+                simCode = KeyboardX86.SIMCODE.INS;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_ADD) {
-                simCode = Keyboardx86.SIMCODE.NUM_ADD;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_ADD) {
+                simCode = KeyboardX86.SIMCODE.NUM_ADD;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_SUB) {
-                simCode = Keyboardx86.SIMCODE.NUM_SUB;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_SUB) {
+                simCode = KeyboardX86.SIMCODE.NUM_SUB;
             }
-            else if (simCode == Keyboardx86.SIMCODE.CTRL_ALT_SYS_REQ) {
-                simCode = Keyboardx86.SIMCODE.SYS_REQ;
+            else if (simCode == KeyboardX86.SIMCODE.CTRL_ALT_SYS_REQ) {
+                simCode = KeyboardX86.SIMCODE.SYS_REQ;
             }
-            for (let sBinding in Keyboardx86.SOFTCODES) {
-                if (Keyboardx86.SOFTCODES[sBinding] == simCode || Keyboardx86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
+            for (let sBinding in KeyboardX86.SOFTCODES) {
+                if (KeyboardX86.SOFTCODES[sBinding] == simCode || KeyboardX86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
                     let id = sType + '-' + sBinding;
                     control = this.bindings[id];
                     if (control && fDown !== undefined) {
@@ -1430,11 +1431,11 @@ export default class Keyboardx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -1481,7 +1482,7 @@ export default class Keyboardx86 extends Component {
      * at least for the first time you right-clicked.  And that wouldn't have helped with paste events triggered by
      * keyboard shortcut (eg, Cmd+V), or with machines where mouse events were being captured as well.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     start()
     {
@@ -1490,7 +1491,7 @@ export default class Keyboardx86 extends Component {
             this.controlTextKeyboard.focus();
             this.controlTextKeyboard.select();
         }
-        this.injectInit(Keyboardx86.INJECTION.ON_START);
+        this.injectInit(KeyboardX86.INJECTION.ON_START);
     }
 
     /**
@@ -1500,7 +1501,7 @@ export default class Keyboardx86 extends Component {
      * (buffered input), and BASIC-DOS's INT 0x2B function 0x25 (DOS_UTL_EDITLN), which its COMMAND.COM uses
      * instead.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} bInput (the interrupt's line input function)
      * @param {number} addr
      * @returns {boolean} true to proceed with the software interrupt, false to skip
@@ -1515,7 +1516,7 @@ export default class Keyboardx86 extends Component {
                 this.fnDOSReady();
                 this.fnDOSReady = null;
             } else {
-                this.injectInit(Keyboardx86.INJECTION.ON_INPUT);
+                this.injectInit(KeyboardX86.INJECTION.ON_INPUT);
             }
         }
         return true;
@@ -1526,7 +1527,7 @@ export default class Keyboardx86 extends Component {
      *
      * When ESC is used by the browser to disable pointer lock, this gives us the option of mapping a different key to ESC.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fDisabled
      * @param {boolean} [fAllDown] (an experimental option to re-enable processing of all onkeydown/onkeyup events)
      */
@@ -1539,7 +1540,7 @@ export default class Keyboardx86 extends Component {
     /**
      * resetDevice()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     resetDevice()
     {
@@ -1548,16 +1549,16 @@ export default class Keyboardx86 extends Component {
          */
         this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard reset\n");
         this.abBuffer = [];
-        this.setResponse(Keyboardx86.CMDRES.BAT_OK);
+        this.setResponse(KeyboardX86.CMDRES.BAT_OK);
     }
 
     /**
      * setModel(sModel)
      *
      * This breaks a model string (eg, "US83") into two parts: modelCountry (eg, "US") and modelKeys (eg, 83).
-     * If the model string isn't recognized, we use Keyboardx86.MODELS[0] (ie, the first entry in the model array).
+     * If the model string isn't recognized, we use KeyboardX86.MODELS[0] (ie, the first entry in the model array).
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string|undefined} sModel
      */
     setModel(sModel)
@@ -1566,10 +1567,10 @@ export default class Keyboardx86 extends Component {
         this.model = null;
         if (typeof sModel == "string") {
             this.model = sModel.toUpperCase();
-            iModel = Keyboardx86.MODELS.indexOf(this.model);
+            iModel = KeyboardX86.MODELS.indexOf(this.model);
             if (iModel < 0) iModel = 0;
         }
-        sModel = Keyboardx86.MODELS[iModel];
+        sModel = KeyboardX86.MODELS[iModel];
         if (sModel) {
             this.modelCountry = sModel.substr(0, 2);
             this.modelKeys = parseInt(sModel.substr(2), 10);
@@ -1581,7 +1582,7 @@ export default class Keyboardx86 extends Component {
      *
      * This is the ChipSet's interface to let us know it's ready.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} [b] (set to the data, if any, that the ChipSet just delivered)
      */
     checkBuffer(b)
@@ -1593,7 +1594,7 @@ export default class Keyboardx86 extends Component {
              * to report BAT_OK immediately after the ACK from a RESET command.  The BAT_OK response should already
              * be in the keyboard's buffer; we just need to give it a little nudge.
              */
-            if (b == Keyboardx86.CMDRES.ACK) {
+            if (b == KeyboardX86.CMDRES.ACK) {
                 fReady = true;
             }
             if (this.cpu) {
@@ -1608,7 +1609,7 @@ export default class Keyboardx86 extends Component {
      *
      * This is the ChipSet's interface to flush any buffered keyboard data.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     flushBuffer()
     {
@@ -1622,9 +1623,9 @@ export default class Keyboardx86 extends Component {
      * This is the ChipSet's interface for controlling "Model M" keyboards (ie, those used with MODEL_5170
      * machines).  Commands are delivered through the ChipSet's 8042 Keyboard Controller.
      *
-     * @this {Keyboardx86}
-     * @param {number} bCmd should be one of the Keyboardx86.CMD.* command codes (Model M keyboards only)
-     * @returns {number} response should be one of the Keyboardx86.CMDRES.* response codes, or -1 if unrecognized
+     * @this {KeyboardX86}
+     * @param {number} bCmd should be one of the KeyboardX86.CMD.* command codes (Model M keyboards only)
+     * @returns {number} response should be one of the KeyboardX86.CMDRES.* response codes, or -1 if unrecognized
      */
     receiveCmd(bCmd)
     {
@@ -1634,26 +1635,26 @@ export default class Keyboardx86 extends Component {
 
         switch(this.bCmdPending || bCmd) {
 
-        case Keyboardx86.CMD.RESET:              // 0xFF
-            b = Keyboardx86.CMDRES.ACK;
+        case KeyboardX86.CMD.RESET:              // 0xFF
+            b = KeyboardX86.CMDRES.ACK;
             this.resetDevice();
             break;
 
-        case Keyboardx86.CMD.SET_RATE:           // 0xF3
+        case KeyboardX86.CMD.SET_RATE:           // 0xF3
             if (this.bCmdPending) {
                 this.setRate(bCmd);
                 bCmd = 0;
             }
-            this.setResponse(Keyboardx86.CMDRES.ACK);
+            this.setResponse(KeyboardX86.CMDRES.ACK);
             this.bCmdPending = bCmd;
             break;
 
-        case Keyboardx86.CMD.SET_LEDS:           // 0xED
+        case KeyboardX86.CMD.SET_LEDS:           // 0xED
             if (this.bCmdPending) {
                 this.setLEDs(bCmd);
                 bCmd = 0;
             }
-            this.setResponse(Keyboardx86.CMDRES.ACK);
+            this.setResponse(KeyboardX86.CMDRES.ACK);
             this.bCmdPending = bCmd;
             break;
 
@@ -1674,7 +1675,7 @@ export default class Keyboardx86 extends Component {
      * output handler.  For MODEL_5170 machines, this function is called when selected CMD
      * "data bytes" have been written.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fData is true if the keyboard simulated data line should be enabled
      * @param {boolean} fClock is true if the keyboard's simulated clock line should be enabled
      * @returns {boolean} true if keyboard was re-enabled, false if not (or no change)
@@ -1710,7 +1711,7 @@ export default class Keyboardx86 extends Component {
      *
      * This processes the option byte received after a SET_LEDS command byte.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setLEDs(b)
@@ -1723,7 +1724,7 @@ export default class Keyboardx86 extends Component {
      *
      * This processes the rate parameter byte received after a SET_RATE command byte.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setRate(b)
@@ -1734,7 +1735,7 @@ export default class Keyboardx86 extends Component {
     /**
      * setResponse(b)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} b
      */
     setResponse(b)
@@ -1751,7 +1752,7 @@ export default class Keyboardx86 extends Component {
      *
      * This manages communication with the ChipSet's receiveKbdData() interface.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fReady]
      */
     transmitData(fReady)
@@ -1784,7 +1785,7 @@ export default class Keyboardx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -1813,7 +1814,7 @@ export default class Keyboardx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -1826,7 +1827,7 @@ export default class Keyboardx86 extends Component {
     /**
      * reset()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     reset()
     {
@@ -1838,11 +1839,11 @@ export default class Keyboardx86 extends Component {
             switch(this.chipset.model) {
             case ChipSet.MODEL_5150:
             case ChipSet.MODEL_5160:
-                this.setModel(Keyboardx86.MODELS[0]);
+                this.setModel(KeyboardX86.MODELS[0]);
                 break;
             case ChipSet.MODEL_5170:
             default:
-                this.setModel(Keyboardx86.MODELS[1]);
+                this.setModel(KeyboardX86.MODELS[1]);
                 break;
             }
         }
@@ -1854,7 +1855,7 @@ export default class Keyboardx86 extends Component {
      *
      * This implements save support for the Keyboard component.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {Object}
      */
     save()
@@ -1869,7 +1870,7 @@ export default class Keyboardx86 extends Component {
      *
      * This implements restore support for the Keyboard component.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -1881,21 +1882,21 @@ export default class Keyboardx86 extends Component {
     /**
      * initState(data)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Array} [data]
      * @returns {boolean} true if successful, false if failure
      */
     initState(data)
     {
         if (!data) {
-            data = [false, false, Keyboardx86.INJECTION.ON_INPUT];
+            data = [false, false, KeyboardX86.INJECTION.ON_INPUT];
         } else {
             /**
              * If there is a predefined state for this machine, then the assumption is that any injection
              * sequence can be injected as soon as the machine starts.  Any other kind of state must disable
              * injection, because injection depends on the machine being in a known state.
              */
-            data[2] = this.cmp.sStatePath? Keyboardx86.INJECTION.ON_START : (data[2] || Keyboardx86.INJECTION.NONE);
+            data[2] = this.cmp.sStatePath? KeyboardX86.INJECTION.ON_START : (data[2] || KeyboardX86.INJECTION.NONE);
         }
 
         let i = 0;
@@ -1926,7 +1927,7 @@ export default class Keyboardx86 extends Component {
     /**
      * saveState()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {Array}
      */
     saveState()
@@ -1946,7 +1947,7 @@ export default class Keyboardx86 extends Component {
      * In addition to enabling or disabling our own soft keyboard (if any), this also attempts to disable or enable
      * (as appropriate) the textarea control (if any) that machines use to trigger a touch device's built-in keyboard.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fEnable
      */
     enableSoftKeyboard(fEnable)
@@ -1970,7 +1971,7 @@ export default class Keyboardx86 extends Component {
     /**
      * setSoftKeyState(control, f)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {HTMLElement} control is an HTML control DOM object
      * @param {boolean} f is true if the key represented by e should be "on", false if "off"
      */
@@ -1983,7 +1984,7 @@ export default class Keyboardx86 extends Component {
     /**
      * addScanCode(bScan)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} bScan
      */
     addScanCode(bScan)
@@ -1996,7 +1997,7 @@ export default class Keyboardx86 extends Component {
          * as a result of calls from any of the key event handlers established by setBinding().
          */
         if (this.abBuffer) {
-            if (this.abBuffer.length < Keyboardx86.LIMIT.MAX_SCANCODES) {
+            if (this.abBuffer.length < KeyboardX86.LIMIT.MAX_SCANCODES) {
                 if (DESKPRO386) {
                     if (this.chipset && this.chipset.model == ChipSet.MODEL_COMPAQ_DESKPRO386) {
                         /**
@@ -2013,7 +2014,7 @@ export default class Keyboardx86 extends Component {
                          *      &0070:2F00 C606160401       MOV      [0416],01
                          */
                         if (!this.cpu.isProtMode()) {
-                            this.bus.setByteDirect(ROMx86.BIOS.COMPAQ_KEYCLICK, 0);
+                            this.bus.setByteDirect(ROMX86.BIOS.COMPAQ_KEYCLICK, 0);
                         }
                     }
                 }
@@ -2022,8 +2023,8 @@ export default class Keyboardx86 extends Component {
                 this.transmitData();
                 return;
             }
-            if (this.abBuffer.length == Keyboardx86.LIMIT.MAX_SCANCODES) {
-                this.abBuffer.push(Keyboardx86.CMDRES.BUFF_FULL);
+            if (this.abBuffer.length == KeyboardX86.LIMIT.MAX_SCANCODES) {
+                this.abBuffer.push(KeyboardX86.CMDRES.BUFF_FULL);
             }
             this.printf("keyboard buffer overflow\n");
         }
@@ -2032,13 +2033,13 @@ export default class Keyboardx86 extends Component {
     /**
      * injectInit(nCondition)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} nCondition
      */
     injectInit(nCondition)
     {
         if (this.nInjection == nCondition) {
-            this.nInjection = Keyboardx86.INJECTION.NONE;
+            this.nInjection = KeyboardX86.INJECTION.NONE;
             if (this.autoType) this.injectKeys(this.autoType);
         }
     }
@@ -2046,7 +2047,7 @@ export default class Keyboardx86 extends Component {
     /**
      * injectKeys(sKeys, msDelay)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string} [sKeys] (keys listed in SOFTCODES must be prefixed with '$')
      * @param {number} [msDelay] is an optional injection delay (default is msInjectDefault)
      * @returns {boolean}
@@ -2056,7 +2057,7 @@ export default class Keyboardx86 extends Component {
         if (sKeys) {
             let sInjectBuffer = this.parseKeys(sKeys);
             if (sInjectBuffer) {
-                this.nInjection = Keyboardx86.INJECTION.NONE;
+                this.nInjection = KeyboardX86.INJECTION.NONE;
                 this.sInjectBuffer = sInjectBuffer;
                 if (DEBUG) this.printf("injectKeys(\"%s\")\n", this.sInjectBuffer.split("\n").join("\\n"));
                 this.msInjectDelay = msDelay || 0;
@@ -2097,13 +2098,13 @@ export default class Keyboardx86 extends Component {
                 for (let i = 0; i < this.softCodeKeys.length; i++) {
                     let name = this.softCodeKeys[i];
                     if (this.sInjectBuffer.indexOf(name) == 1) {
-                        simCode = Keyboardx86.SOFTCODES[name];
+                        simCode = KeyboardX86.SOFTCODES[name];
                         this.sInjectBuffer = this.sInjectBuffer.substr(name.length + 1);
                         break;
                     }
                     let shortName = (name.indexOf('num-') == 0? name.substr(4) : "");
                     if (shortName && this.sInjectBuffer.indexOf(shortName) == 1) {
-                        simCode = Keyboardx86.SOFTCODES[name];
+                        simCode = KeyboardX86.SOFTCODES[name];
                         this.sInjectBuffer = this.sInjectBuffer.substr(shortName.length + 1);
                         break;
                     }
@@ -2148,7 +2149,7 @@ export default class Keyboardx86 extends Component {
         }
 
         if (simCode) {
-            let fPress = (Keyboardx86.MODIFIERS[simCode] === undefined);
+            let fPress = (KeyboardX86.MODIFIERS[simCode] === undefined);
             this.addActiveKey(simCode, fPress);
             if (fPress) this.clearActiveKeys(true);
         }
@@ -2208,7 +2209,7 @@ export default class Keyboardx86 extends Component {
      * Unfortunately, this is something that will be extremely difficult to prevent from breaking down the road.
      * So, heads up to future me....
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {string|undefined} sKeys
      * @returns {string|undefined}
      */
@@ -2243,7 +2244,7 @@ export default class Keyboardx86 extends Component {
     /**
      * waitReady(fnCallReady, sOption)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {function()|null} fnCallReady
      * @param {string} [sOption]
      * @returns {boolean} false if wait required, true otherwise
@@ -2275,7 +2276,7 @@ export default class Keyboardx86 extends Component {
     /**
      * setLED(control, f)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {HTMLElement} control is an HTML control DOM object
      * @param {boolean} f is true if the LED represented by control should be "on", false if "off"
      */
@@ -2292,15 +2293,15 @@ export default class Keyboardx86 extends Component {
      *
      * Updates any and all shift-related LEDs with the corresponding state in bitsStateSim.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} [bitState] is the bit in bitsStateSim that may have changed, if known; undefined if not
      */
     updateLEDs(bitState)
     {
         let control;
-        for (let sBinding in Keyboardx86.LEDSTATES) {
+        for (let sBinding in KeyboardX86.LEDSTATES) {
             let id = "led-" + sBinding;
-            let bitLED = Keyboardx86.LEDSTATES[sBinding];
+            let bitLED = KeyboardX86.LEDSTATES[sBinding];
             if ((!bitState || bitState == bitLED) && (control = this.bindings[id])) {
                 this.setLED(control, !!(this.bitsStateSim & bitLED));
             }
@@ -2310,31 +2311,31 @@ export default class Keyboardx86 extends Component {
     /**
      * toggleCapsLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleCapsLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.CAPS_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.CAPS_LOCK, true);
     }
 
     /**
      * toggleNumLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleNumLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.NUM_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.NUM_LOCK, true);
     }
 
     /**
      * toggleScrollLock()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      */
     toggleScrollLock()
     {
-        this.addActiveKey(Keyboardx86.SIMCODE.SCROLL_LOCK, true);
+        this.addActiveKey(KeyboardX86.SIMCODE.SCROLL_LOCK, true);
     }
 
     /**
@@ -2344,7 +2345,7 @@ export default class Keyboardx86 extends Component {
      * is set, and when fDown is false, it's cleared.  However, for LOCK keys, fDown true means toggle, and fDown false
      * means no change.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode (includes any ONDOWN and/or ONRIGHT modifiers)
      * @param {boolean} [fSim] is true to update simulated state only
      * @param {boolean|null} [fDown] is true for down, false for up, undefined for toggle
@@ -2353,14 +2354,14 @@ export default class Keyboardx86 extends Component {
     updateShiftState(simCode, fSim, fDown)
     {
         let result = 0;
-        if (Keyboardx86.SIMCODES[simCode]) {
+        if (KeyboardX86.SIMCODES[simCode]) {
             let fRight = (Math.floor(simCode / 1000) & 2);
-            let bitState = Keyboardx86.KEYSTATES[simCode] || 0;
+            let bitState = KeyboardX86.KEYSTATES[simCode] || 0;
             if (bitState) {
-                if (fRight && !(bitState & Keyboardx86.STATE.ALL_RIGHT)) {
+                if (fRight && !(bitState & KeyboardX86.STATE.ALL_RIGHT)) {
                     bitState >>= 1;
                 }
-                if (bitState & Keyboardx86.STATE.ALL_LOCKS) {
+                if (bitState & KeyboardX86.STATE.ALL_LOCKS) {
                     if (fDown === false) return -1;
                     fDown = null;
                 }
@@ -2384,7 +2385,7 @@ export default class Keyboardx86 extends Component {
                      * and simulate the "up".  That's more work than I think the problem merits.  The user just needs to tap
                      * a single shift key to get out that mode.
                      */
-                    if (bitState & Keyboardx86.STATE.ALL_MODIFIERS) bitState = Keyboardx86.STATE.ALL_MODIFIERS;
+                    if (bitState & KeyboardX86.STATE.ALL_MODIFIERS) bitState = KeyboardX86.STATE.ALL_MODIFIERS;
                 }
                 if (!fSim) {
                     this.bitsState &= ~bitState;
@@ -2396,7 +2397,7 @@ export default class Keyboardx86 extends Component {
                      * (Pause) that isn't supposed to alter the NUM-LOCK state; similarly, CTRL-SCROLL-LOCK (aka Ctrl-Break)
                      * isn't supposed to alter the SCROLL-LOCK state.
                      */
-                    if (!(this.bitsStateSim & Keyboardx86.STATE.ALL_MODIFIERS) || !(bitState & Keyboardx86.STATE.ALL_LOCKS)) {
+                    if (!(this.bitsStateSim & KeyboardX86.STATE.ALL_MODIFIERS) || !(bitState & KeyboardX86.STATE.ALL_LOCKS)) {
                         this.bitsStateSim &= ~bitState;
                         if (fDown) this.bitsStateSim |= bitState;
                         this.updateLEDs(bitState);
@@ -2411,14 +2412,14 @@ export default class Keyboardx86 extends Component {
     /**
      * addActiveKey(simCode, fPress)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} [fPress]
      * @returns {boolean} true if added, false if not (eg, not recognized, already added, etc)
      */
     addActiveKey(simCode, fPress)
     {
-        let wCode = Keyboardx86.SIMCODES[simCode] || Keyboardx86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
+        let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
 
         if (!wCode) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "addActiveKey(%d,%s): unrecognized\n", simCode, (fPress? "press" : "down"));
@@ -2433,7 +2434,7 @@ export default class Keyboardx86 extends Component {
         /**
          * If this simCode is in the KEYSTATE table, then stop all repeating.
          */
-        if (Keyboardx86.KEYSTATES[simCode] && this.aKeysActive.length) {
+        if (KeyboardX86.KEYSTATES[simCode] && this.aKeysActive.length) {
             if (this.aKeysActive[0].nRepeat > 0) this.aKeysActive[0].nRepeat = 0;
         }
 
@@ -2473,7 +2474,7 @@ export default class Keyboardx86 extends Component {
         }
 
         key.fDown = true;
-        key.nRepeat = (fPress? -1: (Keyboardx86.KEYSTATES[simCode]? 0 : 1));
+        key.nRepeat = (fPress? -1: (KeyboardX86.KEYSTATES[simCode]? 0 : 1));
 
         this.updateActiveKey(key);
         return true;
@@ -2482,7 +2483,7 @@ export default class Keyboardx86 extends Component {
     /**
      * checkActiveKey()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {number} simCode of active key, 0 if none
      */
     checkActiveKey()
@@ -2493,7 +2494,7 @@ export default class Keyboardx86 extends Component {
     /**
      * isAlphaKey(code)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} code
      * @returns {boolean} true if alpha key, false if not
      */
@@ -2505,7 +2506,7 @@ export default class Keyboardx86 extends Component {
     /**
      * toUpperKey(code)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} code
      * @returns {number}
      */
@@ -2522,14 +2523,14 @@ export default class Keyboardx86 extends Component {
      *
      * Force all active keys to "deactivate" (or, optionally, just any modifiers)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} [fModifiers] (true to clear modifier keys only; default is ALL keys)
      */
     clearActiveKeys(fModifiers)
     {
         for (let i = 0; i < this.aKeysActive.length; i++) {
             let key = this.aKeysActive[i];
-            if (fModifiers && !Keyboardx86.MODIFIERS[key.simCode]) continue;
+            if (fModifiers && !KeyboardX86.MODIFIERS[key.simCode]) continue;
             if (this.removeActiveKey(key.simCode)) i--;
         }
     }
@@ -2543,7 +2544,7 @@ export default class Keyboardx86 extends Component {
      */
     removeActiveKey(simCode, fFlush)
     {
-        if (!Keyboardx86.SIMCODES[simCode]) {
+        if (!KeyboardX86.SIMCODES[simCode]) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "removeActiveKey(%d): unrecognized\n", simCode);
             return false;
         }
@@ -2572,7 +2573,7 @@ export default class Keyboardx86 extends Component {
 
         if (!this.aKeysActive.length && this.fToggleCapsLock) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.KEY, "removeActiveKey(): inverting caps-lock now\n");
-            this.updateShiftState(Keyboardx86.SIMCODE.CAPS_LOCK);
+            this.updateShiftState(KeyboardX86.SIMCODE.CAPS_LOCK);
             this.fToggleCapsLock = false;
         }
         return fRemoved;
@@ -2640,7 +2641,7 @@ export default class Keyboardx86 extends Component {
     /**
      * getSimCode(keyCode)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} keyCode
      * @param {boolean} fShifted
      * @returns {number} simCode
@@ -2651,16 +2652,16 @@ export default class Keyboardx86 extends Component {
         let simCode = keyCode;
 
         if (keyCode >= Keys.ASCII.A && keyCode <= Keys.ASCII.Z) {
-            if (!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT | Keyboardx86.STATE.CAPS_LOCK)) == fShifted) {
+            if (!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT | KeyboardX86.STATE.CAPS_LOCK)) == fShifted) {
                 simCode = keyCode + (Keys.ASCII.a - Keys.ASCII.A);
             }
         }
         else if (keyCode >= Keys.ASCII.a && keyCode <= Keys.ASCII.z) {
-            if (!!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT | Keyboardx86.STATE.CAPS_LOCK)) == fShifted) {
+            if (!!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT | KeyboardX86.STATE.CAPS_LOCK)) == fShifted) {
                 simCode = keyCode - (Keys.ASCII.a - Keys.ASCII.A);
             }
         }
-        else if (!!(this.bitsState & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT)) == fShifted) {
+        else if (!!(this.bitsState & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT)) == fShifted) {
             if ((code = Keys.SHIFTED_KEYCODES[keyCode])) {
                 simCode = code;
             }
@@ -2676,7 +2677,7 @@ export default class Keyboardx86 extends Component {
     /**
      * onFocusChange(fFocus)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {boolean} fFocus is true if gaining focus, false if losing it
      */
     onFocusChange(fFocus)
@@ -2689,7 +2690,7 @@ export default class Keyboardx86 extends Component {
          * Since we can't be sure of any shift states after losing focus, we clear them all.
          */
         if (!fFocus) {
-            this.bitsState &= ~Keyboardx86.STATE.ALL_MODIFIERS;
+            this.bitsState &= ~KeyboardX86.STATE.ALL_MODIFIERS;
             this.clearActiveKeys();
         }
     }
@@ -2697,7 +2698,7 @@ export default class Keyboardx86 extends Component {
     /**
      * onKeyActive(event, fDown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      * @param {boolean} fDown is true for a keyDown event, false for a keyUp event
      * @returns {boolean} true to pass the event along, false to consume it
@@ -2716,7 +2717,7 @@ export default class Keyboardx86 extends Component {
          * NOTE: isUserAgent struggles to detect iPadOS because Apple insists on pretending that it be indistinguishable
          * from desktop systems, so be aware that this hack may stop working at some undefined point.
          */
-        if (WebLib.isUserAgent("iOS") && (this.bitsState & Keyboardx86.STATE.CTRL)) {
+        if (WebLib.isUserAgent("iOS") && (this.bitsState & KeyboardX86.STATE.CTRL)) {
             if (keyCode == Keys.KEYCODE.CR) {
                 keyCode = Keys.ASCII.C;
             }
@@ -2757,7 +2758,7 @@ export default class Keyboardx86 extends Component {
          * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
          * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
          */
-        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & Keyboardx86.STATE.CTRLS) && (this.bitsState & Keyboardx86.STATE.ALTS)) {
+        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
             if (fDown) this.cmp.toggleDiagnostics();
             event.preventDefault();
             return false;
@@ -2769,7 +2770,7 @@ export default class Keyboardx86 extends Component {
             /**
              * Unless the key happens to be ESC, ANY user input at all now cancels injection.
              */
-            if (keyCode != 27) this.nInjection = Keyboardx86.INJECTION.NONE;
+            if (keyCode != 27) this.nInjection = KeyboardX86.INJECTION.NONE;
         }
 
         Component.processScript(this.idMachine);        // and any script, too
@@ -2788,7 +2789,7 @@ export default class Keyboardx86 extends Component {
             keyCode = simCode = Keys.KEYCODE.ESC;
         }
 
-        if (Keyboardx86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
+        if (KeyboardX86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
 
             simCode += Keys.KEYCODE.ONDOWN;
             if (event.location == Keys.LOCATION.RIGHT) {
@@ -2837,7 +2838,7 @@ export default class Keyboardx86 extends Component {
                          * we'll still simulate ALT immediately, for those users who press CTRL and then ALT to pop up
                          * Sidekick (as opposed to pressing ALT and then CTRL, which should also work, regardless).
                          */
-                        if (!(this.bitsState & Keyboardx86.STATE.CTRL)) fIgnore = true;
+                        if (!(this.bitsState & KeyboardX86.STATE.CTRL)) fIgnore = true;
                         /**
                          * Reset cKeysPressed so that we can detect the mere "tapping" of the ALT key, which some PCjs
                          * demos depend on (eg, Multi-tasking MS-DOS 4.0).
@@ -2851,7 +2852,7 @@ export default class Keyboardx86 extends Component {
                              * was just tapped, so as long the ALT key was not already "soft-locked" (based on bitsStateSim),
                              * we will transform this "up" event into a "fake press" event.
                              */
-                            if (!(this.bitsStateSim & (Keyboardx86.STATE.ALT | Keyboardx86.STATE.RALT))) {
+                            if (!(this.bitsStateSim & (KeyboardX86.STATE.ALT | KeyboardX86.STATE.RALT))) {
                                 fDown = fPress = true;
                             }
                         }
@@ -2889,11 +2890,11 @@ export default class Keyboardx86 extends Component {
                 /**
                  * HACKs for mapping CTRL-BACKSPACE and CTRL-ALT-BACKSPACE to CTRL-BREAK and CTRL-ALT-DEL, respectively.
                  */
-                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == Keyboardx86.STATE.CTRL) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_BREAK;
+                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == KeyboardX86.STATE.CTRL) {
+                    simCode = KeyboardX86.SIMCODE.CTRL_BREAK;
                 }
-                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_DEL;
+                if (keyCode == Keys.KEYCODE.BS && (this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) {
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_DEL;
                 }
 
                 /**
@@ -2908,15 +2909,15 @@ export default class Keyboardx86 extends Component {
             /**
              * HACKs for mapping assorted CTRL-ALT sequences involving "normal" keys (eg, PERIOD, EQUALS, and DASH).
              */
-            if ((this.bitsState & (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) == (Keyboardx86.STATE.CTRL|Keyboardx86.STATE.ALT)) {
+            if ((this.bitsState & (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) == (KeyboardX86.STATE.CTRL|KeyboardX86.STATE.ALT)) {
                 if (keyCode == Keys.KEYCODE.PERIOD) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_DEL;    // in case your operating system won't let you type CTRL-ALT-BACKSPACE either
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_DEL;    // in case your operating system won't let you type CTRL-ALT-BACKSPACE either
                 }
                 if (keyCode == Keys.KEYCODE.EQUALS) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_ADD;    // in case your keyboard doesn't have a numeric keypad '+'
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_ADD;    // in case your keyboard doesn't have a numeric keypad '+'
                 }
                 else if (keyCode == Keys.KEYCODE.DASH) {
-                    simCode = Keyboardx86.SIMCODE.CTRL_ALT_SUB;    // in case your keyboard doesn't have a numeric keypad '-'
+                    simCode = KeyboardX86.SIMCODE.CTRL_ALT_SUB;    // in case your keyboard doesn't have a numeric keypad '-'
                 }
             }
 
@@ -2928,14 +2929,14 @@ export default class Keyboardx86 extends Component {
              * Also, we don't want to set fIgnore in such cases, because the browser may not give us a press event for
              * these CTRL-key sequences, so we can't risk ignoring them.
              */
-            if (Keyboardx86.SIMCODES[simCode] && (this.bitsState & (Keyboardx86.STATE.CTRLS | Keyboardx86.STATE.ALTS))) {
+            if (KeyboardX86.SIMCODES[simCode] && (this.bitsState & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.ALTS))) {
                 fPass = false;
             }
 
             /**
              * Don't simulate any key not explicitly marked ONDOWN, as well as any key sequence with the CMD key held.
              */
-            if (!this.fAllDown && fPass && fDown || (this.bitsState & Keyboardx86.STATE.CMDS)) {
+            if (!this.fAllDown && fPass && fDown || (this.bitsState & KeyboardX86.STATE.CMDS)) {
                 fIgnore = true;
             }
         }
@@ -2959,8 +2960,8 @@ export default class Keyboardx86 extends Component {
                  * for ALT keys: if we're about to activate another key and we believe that an ALT key is still down,
                  * we fake an ALT activation first.
                  */
-                if (this.fDelayALT && (this.bitsState & Keyboardx86.STATE.ALTS)) {
-                    let simCodeAlt = Keyboardx86.SIMCODE.ALT;
+                if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+                    let simCodeAlt = KeyboardX86.SIMCODE.ALT;
                     this.printf(MESSAGE.EVENT, "onKeyActive(%d): simulating ALT down\n", simCodeAlt);
                     this.addActiveKey(simCodeAlt);
                 }
@@ -2979,7 +2980,7 @@ export default class Keyboardx86 extends Component {
     /**
      * onKeyPress(event)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      * @returns {boolean} true to pass the event along, false to consume it
      */
@@ -3004,7 +3005,7 @@ export default class Keyboardx86 extends Component {
             }
         }
 
-        let fPass = !Keyboardx86.SIMCODES[keyCode] || !!(this.bitsState & Keyboardx86.STATE.CMD);
+        let fPass = !KeyboardX86.SIMCODES[keyCode] || !!(this.bitsState & KeyboardX86.STATE.CMD);
 
         this.printf(MESSAGE.EVENT + MESSAGE.KEY, "onKeyPress(%d): %b\n", keyCode, fPass);
 
@@ -3014,8 +3015,8 @@ export default class Keyboardx86 extends Component {
              * for ALT keys: if we're about to activate another key and we believe that an ALT key is still down,
              * we fake an ALT activation first.
              */
-            if (this.fDelayALT && (this.bitsState & Keyboardx86.STATE.ALTS)) {
-                let simCodeAlt = Keyboardx86.SIMCODE.ALT;
+            if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+                let simCodeAlt = KeyboardX86.SIMCODE.ALT;
                 this.printf(MESSAGE.EVENT, "onKeyPress(%d): simulating ALT down\n", simCodeAlt);
                 this.addActiveKey(simCodeAlt);
             }
@@ -3034,7 +3035,7 @@ export default class Keyboardx86 extends Component {
      * is currently displayed on screen.  Hence this handler's job is to override the default "copy" behavior, and
      * instead call the Video component's getTextData() function for the text to be deposited on the clipboard.
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onCopy(event)
@@ -3066,7 +3067,7 @@ export default class Keyboardx86 extends Component {
      * in "this.controlTextKeyboard.value".  I could deliver the same exact text that onCopy() delivers, but where's
      * the fun in that?
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onCut(event)
@@ -3082,7 +3083,7 @@ export default class Keyboardx86 extends Component {
     /**
      * onPaste(event)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {Object} event
      */
     onPaste(event)
@@ -3123,7 +3124,7 @@ export default class Keyboardx86 extends Component {
     /**
      * simulateKey(simCode, fDown)
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} fDown
      * @returns {boolean} true if successfully simulated, false if unrecognized/unsupported key
@@ -3134,7 +3135,7 @@ export default class Keyboardx86 extends Component {
 
         this.updateShiftState(simCode, true, fDown);
 
-        let wCode = Keyboardx86.SIMCODES[simCode] || Keyboardx86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
+        let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
 
         if (wCode !== undefined) {
 
@@ -3148,7 +3149,7 @@ export default class Keyboardx86 extends Component {
                 return false;
             }
 
-            abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+            abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
 
             let fAlpha = (simCode >= Keys.ASCII.A && simCode <= Keys.ASCII.Z || simCode >= Keys.ASCII.a && simCode <= Keys.ASCII.z);
 
@@ -3159,30 +3160,30 @@ export default class Keyboardx86 extends Component {
                  * moreover, if any of them need to perform any shift-state modifications, those modifications
                  * may need to be encoded differently.
                  */
-                if (bCode == Keyboardx86.SCANCODE.EXTEND1 || bCode == Keyboardx86.SCANCODE.EXTEND2) {
-                    abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+                if (bCode == KeyboardX86.SCANCODE.EXTEND1 || bCode == KeyboardX86.SCANCODE.EXTEND2) {
+                    abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
                     continue;
                 }
                 let bitsFake = 0;
-                if (bScan == Keyboardx86.SCANCODE.SHIFT) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.SHIFT | Keyboardx86.STATE.RSHIFT))) {
-                        if (!(this.bitsStateSim & Keyboardx86.STATE.CAPS_LOCK) || !fAlpha) {
-                            bitsFake |= Keyboardx86.STATE.SHIFT;
+                if (bScan == KeyboardX86.SCANCODE.SHIFT) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.SHIFT | KeyboardX86.STATE.RSHIFT))) {
+                        if (!(this.bitsStateSim & KeyboardX86.STATE.CAPS_LOCK) || !fAlpha) {
+                            bitsFake |= KeyboardX86.STATE.SHIFT;
                         }
                     }
                 }
-                else if (bScan == Keyboardx86.SCANCODE.CTRL) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.CTRL | Keyboardx86.STATE.RCTRL))) {
-                        bitsFake |= Keyboardx86.STATE.CTRL;
+                else if (bScan == KeyboardX86.SCANCODE.CTRL) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.CTRL | KeyboardX86.STATE.RCTRL))) {
+                        bitsFake |= KeyboardX86.STATE.CTRL;
                     }
                 }
-                else if (bScan == Keyboardx86.SCANCODE.ALT) {
-                    if (!(this.bitsStateSim & (Keyboardx86.STATE.ALT | Keyboardx86.STATE.RALT))) {
-                        bitsFake |= Keyboardx86.STATE.ALT;
+                else if (bScan == KeyboardX86.SCANCODE.ALT) {
+                    if (!(this.bitsStateSim & (KeyboardX86.STATE.ALT | KeyboardX86.STATE.RALT))) {
+                        bitsFake |= KeyboardX86.STATE.ALT;
                     }
                 }
                 else {
-                    abScanCodes.push(bCode | (fDown? 0 : Keyboardx86.SCANCODE.BREAK));
+                    abScanCodes.push(bCode | (fDown? 0 : KeyboardX86.SCANCODE.BREAK));
                 }
                 /**
                  * If we have to fake a modifier key (eg, because some caller wants to simulate a modified key
@@ -3208,7 +3209,7 @@ export default class Keyboardx86 extends Component {
                     if (fDown) {
                         abScanCodes.unshift(bScan);
                     } else {
-                        abScanCodes.push(bScan | Keyboardx86.SCANCODE.BREAK);
+                        abScanCodes.push(bScan | KeyboardX86.SCANCODE.BREAK);
                     }
                 }
             }
@@ -3228,7 +3229,7 @@ export default class Keyboardx86 extends Component {
     /**
      * checkActiveKeyShift()
      *
-     * @this {Keyboardx86}
+     * @this {KeyboardX86}
      * @returns {number|null} bitsState for active key, null if none
      *
      checkActiveKeyShift()
@@ -3238,7 +3239,7 @@ export default class Keyboardx86 extends Component {
      */
 
     /**
-     * Keyboardx86.init()
+     * KeyboardX86.init()
      *
      * This function operates on every HTML element of class "keyboard", extracting the
      * JSON-encoded parameters for the Keyboard constructor from the element's "data-value"
@@ -3251,7 +3252,7 @@ export default class Keyboardx86 extends Component {
         for (let iKbd = 0; iKbd < aeKbd.length; iKbd++) {
             let eKbd = aeKbd[iKbd];
             let parmsKbd = Component.getComponentParms(eKbd);
-            let kbd = new Keyboardx86(parmsKbd);
+            let kbd = new KeyboardX86(parmsKbd);
             Component.bindComponentControls(kbd, eKbd, APPCLASS);
         }
     }
@@ -3260,4 +3261,4 @@ export default class Keyboardx86 extends Component {
 /**
  * Initialize every Keyboard module on the page.
  */
-WebLib.onInit(Keyboardx86.init);
+WebLib.onInit(KeyboardX86.init);

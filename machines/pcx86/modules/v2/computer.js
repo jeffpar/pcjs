@@ -7,8 +7,8 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
-import Busx86 from "./bus.js";
-import FPUx86 from "./fpux86.js";
+import BusX86 from "./bus.js";
+import FPUX86 from "./fpux86.js";
 import MESSAGE from "./message.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
@@ -141,10 +141,10 @@ export default class Computer extends Component {
          * Find the appropriate CPU (and Debugger and Control Panel, if any)
          *
          * CLOSURE COMPILER TIP: To override the type of a right-hand expression (as we need to do here,
-         * where we know getComponentByType() will only return an CPUx86 object or null), wrap the expression
+         * where we know getComponentByType() will only return an CPUX86 object or null), wrap the expression
          * in parentheses.  I never knew this until I stumbled across it in "Closure: The Definitive Guide".
          */
-        this.cpu = /** @type {CPUx86} */ (Component.getComponentByType("CPU", this.id));
+        this.cpu = /** @type {CPUX86} */ (Component.getComponentByType("CPU", this.id));
         if (!this.cpu) {
             Component.error("Unable to find CPU component");
             return;
@@ -154,10 +154,10 @@ export default class Computer extends Component {
          * We now record whether or not the machine was originally configured with an FPU (this.fpu),
          * but even when not, we still initialize an FPU, so that the machine can be dynamically reconfigured.
          */
-        this.fpu = /** @type {FPUx86} */ (Component.getComponentByType("FPU", this.id));
-        if (!this.fpu) new FPUx86({'id': this.idMachine + ".fpu"});
+        this.fpu = /** @type {FPUX86} */ (Component.getComponentByType("FPU", this.id));
+        if (!this.fpu) new FPUX86({'id': this.idMachine + ".fpu"});
 
-        this.dbg = /** @type {Debuggerx86} */ (Component.getComponentByType("Debugger", this.id));
+        this.dbg = /** @type {DebuggerX86} */ (Component.getComponentByType("Debugger", this.id));
 
         /**
          * Enumerate all the Video components for diagnostic displays, focus changes, and updateStatus() calls.
@@ -170,7 +170,7 @@ export default class Computer extends Component {
         /**
          * Initialize the Bus component
          */
-        this.bus = new Busx86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
+        this.bus = new BusX86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
 
         /**
          * Iterate through all the components and override their notice() and print() methods
@@ -1801,7 +1801,7 @@ export default class Computer extends Component {
      * neither.  In theory, there could be BOTH, but that would be unusual.
      *
      * TODO: Consider alternate approaches to these largely register-oriented display updates.  Ordinarily, we like to
-     * separate logic from presentation, and currently the CPUx86 contains both, since it's the component that intimately
+     * separate logic from presentation, and currently the CPUX86 contains both, since it's the component that intimately
      * knows the names, number, sizes, etc, of all the active registers.  The Panel component is the logical candidate,
      * but Panel is an optional component; generally, only machines that include Debugger also include Panel.
      *

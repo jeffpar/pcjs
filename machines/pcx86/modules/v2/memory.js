@@ -29,10 +29,10 @@ var littleEndian = (TYPEDARRAYS? (function() {
 })() : false);
 
 /**
- * @class Memoryx86
+ * @class MemoryX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-export default class Memoryx86 {
+export default class MemoryX86 {
     /**
      * Last used block ID (used for debugging only)
      */
@@ -62,7 +62,7 @@ export default class Memoryx86 {
      * Originally, the Debugger always went through the Bus interfaces, and could therefore modify ROMs as well,
      * but with the introduction of protected mode memory segmentation (and later paging), where logical and
      * physical addresses were no longer the same, that is no longer true.  For coherency, all Debugger memory
-     * accesses now go through Segx86 and CPUx86 memory interfaces, so that the user sees the same segment
+     * accesses now go through SegX86 and CPUX86 memory interfaces, so that the user sees the same segment
      * and page translation that the CPU sees.  However, the Debugger uses a special probeAddr() interface to
      * read memory, along with a special "fSuppress" flag to mapPageBlock(), to prevent its memory accesses
      * from triggering segment and/or page faults when invalid or not-present segments or pages are accessed.
@@ -125,13 +125,13 @@ export default class Memoryx86 {
      * such as Component.assert(), use the corresponding Debugger methods instead (assuming a debugger
      * is available).
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} [addr] of lowest used address in block
      * @param {number} [used] portion of block in bytes (0 for none); must be a multiple of 4
      * @param {number} [size] of block's buffer in bytes (0 for none); must be a multiple of 4
-     * @param {number} [type] is one of the Memoryx86.TYPE constants (default is Memoryx86.TYPE.NONE)
+     * @param {number} [type] is one of the MemoryX86.TYPE constants (default is MemoryX86.TYPE.NONE)
      * @param {Controller} [controller] is an optional memory controller component
-     * @param {CPUx86} [cpu] is required for UNPAGED memory blocks, so that the CPU can map it to a PAGED block
+     * @param {CPUX86} [cpu] is required for UNPAGED memory blocks, so that the CPU can map it to a PAGED block
      */
     constructor(addr, used, size, type, controller, cpu)
     {
@@ -140,14 +140,14 @@ export default class Memoryx86 {
          * Every property that any Memory block may ever use is initialized here, in a fixed order, so that
          * all Memory blocks share a single hidden class; that keeps the CPU's block property accesses (eg,
          * block.fDirectRead and block.ab) monomorphic, which is what makes the CPU's direct-access fast paths
-         * worthwhile (see CPUx86.getByte() for an example).
+         * worthwhile (see CPUX86.getByte() for an example).
          */
-        this.id = (Memoryx86.idBlock += 2);
+        this.id = (MemoryX86.idBlock += 2);
         this.addr = addr;
         this.used = used;
         this.size = size || 0;
-        this.type = type || Memoryx86.TYPE.NONE;
-        this.fReadOnly = (type == Memoryx86.TYPE.ROM);
+        this.type = type || MemoryX86.TYPE.NONE;
+        this.fReadOnly = (type == MemoryX86.TYPE.ROM);
         this.buffer = null;
         this.dv = null;
         this.ab = null;
@@ -183,7 +183,7 @@ export default class Memoryx86 {
          * which performs its own dirty block tracking, so general-purpose memory blocks no longer need to pay this
          * penalty.
          */
-        this.flags = Memoryx86.FLAGS.CLEAN;
+        this.flags = MemoryX86.FLAGS.CLEAN;
 
         if (BACKTRACK) {
             if (!size || controller) {
@@ -242,7 +242,7 @@ export default class Memoryx86 {
             this.ab = new Uint8Array(this.buffer, 0, size);
             this.aw = new Uint16Array(this.buffer, 0, size >> 1);
             this.adw = new Int32Array(this.buffer, 0, size >> 2);
-            this.setAccess(littleEndian? Memoryx86.afnArrayLE : Memoryx86.afnArrayBE);
+            this.setAccess(littleEndian? MemoryX86.afnArrayLE : MemoryX86.afnArrayBE);
         } else {
             if (BYTEARRAYS) {
                 this.ab = new Array(size);
@@ -256,7 +256,7 @@ export default class Memoryx86 {
                 this.adw = new Array(size >> 2);
                 for (i = 0; i < this.adw.length; i++) this.adw[i] = 0;
             }
-            this.setAccess(Memoryx86.afnMemory);
+            this.setAccess(MemoryX86.afnMemory);
         }
     }
 
@@ -265,7 +265,7 @@ export default class Memoryx86 {
      *
      * Quick reinitializer when reusing a Memory block.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} addr
      */
     init(addr)
@@ -276,15 +276,15 @@ export default class Memoryx86 {
     /**
      * clean(fScrub)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} [fScrub]
      * @returns {boolean} (true if block is not dirty, false otherwise)
      */
     clean(fScrub)
     {
-        if (this.flags & Memoryx86.FLAGS.DIRTY) {
+        if (this.flags & MemoryX86.FLAGS.DIRTY) {
             if (fScrub) {
-                this.flags = (this.flags & ~Memoryx86.FLAGS.DIRTY) | Memoryx86.FLAGS.MODIFIED;
+                this.flags = (this.flags & ~MemoryX86.FLAGS.DIRTY) | MemoryX86.FLAGS.MODIFIED;
             }
             return false;
         }
@@ -294,12 +294,12 @@ export default class Memoryx86 {
     /**
      * modified()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @returns {boolean} (true if block is dirty and/or modified, false otherwise)
      */
     modified()
     {
-        return (this.flags & (Memoryx86.FLAGS.DIRTY | Memoryx86.FLAGS.MODIFIED)) != 0;
+        return (this.flags & (MemoryX86.FLAGS.DIRTY | MemoryX86.FLAGS.MODIFIED)) != 0;
     }
 
     /**
@@ -308,10 +308,10 @@ export default class Memoryx86 {
      * Converts the current Memory block (this) into a clone of the given Memory block (mem),
      * and optionally overrides the current block's type with the specified type.
      *
-     * @this {Memoryx86}
-     * @param {Memoryx86} mem
+     * @this {MemoryX86}
+     * @param {MemoryX86} mem
      * @param {number} [type]
-     * @param {Debuggerx86} [dbg]
+     * @param {DebuggerX86} [dbg]
      */
     clone(mem, type, dbg)
     {
@@ -325,7 +325,7 @@ export default class Memoryx86 {
         this.size = mem.size;
         if (type) {
             this.type = type;
-            this.fReadOnly = (type == Memoryx86.TYPE.ROM);
+            this.fReadOnly = (type == MemoryX86.TYPE.ROM);
         }
         if (TYPEDARRAYS) {
             this.buffer = mem.buffer;
@@ -333,14 +333,14 @@ export default class Memoryx86 {
             this.ab = mem.ab;
             this.aw = mem.aw;
             this.adw = mem.adw;
-            this.setAccess(littleEndian? Memoryx86.afnArrayLE : Memoryx86.afnArrayBE);
+            this.setAccess(littleEndian? MemoryX86.afnArrayLE : MemoryX86.afnArrayBE);
         } else {
             if (BYTEARRAYS) {
                 this.ab = mem.ab;
             } else {
                 this.adw = mem.adw;
             }
-            this.setAccess(Memoryx86.afnMemory);
+            this.setAccess(MemoryX86.afnMemory);
         }
         this.copyBreakpoints(dbg, mem);
     }
@@ -349,12 +349,12 @@ export default class Memoryx86 {
      * save()
      *
      * This gets the contents of a Memory block as an array of 32-bit values; used by Bus.saveMemory(),
-     * which in turn is called by CPUx86.save().
+     * which in turn is called by CPUX86.save().
      *
      * Memory blocks with custom memory controllers do NOT save their contents; that's the responsibility
      * of the controller component.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @returns {Array|Int32Array|null}
      */
     save()
@@ -397,10 +397,10 @@ export default class Memoryx86 {
      * restore(adw)
      *
      * This restores the contents of a Memory block from an array of 32-bit values; used by
-     * Bus.restoreMemory(), which is called by CPUx86.restore(), after all other components have been
+     * Bus.restoreMemory(), which is called by CPUX86.restore(), after all other components have been
      * restored and thus all Memory blocks have been allocated by their respective components.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array} adw
      * @returns {boolean} true if successful, false if block size mismatch
      */
@@ -436,7 +436,7 @@ export default class Memoryx86 {
                         this.adw[off++] = adw[i];
                     }
                 }
-                this.flags |= Memoryx86.FLAGS.DIRTY;
+                this.flags |= MemoryX86.FLAGS.DIRTY;
             }
             return true;
         }
@@ -457,7 +457,7 @@ export default class Memoryx86 {
             } else {
                 this.adw = adw;
             }
-            this.flags |= Memoryx86.FLAGS.DIRTY;
+            this.flags |= MemoryX86.FLAGS.DIRTY;
             return true;
         }
         return false;
@@ -480,21 +480,21 @@ export default class Memoryx86 {
      * Examples of checks are read/write breakpoints, but it's really up to the Debugger to decide
      * what the check consists of.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} [afn] function table
      * @param {boolean} [fDirect] (true to update direct access functions as well; default is true)
      */
     setAccess(afn, fDirect)
     {
         if (!afn) {
-            if (this.type == Memoryx86.TYPE.UNPAGED) {
-                afn = Memoryx86.afnUnpaged;
+            if (this.type == MemoryX86.TYPE.UNPAGED) {
+                afn = MemoryX86.afnUnpaged;
             }
-            else if (this.type == Memoryx86.TYPE.PAGED) {
-                afn = Memoryx86.afnPaged;
+            else if (this.type == MemoryX86.TYPE.PAGED) {
+                afn = MemoryX86.afnPaged;
             } else {
-                Component.assert(this.type == Memoryx86.TYPE.NONE);
-                afn = Memoryx86.afnNone;
+                Component.assert(this.type == MemoryX86.TYPE.NONE);
+                afn = MemoryX86.afnNone;
             }
         }
         this.setReadAccess(afn, fDirect);
@@ -504,7 +504,7 @@ export default class Memoryx86 {
     /**
      * setReadAccess(afn, fDirect)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} afn
      * @param {boolean} [fDirect]
      */
@@ -526,7 +526,7 @@ export default class Memoryx86 {
     /**
      * setWriteAccess(afn, fDirect)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {Array.<function()>} afn
      * @param {boolean} [fDirect]
      */
@@ -548,7 +548,7 @@ export default class Memoryx86 {
     /**
      * resetReadAccess()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      */
     resetReadAccess()
     {
@@ -561,7 +561,7 @@ export default class Memoryx86 {
     /**
      * resetWriteAccess()
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      */
     resetWriteAccess()
     {
@@ -576,10 +576,10 @@ export default class Memoryx86 {
      *
      * Called for UNPAGED Memory blocks only.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} addr
      * @param {boolean} fWrite (true if called for a write, false if for a read)
-     * @returns {Memoryx86}
+     * @returns {MemoryX86}
      */
     getPageBlock(addr, fWrite)
     {
@@ -593,11 +593,11 @@ export default class Memoryx86 {
     /**
      * setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
      *
-     * @this {Memoryx86}
-     * @param {Memoryx86} blockPhys
-     * @param {Memoryx86} blockPDE
+     * @this {MemoryX86}
+     * @param {MemoryX86} blockPhys
+     * @param {MemoryX86} blockPDE
      * @param {number} offPDE
-     * @param {Memoryx86} blockPTE
+     * @param {MemoryX86} blockPTE
      * @param {number} offPTE
      */
     setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
@@ -616,18 +616,18 @@ export default class Memoryx86 {
             this.ab = blockPhys.ab;
             this.aw = blockPhys.aw;
             this.adw = blockPhys.adw;
-            this.setAccess(Memoryx86.afnPagedLE);
+            this.setAccess(MemoryX86.afnPagedLE);
         } else {
-            this.bitPTEAccessed = blockPhys? Memoryx86.adjustEndian(X86.PTE.ACCESSED) : 0;
-            this.bitPTEDirty = blockPhys? Memoryx86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
-            this.setAccess(Memoryx86.afnPaged);
+            this.bitPTEAccessed = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED) : 0;
+            this.bitPTEDirty = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
+            this.setAccess(MemoryX86.afnPaged);
         }
     }
 
     /**
      * printAddr(sMessage)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {string} sMessage
      */
     printAddr(sMessage)
@@ -644,24 +644,24 @@ export default class Memoryx86 {
      * while others require access only if the CPU has set a read or write breakpoint in one of its Debug registers; the latter
      * case is handled here by virtue of the CPU parameter.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {boolean} fWrite
-     * @param {CPUx86} [cpu] (required for breakpoints set by the CPU, as opposed to the Debugger)
+     * @param {CPUX86} [cpu] (required for breakpoints set by the CPU, as opposed to the Debugger)
      */
     addBreakpoint(off, fWrite, cpu)
     {
         if (!fWrite) {
             if (this.cReadBreakpoints++ === 0) {
                 if (cpu) this.cpu = cpu;
-                this.setReadAccess(Memoryx86.afnChecked, false);
+                this.setReadAccess(MemoryX86.afnChecked, false);
             }
             if (DEBUG) this.printAddr("read breakpoint added to memory block");
         }
         else {
             if (this.cWriteBreakpoints++ === 0) {
                 if (cpu) this.cpu = cpu;
-                this.setWriteAccess(Memoryx86.afnChecked, false);
+                this.setWriteAccess(MemoryX86.afnChecked, false);
             }
             if (DEBUG) this.printAddr("write breakpoint added to memory block");
         }
@@ -679,7 +679,7 @@ export default class Memoryx86 {
      * the former goes to zero, we can unconditionally remove the CPU reference; UNPAGED blocks would automatically
      * increment that reference count, so their CPU reference would never go away.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {boolean} fWrite
      */
@@ -704,9 +704,9 @@ export default class Memoryx86 {
     /**
      * copyBreakpoints(dbg, mem)
      *
-     * @this {Memoryx86}
-     * @param {Debuggerx86} [dbg]
-     * @param {Memoryx86} [mem] (outgoing Memory block to copy breakpoints from, if any)
+     * @this {MemoryX86}
+     * @param {DebuggerX86} [dbg]
+     * @param {MemoryX86} [mem] (outgoing Memory block to copy breakpoints from, if any)
      */
     copyBreakpoints(dbg, mem)
     {
@@ -715,10 +715,10 @@ export default class Memoryx86 {
         if (mem) {
             if (mem.cpu) this.cpu = mem.cpu;
             if ((this.cReadBreakpoints = mem.cReadBreakpoints)) {
-                this.setReadAccess(Memoryx86.afnChecked, false);
+                this.setReadAccess(MemoryX86.afnChecked, false);
             }
             if ((this.cWriteBreakpoints = mem.cWriteBreakpoints)) {
-                this.setWriteAccess(Memoryx86.afnChecked, false);
+                this.setWriteAccess(MemoryX86.afnChecked, false);
             }
         }
     }
@@ -738,7 +738,7 @@ export default class Memoryx86 {
      * Also, I'm reluctant to address that potential issue by simply returning -1, because to date, the above
      * Memory interfaces have always returned values that are properly masked to 8, 16 or 32 bits, respectively.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -754,7 +754,7 @@ export default class Memoryx86 {
     /**
      * writeNone(off, v, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} v (could be either a byte or word value, since we use the same handler for both kinds of accesses)
      * @param {number} addr
@@ -769,7 +769,7 @@ export default class Memoryx86 {
     /**
      * readShortDefault(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -782,7 +782,7 @@ export default class Memoryx86 {
     /**
      * readLongDefault(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -795,7 +795,7 @@ export default class Memoryx86 {
     /**
      * writeShortDefault(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -809,7 +809,7 @@ export default class Memoryx86 {
     /**
      * writeLongDefault(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -825,7 +825,7 @@ export default class Memoryx86 {
     /**
      * readByteMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -841,7 +841,7 @@ export default class Memoryx86 {
     /**
      * readShortMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -866,7 +866,7 @@ export default class Memoryx86 {
     /**
      * readLongMemory(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -889,7 +889,7 @@ export default class Memoryx86 {
     /**
      * writeByteMemory(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -903,13 +903,13 @@ export default class Memoryx86 {
             let nShift = (off & 0x3) << 3;
             this.adw[idw] = (this.adw[idw] & ~(0xff << nShift)) | (b << nShift);
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortMemory(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -930,13 +930,13 @@ export default class Memoryx86 {
                 this.adw[idw] = (this.adw[idw] & (0xffffff00|0)) | (w >> 8);
             }
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongMemory(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -960,7 +960,7 @@ export default class Memoryx86 {
                 this.adw[idw] = (this.adw[idw] & mask) | (l >>> (32 - nShift));
             }
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
@@ -970,7 +970,7 @@ export default class Memoryx86 {
      * the checkMemory functions need "this.addr + off" rather than "addr", because the former will be the physical
      * address rather than the linear address.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -986,7 +986,7 @@ export default class Memoryx86 {
     /**
      * readShortChecked(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1002,7 +1002,7 @@ export default class Memoryx86 {
     /**
      * readLongChecked(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1018,7 +1018,7 @@ export default class Memoryx86 {
     /**
      * writeByteChecked(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -1034,7 +1034,7 @@ export default class Memoryx86 {
     /**
      * writeShortChecked(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -1050,7 +1050,7 @@ export default class Memoryx86 {
     /**
      * writeLongChecked(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1066,7 +1066,7 @@ export default class Memoryx86 {
     /**
      * readBytePaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1081,7 +1081,7 @@ export default class Memoryx86 {
     /**
      * readShortPaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1096,7 +1096,7 @@ export default class Memoryx86 {
     /**
      * readLongPaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1111,7 +1111,7 @@ export default class Memoryx86 {
     /**
      * writeBytePaged(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -1126,7 +1126,7 @@ export default class Memoryx86 {
     /**
      * writeShortPaged(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -1141,7 +1141,7 @@ export default class Memoryx86 {
     /**
      * writeLongPaged(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1156,7 +1156,7 @@ export default class Memoryx86 {
     /**
      * readByteUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1169,7 +1169,7 @@ export default class Memoryx86 {
     /**
      * readShortUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1182,7 +1182,7 @@ export default class Memoryx86 {
     /**
      * readLongUnpaged(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1195,7 +1195,7 @@ export default class Memoryx86 {
     /**
      * writeByteUnpaged(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -1208,7 +1208,7 @@ export default class Memoryx86 {
     /**
      * writeShortUnpaged(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} w
      * @param {number} addr
@@ -1221,7 +1221,7 @@ export default class Memoryx86 {
     /**
      * writeLongUnpaged(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1234,7 +1234,7 @@ export default class Memoryx86 {
     /**
      * readByteBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1247,7 +1247,7 @@ export default class Memoryx86 {
     /**
      * readByteLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1260,7 +1260,7 @@ export default class Memoryx86 {
     /**
      * readBytePLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1288,7 +1288,7 @@ export default class Memoryx86 {
     /**
      * readShortBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1301,7 +1301,7 @@ export default class Memoryx86 {
     /**
      * readShortLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1318,7 +1318,7 @@ export default class Memoryx86 {
     /**
      * readShortPLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1350,7 +1350,7 @@ export default class Memoryx86 {
     /**
      * readLongBE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1363,7 +1363,7 @@ export default class Memoryx86 {
     /**
      * readLongLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1380,7 +1380,7 @@ export default class Memoryx86 {
     /**
      * readLongPLE(off, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @returns {number}
@@ -1409,7 +1409,7 @@ export default class Memoryx86 {
     /**
      * writeByteBE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} b
      * @param {number} addr
@@ -1417,13 +1417,13 @@ export default class Memoryx86 {
     writeByteBE(off, b, addr)
     {
         this.ab[off] = b;
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeByteLE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -1431,13 +1431,13 @@ export default class Memoryx86 {
     writeByteLE(off, b, addr)
     {
         this.ab[off] = b;
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeBytePLE(off, b, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} b
@@ -1464,13 +1464,13 @@ export default class Memoryx86 {
          * saveMemory(), but the CPU now asks that function to save all physical memory blocks whenever paging is enabled,
          * so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortBE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -1478,13 +1478,13 @@ export default class Memoryx86 {
     writeShortBE(off, w, addr)
     {
         this.dv.setUint16(off, w, true);
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortLE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -1501,13 +1501,13 @@ export default class Memoryx86 {
         } else {
             this.aw[off >> 1] = w;
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeShortPLE(off, w, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} addr
      * @param {number} w
@@ -1544,13 +1544,13 @@ export default class Memoryx86 {
          * worries there.  Second, we have saveMemory(), but the CPU now asks that function to save all physical
          * memory blocks whenever paging is enabled, so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongBE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1558,13 +1558,13 @@ export default class Memoryx86 {
     writeLongBE(off, l, addr)
     {
         this.dv.setInt32(off, l, true);
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongLE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1583,13 +1583,13 @@ export default class Memoryx86 {
         } else {
             this.adw[off >> 2] = l;
         }
-        // this.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * writeLongPLE(off, l, addr)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} l
      * @param {number} addr
@@ -1628,13 +1628,13 @@ export default class Memoryx86 {
          * worries there.  Second, we have saveMemory(), but the CPU now asks that function to save all physical
          * memory blocks whenever paging is enabled, so no worries there either.
          */
-        // this.blockPhys.flags |= Memoryx86.FLAGS.DIRTY;
+        // this.blockPhys.flags |= MemoryX86.FLAGS.DIRTY;
     }
 
     /**
      * readBackTrackNone(off)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @returns {number}
      */
@@ -1646,7 +1646,7 @@ export default class Memoryx86 {
     /**
      * writeBackTrackNone(off, bti)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} bti
      */
@@ -1657,7 +1657,7 @@ export default class Memoryx86 {
     /**
      * modBackTrackNone(fMod)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} fMod
      */
     modBackTrackNone(fMod)
@@ -1668,7 +1668,7 @@ export default class Memoryx86 {
     /**
      * readBackTrackIndex(off)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @returns {number}
      */
@@ -1680,7 +1680,7 @@ export default class Memoryx86 {
     /**
      * writeBackTrackIndex(off, bti)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off
      * @param {number} bti
      * @returns {number} previous bti (0 if none)
@@ -1696,7 +1696,7 @@ export default class Memoryx86 {
     /**
      * modBackTrackIndex(fMod)
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {boolean} fMod
      * @returns {boolean} previous value
      */
@@ -1726,80 +1726,80 @@ export default class Memoryx86 {
  * This is the effective definition of afnNone, but we need not fully define it, because setAccess() uses these
  * defaults when any of the 6 handlers (ie, 2 byte handlers, 2 short handlers, and 2 long handlers) are undefined.
  *
-Memoryx86.afnNone = [
-    Memoryx86.prototype.readNone,
-    Memoryx86.prototype.writeNone,
-    Memoryx86.prototype.readShortDefault,
-    Memoryx86.prototype.writeShortDefault,
-    Memoryx86.prototype.readLongDefault,
-    Memoryx86.prototype.writeLongDefault
+MemoryX86.afnNone = [
+    MemoryX86.prototype.readNone,
+    MemoryX86.prototype.writeNone,
+    MemoryX86.prototype.readShortDefault,
+    MemoryX86.prototype.writeShortDefault,
+    MemoryX86.prototype.readLongDefault,
+    MemoryX86.prototype.writeLongDefault
 ];
  */
-Memoryx86.afnNone = [];
+MemoryX86.afnNone = [];
 
-Memoryx86.afnMemory = [
-    Memoryx86.prototype.readByteMemory,
-    Memoryx86.prototype.writeByteMemory,
-    Memoryx86.prototype.readShortMemory,
-    Memoryx86.prototype.writeShortMemory,
-    Memoryx86.prototype.readLongMemory,
-    Memoryx86.prototype.writeLongMemory
+MemoryX86.afnMemory = [
+    MemoryX86.prototype.readByteMemory,
+    MemoryX86.prototype.writeByteMemory,
+    MemoryX86.prototype.readShortMemory,
+    MemoryX86.prototype.writeShortMemory,
+    MemoryX86.prototype.readLongMemory,
+    MemoryX86.prototype.writeLongMemory
 ];
 
-Memoryx86.afnChecked = [
-    Memoryx86.prototype.readByteChecked,
-    Memoryx86.prototype.writeByteChecked,
-    Memoryx86.prototype.readShortChecked,
-    Memoryx86.prototype.writeShortChecked,
-    Memoryx86.prototype.readLongChecked,
-    Memoryx86.prototype.writeLongChecked
+MemoryX86.afnChecked = [
+    MemoryX86.prototype.readByteChecked,
+    MemoryX86.prototype.writeByteChecked,
+    MemoryX86.prototype.readShortChecked,
+    MemoryX86.prototype.writeShortChecked,
+    MemoryX86.prototype.readLongChecked,
+    MemoryX86.prototype.writeLongChecked
 ];
 
 if (PAGEBLOCKS) {
-    Memoryx86.afnPaged = [
-        Memoryx86.prototype.readBytePaged,
-        Memoryx86.prototype.writeBytePaged,
-        Memoryx86.prototype.readShortPaged,
-        Memoryx86.prototype.writeShortPaged,
-        Memoryx86.prototype.readLongPaged,
-        Memoryx86.prototype.writeLongPaged
+    MemoryX86.afnPaged = [
+        MemoryX86.prototype.readBytePaged,
+        MemoryX86.prototype.writeBytePaged,
+        MemoryX86.prototype.readShortPaged,
+        MemoryX86.prototype.writeShortPaged,
+        MemoryX86.prototype.readLongPaged,
+        MemoryX86.prototype.writeLongPaged
     ];
 
-    Memoryx86.afnUnpaged = [
-        Memoryx86.prototype.readByteUnpaged,
-        Memoryx86.prototype.writeByteUnpaged,
-        Memoryx86.prototype.readShortUnpaged,
-        Memoryx86.prototype.writeShortUnpaged,
-        Memoryx86.prototype.readLongUnpaged,
-        Memoryx86.prototype.writeLongUnpaged
+    MemoryX86.afnUnpaged = [
+        MemoryX86.prototype.readByteUnpaged,
+        MemoryX86.prototype.writeByteUnpaged,
+        MemoryX86.prototype.readShortUnpaged,
+        MemoryX86.prototype.writeShortUnpaged,
+        MemoryX86.prototype.readLongUnpaged,
+        MemoryX86.prototype.writeLongUnpaged
     ];
 }
 
 if (TYPEDARRAYS) {
-    Memoryx86.afnArrayBE = [
-        Memoryx86.prototype.readByteBE,
-        Memoryx86.prototype.writeByteBE,
-        Memoryx86.prototype.readShortBE,
-        Memoryx86.prototype.writeShortBE,
-        Memoryx86.prototype.readLongBE,
-        Memoryx86.prototype.writeLongBE
+    MemoryX86.afnArrayBE = [
+        MemoryX86.prototype.readByteBE,
+        MemoryX86.prototype.writeByteBE,
+        MemoryX86.prototype.readShortBE,
+        MemoryX86.prototype.writeShortBE,
+        MemoryX86.prototype.readLongBE,
+        MemoryX86.prototype.writeLongBE
     ];
 
-    Memoryx86.afnArrayLE = [
-        Memoryx86.prototype.readByteLE,
-        Memoryx86.prototype.writeByteLE,
-        Memoryx86.prototype.readShortLE,
-        Memoryx86.prototype.writeShortLE,
-        Memoryx86.prototype.readLongLE,
-        Memoryx86.prototype.writeLongLE
+    MemoryX86.afnArrayLE = [
+        MemoryX86.prototype.readByteLE,
+        MemoryX86.prototype.writeByteLE,
+        MemoryX86.prototype.readShortLE,
+        MemoryX86.prototype.writeShortLE,
+        MemoryX86.prototype.readLongLE,
+        MemoryX86.prototype.writeLongLE
     ];
 
-    Memoryx86.afnPagedLE = [
-        Memoryx86.prototype.readBytePLE,
-        Memoryx86.prototype.writeBytePLE,
-        Memoryx86.prototype.readShortPLE,
-        Memoryx86.prototype.writeShortPLE,
-        Memoryx86.prototype.readLongPLE,
-        Memoryx86.prototype.writeLongPLE
+    MemoryX86.afnPagedLE = [
+        MemoryX86.prototype.readBytePLE,
+        MemoryX86.prototype.writeBytePLE,
+        MemoryX86.prototype.readShortPLE,
+        MemoryX86.prototype.writeShortPLE,
+        MemoryX86.prototype.readLongPLE,
+        MemoryX86.prototype.writeLongPLE
     ];
 }

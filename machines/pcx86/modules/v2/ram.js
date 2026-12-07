@@ -9,23 +9,23 @@
 
 import ChipSet from "./chipset.js";
 import { Controller } from "./bus.js";
-import Memoryx86 from "./memory.js";
+import MemoryX86 from "./memory.js";
 import MESSAGE from "./message.js";
-import ROMx86 from "./rom.js";
+import ROMX86 from "./rom.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
 import WebLib from "../../../modules/v2/weblib.js";
 import { APPCLASS, DEBUG, DESKPRO386, MAXDEBUG } from "./defines.js";
 
 /**
- * @class RAMx86
+ * @class RAMX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-export default class RAMx86 extends Component {
+export default class RAMX86 extends Component {
     /**
-     * RAMx86(parmsRAM)
+     * RAMX86(parmsRAM)
      *
-     * The RAMx86 component expects the following (parmsRAM) properties:
+     * The RAMX86 component expects the following (parmsRAM) properties:
      *
      *      addr: starting physical address of RAM (default is 0)
      *      size: amount of RAM, in bytes (default is 0, which means defer to motherboard switch settings)
@@ -36,7 +36,7 @@ export default class RAMx86 extends Component {
      * NOTE: We make a note of the specified size, but no memory is initially allocated for the RAM until the
      * Computer component calls powerUp().
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object} parmsRAM
      */
     constructor(parmsRAM)
@@ -56,7 +56,7 @@ export default class RAMx86 extends Component {
     /**
      * setBinding(sHTMLType, sBinding, control, sValue)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {string} sHTMLType is the type of the HTML control (eg, "button", "list", "text", "submit", "textarea", "canvas")
      * @param {string} sBinding is the value of the 'binding' parameter stored in the HTML control's "data-value" attribute (eg, "size")
      * @param {HTMLElement} control is the HTML control DOM object (eg, HTMLButtonElement)
@@ -79,7 +79,7 @@ export default class RAMx86 extends Component {
     /**
      * displayRAMSetting()
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      */
     displayRAMSetting()
     {
@@ -99,7 +99,7 @@ export default class RAMx86 extends Component {
     /**
      * getRAMSetting()
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @returns {number} (user-selected RAM setting, 0 for default, or -1 if none)
      */
     getRAMSetting()
@@ -118,11 +118,11 @@ export default class RAMx86 extends Component {
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -139,7 +139,7 @@ export default class RAMx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -148,7 +148,7 @@ export default class RAMx86 extends Component {
     {
         if (!fRepower) {
             /**
-             * The Computer powers up the CPU last, at which point CPUx86 state is restored,
+             * The Computer powers up the CPU last, at which point CPUX86 state is restored,
              * which includes the Bus state, and since we use the Bus to allocate all our memory,
              * memory contents are already restored for us, so we don't need the usual restore
              * logic.  We just need to call reset(), to allocate memory for the RAM.
@@ -166,7 +166,7 @@ export default class RAMx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -174,7 +174,7 @@ export default class RAMx86 extends Component {
     powerDown(fSave, fShutdown)
     {
         /**
-         * The Computer powers down the CPU first, at which point CPUx86 state is saved,
+         * The Computer powers down the CPU first, at which point CPUX86 state is saved,
          * which includes the Bus state, and since we use the Bus component to allocate all
          * our memory, memory contents are already saved for us, so we don't need the usual
          * save logic.
@@ -206,7 +206,7 @@ export default class RAMx86 extends Component {
      * instead, and the ChipSet's memory switches are updated to match, if they can represent it; selecting
      * "Default" again restores the configured size (and the initial switch settings).
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      */
     reset()
     {
@@ -251,7 +251,7 @@ export default class RAMx86 extends Component {
         this.displayRAMSetting();
 
         if (!this.fAllocated && this.sizeRAM) {
-            if (this.bus.addMemory(this.addrRAM, this.sizeRAM, Memoryx86.TYPE.RAM)) {
+            if (this.bus.addMemory(this.addrRAM, this.sizeRAM, MemoryX86.TYPE.RAM)) {
                 this.fAllocated = true;
 
                 /**
@@ -285,7 +285,7 @@ export default class RAMx86 extends Component {
                 if (DESKPRO386) {
                     if (this.idComponent == "ramCPQ") {
                         this.controller = new CompaqController(this);
-                        this.bus.addMemory(CompaqController.ADDR, 4, Memoryx86.TYPE.CTRL, this.controller);
+                        this.bus.addMemory(CompaqController.ADDR, 4, MemoryX86.TYPE.CTRL, this.controller);
                     }
                 }
             }
@@ -299,7 +299,7 @@ export default class RAMx86 extends Component {
                 if (MAXDEBUG) {
                     this.printf(MESSAGE.STATUS, "ROM BIOS memory test has been disabled\n");
                 }
-                this.bus.setShortDirect(ROMx86.BIOS.RESET_FLAG.ADDR, ROMx86.BIOS.RESET_FLAG.WARMBOOT);
+                this.bus.setShortDirect(ROMX86.BIOS.RESET_FLAG.ADDR, ROMX86.BIOS.RESET_FLAG.WARMBOOT);
             }
             /**
              * Don't add the "ramCPQ" memory to the CMOS total, because addCMOSMemory() will add it to the extended
@@ -318,7 +318,7 @@ export default class RAMx86 extends Component {
      *
      * This implements save support for the RAM component.
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @returns {Object}
      */
     save()
@@ -333,7 +333,7 @@ export default class RAMx86 extends Component {
      *
      * This implements restore support for the RAM component.
      *
-     * @this {RAMx86}
+     * @this {RAMX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -344,7 +344,7 @@ export default class RAMx86 extends Component {
     }
 
     /**
-     * RAMx86.init()
+     * RAMX86.init()
      *
      * This function operates on every HTML element of class "ram", extracting the
      * JSON-encoded parameters for the RAM constructor from the element's "data-value"
@@ -357,7 +357,7 @@ export default class RAMx86 extends Component {
         for (let iRAM = 0; iRAM < aeRAM.length; iRAM++) {
             let eRAM = aeRAM[iRAM];
             let parmsRAM = Component.getComponentParms(eRAM);
-            let ram = new RAMx86(parmsRAM);
+            let ram = new RAMX86(parmsRAM);
             Component.bindComponentControls(ram, eRAM, APPCLASS);
         }
     }
@@ -493,7 +493,7 @@ class CompaqController extends Controller {
      * remaining memory (what COMPAQ refers to as "Compaq Built-in Memory").
      *
      * @this {CompaqController}
-     * @param {RAMx86} ram
+     * @param {RAMX86} ram
      */
     constructor(ram)
     {
@@ -590,7 +590,7 @@ class CompaqController extends Controller {
                      * current read-write state, but this is an infrequent operation, so there's no point.
                      */
                     let aBlocks = bus.getMemoryBlocks(CompaqController.MAP_SRC, CompaqController.MAP_SIZE);
-                    let type = (b & CompaqController.MAPPINGS.READWRITE)? Memoryx86.TYPE.RAM : Memoryx86.TYPE.ROM;
+                    let type = (b & CompaqController.MAPPINGS.READWRITE)? MemoryX86.TYPE.RAM : MemoryX86.TYPE.ROM;
                     bus.setMemoryBlocks(CompaqController.MAP_DST, CompaqController.MAP_SIZE, aBlocks, type);
                 }
                 else {
@@ -642,7 +642,7 @@ class CompaqController extends Controller {
      *
      * So we must allow for requests outside that 4-byte range.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off (relative to 0x80C00000)
      * @param {number} [addr]
      * @returns {number}
@@ -665,7 +665,7 @@ class CompaqController extends Controller {
      *
      * So we must allow for requests outside that 4-byte range.
      *
-     * @this {Memoryx86}
+     * @this {MemoryX86}
      * @param {number} off (relative to 0x80C00000)
      * @param {number} b
      * @param {number} [addr]
@@ -685,4 +685,4 @@ class CompaqController extends Controller {
 /**
  * Initialize all the RAM modules on the page.
  */
-WebLib.onInit(RAMx86.init);
+WebLib.onInit(RAMX86.init);
