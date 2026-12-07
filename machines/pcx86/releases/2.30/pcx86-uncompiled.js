@@ -51654,9 +51654,15 @@ class Keyboardx86 extends Component {
                  * clocking in the next byte (by toggling the DATA line); if that next byte isn't 0x00,
                  * then the BIOS reports a "301" error, along with "AA" if we failed to properly flush
                  * the BAT_OK response.
+                 *
+                 * However, that 0x00 is delivered only when the machine has just enabled the DATA line
+                 * (fReady), which is when a real keyboard's shift register is cleared.  Otherwise, an idle
+                 * transmit timer would replace a byte the machine hasn't read yet (eg, a break code whose
+                 * IRQ is still pending), and the IBM PC BIOS translates the scan code 0x00 it reads instead
+                 * into a '<' character.
                  */
                 let b = this.abBuffer.length? this.abBuffer[0] : 0;
-                if (this.chipset.receiveKbdData(b)) {
+                if ((b || fReady) && this.chipset.receiveKbdData(b)) {
                     if (!COMPILED) this.printf("keyboard data %#04X delivered\n", b);
                     this.abBuffer.shift();
                 }
