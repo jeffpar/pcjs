@@ -2262,8 +2262,10 @@ export default class DebuggerX86 extends DbgLib {
     {
         this.dbg = this;
         this.bitsMessage = MESSAGE.WARNING + (DEBUG? MESSAGE.DEBUG : 0);
+        this.nDOSFunc = -1;                         // INT 21h function (AH) that DOS messages are limited to, if any (see doMessages())
         this.sMessagePrev = null;
         this.aMessageBuffer = [];
+        this.aFaultMessages = {};                   // fault messages displayed since the output was last cleared (see message())
         let aEnable = this.parseCommand(sEnable, false, ',');
         if (aEnable.length) {
             this.bitsMessage -= MESSAGE.WARNING;    // when specific messages are being enabled, WARNING must be explicitly set
@@ -2610,6 +2612,15 @@ export default class DebuggerX86 extends DbgLib {
             sMessage = sMessage.replace(/(\n?)$/, sAddress);
         }
 
+        /**
+         * A fault message is displayed only once (until the output is cleared), since a system that handles
+         * faults (eg, on every disk access) can generate the same fault at the same address over and over.
+         */
+        if (Component.testBits(bitsMessage, MESSAGE.FAULT)) {
+            if (this.aFaultMessages[sMessage]) return;
+            this.aFaultMessages[sMessage] = true;
+        }
+
         if (Component.testBits(this.bitsMessage, MESSAGE.BUFFER)) {
             this.aMessageBuffer.push(sMessage);
             return;
@@ -2687,7 +2698,11 @@ export default class DebuggerX86 extends DbgLib {
         if (fMessage) {
             AH = (this.cpu.regEAX >> 8) & 0xff;
             DL = this.cpu.regEDX & 0xff;
-            if (nInt == Interrupts.DOS /* 0x21 */ && AH == 0x0b ||
+            /**
+             * DOS function 0x0B (check input status) is too frequent to display, unless DOS messages are limited
+             * to that function (see doMessages()), in which case any other DOS function is skipped.
+             */
+            if (nInt == Interrupts.DOS /* 0x21 */ && (this.nDOSFunc < 0? AH == 0x0b : !fForce && AH != this.nDOSFunc) ||
                 nCategory == MESSAGE.FDC && DL >= 0x80 || nCategory == MESSAGE.HDC && DL < 0x80) {
                 fMessage = false;
             }
@@ -5315,6 +5330,7 @@ export default class DebuggerX86 extends DbgLib {
     doClear(sCmd)
     {
         this.cmp.clearPanel();
+        this.aFaultMessages = {};
     }
 
     /**
@@ -6030,6 +6046,9 @@ export default class DebuggerX86 extends DbgLib {
                 }
             }
             if (bits) {
+                if (bits == MESSAGE.DOS && asArgs[2] !== undefined) {
+                    this.nDOSFunc = -1;
+                }
                 if (asArgs[2] == "on") {
                     bitsMessage = Component.setBits(bitsMessage, bits);
                     fCriteria = true;
@@ -6041,6 +6060,19 @@ export default class DebuggerX86 extends DbgLib {
                         this.printf("%s\n", this.aMessageBuffer.join(""));
                         this.aMessageBuffer = [];
                     }
+                }
+                else if (bits == MESSAGE.DOS && asArgs[2] !== undefined) {
+                    /**
+                     * "m dos nn" turns DOS messages on for INT 21h function nn (AH, in hex) only.
+                     */
+                    let n = StrLib.parseInt(asArgs[2], 16);
+                    if (n === undefined || n < 0 || n > 0xff) {
+                        this.printf("invalid DOS function: %s\n", asArgs[2]);
+                        return;
+                    }
+                    bitsMessage = Component.setBits(bitsMessage, bits);
+                    fCriteria = true;
+                    this.nDOSFunc = n;
                 }
             }
         }
@@ -6058,11 +6090,14 @@ export default class DebuggerX86 extends DbgLib {
                 if (sCategories) sCategories += ',';
                 if (!(++n % 10)) sCategories += "\n\t";
                 sCategories += m;
+                if (bits == MESSAGE.DOS && fEnabled && this.nDOSFunc >= 0) {
+                    sCategories += "(AH=" + StrLib.toHexByte(this.nDOSFunc) + ")";
+                }
             }
         }
 
         if (sCategory === undefined) {
-            this.printf("message commands:\n\tm [category] [on|off]\tturn categories on/off\n");
+            this.printf("message commands:\n\tm [category] [on|off]\tturn categories on/off\n\tm dos [nn]\t\tDOS messages for AH=nn only\n");
         }
 
         this.printf("%s%s\n", (fCriteria !== null? (fCriteria? "messages on:  " : "messages off: ") : "message categories:\n\t"), (sCategories || "none"));

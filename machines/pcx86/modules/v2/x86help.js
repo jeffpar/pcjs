@@ -903,7 +903,8 @@ X86.helpPageFault = function(addr, fPresent, fWrite)
  * At the moment, the only Debugger control you have over fault interception is setting MESSAGE.FAULT, which
  * will display faults as they occur, and MESSAGE.HALT, which will halt after any Debugger message, including
  * MESSAGE.FAULT.  If you want execution to continue after halting, clear MESSAGE.FAULT and/or MESSAGE.HALT,
- * or single-step over the offending instruction, which will allow the fault to be dispatched.
+ * or single-step over the offending instruction, which will allow the fault to be dispatched.  The Debugger
+ * displays each FAULT message only once, until its output is cleared (see DebuggerX86.message()).
  *
  * @this {CPUX86}
  * @param {number} nFault
