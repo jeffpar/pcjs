@@ -1,0 +1,104 @@
+{
+	"dev": {
+		"@title": "Devices",
+		"rom": {
+			"@title": "ROM",
+			"ibm": {
+				"@title": "IBM PC ROMs",
+				"@versions": {
+					"5150": {
+						"@title": "IBM PC BIOS Sources",
+						"@media": [
+							{
+								"@title": "IBM PC BIOS Sources (V1)",
+								"@diskette": "IBM-BIOS-SRC-5150V1.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "5150V1"
+							},
+							{
+								"@title": "IBM PC BIOS Sources (V2)",
+								"@diskette": "IBM-BIOS-SRC-5150V2.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "5150V2"
+							},
+							{
+								"@title": "IBM PC BIOS Sources (V3)",
+								"@diskette": "IBM-BIOS-SRC-5150V3.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "5150V3"
+							}
+						]
+					},
+					"5160": {
+						"@title": "IBM PC XT BIOS Sources",
+						"@media": [
+							{
+								"@title": "IBM PC XT BIOS Sources (V1)",
+								"@diskette": "IBM-BIOS-SRC-5160V1.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "5160V1"
+							},
+							{
+								"@title": "IBM PC XT BIOS Sources (V2)",
+								"@diskette": "IBM-BIOS-SRC-5160V2.json",
+								"@format": "PC360K",
+								"@archive": "folder",
+								"@label": "5160V2"
+							},
+							{
+								"@title": "IBM PC XT BIOS Sources (V3)",
+								"@diskette": "IBM-BIOS-SRC-5160V3.json",
+								"@format": "PC360K",
+								"@archive": "folder",
+								"@label": "5160V3"
+							}
+						]
+					},
+					"5170": {
+						"@title": "IBM PC AT BIOS Sources",
+						"@media": [
+							{
+								"@title": "IBM PC AT BIOS Sources (V1)",
+								"@diskette": "IBM-BIOS-SRC-5170V1.json",
+								"@format": "PC1200K",
+								"@archive": "folder",
+								"@label": "5170V1"
+							},
+							{
+								"@title": "IBM PC AT BIOS Sources (V2)",
+								"@diskette": "IBM-BIOS-SRC-5170V2.json",
+								"@format": "PC1200K",
+								"@archive": "folder",
+								"@label": "5170V2"
+							},
+							{
+								"@title": "IBM PC AT BIOS Sources (V3)",
+								"@diskette": "IBM-BIOS-SRC-5170V3.json",
+								"@format": "PC1200K",
+								"@archive": "folder",
+								"@label": "5170V3"
+							}
+						]
+					},
+					"ega": {
+						"@title": "IBM EGA BIOS Sources",
+						"@media": [
+							{
+								"@title": "IBM EGA BIOS Source (V1)",
+								"@diskette": "IBM-BIOS-SRC-EGAV1.json",
+								"@format": "PC1200K",
+								"@archive": "folder",
+								"@label": "EGAV1"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

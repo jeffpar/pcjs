@@ -1,0 +1,10 @@
+{
+	"@menus": {
+		"COMPAQ Diagnostics": "hardware/compaq-diagnostics.json",
+		"IBM Diagnostics": "hardware/ibm-diagnostics.json",
+		"IBM Demos": "hardware/ibm-demos.json",
+		"Mouse Drivers": "hardware/mouse.json",
+		"ROM BIOS Sources": "hardware/rom.json",
+		"Miscellaneous": "hardware/misc.json"
+	}
+}

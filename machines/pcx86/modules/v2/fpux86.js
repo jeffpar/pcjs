@@ -43,10 +43,10 @@ import { APPCLASS, DEBUG } from "./defines.js";
  */
 
 /**
- * @class FPUx86
+ * @class FPUX86
  * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
  */
-export default class FPUx86 extends Component {
+export default class FPUX86 extends Component {
     /**
      * Class constants
      *
@@ -78,14 +78,14 @@ export default class FPUx86 extends Component {
     static MAX_INT64 = Math.pow(2, 63);
 
     /**
-     * FPUx86(parmsFPU)
+     * FPUX86(parmsFPU)
      *
-     * The FPUx86 class uses the following (parmsFPU) properties:
+     * The FPUX86 class uses the following (parmsFPU) properties:
      *
      *      model: a number (eg, 8087) that should match one of the X86.FPU.MODEL values (default is 8087)
      *      stepping: a string (eg, "B1") that should match one of the X86.FPU.STEPPING values (default is "")
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object} parmsFPU
      */
     constructor(parmsFPU)
@@ -161,27 +161,27 @@ export default class FPUx86 extends Component {
          *
          * Stores the (32-bit) "short-real" value in the internal regTmpSR register to the address in regEA.
          *
-         * @this {FPUx86}
+         * @this {FPUX86}
          */
-        this.setEAFromSR = FPUx86.prototype.setEAFromSI;
+        this.setEAFromSR = FPUX86.prototype.setEAFromSI;
         /**
          * setEAFromLR()
          *
          * Stores the (64-bit) "long-real" value in the internal regTmpLR register to the address in regEA.
          *
-         * @this {FPUx86}
+         * @this {FPUX86}
          */
-        this.setEAFromLR = FPUx86.prototype.setEAFromLI;
+        this.setEAFromLR = FPUX86.prototype.setEAFromLI;
     }
 
     /**
      * initBus(cmp, bus, cpu, dbg)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -195,7 +195,7 @@ export default class FPUx86 extends Component {
      *
      * The ChipSet calls us whenever an I/O operation that clears the coprocessor's "busy" state is performed.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     clearBusy()
     {
@@ -208,7 +208,7 @@ export default class FPUx86 extends Component {
     /**
      * powerUp(data, fRepower)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object|null} data
      * @param {boolean} [fRepower]
      * @returns {boolean} true if successful, false if failure
@@ -228,7 +228,7 @@ export default class FPUx86 extends Component {
     /**
      * powerDown(fSave, fShutdown)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {boolean} [fSave]
      * @param {boolean} [fShutdown]
      * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
@@ -241,9 +241,9 @@ export default class FPUx86 extends Component {
     /**
      * save()
      *
-     * This implements save support for the FPUx86 component.
+     * This implements save support for the FPUX86 component.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {Object}
      */
     save()
@@ -268,9 +268,9 @@ export default class FPUx86 extends Component {
     /**
      * restore(data)
      *
-     * This implements restore support for the FPUx86 component.
+     * This implements restore support for the FPUX86 component.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Object} data
      * @returns {boolean} true if successful, false if failure
      */
@@ -295,7 +295,7 @@ export default class FPUx86 extends Component {
      *
      * TODO: Add support for X86.FPU.CONTROL.PC (Precision Control) and X86.FPU.CONTROL.IC (Infinity Control)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     resetFPU()
     {
@@ -321,7 +321,7 @@ export default class FPUx86 extends Component {
      * If the current model is equal to the specified model, then it's assumed the current operation
      * is supported, and we return true.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} model
      * @returns {boolean}
      */
@@ -336,7 +336,7 @@ export default class FPUx86 extends Component {
      * If the current model is greater than or equal to the specified model, then it's assumed that the
      * current operation is supported, and we return true.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} model
      * @returns {boolean}
      */
@@ -354,7 +354,7 @@ export default class FPUx86 extends Component {
      *
      * You can still use the Debugger to single-step over the instruction; opStop() will return false in that case.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {boolean} [fError]
      * @returns {boolean} (true if there was an error or the CPU was running, false if not)
      */
@@ -376,7 +376,7 @@ export default class FPUx86 extends Component {
      *
      * Used for any coprocessor opcode that has no known operation for the given model.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opNone()
     {
@@ -389,7 +389,7 @@ export default class FPUx86 extends Component {
      *
      * Used for any coprocessor opcodes that are redundant and potentially obsolete.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opObsolete()
     {
@@ -402,7 +402,7 @@ export default class FPUx86 extends Component {
      *
      * Used for any coprocessor opcode that DOES have a known operation, we just haven't implemented it yet.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     opUnimplemented()
     {
@@ -413,7 +413,7 @@ export default class FPUx86 extends Component {
     /**
      * checkException()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {boolean} (true if unmasked exception exists, false if not)
      */
     checkException()
@@ -455,7 +455,7 @@ export default class FPUx86 extends Component {
      * Also, as noted in checkException(), any time you set the SF bit, you should also set the IE bit, because
      * Stack Fault is a subset of Invalid Operation.  TODO: We should include a test for that in the assertion below.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n (one or more of the above error status bits)
      * @returns {boolean} (true if unmasked exception exists, false if not)
      */
@@ -474,7 +474,7 @@ export default class FPUx86 extends Component {
     /**
      * getControl()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number}
      */
     getControl()
@@ -489,7 +489,7 @@ export default class FPUx86 extends Component {
      * unused bits cannot be set -- including bit 6, which could otherwise inadvertently mask the SF error
      * condition on 80387 and newer coprocessors.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     setControl(n)
@@ -500,7 +500,7 @@ export default class FPUx86 extends Component {
     /**
      * clearStatus(n)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     clearStatus(n)
@@ -512,7 +512,7 @@ export default class FPUx86 extends Component {
     /**
      * getStatus()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} regStatus merged with iST
      */
     getStatus()
@@ -532,7 +532,7 @@ export default class FPUx86 extends Component {
      * through the fault() interface, and clearing individual EXC or BUSY bits should be done through
      * clearStatus().  Both functions, including this function, call checkException() after updating regStatus.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n
      */
     setStatus(n)
@@ -545,7 +545,7 @@ export default class FPUx86 extends Component {
     /**
      * checkOperand(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} v
      * @returns {boolean} (true if no exception, false otherwise)
      */
@@ -557,19 +557,19 @@ export default class FPUx86 extends Component {
     /**
      * checkResult(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v
      * @returns {boolean} (true if no exception, false otherwise)
      */
     checkResult(v)
     {
-        return !isFinite(v)? !this.setException(v === Infinity? X86.FPU.STATUS.OE : X86.FPU.STATUS.UE) : true;
+        return !isFinite(v)? !this.setException(isNaN(v)? X86.FPU.STATUS.IE : X86.FPU.STATUS.OE) : true;
     }
 
     /**
      * doAdd(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -587,7 +587,7 @@ export default class FPUx86 extends Component {
     /**
      * doSubtract(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -605,7 +605,7 @@ export default class FPUx86 extends Component {
     /**
      * doMultiply(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {number|null}
@@ -625,7 +625,7 @@ export default class FPUx86 extends Component {
      *
      * TODO: IE exceptions: infinity / infinity, 0 / 0, 0 / pseudo-zero, or divisor is denormal or unnormal.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} dividend
      * @param {number|null} divisor
      * @returns {number|null}
@@ -634,9 +634,16 @@ export default class FPUx86 extends Component {
     {
         let quotient = null;
         if (dividend != null && divisor != null) {
-            if (divisor || !this.setException(X86.FPU.STATUS.DE)) {
+            if (divisor) {
                 quotient = dividend / divisor;
                 if (!this.checkResult(quotient)) quotient = null;
+            }
+            /**
+             * A zero divisor is a zero-divide exception (ZE), or for 0 / 0, an invalid operation (IE); if the
+             * exception is masked, the result is a signed infinity (or for 0 / 0, a NaN), which isn't an overflow.
+             */
+            else if (!this.setException(dividend? X86.FPU.STATUS.ZE : X86.FPU.STATUS.IE)) {
+                quotient = dividend / divisor;
             }
         }
         return quotient;
@@ -645,7 +652,7 @@ export default class FPUx86 extends Component {
     /**
      * doCompare(operand1, operand2)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand1
      * @param {number|null} operand2
      * @returns {boolean}
@@ -673,7 +680,7 @@ export default class FPUx86 extends Component {
     /**
      * doSquareRoot(operand)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand
      * @returns {number|null}
      */
@@ -698,7 +705,7 @@ export default class FPUx86 extends Component {
      * Also, callers that expect intTmpLR[] to be loaded with the result *must* also specify a max parameter;
      * callers performing internal rounding and using just the return value may omit max to skip loading intTmpLR[].
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} operand
      * @param {number} [max] (ie, 0x8000, 0x80000000, or 0x8000000000000000)
      * @returns {number|null} (rounded result, or null if there was an unmasked exception)
@@ -730,7 +737,7 @@ export default class FPUx86 extends Component {
                 result = -max;
             }
             this.intTmpLR[0] = result|0;
-            if (max > FPUx86.MAX_INT32) {
+            if (max > FPUX86.MAX_INT32) {
                 this.intTmpLR[1] = (result / 0x100000000)|0;
                 if (!this.intTmpLR[1] && result < 0) this.intTmpLR[1] = -1;
             }
@@ -741,7 +748,7 @@ export default class FPUx86 extends Component {
     /**
      * truncateValue(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v
      * @returns {number}
      */
@@ -753,7 +760,7 @@ export default class FPUx86 extends Component {
     /**
      * getTag(iReg)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} iReg (register index)
      * @returns {number} tag value for register
      */
@@ -777,7 +784,7 @@ export default class FPUx86 extends Component {
     /**
      * getTags()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} tag values for all registers
      */
     getTags()
@@ -793,7 +800,7 @@ export default class FPUx86 extends Component {
     /**
      * setTag(iReg, tag)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} iReg (register index)
      * @param {number} tag value for register (EMPTY is the only supported value)
      */
@@ -809,7 +816,7 @@ export default class FPUx86 extends Component {
      * All we need to update here are which physical registers are marked "empty"; the rest of the tags
      * are generated on the fly based on actual values in the registers.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} n (16-bit tag word, containing 8 2-bit tags)
      */
     setTags(n)
@@ -829,13 +836,13 @@ export default class FPUx86 extends Component {
      *
      * Gets a "word-integer" (WI aka INT16) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getWI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT16) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT16) != null;
     }
 
     /**
@@ -843,13 +850,13 @@ export default class FPUx86 extends Component {
      *
      * Gets a "short-integer" (SI aka INT32) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getSI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT32) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT32) != null;
     }
 
     /**
@@ -857,19 +864,19 @@ export default class FPUx86 extends Component {
      *
      * Gets a "long-integer" (LI aka INT64) from ST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if intTmpLR was loaded, false if not
      */
     getLI(i)
     {
-        return this.roundValue(this.getST(i), FPUx86.MAX_INT64) != null;
+        return this.roundValue(this.getST(i), FPUX86.MAX_INT64) != null;
     }
 
     /**
      * getSR(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if regTmpSR was loaded, false if not
      */
@@ -889,7 +896,7 @@ export default class FPUx86 extends Component {
     /**
      * getLR(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {boolean} true if regTmpLR was loaded, false if not
      */
@@ -909,7 +916,7 @@ export default class FPUx86 extends Component {
     /**
      * getST(i)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {number|null} v
      */
@@ -933,7 +940,7 @@ export default class FPUx86 extends Component {
      *
      * For internal use only; ignores whether the register is empty, and performs no exception checks.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @returns {number}
      */
@@ -946,7 +953,7 @@ export default class FPUx86 extends Component {
     /**
      * setST(i, v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (eg, 0 for top-of-stack)
      * @param {number|null} v
      * @returns {boolean}
@@ -965,7 +972,7 @@ export default class FPUx86 extends Component {
     /**
      * getTR(i, fSafe)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, 0-7)
      * @param {boolean} [fSafe] (true to ignore all exception criteria; used by FSAVE)
      * @returns {Array.<number>|null} ("temp-real" aka TR, as an array of three 32-bit integers)
@@ -986,7 +993,7 @@ export default class FPUx86 extends Component {
      *
      * Sets ST(i) to the TR ("long-real") in a[].
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, 0-7)
      * @param {Array.<number>|null} a
      */
@@ -1000,7 +1007,7 @@ export default class FPUx86 extends Component {
      *
      * Returns the (16-bit) "word-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getWIFromEA()
@@ -1014,7 +1021,7 @@ export default class FPUx86 extends Component {
      *
      * Returns the (32-bit) "short-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getSIFromEA()
@@ -1028,7 +1035,7 @@ export default class FPUx86 extends Component {
      *
      * Returns the (64-bit) "long-integer" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getLIFromEA()
@@ -1044,7 +1051,7 @@ export default class FPUx86 extends Component {
      *
      * Sets the internal regTmpSR register to the (32-bit) "short-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getSRFromEA()
@@ -1059,7 +1066,7 @@ export default class FPUx86 extends Component {
      *
      * Sets the internal regTmpLR register to the (64-bit) "long-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number} v
      */
     getLRFromEA()
@@ -1075,7 +1082,7 @@ export default class FPUx86 extends Component {
      *
      * Sets the internal intTmpTR register to the (80-bit) "temp-real" value located at regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {Array.<number>} intTmpTR
      */
     getTRFromEA()
@@ -1092,7 +1099,7 @@ export default class FPUx86 extends Component {
      *
      * Stores the (16-bit) "word-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromWI()
     {
@@ -1105,7 +1112,7 @@ export default class FPUx86 extends Component {
      *
      * Stores the (32-bit) "short-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromSI()
     {
@@ -1118,7 +1125,7 @@ export default class FPUx86 extends Component {
      *
      * Stores the (64-bit) "long-integer" value in the internal intTmpLR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromLI()
     {
@@ -1132,7 +1139,7 @@ export default class FPUx86 extends Component {
      *
      * Stores the (80-bit) "temp-real" value in the internal intTmpTR register to the address in regEA.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      */
     setEAFromTR()
     {
@@ -1150,7 +1157,7 @@ export default class FPUx86 extends Component {
      * fraction and 11-bit exponent, while the latter uses a 64-bit fraction and 15-bit exponent; 2) the former
      * does NOT store a leading 1 with the fraction, whereas the latter does.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {Array.<number>} a (eg, intTmpTR)
      * @returns {number} v
      */
@@ -1199,7 +1206,7 @@ export default class FPUx86 extends Component {
      * fraction and 11-bit exponent, while the latter uses a 64-bit fraction and 15-bit exponent; 2) the former
      * does NOT store a leading 1 with the fraction, whereas the latter does.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} loLR
      * @param {number} hiLR
      * @returns {Array.<number>} (intTmpTR)
@@ -1246,7 +1253,7 @@ export default class FPUx86 extends Component {
     /**
      * decodeBCD()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (32-bit integer containing n BCD digits)
      * @param {number} n (number of BCD digits to decode)
      * @returns {number} (binary value representing the specified number of BCD digits)
@@ -1268,7 +1275,7 @@ export default class FPUx86 extends Component {
     /**
      * encodeBCD()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} v (binary value from which to extract n BCD digits)
      * @param {number} n (number of BCD digits to extract)
      * @returns {number} (integer containing the requested number of BCD digits)
@@ -1288,7 +1295,7 @@ export default class FPUx86 extends Component {
     /**
      * popValue()
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {number|null} v
      */
     popValue()
@@ -1308,7 +1315,7 @@ export default class FPUx86 extends Component {
     /**
      * pushValue(v)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number|null} v
      */
     pushValue(v)
@@ -1331,7 +1338,7 @@ export default class FPUx86 extends Component {
     /**
      * loadEnv(addr)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} addr
      * @returns {number} updated addr
      */
@@ -1367,7 +1374,7 @@ export default class FPUx86 extends Component {
     /**
      * saveEnv(addr)
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} addr
      * @returns {number} updated addr
      */
@@ -1400,7 +1407,7 @@ export default class FPUx86 extends Component {
      *
      * This is called by the CPU's ESC opcode handlers, after each instruction has been fully decoded.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} bOpcode (0xD8-0xDF)
      * @param {number} bModRM
      * @param {number} dst
@@ -1426,13 +1433,13 @@ export default class FPUx86 extends Component {
             modReg = (reg << 4) | this.iStack;
         }
 
-        let fnOp = FPUx86.aaOps[bOpcode][modReg];
+        let fnOp = FPUX86.aaOps[bOpcode][modReg];
         if (fnOp) {
             /**
              * A handful of FPU instructions must preserve (at least some of) the "exception" registers,
              * so if the current function is NOT one of those, then update all the "exception" registers.
              */
-            if (FPUx86.afnPreserveExceptions.indexOf(fnOp) < 0) {
+            if (FPUX86.afnPreserveExceptions.indexOf(fnOp) < 0) {
                 let cpu = this.cpu;
                 let off = cpu.opLIP;
                 /**
@@ -1477,7 +1484,7 @@ export default class FPUx86 extends Component {
      *
      * If we choose to do nothing, then we must return false, so that the CPU can charge a default number of cycles.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @returns {boolean} true if implemented, false if not
      */
     opWAIT()
@@ -1505,7 +1512,7 @@ export default class FPUx86 extends Component {
      * NOTE: The "temp-real" values are fake; we manufacture them on demand from 64-bit "long-real" values
      * actually stored in the stack; see getTRFromLR().
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} i (stack index, relative to ST)
      * @returns {Array.<number>|null} (an array of information as described above, or null if invalid element)
      */
@@ -1538,7 +1545,7 @@ export default class FPUx86 extends Component {
      * through some bitwise operation(s), then that value may end up being negative, so you may end up with an inverted
      * range, or a range that's smaller or larger than intended.
      *
-     * @this {FPUx86}
+     * @this {FPUX86}
      * @param {number} min (inclusive)
      * @param {number} max (inclusive)
      * @returns {number}
@@ -1555,11 +1562,11 @@ export default class FPUx86 extends Component {
      */
 
     /**
-     * FPUx86.init()
+     * FPUX86.init()
      *
      * This function operates on every HTML element of class "fpu", extracting the
-     * JSON-encoded parameters for the FPUx86 constructor from the element's "data-value"
-     * attribute, invoking the constructor to create an FPUx86 component, and then binding
+     * JSON-encoded parameters for the FPUX86 constructor from the element's "data-value"
+     * attribute, invoking the constructor to create an FPUX86 component, and then binding
      * any associated HTML controls to the new component.
      */
     static init()
@@ -1568,7 +1575,7 @@ export default class FPUx86 extends Component {
         for (let iFPU = 0; iFPU < aeFPUs.length; iFPU++) {
             let eFPU = aeFPUs[iFPU];
             let parmsFPU = Component.getComponentParms(eFPU);
-            let fpu = new FPUx86(parmsFPU);
+            let fpu = new FPUX86(parmsFPU);
             Component.bindComponentControls(fpu, eFPU, APPCLASS);
         }
     }
@@ -1597,9 +1604,9 @@ export default class FPUx86 extends Component {
  *
  * See also: FYL2X, FLDL2T, FLDL2E.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.F2XM1 = function()
+FPUX86.F2XM1 = function()
 {
     this.setST(0, Math.pow(2, this.getST(0)) - 1);
 };
@@ -1607,9 +1614,9 @@ FPUx86.F2XM1 = function()
 /**
  * FABS()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FABS = function()
+FPUX86.FABS = function()
 {
     /**
      * TODO: This could be implemented more efficiently by simply clearing the sign bit of ST(0).
@@ -1620,9 +1627,9 @@ FPUx86.FABS = function()
 /**
  * FADDlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDlr = function()
+FPUX86.FADDlr = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getLRFromEA()));
 };
@@ -1632,9 +1639,9 @@ FPUx86.FADDlr = function()
  *
  * Encoding 0xD8,reg=0x00 ("FADD short-real"): ST(0) <- ST(0) + REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDsr = function()
+FPUX86.FADDsr = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getSRFromEA()));
 };
@@ -1642,9 +1649,9 @@ FPUx86.FADDsr = function()
 /**
  * FADDst()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDst = function()
+FPUX86.FADDst = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getST(this.iStack)));
 };
@@ -1652,9 +1659,9 @@ FPUx86.FADDst = function()
 /**
  * FADDsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDsti = function()
+FPUX86.FADDsti = function()
 {
     this.setST(this.iStack, this.doAdd(this.getST(this.iStack), this.getST(0)));
 };
@@ -1662,9 +1669,9 @@ FPUx86.FADDsti = function()
 /**
  * FADDPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FADDPsti = function()
+FPUX86.FADDPsti = function()
 {
     if (this.setST(this.iStack, this.doAdd(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -1672,9 +1679,9 @@ FPUx86.FADDPsti = function()
 /**
  * FBLDpd()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FBLDpd = function()
+FPUX86.FBLDpd = function()
 {
     let a = this.getTRFromEA();
     /**
@@ -1689,9 +1696,9 @@ FPUx86.FBLDpd = function()
 /**
  * FBSTPpd()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FBSTPpd = function()
+FPUX86.FBSTPpd = function()
 {
     /**
      * TODO: Verify the operation of FBSTP (eg, does it signal an exception if abs(value) >= 1000000000000000000?)
@@ -1714,9 +1721,9 @@ FPUx86.FBSTPpd = function()
 /**
  * FCHS()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCHS = function()
+FPUX86.FCHS = function()
 {
     /**
      * TODO: This could be implemented more efficiently by simply inverting the sign bit of ST(0).
@@ -1732,9 +1739,9 @@ FPUx86.FCHS = function()
  * no need to explicitly clear the ES bit, because clearStatus() will call checkException(), which
  * updates ES and clears/sets FPU interrupt status as appropriate.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCLEX = function()
+FPUX86.FCLEX = function()
 {
     this.clearStatus(X86.FPU.STATUS.EXC | X86.FPU.STATUS.BUSY);
 };
@@ -1744,9 +1751,9 @@ FPUx86.FCLEX = function()
  *
  * Encoding 0xDC,mod<3,reg=2 ("FCOM long-real"): Evaluate ST(0) - REAL64
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMlr = function()
+FPUX86.FCOMlr = function()
 {
     this.doCompare(this.getST(0), this.getLRFromEA());
 };
@@ -1756,9 +1763,9 @@ FPUx86.FCOMlr = function()
  *
  * Encoding 0xD8,mod<3,reg=2 ("FCOM short-real"): Evaluate ST(0) - REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMsr = function()
+FPUX86.FCOMsr = function()
 {
     this.doCompare(this.getST(0), this.getSRFromEA());
 };
@@ -1768,9 +1775,9 @@ FPUx86.FCOMsr = function()
  *
  * Encoding 0xD8,mod=3,reg=2 ("FCOM ST(i)"): Evaluate ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMst = function()
+FPUX86.FCOMst = function()
 {
     this.doCompare(this.getST(0), this.getST(this.iStack));
 };
@@ -1784,12 +1791,12 @@ FPUx86.FCOMst = function()
  * TODO: Determine if this form subtracted the operands in the same order, or if it requires an FCOMsti(),
  * which, like the other *sti() functions, uses ST(0) as the second operand rather than the first.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOM8087 = function()
+FPUX86.FCOM8087 = function()
 {
     this.opObsolete();
-    FPUx86.FCOMst.call(this);
+    FPUX86.FCOMst.call(this);
 };
 
 /**
@@ -1797,9 +1804,9 @@ FPUx86.FCOM8087 = function()
  *
  * Encoding 0xDC,mod<3,reg=3 ("FCOM long-real"): Evaluate ST(0) - REAL64, POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPlr = function()
+FPUX86.FCOMPlr = function()
 {
     if (this.doCompare(this.getST(0), this.getLRFromEA())) this.popValue();
 };
@@ -1809,9 +1816,9 @@ FPUx86.FCOMPlr = function()
  *
  * Encoding 0xD8,mod<3,reg=3 ("FCOM short-real"): Evaluate ST(0) - REAL32, POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPsr = function()
+FPUX86.FCOMPsr = function()
 {
     if (this.doCompare(this.getST(0), this.getSRFromEA())) this.popValue();
 };
@@ -1821,9 +1828,9 @@ FPUx86.FCOMPsr = function()
  *
  * Encoding 0xD8,mod=3,reg=3 ("FCOMP ST(i)"): Evaluate ST(0) - ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPst = function()
+FPUX86.FCOMPst = function()
 {
     if (this.doCompare(this.getST(0), this.getST(this.iStack))) this.popValue();
 };
@@ -1837,20 +1844,20 @@ FPUx86.FCOMPst = function()
  * TODO: Determine if this form subtracted the operands in the same order, or if it requires an FCOMPsti(),
  * which, like the other *sti() functions, uses ST(0) as the second operand rather than the first.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMP8087 = function()
+FPUX86.FCOMP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FCOMPst.call(this);
+    FPUX86.FCOMPst.call(this);
 };
 
 /**
  * FCOMPP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FCOMPP = function()
+FPUX86.FCOMPP = function()
 {
     if (this.doCompare(this.getST(0), this.getST(1)) && this.popValue() != null) this.popValue();
 };
@@ -1858,9 +1865,9 @@ FPUx86.FCOMPP = function()
 /**
  * FDECSTP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDECSTP = function()
+FPUX86.FDECSTP = function()
 {
     this.iST = (this.iST - 1) & 0x7;
     this.regStatus &= ~X86.FPU.STATUS.C1;
@@ -1869,9 +1876,9 @@ FPUx86.FDECSTP = function()
 /**
  * FDISI8087()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDISI8087 = function()
+FPUX86.FDISI8087 = function()
 {
     if (this.isModel(X86.FPU.MODEL_8087)) {
         this.regControl |= X86.FPU.CONTROL.IEM;
@@ -1881,9 +1888,9 @@ FPUx86.FDISI8087 = function()
 /**
  * FDIVlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVlr = function()
+FPUX86.FDIVlr = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getLRFromEA()));
 };
@@ -1891,9 +1898,9 @@ FPUx86.FDIVlr = function()
 /**
  * FDIVsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVsr = function()
+FPUX86.FDIVsr = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getSRFromEA()));
 };
@@ -1903,9 +1910,9 @@ FPUx86.FDIVsr = function()
  *
  * Encoding 0xD8,0xF0-0xF7 ("FDIV ST,ST(i)"): ST(0) <- ST(0) / ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVst = function()
+FPUX86.FDIVst = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getST(this.iStack)));
 };
@@ -1915,9 +1922,9 @@ FPUx86.FDIVst = function()
  *
  * Encoding 0xDC,0xF8-0xFF ("FDIV ST(i),ST"): ST(i) <- ST(i) / ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVsti = function()
+FPUX86.FDIVsti = function()
 {
     this.setST(this.iStack, this.doDivide(this.getST(this.iStack), this.getST(0)));
 };
@@ -1927,9 +1934,9 @@ FPUx86.FDIVsti = function()
  *
  * Encoding 0xDE,0xF8-0xFF ("FDIVP ST(i),ST"): ST(i) <- ST(i) / ST(0), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVPsti = function()
+FPUX86.FDIVPsti = function()
 {
     if (this.setST(this.iStack, this.doDivide(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -1937,9 +1944,9 @@ FPUx86.FDIVPsti = function()
 /**
  * FDIVRlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRlr = function()
+FPUX86.FDIVRlr = function()
 {
     this.setST(0, this.doDivide(this.getLRFromEA(), this.getST(0)));
 };
@@ -1947,9 +1954,9 @@ FPUx86.FDIVRlr = function()
 /**
  * FDIVRsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRsr = function()
+FPUX86.FDIVRsr = function()
 {
     this.setST(0, this.doDivide(this.getSRFromEA(), this.getST(0)));
 };
@@ -1959,9 +1966,9 @@ FPUx86.FDIVRsr = function()
  *
  * Encoding 0xD8,0xF8-0xFF ("FDIVR ST,ST(i)"): ST(0) <- ST(i) / ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRst = function()
+FPUX86.FDIVRst = function()
 {
     this.setST(0, this.doDivide(this.getST(this.iStack), this.getST(0)));
 };
@@ -1971,9 +1978,9 @@ FPUx86.FDIVRst = function()
  *
  * Encoding 0xDC,0xF0-0xF7 ("FDIVR ST(i),ST"): ST(i) <- ST(0) / ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRsti = function()
+FPUX86.FDIVRsti = function()
 {
     this.setST(this.iStack, this.doDivide(this.getST(0), this.getST(this.iStack)));
 };
@@ -1983,9 +1990,9 @@ FPUx86.FDIVRsti = function()
  *
  * Encoding 0xDE,0xF0-0xE7 ("FDIVRP ST(i),ST"): ST(i) <- ST(0) / ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FDIVRPsti = function()
+FPUX86.FDIVRPsti = function()
 {
     if (this.setST(this.iStack, this.doDivide(this.getST(0), this.getST(this.iStack)))) this.popValue();
 };
@@ -1993,9 +2000,9 @@ FPUx86.FDIVRPsti = function()
 /**
  * FENI8087()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FENI8087 = function()
+FPUX86.FENI8087 = function()
 {
     if (this.isModel(X86.FPU.MODEL_8087)) {
         this.regControl &= ~X86.FPU.CONTROL.IEM;
@@ -2005,9 +2012,9 @@ FPUx86.FENI8087 = function()
 /**
  * FFREEsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FFREEsti = function()
+FPUX86.FFREEsti = function()
 {
     this.setTag(this.iST, X86.FPU.TAGS.EMPTY);
 };
@@ -2019,21 +2026,21 @@ FPUx86.FFREEsti = function()
  * but may no longer be valid as of the 80387.  Also, if the older documentation is to be believed,
  * this instruction has no modern counterpart, as FFREE doesn't pop the stack.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FFREEP8087 = function()
+FPUX86.FFREEP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FFREEsti.call(this);
+    FPUX86.FFREEsti.call(this);
     this.popValue();
 };
 
 /**
  * FIADD16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIADD16 = function()
+FPUX86.FIADD16 = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getWIFromEA()));
 };
@@ -2041,9 +2048,9 @@ FPUx86.FIADD16 = function()
 /**
  * FIADD32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIADD32 = function()
+FPUX86.FIADD32 = function()
 {
     this.setST(0, this.doAdd(this.getST(0), this.getSIFromEA()));
 };
@@ -2051,9 +2058,9 @@ FPUx86.FIADD32 = function()
 /**
  * FICOM16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOM16 = function()
+FPUX86.FICOM16 = function()
 {
     this.doCompare(this.getST(0), this.getWIFromEA());
 };
@@ -2061,9 +2068,9 @@ FPUx86.FICOM16 = function()
 /**
  * FICOM32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOM32 = function()
+FPUX86.FICOM32 = function()
 {
     this.doCompare(this.getST(0), this.getSIFromEA());
 };
@@ -2071,9 +2078,9 @@ FPUx86.FICOM32 = function()
 /**
  * FICOMP16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOMP16 = function()
+FPUX86.FICOMP16 = function()
 {
     if (this.doCompare(this.getST(0), this.getWIFromEA())) this.popValue();
 };
@@ -2081,9 +2088,9 @@ FPUx86.FICOMP16 = function()
 /**
  * FICOMP32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FICOMP32 = function()
+FPUX86.FICOMP32 = function()
 {
     if (this.doCompare(this.getST(0), this.getSIFromEA())) this.popValue();
 };
@@ -2091,9 +2098,9 @@ FPUx86.FICOMP32 = function()
 /**
  * FIDIV16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIV16 = function()
+FPUX86.FIDIV16 = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getWIFromEA()));
 };
@@ -2101,9 +2108,9 @@ FPUx86.FIDIV16 = function()
 /**
  * FIDIV32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIV32 = function()
+FPUX86.FIDIV32 = function()
 {
     this.setST(0, this.doDivide(this.getST(0), this.getSIFromEA()));
 };
@@ -2111,9 +2118,9 @@ FPUx86.FIDIV32 = function()
 /**
  * FIDIVR16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIVR16 = function()
+FPUX86.FIDIVR16 = function()
 {
     this.setST(0, this.doDivide(this.getWIFromEA(), this.getST(0)));
 };
@@ -2121,9 +2128,9 @@ FPUx86.FIDIVR16 = function()
 /**
  * FIDIVR32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIDIVR32 = function()
+FPUX86.FIDIVR32 = function()
 {
     this.setST(0, this.doDivide(this.getSIFromEA(), this.getST(0)));
 };
@@ -2131,9 +2138,9 @@ FPUx86.FIDIVR32 = function()
 /**
  * FILD16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD16 = function()
+FPUX86.FILD16 = function()
 {
     this.pushValue(this.getWIFromEA());
 };
@@ -2141,9 +2148,9 @@ FPUx86.FILD16 = function()
 /**
  * FILD32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD32 = function()
+FPUX86.FILD32 = function()
 {
     this.pushValue(this.getSIFromEA());
 };
@@ -2151,9 +2158,9 @@ FPUx86.FILD32 = function()
 /**
  * FILD64()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FILD64 = function()
+FPUX86.FILD64 = function()
 {
     this.pushValue(this.getLIFromEA());
 };
@@ -2161,9 +2168,9 @@ FPUx86.FILD64 = function()
 /**
  * FIMUL16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIMUL16 = function()
+FPUX86.FIMUL16 = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getWIFromEA()));
 };
@@ -2171,9 +2178,9 @@ FPUx86.FIMUL16 = function()
 /**
  * FIMUL32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIMUL32 = function()
+FPUX86.FIMUL32 = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getSIFromEA()));
 };
@@ -2181,9 +2188,9 @@ FPUx86.FIMUL32 = function()
 /**
  * FINCSTP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FINCSTP = function()
+FPUX86.FINCSTP = function()
 {
     this.iST = (this.iST + 1) & 0x7;
     this.regStatus &= ~X86.FPU.STATUS.C1;
@@ -2192,9 +2199,9 @@ FPUx86.FINCSTP = function()
 /**
  * FINIT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FINIT = function()
+FPUX86.FINIT = function()
 {
     this.resetFPU();
 };
@@ -2202,9 +2209,9 @@ FPUx86.FINIT = function()
 /**
  * FIST16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIST16 = function()
+FPUX86.FIST16 = function()
 {
     if (this.getWI(0)) this.setEAFromWI();
 };
@@ -2212,9 +2219,9 @@ FPUx86.FIST16 = function()
 /**
  * FIST32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FIST32 = function()
+FPUX86.FIST32 = function()
 {
     if (this.getSI(0)) this.setEAFromSI();
 };
@@ -2222,9 +2229,9 @@ FPUx86.FIST32 = function()
 /**
  * FISTP16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP16 = function()
+FPUX86.FISTP16 = function()
 {
     if (this.getWI(0)) {
         this.setEAFromWI();
@@ -2235,9 +2242,9 @@ FPUx86.FISTP16 = function()
 /**
  * FISTP32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP32 = function()
+FPUX86.FISTP32 = function()
 {
     if (this.getSI(0)) {
         this.setEAFromSI();
@@ -2248,9 +2255,9 @@ FPUx86.FISTP32 = function()
 /**
  * FISTP64()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISTP64 = function()
+FPUX86.FISTP64 = function()
 {
     if (this.getLI(0)) {
         this.setEAFromLI();
@@ -2261,9 +2268,9 @@ FPUx86.FISTP64 = function()
 /**
  * FISUB16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUB16 = function()
+FPUX86.FISUB16 = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getWIFromEA()));
 };
@@ -2271,9 +2278,9 @@ FPUx86.FISUB16 = function()
 /**
  * FISUB32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUB32 = function()
+FPUX86.FISUB32 = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getSIFromEA()));
 };
@@ -2281,9 +2288,9 @@ FPUx86.FISUB32 = function()
 /**
  * FISUBR16()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUBR16 = function()
+FPUX86.FISUBR16 = function()
 {
     this.setST(0, this.doSubtract(this.getWIFromEA(), this.getST(0)));
 };
@@ -2291,9 +2298,9 @@ FPUx86.FISUBR16 = function()
 /**
  * FISUBR32()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FISUBR32 = function()
+FPUX86.FISUBR32 = function()
 {
     this.setST(0, this.doSubtract(this.getSIFromEA(), this.getST(0)));
 };
@@ -2322,9 +2329,9 @@ FPUx86.FISUBR32 = function()
  * a signaling NaN; on the 80287XL and later coprocessors, loading a signaling NaN raises the invalid operation
  * exception.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDlr = function()
+FPUX86.FLDlr = function()
 {
     this.pushValue(this.getLRFromEA());
 };
@@ -2332,9 +2339,9 @@ FPUx86.FLDlr = function()
 /**
  * FLDsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDsr = function()
+FPUX86.FLDsr = function()
 {
     this.pushValue(this.getSRFromEA());
 };
@@ -2342,9 +2349,9 @@ FPUx86.FLDsr = function()
 /**
  * FLDsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDsti = function()
+FPUX86.FLDsti = function()
 {
     this.pushValue(this.getST(this.iStack));
 };
@@ -2352,9 +2359,9 @@ FPUx86.FLDsti = function()
 /**
  * FLDtr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDtr = function()
+FPUX86.FLDtr = function()
 {
     this.pushValue(this.getLRFromTR(this.getTRFromEA()));
 };
@@ -2362,9 +2369,9 @@ FPUx86.FLDtr = function()
 /**
  * FLDCW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDCW = function()
+FPUX86.FLDCW = function()
 {
     this.assert(this.cpu.regEA !== X86.ADDR_INVALID);
     this.setControl(this.cpu.getShort(this.cpu.regEA));
@@ -2373,9 +2380,9 @@ FPUx86.FLDCW = function()
 /**
  * FLDENV()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDENV = function()
+FPUX86.FLDENV = function()
 {
     this.assert(this.cpu.regEA !== X86.ADDR_INVALID);
     this.loadEnv(this.cpu.regEA);
@@ -2391,9 +2398,9 @@ FPUx86.FLDENV = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLDPI, and FLD1.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLD1 = function()
+FPUX86.FLD1 = function()
 {
     this.pushValue(1.0);
 };
@@ -2413,11 +2420,11 @@ FPUx86.FLD1 = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDL2T = function()
+FPUX86.FLDL2T = function()
 {
-    this.pushValue(FPUx86.regL2T);
+    this.pushValue(FPUX86.regL2T);
 };
 
 /**
@@ -2435,11 +2442,11 @@ FPUx86.FLDL2T = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDL2E = function()
+FPUX86.FLDL2E = function()
 {
-    this.pushValue(FPUx86.regL2E);
+    this.pushValue(FPUX86.regL2E);
 };
 
 /**
@@ -2457,11 +2464,11 @@ FPUx86.FLDL2E = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDPI = function()
+FPUX86.FLDPI = function()
 {
-    this.pushValue(FPUx86.regPI);
+    this.pushValue(FPUX86.regPI);
 };
 
 /**
@@ -2479,11 +2486,11 @@ FPUx86.FLDPI = function()
  *
  * See also: FLDLN2, FLDL2E, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDLG2 = function()
+FPUX86.FLDLG2 = function()
 {
-    this.pushValue(FPUx86.regLG2);
+    this.pushValue(FPUX86.regLG2);
 };
 
 /**
@@ -2501,11 +2508,11 @@ FPUx86.FLDLG2 = function()
  *
  * See also: FLDLG2, FLDL2E, FLDL2T, FLDPI, FLD1, and FLDZ.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDLN2 = function()
+FPUX86.FLDLN2 = function()
 {
-    this.pushValue(FPUx86.regLN2);
+    this.pushValue(FPUX86.regLN2);
 };
 
 /**
@@ -2518,9 +2525,9 @@ FPUx86.FLDLN2 = function()
  *
  * See also: FLDLG2, FLDLN2, FLDL2E, FLDL2T, FLDPI, and FLD1.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FLDZ = function()
+FPUX86.FLDZ = function()
 {
     this.pushValue(0.0);
 };
@@ -2528,9 +2535,9 @@ FPUx86.FLDZ = function()
 /**
  * FMULlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULlr = function()
+FPUX86.FMULlr = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getLRFromEA()));
 };
@@ -2540,9 +2547,9 @@ FPUx86.FMULlr = function()
  *
  * Encoding 0xD8,reg=0x01 ("FMUL short-real"): ST(0) <- ST(0) * REAL32
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULsr = function()
+FPUX86.FMULsr = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getSRFromEA()));
 };
@@ -2550,9 +2557,9 @@ FPUx86.FMULsr = function()
 /**
  * FMULst()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULst = function()
+FPUX86.FMULst = function()
 {
     this.setST(0, this.doMultiply(this.getST(0), this.getST(this.iStack)));
 };
@@ -2560,9 +2567,9 @@ FPUx86.FMULst = function()
 /**
  * FMULsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULsti = function()
+FPUX86.FMULsti = function()
 {
     this.setST(this.iStack, this.doMultiply(this.getST(this.iStack), this.getST(0)));
 };
@@ -2570,9 +2577,9 @@ FPUx86.FMULsti = function()
 /**
  * FMULPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FMULPsti = function()
+FPUX86.FMULPsti = function()
 {
     if (this.setST(this.iStack, this.doMultiply(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -2580,9 +2587,9 @@ FPUx86.FMULPsti = function()
 /**
  * FNOP()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FNOP = function()
+FPUX86.FNOP = function()
 {
 };
 
@@ -2597,9 +2604,9 @@ FPUx86.FNOP = function()
  * On the 80287XL and later coprocessors, the range of the operands is unrestricted.  The result is
  * returned to ST(1), and the stack is popped, destroying both operands and leaving the result in ST(0).
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPATAN = function()
+FPUX86.FPATAN = function()
 {
     if (this.setST(1, Math.atan2(this.getST(1), this.getST(0)))) this.popValue();
 };
@@ -2635,9 +2642,9 @@ FPUx86.FPATAN = function()
  * if condition code bit C2 is 0 and the precision exception is raised, then C1=1 if the last bit was rounded up. C1 is
  * undefined for the 8087 and 80287.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPTAN = function()
+FPUX86.FPTAN = function()
 {
     if (this.setST(0, Math.tan(this.getST(0)))) this.pushValue(1.0);
 };
@@ -2698,9 +2705,9 @@ FPUx86.FPTAN = function()
  * ERRATA: On the 8087 and 80287, the condition code bits C3, C1, and C0 are incorrect when performing a reduction of
  * 64^n + m, where n >= 1, and m=1 or m=2.  A bug fix should be implemented in software.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FPREM = function()
+FPUX86.FPREM = function()
 {
     /**
      * JavaScript's % operator produces the exact remainder (with the sign of the dividend), so the reduction is
@@ -2721,9 +2728,9 @@ FPUx86.FPREM = function()
 /**
  * FRSTOR()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FRSTOR = function()
+FPUX86.FRSTOR = function()
 {
     let cpu = this.cpu;
     let addr = this.loadEnv(cpu.regEA);
@@ -2745,19 +2752,19 @@ FPUx86.FRSTOR = function()
 /**
  * FRNDINT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FRNDINT = function()
+FPUX86.FRNDINT = function()
 {
-    this.setST(0, this.roundValue(this.getST(0), FPUx86.MAX_INT64));
+    this.setST(0, this.roundValue(this.getST(0), FPUX86.MAX_INT64));
 };
 
 /**
  * FSAVE()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSAVE = function()
+FPUX86.FSAVE = function()
 {
     let cpu = this.cpu;
     let addr = this.saveEnv(cpu.regEA);
@@ -2787,9 +2794,9 @@ FPUx86.FSAVE = function()
  * On the 80287XL and later coprocessors, there is no limit on the range of the scale factor in ST(1). The value in
  * ST(1) is still chopped toward zero.  If ST(1) is 0, ST(0) is unchanged.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSCALE = function()
+FPUX86.FSCALE = function()
 {
     let x = this.getST(0);
     let y = this.getST(1);
@@ -2799,9 +2806,9 @@ FPUx86.FSCALE = function()
 /**
  * FSETPM287()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSETPM287 = function()
+FPUX86.FSETPM287 = function()
 {
     if (this.isModel(X86.FPU.MODEL_80287)) {
         this.opUnimplemented();
@@ -2811,9 +2818,9 @@ FPUx86.FSETPM287 = function()
 /**
  * FSINCOS387()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSINCOS387 = function()
+FPUX86.FSINCOS387 = function()
 {
     if (this.isAtLeastModel(X86.FPU.MODEL_80287XL)) {
         this.opUnimplemented();
@@ -2823,9 +2830,9 @@ FPUx86.FSINCOS387 = function()
 /**
  * FSQRT()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSQRT = function()
+FPUX86.FSQRT = function()
 {
     this.setST(0, this.doSquareRoot(this.getST(0)));
 };
@@ -2833,9 +2840,9 @@ FPUx86.FSQRT = function()
 /**
  * FSTlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTlr = function()
+FPUX86.FSTlr = function()
 {
     if (this.getLR(0)) this.setEAFromLR();
 };
@@ -2843,9 +2850,9 @@ FPUx86.FSTlr = function()
 /**
  * FSTsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTsr = function()
+FPUX86.FSTsr = function()
 {
     if (this.getSR(0)) this.setEAFromSR();
 };
@@ -2853,9 +2860,9 @@ FPUx86.FSTsr = function()
 /**
  * FSTsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTsti = function()
+FPUX86.FSTsti = function()
 {
     this.setST(this.iStack, this.getST(0));
 };
@@ -2863,9 +2870,9 @@ FPUx86.FSTsti = function()
 /**
  * FSTENV()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTENV = function()
+FPUX86.FSTENV = function()
 {
     this.assert(this.cpu.regEA !== X86.ADDR_INVALID);
     this.saveEnv(this.cpu.regEA);
@@ -2875,9 +2882,9 @@ FPUx86.FSTENV = function()
 /**
  * FSTPlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPlr = function()
+FPUX86.FSTPlr = function()
 {
     if (this.getLR(0)) {
         this.setEAFromLR();
@@ -2888,9 +2895,9 @@ FPUx86.FSTPlr = function()
 /**
  * FSTPsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPsr = function()
+FPUX86.FSTPsr = function()
 {
     if (this.getSR(0)) {
         this.setEAFromSR();
@@ -2901,9 +2908,9 @@ FPUx86.FSTPsr = function()
 /**
  * FSTPsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPsti = function()
+FPUX86.FSTPsti = function()
 {
     if (this.setST(this.iStack, this.getST(0))) this.popValue();
 };
@@ -2914,20 +2921,20 @@ FPUx86.FSTPsti = function()
  * NOTE: This is used with encodings (0xD9,0xD8-0xDF and 0xDF,0xD0-0xDF) that were valid for the 8087 and 80287
  * but may no longer be valid as of the 80387.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTP8087 = function()
+FPUX86.FSTP8087 = function()
 {
     this.opObsolete();
-    FPUx86.FSTPsti.call(this);
+    FPUX86.FSTPsti.call(this);
 };
 
 /**
  * FSTPtr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTPtr = function()
+FPUX86.FSTPtr = function()
 {
     if (this.getTR(0)) {
         this.setEAFromTR();
@@ -2938,9 +2945,9 @@ FPUx86.FSTPtr = function()
 /**
  * FSTCW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTCW = function()
+FPUX86.FSTCW = function()
 {
     this.assert(this.cpu.regEA !== X86.ADDR_INVALID);
     this.cpu.setShort(this.cpu.regEA, this.regControl);
@@ -2949,9 +2956,9 @@ FPUx86.FSTCW = function()
 /**
  * FSTSW()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTSW = function()
+FPUX86.FSTSW = function()
 {
     this.assert(this.cpu.regEA !== X86.ADDR_INVALID);
     this.cpu.setShort(this.cpu.regEA, this.getStatus());
@@ -2960,9 +2967,9 @@ FPUx86.FSTSW = function()
 /**
  * FSTSWAX287()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSTSWAX287 = function()
+FPUX86.FSTSWAX287 = function()
 {
     if (this.isAtLeastModel(X86.FPU.MODEL_80287)) {
         this.cpu.regEAX = (this.cpu.regEAX & ~0xffff) | this.getStatus();
@@ -2972,9 +2979,9 @@ FPUx86.FSTSWAX287 = function()
 /**
  * FSUBlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBlr = function()
+FPUX86.FSUBlr = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getLRFromEA()));
 };
@@ -2982,9 +2989,9 @@ FPUx86.FSUBlr = function()
 /**
  * FSUBsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBsr = function()
+FPUX86.FSUBsr = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getSRFromEA()));
 };
@@ -2994,9 +3001,9 @@ FPUx86.FSUBsr = function()
  *
  * Encoding 0xD8,0xE0-0xE7 ("FSUB ST,ST(i)"): ST(0) <- ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBst = function()
+FPUX86.FSUBst = function()
 {
     this.setST(0, this.doSubtract(this.getST(0), this.getST(this.iStack)));
 };
@@ -3006,9 +3013,9 @@ FPUx86.FSUBst = function()
  *
  * Encoding 0xDC,0xE8-0xEF ("FSUB ST(i),ST"): ST(i) <- ST(i) - ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBsti = function()
+FPUX86.FSUBsti = function()
 {
     this.setST(this.iStack, this.doSubtract(this.getST(this.iStack), this.getST(0)));
 };
@@ -3018,9 +3025,9 @@ FPUx86.FSUBsti = function()
  *
  * Encoding 0xDE,0xE8-0xEF ("FSUBP ST(i),ST"): ST(i) <- ST(i) - ST(0), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBPsti = function()
+FPUX86.FSUBPsti = function()
 {
     if (this.setST(this.iStack, this.doSubtract(this.getST(this.iStack), this.getST(0)))) this.popValue();
 };
@@ -3028,9 +3035,9 @@ FPUx86.FSUBPsti = function()
 /**
  * FSUBRlr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRlr = function()
+FPUX86.FSUBRlr = function()
 {
     this.setST(0, this.doSubtract(this.getLRFromEA(), this.getST(0)));
 };
@@ -3038,9 +3045,9 @@ FPUx86.FSUBRlr = function()
 /**
  * FSUBRsr()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRsr = function()
+FPUX86.FSUBRsr = function()
 {
     this.setST(0, this.doSubtract(this.getSRFromEA(), this.getST(0)));
 };
@@ -3050,9 +3057,9 @@ FPUx86.FSUBRsr = function()
  *
  * Encoding 0xD8,0xE8-0xEF ("FSUBR ST,ST(i)"): ST(0) <- ST(i) - ST(0)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRst = function()
+FPUX86.FSUBRst = function()
 {
     this.setST(0, this.doSubtract(this.getST(this.iStack), this.getST(0)));
 };
@@ -3062,9 +3069,9 @@ FPUx86.FSUBRst = function()
  *
  * Encoding 0xDC,0xE0-0xE7 ("FSUBR ST(i),ST"): ST(i) <- ST(0) - ST(i)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRsti = function()
+FPUX86.FSUBRsti = function()
 {
     this.setST(this.iStack, this.doSubtract(this.getST(0), this.getST(this.iStack)));
 };
@@ -3074,9 +3081,9 @@ FPUx86.FSUBRsti = function()
  *
  * Encoding 0xDE,0xE0-0xE7 ("FSUBRP ST(i),ST"): ST(i) <- ST(0) - ST(i), POP
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FSUBRPsti = function()
+FPUX86.FSUBRPsti = function()
 {
     if (this.setST(this.iStack, this.doSubtract(this.getST(0), this.getST(this.iStack)))) this.popValue();
 };
@@ -3084,9 +3091,9 @@ FPUx86.FSUBRPsti = function()
 /**
  * FTST()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FTST = function()
+FPUX86.FTST = function()
 {
     this.doCompare(this.getST(0), 0);
 };
@@ -3094,9 +3101,9 @@ FPUx86.FTST = function()
 /**
  * FXAM()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXAM = function()
+FPUX86.FXAM = function()
 {
     this.regStatus &= ~X86.FPU.STATUS.CC;
 
@@ -3126,9 +3133,9 @@ FPUx86.FXAM = function()
 /**
  * FXCHsti()
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXCHsti = function()
+FPUX86.FXCHsti = function()
 {
     let tmp = this.getST(0);
     this.setST(0, this.getST(this.iStack));
@@ -3141,12 +3148,12 @@ FPUx86.FXCHsti = function()
  * NOTE: This is used with encodings (0xDD,0xC8-0xCF and 0xDF,0xC8-0xCF) that were valid for the 8087 and 80287
  * but may no longer be valid as of the 80387.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXCH8087 = function()
+FPUX86.FXCH8087 = function()
 {
     this.opObsolete();
-    FPUx86.FXCHsti.call(this);
+    FPUX86.FXCHsti.call(this);
 };
 
 /**
@@ -3181,9 +3188,9 @@ FPUx86.FXCH8087 = function()
  *          ST(0) = FRACTION(ST(0))
  *      ENDIF
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FXTRACT = function()
+FPUX86.FXTRACT = function()
 {
     let v = this.getST(0);
     if (v != null) {
@@ -3209,9 +3216,9 @@ FPUx86.FXTRACT = function()
  *
  *      logn(x) = logn(2) * log2(x)
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FYL2X = function()
+FPUX86.FYL2X = function()
 {
     if (this.setST(1, this.getST(1) * Math.log(this.getST(0)) / Math.LN2)) this.popValue();
 };
@@ -3232,9 +3239,9 @@ FPUx86.FYL2X = function()
  * of 1.0 + n where 0 < n < 0.29.  If 1.0 was added to n, significant digits might be lost.  By using FYL2XP1, the result
  * will be as accurate as n to within three units of temporary real precision.
  *
- * @this {FPUx86}
+ * @this {FPUX86}
  */
-FPUx86.FYL2XP1 = function()
+FPUX86.FYL2XP1 = function()
 {
     if (this.setST(1, this.getST(1) * Math.log(this.getST(0) + 1.0) / Math.LN2)) this.popValue();
 };
@@ -3293,77 +3300,77 @@ FPUx86.FYL2XP1 = function()
  *      0x76:   0xFE
  *      0x77:   0xFF
  */
-FPUx86.aaOps = {
+FPUX86.aaOps = {
     0xD8: {
-        0x00: FPUx86.FADDsr,    0x01: FPUx86.FMULsr,    0x02: FPUx86.FCOMsr,    0x03: FPUx86.FCOMPsr,
-        0x04: FPUx86.FSUBsr,    0x05: FPUx86.FSUBRsr,   0x06: FPUx86.FDIVsr,    0x07: FPUx86.FDIVsr,
-        0x30: FPUx86.FADDst,    0x31: FPUx86.FMULst,    0x32: FPUx86.FCOMst,    0x33: FPUx86.FCOMPst,
-        0x34: FPUx86.FSUBst,    0x35: FPUx86.FSUBRst,   0x36: FPUx86.FDIVst,    0x37: FPUx86.FDIVRst
+        0x00: FPUX86.FADDsr,    0x01: FPUX86.FMULsr,    0x02: FPUX86.FCOMsr,    0x03: FPUX86.FCOMPsr,
+        0x04: FPUX86.FSUBsr,    0x05: FPUX86.FSUBRsr,   0x06: FPUX86.FDIVsr,    0x07: FPUX86.FDIVsr,
+        0x30: FPUX86.FADDst,    0x31: FPUX86.FMULst,    0x32: FPUX86.FCOMst,    0x33: FPUX86.FCOMPst,
+        0x34: FPUX86.FSUBst,    0x35: FPUX86.FSUBRst,   0x36: FPUX86.FDIVst,    0x37: FPUX86.FDIVRst
     },
     0xD9: {
-        0x00: FPUx86.FLDsr,                             0x02: FPUx86.FSTsr,     0x03: FPUx86.FSTPsr,
-        0x04: FPUx86.FLDENV,    0x05: FPUx86.FLDCW,     0x06: FPUx86.FSTENV,    0x07: FPUx86.FSTCW,
-        0x30: FPUx86.FLDsti,    0x31: FPUx86.FXCHsti,   0x32: FPUx86.FNOP,      0x33: FPUx86.FSTP8087,
-        0x40: FPUx86.FCHS,      0x41: FPUx86.FABS,
-        0x44: FPUx86.FTST,      0x45: FPUx86.FXAM,
-        0x50: FPUx86.FLD1,      0x51: FPUx86.FLDL2T,    0x52: FPUx86.FLDL2E,    0x53: FPUx86.FLDPI,
-        0x54: FPUx86.FLDLG2,    0x55: FPUx86.FLDLN2,    0x56: FPUx86.FLDZ,
-        0x60: FPUx86.F2XM1,     0x61: FPUx86.FYL2X,     0x62: FPUx86.FPTAN,     0x63: FPUx86.FPATAN,
-        0x64: FPUx86.FXTRACT,                           0x66: FPUx86.FDECSTP,   0x67: FPUx86.FINCSTP,
-        0x70: FPUx86.FPREM,     0x71: FPUx86.FYL2XP1,   0x72: FPUx86.FSQRT,
-        0x74: FPUx86.FRNDINT,   0x75: FPUx86.FSCALE
+        0x00: FPUX86.FLDsr,                             0x02: FPUX86.FSTsr,     0x03: FPUX86.FSTPsr,
+        0x04: FPUX86.FLDENV,    0x05: FPUX86.FLDCW,     0x06: FPUX86.FSTENV,    0x07: FPUX86.FSTCW,
+        0x30: FPUX86.FLDsti,    0x31: FPUX86.FXCHsti,   0x32: FPUX86.FNOP,      0x33: FPUX86.FSTP8087,
+        0x40: FPUX86.FCHS,      0x41: FPUX86.FABS,
+        0x44: FPUX86.FTST,      0x45: FPUX86.FXAM,
+        0x50: FPUX86.FLD1,      0x51: FPUX86.FLDL2T,    0x52: FPUX86.FLDL2E,    0x53: FPUX86.FLDPI,
+        0x54: FPUX86.FLDLG2,    0x55: FPUX86.FLDLN2,    0x56: FPUX86.FLDZ,
+        0x60: FPUX86.F2XM1,     0x61: FPUX86.FYL2X,     0x62: FPUX86.FPTAN,     0x63: FPUX86.FPATAN,
+        0x64: FPUX86.FXTRACT,                           0x66: FPUX86.FDECSTP,   0x67: FPUX86.FINCSTP,
+        0x70: FPUX86.FPREM,     0x71: FPUX86.FYL2XP1,   0x72: FPUX86.FSQRT,
+        0x74: FPUX86.FRNDINT,   0x75: FPUX86.FSCALE
     },
     0xDA: {
-        0x00: FPUx86.FIADD32,   0x01: FPUx86.FIMUL32,   0x02: FPUx86.FICOM32,   0x03: FPUx86.FICOMP32,
-        0x04: FPUx86.FISUB32,   0x05: FPUx86.FISUBR32,  0x06: FPUx86.FIDIV32,   0x07: FPUx86.FIDIVR32
+        0x00: FPUX86.FIADD32,   0x01: FPUX86.FIMUL32,   0x02: FPUX86.FICOM32,   0x03: FPUX86.FICOMP32,
+        0x04: FPUX86.FISUB32,   0x05: FPUX86.FISUBR32,  0x06: FPUX86.FIDIV32,   0x07: FPUX86.FIDIVR32
     },
     0xDB: {
-        0x00: FPUx86.FILD32,    0x02: FPUx86.FIST32,    0x03: FPUx86.FISTP32,
-                                0x05: FPUx86.FLDtr,                             0x07: FPUx86.FSTPtr,
-        0x40: FPUx86.FENI8087,  0x41: FPUx86.FDISI8087, 0x42: FPUx86.FCLEX,     0x43: FPUx86.FINIT,
-        0x44: FPUx86.FSETPM287,
-        0x73: FPUx86.FSINCOS387
+        0x00: FPUX86.FILD32,    0x02: FPUX86.FIST32,    0x03: FPUX86.FISTP32,
+                                0x05: FPUX86.FLDtr,                             0x07: FPUX86.FSTPtr,
+        0x40: FPUX86.FENI8087,  0x41: FPUX86.FDISI8087, 0x42: FPUX86.FCLEX,     0x43: FPUX86.FINIT,
+        0x44: FPUX86.FSETPM287,
+        0x73: FPUX86.FSINCOS387
     },
     0xDC: {
-        0x00: FPUx86.FADDlr,    0x01: FPUx86.FMULlr,    0x02: FPUx86.FCOMlr,    0x03: FPUx86.FCOMPlr,
-        0x04: FPUx86.FSUBlr,    0x05: FPUx86.FSUBRlr,   0x06: FPUx86.FDIVlr,    0x07: FPUx86.FDIVRlr,
-        0x30: FPUx86.FADDsti,   0x31: FPUx86.FMULsti,   0x32: FPUx86.FCOM8087,  0x33: FPUx86.FCOMP8087,
+        0x00: FPUX86.FADDlr,    0x01: FPUX86.FMULlr,    0x02: FPUX86.FCOMlr,    0x03: FPUX86.FCOMPlr,
+        0x04: FPUX86.FSUBlr,    0x05: FPUX86.FSUBRlr,   0x06: FPUX86.FDIVlr,    0x07: FPUX86.FDIVRlr,
+        0x30: FPUX86.FADDsti,   0x31: FPUX86.FMULsti,   0x32: FPUX86.FCOM8087,  0x33: FPUX86.FCOMP8087,
         /**
          * Intel's original 8087 datasheet had these forms of SUB and SUBR (and DIV and DIVR) swapped.
          */
-        0x34: FPUx86.FSUBRsti,  0x35: FPUx86.FSUBsti,   0x36: FPUx86.FDIVRsti,  0x37: FPUx86.FDIVsti
+        0x34: FPUX86.FSUBRsti,  0x35: FPUX86.FSUBsti,   0x36: FPUX86.FDIVRsti,  0x37: FPUX86.FDIVsti
     },
     0xDD: {
-        0x00: FPUx86.FLDlr,                             0x02: FPUx86.FSTlr,     0x03: FPUx86.FSTPlr,
-        0x04: FPUx86.FRSTOR,                            0x06: FPUx86.FSAVE,     0x07: FPUx86.FSTSW,
-        0x30: FPUx86.FFREEsti,  0x31: FPUx86.FXCH8087,  0x32: FPUx86.FSTsti,    0x33: FPUx86.FSTPsti
+        0x00: FPUX86.FLDlr,                             0x02: FPUX86.FSTlr,     0x03: FPUX86.FSTPlr,
+        0x04: FPUX86.FRSTOR,                            0x06: FPUX86.FSAVE,     0x07: FPUX86.FSTSW,
+        0x30: FPUX86.FFREEsti,  0x31: FPUX86.FXCH8087,  0x32: FPUX86.FSTsti,    0x33: FPUX86.FSTPsti
     },
     0xDE: {
-        0x00: FPUx86.FIADD16,   0x01: FPUx86.FIMUL16,   0x02: FPUx86.FICOM16,   0x03: FPUx86.FICOMP16,
-        0x04: FPUx86.FISUB16,   0x05: FPUx86.FISUBR16,  0x06: FPUx86.FIDIV16,   0x07: FPUx86.FIDIVR16,
-        0x30: FPUx86.FADDPsti,  0x31: FPUx86.FMULPsti,  0x32: FPUx86.FCOMP8087, 0x33: FPUx86.FCOMPP,
+        0x00: FPUX86.FIADD16,   0x01: FPUX86.FIMUL16,   0x02: FPUX86.FICOM16,   0x03: FPUX86.FICOMP16,
+        0x04: FPUX86.FISUB16,   0x05: FPUX86.FISUBR16,  0x06: FPUX86.FIDIV16,   0x07: FPUX86.FIDIVR16,
+        0x30: FPUX86.FADDPsti,  0x31: FPUX86.FMULPsti,  0x32: FPUX86.FCOMP8087, 0x33: FPUX86.FCOMPP,
         /**
          * Intel's original 8087 datasheet had these forms of SUBP and SUBRP (and DIVP and DIVRP) swapped.
          */
-        0x34: FPUx86.FSUBRPsti, 0x35: FPUx86.FSUBPsti,  0x36: FPUx86.FDIVRPsti, 0x37: FPUx86.FDIVPsti
+        0x34: FPUX86.FSUBRPsti, 0x35: FPUX86.FSUBPsti,  0x36: FPUX86.FDIVRPsti, 0x37: FPUX86.FDIVPsti
     },
     0xDF: {
-        0x00: FPUx86.FILD16,                            0x02: FPUx86.FIST16,    0x03: FPUx86.FISTP16,
-        0x04: FPUx86.FBLDpd,    0x05: FPUx86.FILD64,    0x06: FPUx86.FBSTPpd,   0x07: FPUx86.FISTP64,
-        0x30: FPUx86.FFREEP8087,0x31: FPUx86.FXCH8087,  0x32: FPUx86.FSTP8087,  0x33: FPUx86.FSTP8087,
-        0x34: FPUx86.FSTSWAX287
+        0x00: FPUX86.FILD16,                            0x02: FPUX86.FIST16,    0x03: FPUX86.FISTP16,
+        0x04: FPUX86.FBLDpd,    0x05: FPUX86.FILD64,    0x06: FPUX86.FBSTPpd,   0x07: FPUX86.FISTP64,
+        0x30: FPUX86.FFREEP8087,0x31: FPUX86.FXCH8087,  0x32: FPUX86.FSTP8087,  0x33: FPUX86.FSTP8087,
+        0x34: FPUX86.FSTSWAX287
     }
 };
 
 /**
- * An array of FPUx86 functions documented as preserving the "exception" registers.
+ * An array of FPUX86 functions documented as preserving the "exception" registers.
  */
-FPUx86.afnPreserveExceptions = [
-    FPUx86.FCLEX,   FPUx86.FINIT,   FPUx86.FLDCW,   FPUx86.FLDENV,  FPUx86.FRSTOR,
-    FPUx86.FSAVE,   FPUx86.FSTCW,   FPUx86.FSTENV,  FPUx86.FSTSW,   FPUx86.FSTSWAX287
+FPUX86.afnPreserveExceptions = [
+    FPUX86.FCLEX,   FPUX86.FINIT,   FPUX86.FLDCW,   FPUX86.FLDENV,  FPUX86.FRSTOR,
+    FPUX86.FSAVE,   FPUX86.FSTCW,   FPUX86.FSTENV,  FPUX86.FSTSW,   FPUX86.FSTSWAX287
 ];
 
 /**
  * Initialize every FPU module on the page
  */
-WebLib.onInit(FPUx86.init);
+WebLib.onInit(FPUX86.init);

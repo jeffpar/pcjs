@@ -1,0 +1,136 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"magazines": {
+			"@title": "Magazines",
+			"@versions": {
+				"pctj": {
+					"@title": "PC Tech Journal Diskettes",
+					"@media": [
+						{
+							"@title": "PC Tech Journal (1985-12)",
+							"@diskette": "PCTJ8512.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1986-03)",
+							"@diskette": "PCTJ8603.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1986-10)",
+							"@diskette": "PCTJ8610.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1986-12)",
+							"@diskette": "PCTJ8612.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1987-02)",
+							"@diskette": "PCTJ8702.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1987-06)",
+							"@diskette": "PCTJ8706.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1987-07)",
+							"@diskette": "PCTJ8707.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1987-10)",
+							"@diskette": "PCTJ8710.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1987-11)",
+							"@diskette": "PCTJ8711.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-04)",
+							"@diskette": "PCTJ8804.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-05)",
+							"@diskette": "PCTJ8805.json",
+							"@format": "PC320K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-06)",
+							"@diskette": "PCTJ8806.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-07)",
+							"@diskette": "PCTJ8807.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-08)",
+							"@diskette": "PCTJ8808.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-09)",
+							"@diskette": "PCTJ8809.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-11)",
+							"@diskette": "PCTJ8811.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1988-12)",
+							"@diskette": "PCTJ8812.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (1989-01)",
+							"@diskette": "PCTJ8901.json",
+							"@format": "PC160K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (Benchmarks)",
+							"@diskette": "PCTBENCH.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "PC Tech Journal (Best Of)",
+							"@diskette": "PCTJBEST.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

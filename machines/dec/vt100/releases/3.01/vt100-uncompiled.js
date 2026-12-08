@@ -2766,9 +2766,10 @@ class WebIO extends StdIO {
                     }
                 }
                 /**
-                 * Strangely, setSelectionRange() won't remain in effect unless the element also has focus.
+                 * We used to call element.focus() here, because setSelectionRange() once didn't remain in effect unless
+                 * the element also had focus; however, that meant every message printed (eg, at power-on) ripped focus
+                 * away from the machine (eg, a VT100 terminal), and modern browsers maintain the selection without focus.
                  */
-                element.focus();
                 element.setSelectionRange(insert, insert);
                 /**
                  * Prevent the <textarea> from getting too large; otherwise, printing becomes slower and slower.
@@ -3952,6 +3953,12 @@ class SocketIO extends Device {
                 return;
             }
             this.printf("Connected %s.%s to %s\n", this.idMachine, this.idDevice, sSourceID);
+            /*
+             * We have no display or keyboard of our own, so the connected device (eg, a VT100 terminal)
+             * should receive keyboard input by default; its focus() export defers until its machine is ready.
+             */
+            let fnFocus = /** @function */ (exports['focus']);
+            if (fnFocus) fnFocus.call(this.connection, false);
         }
         if (!this.socket && this.url) this.openSocket();
     }
@@ -4589,12 +4596,22 @@ class Input extends Device {
              * enough time to notice the input before releasing it.
              */
             if (this.time && this.releaseDelay) {
-                let input = this;
-                this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
-                    if (state.xStart < 0 && state.yStart < 0) { // auto-release ONLY if it's REALLY released
+                /**
+                 * Since addSurface() may be called more than once (eg, by a Monitor device), there is
+                 * only one timer, and it must check the state of every surface, not just the last one added.
+                 */
+                if (!this.aSurfaceStates) this.aSurfaceStates = [];
+                this.aSurfaceStates.push(state);
+                if (!this.timerInputRelease) {
+                    let input = this;
+                    this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
+                        for (let i = 0; i < input.aSurfaceStates.length; i++) {
+                            let s = input.aSurfaceStates[i];
+                            if (s.xStart >= 0 || s.yStart >= 0) return;     // auto-release ONLY if it's REALLY released
+                        }
                         input.setPosition(-1, -1);
-                    }
-                });
+                    });
+                }
             }
         }
 
@@ -7069,23 +7086,20 @@ class Monitor extends Device {
              * wide-screen monitors, which usually have an aspect ratio of 1.6 or greater.
              *
              * And unfortunately, none of the browsers I've tested appear to make any attempt to scale our container to
-             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I reduce
-             * the width from 100% to whatever percentage will accommodate the entire height of the virtual monitor.
+             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I limit
+             * the width to whatever will accommodate the entire height of the virtual monitor.
+             *
+             * That limit is expressed in "vh" units (ie, relative to the height of the full-screen viewport) rather
+             * than calculated from screen.width and screen.height, because the viewport can be shorter than the screen
+             * (eg, on a MacBook with a camera notch, full-screen content starts below the notch), and because rounding
+             * a percentage up could also clip a few pixels.
              *
              * NOTE: Mozilla recommends both a width and a height of "100%", but all my tests suggest that using "auto"
              * for height works equally well, so I'm sticking with it, because "auto" is also consistent with how I've
              * implemented a responsive canvas when the browser window is being resized.
              */
-            let sWidth = "100%";
+            let sWidth = "min(100%," + (this.cxMonitor / this.cyMonitor * 100) + "vh)";
             let sHeight = "auto";
-            if (screen && screen.width && screen.height) {
-                let aspectPhys = screen.width / screen.height;
-                let aspectVirt = this.cxMonitor / this.cyMonitor;
-                if (aspectPhys > aspectVirt) {
-                    sWidth = Math.round(aspectVirt / aspectPhys * 100) + '%';
-                }
-                // TODO: We may need to someday consider the case of a physical screen with an aspect ratio < 1.0....
-            }
             if (!this.fullScreenStyle) {
                 this.container.style.width = sWidth;
                 this.container.style.height = sHeight;
@@ -8633,6 +8647,13 @@ class Bus extends Device {
             if (this.type == Bus.TYPE.DYNAMIC || (block.type & Memory.TYPE.READWRITE)) {
                 if (block.loadState) {
                     let stateBlock = state.shift();
+                    /**
+                     * A number is a block whose values were all the same (see saveState()); it's restored as dirty,
+                     * since whether it was dirty wasn't saved, and dirty is always the safer assumption.
+                     */
+                    if (typeof stateBlock == "number") {
+                        stateBlock = [block.idDevice, true, false, [block.size, stateBlock]];
+                    }
                     if (!block.loadState(stateBlock)) return false;
                 }
             }
@@ -8654,6 +8675,16 @@ class Bus extends Device {
                 if (block.saveState) {
                     let stateBlock = [];
                     block.saveState(stateBlock);
+                    /**
+                     * If every value in the block is the same (ie, its values compressed to a single "count, value"
+                     * pair), then we save only that value, because the rest of the block's state (its ID and flags)
+                     * would be many times larger.  Large machines (eg, the Palm Tungsten|E) have thousands of blocks
+                     * like that.
+                     */
+                    let values = stateBlock[3];
+                    if (stateBlock.length == 4 && Array.isArray(values) && values.length == 2 && values[0] == block.size && block.size > 2) {
+                        stateBlock = values[1];
+                    }
                     state.push(stateBlock);
                 }
             }
@@ -18183,6 +18214,7 @@ class VT100Chips extends Device {
             this.bNVRLatch      = state.shift(); // 1 byte
             this.bNVROut        = state.shift(); // 1 bit
             this.aNVRWords      = state.shift(); // 100 14-bit words
+            this.updateVideo();
             return true;
         }
         return false;
@@ -18239,6 +18271,27 @@ class VT100Chips extends Device {
         if (this.dbg === undefined) {
             this.dbg = /** @type {Debugger} */ (this.findDeviceByClass("Debugger", false));
             if (this.dbg) this.dbg.addDumper(this, "nvr", "dump non-volatile ram", this.dumpNVR);
+        }
+        this.updateVideo();
+    }
+
+    /**
+     * updateVideo()
+     *
+     * Called whenever the video device needs to be (re)synchronized with our state (eg, after a power, reset,
+     * or restore event).  This is also where we find out if the Advanced Video Option (AVO) is installed, since
+     * that's a property of the video device; the firmware learns about it from FLAGS.NO_AVO.
+     *
+     * @this {VT100Chips}
+     */
+    updateVideo()
+    {
+        if (this.video) {
+            this.bFlags |= VT100Chips.FLAGS.NO_AVO;
+            if (this.video.fAVO) this.bFlags &= ~VT100Chips.FLAGS.NO_AVO;
+            this.video.updateAttributes(
+                !!this.bDC012Blink, !!this.bDC012Reverse, this.bDC012Attr == VT100Chips.DC012.ATTR_UNDERLINE
+            );
         }
     }
 
@@ -18309,6 +18362,7 @@ class VT100Chips extends Device {
             0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
             0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
         ];
+        this.updateVideo();
     }
 
     /**
@@ -18510,6 +18564,7 @@ class VT100Chips extends Device {
             switch(bOpt) {
             case 0x0:
                 this.bDC012Blink = ~this.bDC012Blink;
+                this.updateVideo();
                 break;
             case 0x1:
                 // TODO: Clear vertical frequency interrupt?
@@ -18517,11 +18572,18 @@ class VT100Chips extends Device {
             case 0x2:
             case 0x3:
                 this.bDC012Reverse = 0x3 - bOpt;
+                this.updateVideo();
                 break;
             }
             break;
         case 0x3:
-            this.bDC012Attr = bOpt;
+            /*
+             * All four of these commands clear the blink flip-flop, but only the first two (ATTR_UNDERLINE
+             * and ATTR_REVERSE) are defined; the other two are "reserved for future specification".
+             */
+            if (bOpt <= VT100Chips.DC012.ATTR_REVERSE) this.bDC012Attr = bOpt;
+            this.bDC012Blink = 0;
+            this.updateVideo();
             break;
         }
     }
@@ -18550,7 +18612,7 @@ class VT100Chips extends Device {
                 this.bDC011Cols = value;
                 if (this.video) {
                     let nCols = (this.bDC011Cols == VT100Chips.DC011.COLS132? 132 : 80);
-                    let nRows = (nCols > 80 && (this.bFlags & VT100Chips.FLAGS.NO_AVO)? 14 : 24);
+                    let nRows = (nCols > 80 && !this.video.fAVO? 14 : 24);
                     this.video.updateDimensions(nCols, nRows);
                 }
             }
@@ -18758,7 +18820,9 @@ VT100Chips.DC012 = {            // generates scan counts for the Video Processor
     INITSCROLL: 0x00,
     INITBLINK:  0x00,
     INITREVERSE:0x00,
-    INITATTR:   0x00
+    INITATTR:   0x00,
+    ATTR_UNDERLINE: 0x00,       // base attribute (bit 7 of every character) is displayed as underline
+    ATTR_REVERSE:   0x01        // base attribute is displayed as reverse video
 };
 
 /*
@@ -19395,6 +19459,16 @@ class VT100Serial extends Device {
         this.connection = this.sendData = this.updateStatus = this.sendBreak = null;
 
         /*
+         * fAutoXOFF enables auto-XOFF/XON processing: when the VT100 firmware transmits XOFF (because its
+         * internal input buffer is nearly full), receiveByte() stops clocking queued data into the UART until
+         * the firmware transmits XON.  Without this, XOFF would have to make a round trip to the connected
+         * host (eg, through a network connection), and by the time the host stopped sending, the firmware's
+         * buffer would have overflowed, resulting in lost characters and "checkerboard" error characters.
+         * XOFF and XON are still passed along to the host as well (see transmitByte()).  See onReset() for fAutoStop.
+         */
+        this.fAutoXOFF = true;
+
+        /*
          * Export all functions required by initConnection().
          */
         this['exports'] = {
@@ -19402,7 +19476,8 @@ class VT100Serial extends Device {
             'focus': this.setFocus,
             'receiveData': this.receiveData,
             'receiveStatus': this.receiveStatus,
-            'receiveBreak': this.receiveBreak
+            'receiveBreak': this.receiveBreak,
+            'getReceiveCount': this.getReceiveCount
         };
         this.onReset();
     }
@@ -19555,6 +19630,7 @@ class VT100Serial extends Device {
     onReset()
     {
         this.fReady = false;
+        this.fAutoStop = false;
         this.bDataIn = 0;
         this.bDataOut = 0;
         this.bStatus = VT100Serial.UART8251.STATUS.INIT;
@@ -19594,6 +19670,21 @@ class VT100Serial extends Device {
     isTransmitterReady()
     {
         return !!(this.bStatus & VT100Serial.UART8251.STATUS.XMIT_READY);
+    }
+
+    /**
+     * getReceiveCount()
+     *
+     * Returns the number of bytes queued by receiveData() but not yet clocked into the UART, so that a connected
+     * machine can avoid getting ahead of us; zero if we're not running, since the queue won't drain and a connected
+     * machine shouldn't have to wait for us.
+     *
+     * @this {VT100Serial}
+     * @returns {number}
+     */
+    getReceiveCount()
+    {
+        return this.time.isRunning()? this.abReceived.length - this.iReceived : 0;
     }
 
     /**
@@ -19710,14 +19801,17 @@ class VT100Serial extends Device {
     {
         let fTransmitted = false;
         this.printf(MESSAGE.SERIAL, "transmitByte(%#04x)\n", b);
+        /*
+         * XOFF and XON are acted upon locally (if fAutoXOFF is set) AND passed along to the connected host,
+         * just as a real VT100 would; the host may not stop in time to prevent our own buffer from overflowing,
+         * but it should still reduce the amount of data that piles up in abReceived.
+         */
         if (this.fAutoXOFF) {
             if (b == 0x13) {        // XOFF
                 this.fAutoStop = true;
-                return false;
             }
-            if (b == 0x11) {        // XON
+            else if (b == 0x11) {   // XON
                 this.fAutoStop = false;
-                return false;
             }
         }
         if (this.sendData && this.sendData.call(this.connection, b)) {
@@ -20002,7 +20096,7 @@ VT100Serial.CLASSES["VT100Serial"] = VT100Serial;
  * @copyright https://www.pcjs.org/machines/dec/vt100/modules/v3/video.js (C) 2012-2026 Jeff Parsons
  */
 
-/** @typedef {{ bufferWidth: number, bufferHeight: number, bufferAddr: number, bufferBits: number, bufferLeft: number, interruptRate: number }} */
+/** @typedef {{ bufferWidth: number, bufferHeight: number, bufferAddr: number, bufferBits: number, bufferLeft: number, interruptRate: number, avo: (boolean|undefined), fontROMAlt: (Array.<number>|undefined) }} */
 let VT100VideoConfig;
 
 /**
@@ -20031,6 +20125,17 @@ class VT100Video extends Monitor {
      *      fontColor: default is white
      *      cellWidth: number (eg, 10 for VT100)
      *      cellHeight: number (eg, 10 for VT100)
+     *
+     *  And the following properties control the VT100's Advanced Video Option (AVO):
+     *
+     *      avo: true to install the AVO (default is false); this can also be set as a machine property
+     *      fontROMAlt: optional contents of the AVO's alternate character generator ROM (default is none)
+     *
+     * The AVO extends screen RAM from 3K to 4K (at 0x2C00), which allows 24 lines to be displayed in 132-column
+     * mode instead of 14, and it adds 4K of 4-bit attribute RAM (at 0x3000), which provides every character on
+     * the screen with bold, underline, blink, and alternate character set attributes, in addition to the VT100's
+     * base attribute (see getCell() for details).  We allocate all that additional RAM ourselves, so that 'avo'
+     * is the only property required to enable the option.
      *
      * We record all the above values now, but we defer creation of the frame buffer until initBuffers()
      * is called.  At that point, we will also compute the extent of the frame buffer, determine the
@@ -20066,8 +20171,11 @@ class VT100Video extends Monitor {
         this.cxCellDefault = this.cxCell = this.config['cellWidth'] || 1;
         this.cyCellDefault = this.cyCell = this.config['cellHeight'] || 1;
 
-        this.abFontData = null;
+        this.abFontData = this.abFontDataAlt = null;
         this.fDotStretcher = false;
+
+        this.fAVO = !!this.getMachineConfig('avo');
+        this.fBlink = this.fReverseField = this.fUnderline = false;
 
         this.nBitsPerPixel = this.config['bufferBits'] || 1;
         this.iBitFirstPixel = this.config['bufferLeft'] || 0;
@@ -20089,9 +20197,15 @@ class VT100Video extends Monitor {
         }
 
         this.busMemory = /** @type {Bus} */ (this.findDevice(this.config['bus']));
+        if (this.fAVO) {
+            if (!this.busMemory.addBlocks(VT100Video.VT100.AVO.ADDR, VT100Video.VT100.AVO.SIZE, Memory.TYPE.READWRITE)) {
+                this.fAVO = false;
+            }
+        }
         this.initBuffers();
 
         this.abFontData = this.config['fontROM'];
+        this.abFontDataAlt = this.config['fontROMAlt'];
         this.createFonts();
 
         this.cpu = /** @type {CPUx80} */ (this.findDeviceByClass("CPU"));
@@ -20269,11 +20383,6 @@ class VT100Video extends Monitor {
          *      builds a contiguous image of test data starting at the default frame buffer address (0x2000).
          */
         this.rateMonitor = 60;
-
-        /*
-         * The default character-selectable attribute (reverse video vs. underline) is controlled by fUnderline.
-         */
-        this.fUnderline = false;
         this.abLineBuffer = new Array(this.nColsBuffer);
 
         /*
@@ -20290,6 +20399,8 @@ class VT100Video extends Monitor {
     /**
      * createFonts()
      *
+     * Font variations are created on demand (see getFont()), so all we do here is discard any existing ones.
+     *
      * @this {VT100Video}
      * @returns {boolean}
      */
@@ -20298,44 +20409,59 @@ class VT100Video extends Monitor {
         /*
          * We retain abFontData in case we have to rebuild the fonts (eg, when we switch from 80 to 132 columns)
          */
+        this.aFonts = {};
         if (this.abFontData) {
             this.fDotStretcher = true;
-            this.aFonts[VT100Video.VT100.FONT.NORML] = [
-                this.createFontVariation(this.cxCell, this.cyCell),
-                this.createFontVariation(this.cxCell, this.cyCell, this.fUnderline)
-            ];
-            this.aFonts[VT100Video.VT100.FONT.DWIDE] = [
-                this.createFontVariation(this.cxCell*2, this.cyCell),
-                this.createFontVariation(this.cxCell*2, this.cyCell, this.fUnderline)
-            ];
-            this.aFonts[VT100Video.VT100.FONT.DHIGH] = this.aFonts[VT100Video.VT100.FONT.DHIGH_BOT] = [
-                this.createFontVariation(this.cxCell*2, this.cyCell*2),
-                this.createFontVariation(this.cxCell*2, this.cyCell*2, this.fUnderline)
-            ];
             return true;
         }
         return false;
     }
 
     /**
-     * createFontVariation(cxCell, cyCell, fUnderline)
+     * getFont(idFont, bits)
+     *
+     * Returns the font variation for the given font ID (ie, line attribute) and cell bits (ie, the CELL bits
+     * above CELL.CHAR that describe how the character should be drawn), creating the variation if necessary.
+     *
+     * @this {VT100Video}
+     * @param {number} idFont (one of the VT100Video.VT100.FONT values)
+     * @param {number} bits (some combination of VT100Video.VT100.CELL bits, excluding CELL.CHAR)
+     * @returns {Object|undefined}
+     */
+    getFont(idFont, bits)
+    {
+        let id = idFont;
+        if (id == VT100Video.VT100.FONT.DHIGH_BOT) id = VT100Video.VT100.FONT.DHIGH;
+        let key = id | (bits << 8);
+        let font = this.aFonts[key];
+        if (!font && this.abFontData) {
+            let cxCell = this.cxCell, cyCell = this.cyCell;
+            if (id != VT100Video.VT100.FONT.NORML) cxCell *= 2;
+            if (id == VT100Video.VT100.FONT.DHIGH) cyCell *= 2;
+            font = this.aFonts[key] = this.createFontVariation(cxCell, cyCell, bits);
+        }
+        return font;
+    }
+
+    /**
+     * createFontVariation(cxCell, cyCell, bits)
      *
      * This creates a 16x16 character grid for the requested font variation.  Variations include:
      *
      *      1) no variation (cell size is this.cxCell x this.cyCell)
      *      2) double-wide characters (cell size is this.cxCell*2 x this.cyCell)
      *      3) double-high double-wide characters (cell size is this.cxCell*2 x this.cyCell*2)
-     *      4) any of the above with either reverse video or underline enabled (default is neither)
+     *      4) any of the above with any combination of the CELL bits described in getCell()
      *
      * @this {VT100Video}
      * @param {number} cxCell is the target width of each character in the grid
      * @param {number} cyCell is the target height of each character in the grid
-     * @param {boolean} [fUnderline] (null for unmodified font, false for reverse video, true for underline)
+     * @param {number} [bits] (some combination of VT100Video.VT100.CELL bits, excluding CELL.CHAR)
      * @returns {Object}
      */
-    createFontVariation(cxCell, cyCell, fUnderline)
+    createFontVariation(cxCell, cyCell, bits = VT100Video.VT100.INTENSITY.NORMAL << VT100Video.VT100.CELL.FGND_SHIFT)
     {
-        this.printf("createFontVariation(cxCell=%d, cyCell=%d, fUnderline=%b\n", cxCell, cyCell, fUnderline);
+        this.printf("createFontVariation(cxCell=%d, cyCell=%d, bits=%#x)\n", cxCell, cyCell, bits);
 
         /*
          * On a VT100, cxCell,cyCell is initially 10,10, but may change to 9,10 for 132-column mode.
@@ -20352,11 +20478,20 @@ class VT100Video extends Monitor {
         let nFontByteOffset = nFontBytesPerChar > 8? 15 : 0;
         let nChars = this.abFontData.length / nFontBytesPerChar;
 
+        let CELL = VT100Video.VT100.CELL;
+        let iFgnd = (bits >> CELL.FGND_SHIFT) & CELL.MASK;
+        let iBgnd = (bits >> CELL.BGND_SHIFT) & CELL.MASK;
+        let fUnderline = !!(bits & CELL.UNDERLINE);
+
         /*
-         * The absence of a boolean for fUnderline means that both fReverse and fUnderline are "falsey".  The presence
-         * of a boolean means that fReverse will be true OR fUnderline will be true, but NOT both.
+         * If the alternate character set is selected and there's no alternate character generator ROM, then
+         * "any character cell in which the alternate set is selected will appear white (black if reverse video)",
+         * as the data lines of the empty ROM socket are all pulled high (VT100 Technical Manual, p. 4-76).
          */
-        let fReverse = (fUnderline === false);
+        let abFontData = this.abFontData;
+        if (bits & CELL.ALTCHAR) {
+            abFontData = this.abFontDataAlt && this.abFontDataAlt.length == abFontData.length? this.abFontDataAlt : null;
+        }
 
         let font = {cxCell: cxCell, cyCell: cyCell};
         font.canvas = document.createElement("canvas");
@@ -20369,7 +20504,12 @@ class VT100Video extends Monitor {
         for (let iChar = 0; iChar < nChars; iChar++) {
             for (let y = 0, yDst = y; y < this.cyCell; y++) {
                 let offFontData = iChar * nFontBytesPerChar + ((nFontByteOffset + y) & (nFontBytesPerChar - 1));
-                let bits = (fUnderline && y == 8? 0xff : this.abFontData[offFontData]);
+                /*
+                 * Underline forces the ninth scan on; ie, "to white of the same intensity as the character for
+                 * nonreversed characters, and to black for reverse characters", which is exactly what happens
+                 * when we treat every dot on that scan as a character dot.
+                 */
+                let bFont = (fUnderline && y == 8 || !abFontData? 0xff : abFontData[offFontData]);
                 for (let nRows = 0; nRows < (cyCell / this.cyCell); nRows++) {
                     let bitPrev = 0;
                     for (let x = 0, xDst = x; x < this.cxCell; x++) {
@@ -20379,11 +20519,10 @@ class VT100Video extends Monitor {
                          * (so that line-drawing characters seamlessly connect), we ensure that the effective
                          * shift count remains stuck at 7 once it reaches 7.
                          */
-                        let bitReal = bits & (0x80 >> (x > 7? 7 : x));
+                        let bitReal = bFont & (0x80 >> (x > 7? 7 : x));
                         let bit = (this.fDotStretcher && !bitReal && bitPrev)? bitPrev : bitReal;
                         for (let nCols = 0; nCols < (cxCell / this.cxCell); nCols++) {
-                            if (fReverse) bit = !bit;
-                            this.setPixel(imageChar, xDst, yDst, bit? 1 : 0);
+                            this.setPixel(imageChar, xDst, yDst, bit? iFgnd : iBgnd);
                             xDst++;
                         }
                         bitPrev = bitReal;
@@ -20397,6 +20536,100 @@ class VT100Video extends Monitor {
             font.context.putImageData(imageChar, (iChar & 0xf) * cxCell, (iChar >> 4) * cyCell);
         }
         return font;
+    }
+
+    /**
+     * getCell(data, attr)
+     *
+     * Converts a character from screen RAM, along with its attributes from the AVO's attribute RAM (if any),
+     * into a cell value for our cell cache, which combines the character code with everything else that affects
+     * how the character is drawn.
+     *
+     * Bit 7 of every character in screen RAM is the "base attribute", which the DC012 displays as either reverse
+     * video or underline, depending on how the firmware has programmed it (see updateAttributes()).  Without the
+     * AVO, the firmware makes that choice based on the cursor selected in SET-UP; with the AVO, the firmware
+     * always selects reverse video, and uses these bits in the AVO's attribute RAM (all active low) for the rest:
+     *
+     *      bit 0: blink
+     *      bit 1: underline
+     *      bit 2: bold
+     *      bit 3: alternate character set (ie, use the AVO's alternate character generator ROM)
+     *
+     * The DC012 then uses its two video outputs to produce four beam intensities (off, dim, normal, and bright),
+     * as described in Table 4-6-4 ("Character Attribute Combinations") of the VT100 Technical Manual (July 1982),
+     * p. 4-75, where "Reverse" is the exclusive-OR of the character's reverse video attribute and the reverse field
+     * (ie, reverse screen) setting, and where a pair of values indicates what's displayed when the DC012's blink
+     * flip-flop is off and on, respectively:
+     *
+     *      Reverse     Bold    Blink       Background      Character
+     *      -------     ----    -----       ----------      ---------
+     *      no          no      no          off             normal
+     *      no          no      yes         off             normal/dim
+     *      no          yes     no          off             bright
+     *      no          yes     yes         off             bright/normal
+     *      yes         no      no          dim             off
+     *      yes         no      yes         dim/off         off/normal
+     *      yes         yes     no          normal          off
+     *      yes         yes     yes         normal/off      off/bright
+     *
+     * In other words, blinking characters alternate between their usual intensity and the next lower intensity,
+     * unless they're also reversed, in which case they alternate between reverse and normal video.  Underline
+     * doesn't affect any of this; it simply turns every dot on the ninth scan into a character dot.
+     *
+     * @this {VT100Video}
+     * @param {number} data (from screen RAM)
+     * @param {number} attr (from AVO attribute RAM; 0x0f if none)
+     * @returns {number} (cell value; see VT100Video.VT100.CELL)
+     */
+    getCell(data, attr)
+    {
+        let CELL = VT100Video.VT100.CELL;
+        let INTENSITY = VT100Video.VT100.INTENSITY;
+        let cell = data & CELL.CHAR;
+        let fReverse = this.fReverseField;
+        if (data & 0x80) {
+            if (this.fUnderline) {
+                cell |= CELL.UNDERLINE;
+            } else {
+                fReverse = !fReverse;
+            }
+        }
+        let fBlink = false, fBold = false;
+        if (attr != 0x0f) {
+            if (!(attr & VT100Video.VT100.AVO.BLINK)) fBlink = this.fBlink;
+            if (!(attr & VT100Video.VT100.AVO.UNDERLINE)) cell |= CELL.UNDERLINE;
+            if (!(attr & VT100Video.VT100.AVO.BOLD)) fBold = true;
+            if (!(attr & VT100Video.VT100.AVO.ALTCHAR)) cell |= CELL.ALTCHAR;
+        }
+        let iFgnd, iBgnd = INTENSITY.OFF;
+        if (!fReverse) {
+            iFgnd = (fBold? INTENSITY.BRIGHT : INTENSITY.NORMAL) - (fBlink? 1 : 0);
+        } else if (fBlink) {
+            iFgnd = (fBold? INTENSITY.BRIGHT : INTENSITY.NORMAL);
+        } else {
+            iFgnd = INTENSITY.OFF;
+            iBgnd = (fBold? INTENSITY.NORMAL : INTENSITY.DIM);
+        }
+        return cell | (iFgnd << CELL.FGND_SHIFT) | (iBgnd << CELL.BGND_SHIFT);
+    }
+
+    /**
+     * updateAttributes(fBlink, fReverseField, fUnderline)
+     *
+     * Called from the Chip component whenever any of the DC012 settings that affect character attributes
+     * have changed.  There's nothing to redraw here, because all of these settings are incorporated into the
+     * cell values that updateScreen() compares to the cell cache on every refresh.
+     *
+     * @this {VT100Video}
+     * @param {boolean} fBlink (current state of the blink flip-flop)
+     * @param {boolean} fReverseField (true if the entire screen is reversed)
+     * @param {boolean} fUnderline (true if the base attribute is displayed as underline, false if reverse video)
+     */
+    updateAttributes(fBlink, fReverseField, fUnderline)
+    {
+        this.fBlink = fBlink;
+        this.fReverseField = fReverseField;
+        this.fUnderline = fUnderline;
     }
 
     /**
@@ -20588,12 +20821,20 @@ class VT100Video extends Monitor {
      */
     initColors()
     {
-        let rgbBlack  = [0x00, 0x00, 0x00, 0xff];
-        let rgbWhite  = [0xff, 0xff, 0xff, 0xff];
-        this.nColors = (1 << this.nBitsPerPixel);
-        this.aRGB = new Array(this.nColors);
-        this.aRGB[0] = rgbBlack;
-        this.aRGB[1] = rgbWhite;
+        /*
+         * The DC012 produces four beam intensities: off, dim, normal, and bright (see getCell()).  However, on a
+         * VT100 without the AVO, there are no bold characters, so nothing is ever displayed at bright intensity,
+         * and the operator would simply turn up the brightness; so in that case, we display everything at full
+         * intensity (as we always have).
+         */
+        let INTENSITY = VT100Video.VT100.INTENSITY;
+        this.aRGB = new Array(4);
+        this.aRGB[INTENSITY.OFF] = [0x00, 0x00, 0x00, 0xff];
+        for (let i = INTENSITY.DIM; i <= INTENSITY.BRIGHT; i++) {
+            let level = this.fAVO? VT100Video.VT100.LEVELS[i] : 0xff;
+            this.aRGB[i] = [level, level, level, 0xff];
+        }
+        this.nColors = this.aRGB.length;
     }
 
     /**
@@ -20617,7 +20858,7 @@ class VT100Video extends Monitor {
     }
 
     /**
-     * updateChar(idFont, col, row, data, context)
+     * updateChar(idFont, col, row, cell, context)
      *
      * Updates a particular character cell (row,col) in the associated window.
      *
@@ -20625,13 +20866,13 @@ class VT100Video extends Monitor {
      * @param {number} idFont
      * @param {number} col
      * @param {number} row
-     * @param {number} data
+     * @param {number} cell (see getCell())
      * @param {Object} [context]
      */
-    updateChar(idFont, col, row, data, context)
+    updateChar(idFont, col, row, cell, context)
     {
-        let bChar = data & 0x7f;
-        let font = this.aFonts[idFont][(data & 0x80)? 1 : 0];
+        let bChar = cell & VT100Video.VT100.CELL.CHAR;
+        let font = this.getFont(idFont, cell & ~VT100Video.VT100.CELL.CHAR);
         if (!font) return;
 
         let xSrc = (bChar & 0xf) * font.cxCell;
@@ -20744,6 +20985,7 @@ class VT100Video extends Monitor {
         let iCell = 0, cUpdated = 0, iCellUpdated = -1;
 
         let addrNext = this.addrBuffer;
+        let cellBlank = this.getCell(0, 0x0f);      // character code 0 is a empty font character
 
 
         while (nRows < this.nRowsBuffer) {
@@ -20765,7 +21007,15 @@ class VT100Video extends Monitor {
                     break;
                 }
                 if (nCols < nColsVisible) {
-                    this.abLineBuffer[nCols++] = data;
+                    /*
+                     * The AVO widens every screen RAM location from 8 to 12 bits, so the attributes for any
+                     * character are always located at the same offset in attribute RAM as the character itself.
+                     */
+                    let attr = 0x0f;
+                    if (this.fAVO) {
+                        attr = this.busMemory.readData(((addr - 1) & VT100Video.VT100.AVO.ATTR_MASK) | VT100Video.VT100.AVO.ATTR_ADDR) & 0x0f;
+                    }
+                    this.abLineBuffer[nCols++] = this.getCell(data, attr);
                 } else {
                     break;                          // ideally, we would wait for a LINETERM byte, but it's not safe to loop without limit
                 }
@@ -20783,7 +21033,7 @@ class VT100Video extends Monitor {
              * Pad the line buffer as needed
              */
             while (nCols < this.abLineBuffer.length) {
-                this.abLineBuffer[nCols++] = 0;     // character code 0 is a empty font character
+                this.abLineBuffer[nCols++] = cellBlank;
             }
 
             /*
@@ -20831,7 +21081,7 @@ class VT100Video extends Monitor {
              * Possible VT100 firmware bug?  I'm not sure.  Anyway, this DEBUG-only code is here to help trap
              * that scenario, until I figure it out.
              */
-            if (VT100Video.DEBUG && (this.aCacheCells[iCellUpdated] & 0x7f) == 0x48) {
+            if (VT100Video.DEBUG && (this.aCacheCells[iCellUpdated] & VT100Video.VT100.CELL.CHAR) == 0x48) {
                 this.printf("spurious 'H' character at offset %d\n", iCellUpdated);
             }
             this.aCacheCells[iCellUpdated] = -1;
@@ -20879,7 +21129,38 @@ VT100Video.VT100 = {
         SCROLL:     0x80
     },
     ADDRBIAS_LO:    0x2000,
-    ADDRBIAS_HI:    0x4000
+    ADDRBIAS_HI:    0x4000,
+    /*
+     * Advanced Video Option (AVO) definitions; the attribute bits are all active low.
+     */
+    AVO: {
+        ADDR:       0x2C00,     // the AVO's 1K of additional screen RAM is followed by 4K of (4-bit) attribute RAM
+        SIZE:       0x1400,
+        ATTR_ADDR:  0x3000,
+        ATTR_MASK:  0x0FFF,
+        BLINK:      0x01,
+        UNDERLINE:  0x02,
+        BOLD:       0x04,
+        ALTCHAR:    0x08
+    },
+    /*
+     * Cell values, as returned by getCell() and stored in the cell cache.
+     */
+    CELL: {
+        CHAR:       0x7F,       // character code
+        UNDERLINE:  0x80,       // character is underlined
+        ALTCHAR:    0x100,      // character uses the alternate character generator ROM
+        FGND_SHIFT: 9,          // INTENSITY of character dots
+        BGND_SHIFT: 11,         // INTENSITY of background dots
+        MASK:       0x3
+    },
+    INTENSITY: {
+        OFF:        0,
+        DIM:        1,
+        NORMAL:     2,
+        BRIGHT:     3
+    },
+    LEVELS: [0x00, 0x60, 0xC0, 0xFF]
 };
 
 VT100Video.CLASSES["VT100Video"] = VT100Video;
@@ -21153,11 +21434,28 @@ class Machine extends Device {
                 state = /** @type {Array} */ (JSON.parse(this.sStateInit));
                 this.printf("Initial state: %s\n", this.config['state']);
             }
-            if (state) {
-                this.loadState(state);
+            /**
+             * If the state can't be restored, some devices may have already restored theirs, so the machine must
+             * be reset before it's powered (which can't happen until all devices are ready).
+             */
+            let fReset = false;
+            if (state && !this.loadState(state)) {
+                this.printf("unable to restore machine state, resetting\n");
+                fReset = true;
             }
             this.setReady(true);
-            if (!this.whenReady(this.onPower.bind(this, power))) {
+            if (!this.whenReady(() => {
+                if (fReset) this.onReset();
+                this.onPower(power);
+                /**
+                 * If the page asked for it (eg, a terminal whose page exists solely to use it), give our Input device
+                 * focus, without scrolling, so that the machine receives keyboard input without having to click it first.
+                 */
+                if (power && this.config['autoFocus']) {
+                    let input = /** @type {Input} */ (this.findDeviceByClass("Input", false));
+                    if (input) input.setFocus(false);
+                }
+            })) {
                 this.printf("machine %s not ready to power, waiting for device(s)\n", this.idMachine);
             }
         }

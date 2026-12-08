@@ -2766,9 +2766,10 @@ class WebIO extends StdIO {
                     }
                 }
                 /**
-                 * Strangely, setSelectionRange() won't remain in effect unless the element also has focus.
+                 * We used to call element.focus() here, because setSelectionRange() once didn't remain in effect unless
+                 * the element also had focus; however, that meant every message printed (eg, at power-on) ripped focus
+                 * away from the machine (eg, a VT100 terminal), and modern browsers maintain the selection without focus.
                  */
-                element.focus();
                 element.setSelectionRange(insert, insert);
                 /**
                  * Prevent the <textarea> from getting too large; otherwise, printing becomes slower and slower.
@@ -4319,12 +4320,22 @@ class Input extends Device {
              * enough time to notice the input before releasing it.
              */
             if (this.time && this.releaseDelay) {
-                let input = this;
-                this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
-                    if (state.xStart < 0 && state.yStart < 0) { // auto-release ONLY if it's REALLY released
+                /**
+                 * Since addSurface() may be called more than once (eg, by a Monitor device), there is
+                 * only one timer, and it must check the state of every surface, not just the last one added.
+                 */
+                if (!this.aSurfaceStates) this.aSurfaceStates = [];
+                this.aSurfaceStates.push(state);
+                if (!this.timerInputRelease) {
+                    let input = this;
+                    this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
+                        for (let i = 0; i < input.aSurfaceStates.length; i++) {
+                            let s = input.aSurfaceStates[i];
+                            if (s.xStart >= 0 || s.yStart >= 0) return;     // auto-release ONLY if it's REALLY released
+                        }
                         input.setPosition(-1, -1);
-                    }
-                });
+                    });
+                }
             }
         }
 
@@ -6799,23 +6810,20 @@ class Monitor extends Device {
              * wide-screen monitors, which usually have an aspect ratio of 1.6 or greater.
              *
              * And unfortunately, none of the browsers I've tested appear to make any attempt to scale our container to
-             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I reduce
-             * the width from 100% to whatever percentage will accommodate the entire height of the virtual monitor.
+             * the physical screen's dimensions, so the bottom of our monitor gets clipped.  To prevent that, I limit
+             * the width to whatever will accommodate the entire height of the virtual monitor.
+             *
+             * That limit is expressed in "vh" units (ie, relative to the height of the full-screen viewport) rather
+             * than calculated from screen.width and screen.height, because the viewport can be shorter than the screen
+             * (eg, on a MacBook with a camera notch, full-screen content starts below the notch), and because rounding
+             * a percentage up could also clip a few pixels.
              *
              * NOTE: Mozilla recommends both a width and a height of "100%", but all my tests suggest that using "auto"
              * for height works equally well, so I'm sticking with it, because "auto" is also consistent with how I've
              * implemented a responsive canvas when the browser window is being resized.
              */
-            let sWidth = "100%";
+            let sWidth = "min(100%," + (this.cxMonitor / this.cyMonitor * 100) + "vh)";
             let sHeight = "auto";
-            if (screen && screen.width && screen.height) {
-                let aspectPhys = screen.width / screen.height;
-                let aspectVirt = this.cxMonitor / this.cyMonitor;
-                if (aspectPhys > aspectVirt) {
-                    sWidth = Math.round(aspectVirt / aspectPhys * 100) + '%';
-                }
-                // TODO: We may need to someday consider the case of a physical screen with an aspect ratio < 1.0....
-            }
             if (!this.fullScreenStyle) {
                 this.container.style.width = sWidth;
                 this.container.style.height = sHeight;
@@ -8363,6 +8371,13 @@ class Bus extends Device {
             if (this.type == Bus.TYPE.DYNAMIC || (block.type & Memory.TYPE.READWRITE)) {
                 if (block.loadState) {
                     let stateBlock = state.shift();
+                    /**
+                     * A number is a block whose values were all the same (see saveState()); it's restored as dirty,
+                     * since whether it was dirty wasn't saved, and dirty is always the safer assumption.
+                     */
+                    if (typeof stateBlock == "number") {
+                        stateBlock = [block.idDevice, true, false, [block.size, stateBlock]];
+                    }
                     if (!block.loadState(stateBlock)) return false;
                 }
             }
@@ -8384,6 +8399,16 @@ class Bus extends Device {
                 if (block.saveState) {
                     let stateBlock = [];
                     block.saveState(stateBlock);
+                    /**
+                     * If every value in the block is the same (ie, its values compressed to a single "count, value"
+                     * pair), then we save only that value, because the rest of the block's state (its ID and flags)
+                     * would be many times larger.  Large machines (eg, the Palm Tungsten|E) have thousands of blocks
+                     * like that.
+                     */
+                    let values = stateBlock[3];
+                    if (stateBlock.length == 4 && Array.isArray(values) && values.length == 2 && values[0] == block.size && block.size > 2) {
+                        stateBlock = values[1];
+                    }
                     state.push(stateBlock);
                 }
             }
@@ -13068,18 +13093,18 @@ class Debugger extends Device {
  */
 
 /**
- * CPUx86
+ * CPUX86
  *
- * @class CPUx86
+ * @class CPUX86
  * @unrestricted
  */
-class CPUx86 extends CPU {
+class CPUX86 extends CPU {
     /**
-     * CPUx86(idMachine, idDevice, config)
+     * CPUX86(idMachine, idDevice, config)
      *
      * Defines the basic elements of the x86 CPU.
      *
-     * @this {CPUx86}
+     * @this {CPUX86}
      * @param {string} idMachine
      * @param {string} idDevice
      * @param {Config} [config]
@@ -13093,25 +13118,25 @@ class CPUx86 extends CPU {
 /**
  * CPU model numbers (supported)
  */
-CPUx86.MODEL_8086 =      8086;
-CPUx86.MODEL_8088 =      8088;
-CPUx86.MODEL_80186 =     80186;
-CPUx86.MODEL_80188 =     80188;
-CPUx86.MODEL_80286 =     80286;
-CPUx86.MODEL_80386 =     80386;
+CPUX86.MODEL_8086 =      8086;
+CPUX86.MODEL_8088 =      8088;
+CPUX86.MODEL_80186 =     80186;
+CPUX86.MODEL_80188 =     80188;
+CPUX86.MODEL_80286 =     80286;
+CPUX86.MODEL_80386 =     80386;
 
 /**
  * 80386 CPU stepping identifiers (supported)
  */
-CPUx86.STEPPING_80386_A0 =  (80386+0xA0);       // we have very little information about this stepping...
-CPUx86.STEPPING_80386_A1 =  (80386+0xA1);       // we know much more about the A1 stepping (see /blog/2015/02/23/README.md)
-CPUx86.STEPPING_80386_B0 =  (80386+0xB0);       // for now, the only B0 difference in PCx86 is support for XBTS and IBTS
-CPUx86.STEPPING_80386_B1 =  (80386+0xB1);       // our implementation of the B1 stepping also includes the infamous 32-bit multiplication bug
-CPUx86.STEPPING_80386_B2 =  (80386+0xB2);       // this is an imaginary stepping that simply means "B1 without the 32-bit multiplication bug" (ie, a B1 with the "double sigma" stamp)
-CPUx86.STEPPING_80386_C0 =  (80386+0xC0);       // this presumably fixed lots of B1 issues, but it seems to have been quickly superseded by the D0
-CPUx86.STEPPING_80386_D0 =  (80386+0xD0);       // we don't have any detailed information (eg, errata) for these later steppings
-CPUx86.STEPPING_80386_D1 =  (80386+0xD1);
-CPUx86.STEPPING_80386_D2 =  (80386+0xD2);
+CPUX86.STEPPING_80386_A0 =  (80386+0xA0);       // we have very little information about this stepping...
+CPUX86.STEPPING_80386_A1 =  (80386+0xA1);       // we know much more about the A1 stepping (see /blog/2015/02/23/README.md)
+CPUX86.STEPPING_80386_B0 =  (80386+0xB0);       // for now, the only B0 difference in PCx86 is support for XBTS and IBTS
+CPUX86.STEPPING_80386_B1 =  (80386+0xB1);       // our implementation of the B1 stepping also includes the infamous 32-bit multiplication bug
+CPUX86.STEPPING_80386_B2 =  (80386+0xB2);       // this is an imaginary stepping that simply means "B1 without the 32-bit multiplication bug" (ie, a B1 with the "double sigma" stamp)
+CPUX86.STEPPING_80386_C0 =  (80386+0xC0);       // this presumably fixed lots of B1 issues, but it seems to have been quickly superseded by the D0
+CPUX86.STEPPING_80386_D0 =  (80386+0xD0);       // we don't have any detailed information (eg, errata) for these later steppings
+CPUX86.STEPPING_80386_D1 =  (80386+0xD1);
+CPUX86.STEPPING_80386_D2 =  (80386+0xD2);
 
 /**
  * This constant is used to mark points in the code where the address (either physical or
@@ -13130,7 +13155,7 @@ CPUx86.STEPPING_80386_D2 =  (80386+0xD2);
  * certain that this file is included BEFORE the first reference to any of these properties, that
  * automatic inlining will no longer occur.
  */
-CPUx86.ADDR_INVALID =  0x100000000;
+CPUX86.ADDR_INVALID =  0x100000000;
 
 /**
  * Processor Exception Interrupts
@@ -13156,7 +13181,7 @@ CPUx86.ADDR_INVALID =  0x100000000;
  *
  * The term "undocumented" should be limited to operations that are valid but Intel simply never documented.
  */
-CPUx86.EXCEPTION = {
+CPUX86.EXCEPTION = {
     DE_EXC:     0x00,   // Divide Error Exception                   (#DE: fault, no error code)
     DB_EXC:     0x01,   // Debug (aka Single Step Trap) Exception   (#DB: fault or trap)
     NMI:        0x02,   // Non-Maskable Interrupt
@@ -13178,7 +13203,7 @@ CPUx86.EXCEPTION = {
 /**
  * Processor Status flag definitions (stored in regPS)
  */
-CPUx86.PS = {
+CPUX86.PS = {
     CF:     0x0001,     // bit 0: Carry flag
     BIT1:   0x0002,     // bit 1: reserved, always set
     PF:     0x0004,     // bit 2: Parity flag
@@ -13201,7 +13226,7 @@ CPUx86.PS = {
     VM:    0x20000      // bit 17: Virtual 8086 Mode (80386 only)
 };
 
-CPUx86.CR0 = {
+CPUX86.CR0 = {
     /**
      * Machine Status Word (MSW) bit definitions
      */
@@ -13218,7 +13243,7 @@ CPUx86.CR0 = {
     PG: 0x80000000|0,   // 0: paging disabled
 };
 
-CPUx86.DR7 = {          // Debug Control Register
+CPUX86.DR7 = {          // Debug Control Register
     L0:     0x00000001,
     G0:     0x00000002,
     L1:     0x00000004,
@@ -13240,7 +13265,7 @@ CPUx86.DR7 = {          // Debug Control Register
     LEN3:   0xC0000000|0// 00: one-byte,  01: two-byte,   10: undefined  11: four-byte
 };
 
-CPUx86.DR6 = {          // Debug Status Register
+CPUX86.DR6 = {          // Debug Status Register
     B0:     0x00000001,
     B1:     0x00000002,
     B2:     0x00000004,
@@ -13250,13 +13275,13 @@ CPUx86.DR6 = {          // Debug Status Register
     BT:     0x00008000  // set before entering the DEBUG handler if a task switch has occurred and the T-bit of the new TSS is set
 };
 
-CPUx86.SEL = {
+CPUX86.SEL = {
     RPL:    0x0003,     // requested privilege level (0-3)
     LDT:    0x0004,     // table indicator (0: GDT, 1: LDT)
     MASK:   0xFFF8      // table offset
 };
 
-CPUx86.DESC = {         // Descriptor Table Entry
+CPUX86.DESC = {         // Descriptor Table Entry
     LIMIT: {            // LIMIT bits 0-15 (or OFFSET if this is an INTERRUPT or TRAP gate)
         OFFSET:     0x0
     },
@@ -13316,7 +13341,7 @@ CPUx86.DESC = {         // Descriptor Table Entry
             SHIFT:                      13
         },
         PRESENT:                        0x8000,
-        INVALID:    0   // use CPUx86.DESC.ACC.INVALID for invalid ACC values
+        INVALID:    0   // use CPUX86.DESC.ACC.INVALID for invalid ACC values
     },
     EXT: {              // descriptor extension word (reserved on the 80286; "must be zero")
         OFFSET:     0x6,
@@ -13334,10 +13359,10 @@ CPUx86.DESC = {         // Descriptor Table Entry
         LIMITPAGES:                     0x0080,     // clear if limit granularity is bytes, set if limit granularity is 4Kb pages
         BASE2431:                       0xFF00
     },
-    INVALID: 0          // use CPUx86.DESC.INVALID for invalid DESC values
+    INVALID: 0          // use CPUX86.DESC.INVALID for invalid DESC values
 };
 
-CPUx86.LADDR = {        // linear address
+CPUX86.LADDR = {        // linear address
     PDE: {              // index of page directory entry
         MASK:   0xFFC00000|0,
         SHIFT:  20      // (addr & DIR.MASK) >>> DIR.SHIFT yields a page directory offset (ie, index * 4)
@@ -13349,7 +13374,7 @@ CPUx86.LADDR = {        // linear address
     OFFSET:     0x00000FFF
 };
 
-CPUx86.PTE = {
+CPUX86.PTE = {
     FRAME:      0xFFFFF000|0,
     DIRTY:      0x00000040,         // page has been modified
     ACCESSED:   0x00000020,         // page has been accessed
@@ -13358,7 +13383,7 @@ CPUx86.PTE = {
     PRESENT:    0x00000001          // set for present page, clear for not-present page
 };
 
-CPUx86.TSS286 = {
+CPUX86.TSS286 = {
     PREV_TSS:   0x00,
     CPL0_SP:    0x02,   // start of values altered by task switches
     CPL0_SS:    0x04,
@@ -13383,7 +13408,7 @@ CPUx86.TSS286 = {
     TASK_LDT:   0x2A
 };
 
-CPUx86.TSS386 = {
+CPUX86.TSS386 = {
     PREV_TSS:   0x00,
     CPL0_ESP:   0x04,   // start of values altered by task switches
     CPL0_SS:    0x08,
@@ -13412,14 +13437,14 @@ CPUx86.TSS386 = {
     TASK_IOPM:  0x64    // (not in TSS286)
 };
 
-CPUx86.ERRCODE = {
+CPUX86.ERRCODE = {
     EXT:        0x0001,
     IDT:        0x0002,
     LDT:        0x0004,
     SELMASK:    0xFFFC
 };
 
-CPUx86.RESULT = {
+CPUX86.RESULT = {
     /**
      * Flags were originally computed using 16-bit result registers:
      *
@@ -13445,7 +13470,7 @@ CPUx86.RESULT = {
      *
      * where resultType contains both a size, which must be one of BYTE (0x80), WORD (0x8000),
      * or DWORD (0x80000000), along with bits for each of the arithmetic and/or logical flags that
-     * are currently "cached" in the result registers (eg, CPUx86.RESULT.CF for carry, CPUx86.RESULT.OF
+     * are currently "cached" in the result registers (eg, CPUX86.RESULT.CF for carry, CPUX86.RESULT.OF
      * for overflow, etc).
      *
      * WARNING: Do not confuse these RESULT flag definitions with the PS flag definitions.  RESULT
@@ -13456,7 +13481,7 @@ CPUx86.RESULT = {
      *
      *      setArithResult(dst, src, value, type)
      * eg:
-     *      setArithResult(dst, src, dst+src, CPUx86.RESULT.BYTE | CPUx86.RESULT.ALL)
+     *      setArithResult(dst, src, dst+src, CPUX86.RESULT.BYTE | CPUX86.RESULT.ALL)
      *
      * and logical operations should call:
      *
@@ -13474,7 +13499,7 @@ CPUx86.RESULT = {
      * provided instead (eg, from CMP, DEC, SUB, etc), then setArithResult() must include a 5th parameter
      * (fSubtract); eg:
      *
-     *      setArithResult(dst, src, dst-src, CPUx86.RESULT.BYTE | CPUx86.RESULT.ALL, true)
+     *      setArithResult(dst, src, dst-src, CPUX86.RESULT.BYTE | CPUX86.RESULT.ALL, true)
      *
      * TODO: Consider separating setArithResult() into two functions: setAddResult() and setSubResult().
      */
@@ -13496,7 +13521,7 @@ CPUx86.RESULT = {
 /**
  * Bit values for opFlags, which are all reset to zero prior to each instruction
  */
-CPUx86.OPFLAG = {
+CPUX86.OPFLAG = {
     NOREAD:     0x0001,     // disable memory reads for the remainder of the current instruction
     NOWRITE:    0x0002,     // disable memory writes for the remainder of the current instruction
     NOINTR:     0x0004,     // a segreg has been set, or a prefix, or an STI (delay INTR acknowledgement)
@@ -13517,7 +13542,7 @@ CPUx86.OPFLAG = {
 /**
  * Bit values for intFlags
  */
-CPUx86.INTFLAG = {
+CPUX86.INTFLAG = {
     NONE:       0x00,
     INTR:       0x01,       // h/w interrupt requested
     TRAP:       0x02,       // trap (INT 0x01) requested
@@ -13529,7 +13554,7 @@ CPUx86.INTFLAG = {
 /**
  * Common opcodes (and/or any opcodes we need to refer to explicitly)
  */
-CPUx86.OPCODE = {
+CPUX86.OPCODE = {
     ES:         0x26,       // opES()
     CS:         0x2E,       // opCS()
     SS:         0x36,       // opSS()
@@ -13601,7 +13626,7 @@ CPUx86.OPCODE = {
 /**
  * Floating Point Unit (FPU), aka Numeric Data Processor (NDP), aka Numeric Processor Extension (NPX), aka Coprocessor definitions
  */
-CPUx86.FPU = {
+CPUX86.FPU = {
     MODEL_8087:     8087,
     MODEL_80287:    80287,
     MODEL_80287XL:  80387,  // internally, the 80287XL was an 80387SX, so generally, we treat this as MODEL_80387
@@ -13625,7 +13650,7 @@ CPUx86.FPU = {
         },
         IC:     0x1000,     // bit 12: Infinity Control (0 for Projective, 1 for Affine)
         UNUSED: 0xE040,     // bits 6,13-15: unused
-        INIT:   0x03BF      // CPUx86.FPU.CONTROL.IM | CPUx86.FPU.CONTROL.DM | CPUx86.FPU.CONTROL.ZM | CPUx86.FPU.CONTROL.OM | CPUx86.FPU.CONTROL.UM | CPUx86.FPU.CONTROL.PM | CPUx86.FPU.CONTROL.IEM | CPUx86.FPU.CONTROL.PC
+        INIT:   0x03BF      // CPUX86.FPU.CONTROL.IM | CPUX86.FPU.CONTROL.DM | CPUX86.FPU.CONTROL.ZM | CPUX86.FPU.CONTROL.OM | CPUX86.FPU.CONTROL.UM | CPUX86.FPU.CONTROL.PM | CPUX86.FPU.CONTROL.IEM | CPUX86.FPU.CONTROL.PC
     },
     STATUS: {               // FPU Status Word
         IE:     0x0001,     // bit 0: Invalid Operation
@@ -13682,7 +13707,7 @@ CPUx86.FPU = {
      */
 };
 
-CPUx86.CYCLES_8088 = {
+CPUX86.CYCLES_8088 = {
     nWordCyclePenalty:          4,      // NOTE: accurate for the 8088/80188 only (on the 8086/80186, it applies to odd addresses only)
     nEACyclesBase:              5,      // base or index only (BX, BP, SI or DI)
     nEACyclesDisp:              6,      // displacement only
@@ -13798,7 +13823,7 @@ CPUx86.CYCLES_8088 = {
     nOpCyclesXLAT:              11
 };
 
-CPUx86.CYCLES_80286 = {
+CPUX86.CYCLES_80286 = {
     nWordCyclePenalty:          0,
     nEACyclesBase:              0,
     nEACyclesDisp:              0,
@@ -13918,7 +13943,7 @@ CPUx86.CYCLES_80286 = {
  * TODO: All 80386 cycle counts are based on 80286 counts until I have time to hand-generate an 80386-specific table;
  * the values below are used by selected 32-bit opcode handlers only.
  */
-CPUx86.CYCLES_80386 = {
+CPUX86.CYCLES_80386 = {
     nEACyclesBase:              0,
     nEACyclesDisp:              0,
     nEACyclesBaseIndex:         0,
@@ -13934,25 +13959,25 @@ CPUx86.CYCLES_80386 = {
  * adjusted value is stored in PS_DIRECT (ie, 80286 and up also include PS.IOPL.MASK and
  * PS.NT in PS_DIRECT).
  */
-CPUx86.PS_DIRECT_8086 = (CPUx86.PS.TF | CPUx86.PS.IF | CPUx86.PS.DF);
+CPUX86.PS_DIRECT_8086 = (CPUX86.PS.TF | CPUX86.PS.IF | CPUX86.PS.DF);
 
 /**
  * These are the default "always set" PS bits for the 8086/8088; other processors must
  * adjust these bits accordingly.  The final adjusted value is stored in PS_SET.
  */
-CPUx86.PS_SET_8086 = (CPUx86.PS.BIT1 | CPUx86.PS.IOPL.MASK | CPUx86.PS.NT | CPUx86.PS.BIT15);
+CPUX86.PS_SET_8086 = (CPUX86.PS.BIT1 | CPUX86.PS.IOPL.MASK | CPUX86.PS.NT | CPUX86.PS.BIT15);
 
 /**
  * These PS arithmetic and logical flags may be "cached" across several result registers;
  * whether or not they're currently cached depends on the RESULT bits in resultType.
  */
-CPUx86.PS_CACHED = (CPUx86.PS.CF | CPUx86.PS.PF | CPUx86.PS.AF | CPUx86.PS.ZF | CPUx86.PS.SF | CPUx86.PS.OF);
+CPUX86.PS_CACHED = (CPUX86.PS.CF | CPUX86.PS.PF | CPUX86.PS.AF | CPUX86.PS.ZF | CPUX86.PS.SF | CPUX86.PS.OF);
 
 /**
  * PS_SAHF is a subset of the arithmetic flags, and refers only to those flags that the
  * SAHF and LAHF "8080 legacy" opcodes affect.
  */
-CPUx86.PS_SAHF = (CPUx86.PS.CF | CPUx86.PS.PF | CPUx86.PS.AF | CPUx86.PS.ZF | CPUx86.PS.SF);
+CPUX86.PS_SAHF = (CPUX86.PS.CF | CPUX86.PS.PF | CPUX86.PS.AF | CPUX86.PS.ZF | CPUX86.PS.SF);
 
 /**
  * Before we zero opFlags, we first see if any of the following PREFIX bits were set.  If any were set,
@@ -13960,9 +13985,9 @@ CPUx86.PS_SAHF = (CPUx86.PS.CF | CPUx86.PS.PF | CPUx86.PS.AF | CPUx86.PS.ZF | CP
  * instructions like LODS, MOVS, STOS, CMPS, etc, a way of determining which prefixes, if any, immediately
  * preceded them.
  */
-CPUx86.OPFLAG_PREFIXES = (CPUx86.OPFLAG.SEG | CPUx86.OPFLAG.LOCK | CPUx86.OPFLAG.REPZ | CPUx86.OPFLAG.REPNZ | CPUx86.OPFLAG.DATASIZE | CPUx86.OPFLAG.ADDRSIZE);
+CPUX86.OPFLAG_PREFIXES = (CPUX86.OPFLAG.SEG | CPUX86.OPFLAG.LOCK | CPUX86.OPFLAG.REPZ | CPUX86.OPFLAG.REPNZ | CPUX86.OPFLAG.DATASIZE | CPUX86.OPFLAG.ADDRSIZE);
 
-CPUx86.CLASSES["CPUx86"] = CPUx86;
+CPUX86.CLASSES["CPUX86"] = CPUX86;
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v3/dbgx86.js (C) 2012-2026 Jeff Parsons
@@ -13971,14 +13996,14 @@ CPUx86.CLASSES["CPUx86"] = CPUx86;
 /**
  * Debugger for the x86 CPU
  *
- * @class Dbgx86
+ * @class DbgX86
  * @unrestricted
  */
-class Dbgx86 extends Debugger {
+class DbgX86 extends Debugger {
     /**
-     * Dbgx86(idMachine, idDevice, config)
+     * DbgX86(idMachine, idDevice, config)
      *
-     * @this {Dbgx86}
+     * @this {DbgX86}
      * @param {string} idMachine
      * @param {string} idDevice
      * @param {Config} [config]
@@ -13993,7 +14018,7 @@ class Dbgx86 extends Debugger {
      *
      * Overrides Debugger's default unassemble() function with one that understands x86 instructions.
      *
-     * @this {Dbgx86}
+     * @this {DbgX86}
      * @param {Address} address (advanced by the number of processed opcodes)
      * @param {Array.<number>} opcodes (each processed opcode is shifted out, reducing the size of the array)
      * @param {string} [annotation] (optional string to append to the final result)
@@ -14041,7 +14066,7 @@ class Dbgx86 extends Debugger {
     }
 }
 
-Dbgx86.CLASSES["Dbgx86"] = Dbgx86;
+DbgX86.CLASSES["DbgX86"] = DbgX86;
 
 /**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v3/video.js (C) 2012-2026 Jeff Parsons
@@ -14103,7 +14128,7 @@ class PCx86Video extends Monitor {
         this.busMemory = /** @type {Bus} */ (this.findDevice(this.config['bus']));
         // this.initBuffers();
 
-        this.cpu = /** @type {CPUx86} */ (this.findDeviceByClass("CPU"));
+        this.cpu = /** @type {CPUX86} */ (this.findDeviceByClass("CPU"));
         this.time = /** @type {Time} */ (this.findDeviceByClass("Time"));
         this.timerUpdateNext = this.time.addTimer(this.idDevice, this.updateMonitor.bind(this));
         this.time.addUpdate(this);
@@ -14477,11 +14502,28 @@ class Machine extends Device {
                 state = /** @type {Array} */ (JSON.parse(this.sStateInit));
                 this.printf("Initial state: %s\n", this.config['state']);
             }
-            if (state) {
-                this.loadState(state);
+            /**
+             * If the state can't be restored, some devices may have already restored theirs, so the machine must
+             * be reset before it's powered (which can't happen until all devices are ready).
+             */
+            let fReset = false;
+            if (state && !this.loadState(state)) {
+                this.printf("unable to restore machine state, resetting\n");
+                fReset = true;
             }
             this.setReady(true);
-            if (!this.whenReady(this.onPower.bind(this, power))) {
+            if (!this.whenReady(() => {
+                if (fReset) this.onReset();
+                this.onPower(power);
+                /**
+                 * If the page asked for it (eg, a terminal whose page exists solely to use it), give our Input device
+                 * focus, without scrolling, so that the machine receives keyboard input without having to click it first.
+                 */
+                if (power && this.config['autoFocus']) {
+                    let input = /** @type {Input} */ (this.findDeviceByClass("Input", false));
+                    if (input) input.setFocus(false);
+                }
+            })) {
                 this.printf("machine %s not ready to power, waiting for device(s)\n", this.idMachine);
             }
         }

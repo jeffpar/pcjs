@@ -1,0 +1,390 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"dos": {
+			"@title": "DOS",
+			"ibm": {
+				"@title": "IBM",
+				"@versions": {
+					"0.90": {
+						"@title": "PC DOS 0.90",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "PCDOS090.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"1.00": {
+						"@title": "PC DOS 1.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "PCDOS100.json",
+								"@format": "PC160K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "IBM PC Disk Operating System 1.00",
+								"@file": "IBM_PC_DOS_100_6172220_1982-01.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEi84GkvjPy-tDSwQ?e=xnTObo",
+								"@cover": "jpg",
+								"@source": ""
+							}
+						]
+					},
+					"1.10": {
+						"@title": "PC DOS 1.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@diskette": "PCDOS110.json",
+								"@format": "PC160K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "IBM PC Disk Operating System 1.10",
+								"@file": "IBM_PC_DOS_110_1982-05.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEj1CyrhetlatOblw?e=Typ1Pm",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "IBM Personal Computer BASIC 1.10",
+								"@file": "IBM_PC_BASIC_110_1982-05.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEkirObzIHz6seCgw?e=g83PKw",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"2.00": {
+						"@title": "PC DOS 2.00",
+						"@bootable": true,
+						"@hardware": {
+							"machine": "/machines/pcx86/ibm/5160/cga/"
+						},
+						"@todo": "Need an Explorer UI option that defaults to the software's own page, but also allows you to launch it with an appropriate hardware url; for now, the hardware 'url' is disabled, by renaming it to 'machine' instead.",
+						"@media": [
+							{
+								"@title": "PC DOS 2.00 (Disk 1)",
+								"@diskette": "PCDOS200-DISK1.json",
+								"@format": "PC180K"
+							},
+							{
+								"@title": "PC DOS 2.00 (Disk 2)",
+								"@diskette": "PCDOS200-DISK2.json",
+								"@format": "PC180K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "IBM PC Disk Operating System 2.00",
+								"@file": "IBM_PC_DOS_200_1983-01.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heM4flDGLNdR1f_90w?e=0WbXAb",
+								"@cover": "jpg",
+								"@source": "http://bitsavers.org/pdf/ibm/pc/dos/6936752_DOS_2.00_Jan83.pdf"
+							}
+						]
+					},
+					"2.10": {
+						"@title": "PC DOS 2.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 2.10 (Disk 1)",
+								"@diskette": "PCDOS210-DISK1.json",
+								"@format": "PC180K"
+							},
+							{
+								"@title": "PC DOS 2.10 (Disk 2)",
+								"@diskette": "PCDOS210-DISK2.json",
+								"@format": "PC180K"
+							}
+						]
+					},
+					"3.00": {
+						"@title": "PC DOS 3.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 3.00 (Disk 1)",
+								"@diskette": "PCDOS300-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.00 (Disk 2)",
+								"@diskette": "PCDOS300-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.10": {
+						"@title": "PC DOS 3.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 3.10 (Disk 1)",
+								"@diskette": "PCDOS310-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.10 (Disk 2)",
+								"@diskette": "PCDOS310-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.10 (Patched Disk 1)",
+								"@diskette": "PCDOS310-DISK1-PATCHED.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.20": {
+						"@title": "PC DOS 3.20",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 3.20 (Disk 1)",
+								"@diskette": "PCDOS320-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.20 (Disk 2)",
+								"@diskette": "PCDOS320-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.20 (720K)",
+								"@diskette": "PCDOS320-720K-DISK1.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"3.30": {
+						"@title": "PC DOS 3.30",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 3.30 (Disk 1)",
+								"@diskette": "PCDOS330-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.30 (Disk 2)",
+								"@diskette": "PCDOS330-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 3.30 (720K)",
+								"@diskette": "PCDOS330-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 3.30 (TechRef)",
+								"@diskette": "PCDOS330-TECHREF.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"4.00": {
+						"@title": "PC DOS 4.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 4.00 (Disk 1)",
+								"@diskette": "PCDOS400-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 4.00 (Disk 2)",
+								"@diskette": "PCDOS400-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 4.00 (Disk 3)",
+								"@diskette": "PCDOS400-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 4.00 (Disk 4)",
+								"@diskette": "PCDOS400-DISK4.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 4.00 (Disk 5)",
+								"@diskette": "PCDOS400-DISK5.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "PC DOS 4.00 (TechRef)",
+								"@diskette": "PCDOS400-TECHREF.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"4.01": {
+						"@title": "PC DOS 4.01",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 4.01 (Disk 1)",
+								"@diskette": "PCDOS401-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 4.01 (Disk 2)",
+								"@diskette": "PCDOS401-DISK2.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "PC DOS 5.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 5.00 (Disk 1)",
+								"@diskette": "PCDOS500-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 5.00 (Disk 2)",
+								"@diskette": "PCDOS500-720K-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 5.00 (Disk 3)",
+								"@diskette": "PCDOS500-720K-DISK3.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"5.02": {
+						"@title": "PC DOS 5.02",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 5.02 (Disk 1)",
+								"@diskette": "PCDOS502-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 5.02 (Disk 2)",
+								"@diskette": "PCDOS502-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "PC DOS 5.02 (Disk 3)",
+								"@diskette": "PCDOS502-DISK3.json",
+								"@format": "PC720K"
+							}
+						]
+					},
+					"6.10": {
+						"@title": "PC DOS 6.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 6.10 (Disk 1)",
+								"@diskette": "PCDOS610-1440K-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.10 (Disk 2)",
+								"@diskette": "PCDOS610-1440K-DISK2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.10 (Disk 3)",
+								"@diskette": "PCDOS610-1440K-DISK3.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.10 (Disk 4)",
+								"@diskette": "PCDOS610-1440K-DISK4.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"6.30": {
+						"@title": "PC DOS 6.30",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 6.30 (Disk 1)",
+								"@diskette": "PCDOS630-1440K-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.30 (Disk 2)",
+								"@diskette": "PCDOS630-1440K-DISK2.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.30 (Disk 3)",
+								"@diskette": "PCDOS630-1440K-DISK3.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.30 (Disk 4)",
+								"@diskette": "PCDOS630-1440K-DISK4.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 6.30 (Disk 5)",
+								"@diskette": "PCDOS630-1440K-DISK5.json",
+								"@format": "PC1440K"
+							}
+						]
+					},
+					"7.00": {
+						"@title": "PC DOS 7.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "PC DOS 7.00 (Disk 1)",
+								"@diskette": "PCDOS700-DISK1.json",
+								"@format": "PC1440K"
+							},
+							{
+								"@title": "PC DOS 7.00 (Disk 2)",
+								"@diskette": "PCDOS700-DISK2.json",
+								"@format": "PC1840K"
+							},
+							{
+								"@title": "PC DOS 7.00 (Disk 3)",
+								"@diskette": "PCDOS700-DISK3.json",
+								"@format": "PC1840K"
+							},
+							{
+								"@title": "PC DOS 7.00 (Disk 4)",
+								"@diskette": "PCDOS700-DISK4.json",
+								"@format": "PC1840K"
+							},
+							{
+								"@title": "PC DOS 7.00 (Disk 5)",
+								"@diskette": "PCDOS700-DISK5.json",
+								"@format": "PC1840K"
+							},
+							{
+								"@title": "PC DOS 7.00 (1.2M Boot)",
+								"@diskette": "PCDOS700-1200K.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "PC DOS 7.00 (1.44M Boot)",
+								"@diskette": "PCDOS700-1440K.json",
+								"@format": "PC1440K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

@@ -1,0 +1,98 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"5.10-os2": {
+						"@title": "Microsoft C Compiler for OS/2 5.10",
+						"@media": [
+							{
+								"@title": "MS C 5.10-OS/2 (SETUP)",
+								"@diskette": "MSC510-DISK01-SETUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (COMPILER1)",
+								"@diskette": "MSC510-DISK02-COMPILER1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (COMPILER2)",
+								"@diskette": "MSC510-DISK03-COMPILER2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (UTILITY1)",
+								"@diskette": "MSC510-DISK04-UTILITY1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (UTILITY2)",
+								"@diskette": "MSC510-DISK05-UTILITY2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (INCLUDE)",
+								"@diskette": "MSC510-DISK06-INCLUDE.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (LIBSM)",
+								"@diskette": "MSC510-DISK07-LIBSM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (LIBLC)",
+								"@diskette": "MSC510-DISK08-LIBLC.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (LIBFP)",
+								"@diskette": "MSC510-DISK09-LIBFP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (CVDOS)",
+								"@diskette": "MSC510-DISK10-CVDOS.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (QCDOS)",
+								"@diskette": "MSC510-DISK11-QCDOS.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (UTILITY3)",
+								"@diskette": "MSC510-DISK12-UTILITY3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (LIBOS2)",
+								"@diskette": "MSC510-DISK13-LIBOS2.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "MS C 5.10-OS/2 (CVOS2)",
+								"@diskette": "MSC510-DISK14-CVOS2.json",
+								"@format": "PC1200K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "MS C 5.1 Update for MS OS/2 and MS-DOS (1988)",
+								"@file": "MSC51-UPDATE-1988.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBuypY9jGc9RdsSRg?e=0QxeVw",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.1-update-1988.pdf"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

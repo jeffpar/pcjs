@@ -9,6 +9,7 @@
 
 import ChipSet from "./chipset.js";
 import MESSAGE from "./message.js";
+import Modem from "./modem.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
 import StrLib from "../../../modules/v2/strlib.js";
@@ -68,6 +69,12 @@ export default class SerialPort extends Component {
     static DLL = {REG: 0};          // Divisor Latch LSB (only when SerialPort.LCR.DLAB is set)
     static THR = {REG: 0};          // Transmitter Holding Register (write)
     static DL_DEFAULT = 0x180;      // we select an arbitrary default Divisor Latch equivalent to 300 baud
+
+    /**
+     * The number of bytes a connected machine can have waiting before transmitData() holds our transmitter.  A VT100
+     * sends XOFF when it has room for 32 more bytes, so this leaves about half of them for the XOFF to take effect.
+     */
+    static PEER_MAX = 16;
 
     /**
      * Receiver Buffer Register (RBR.REG, offset 0; eg, 0x3F8 or 0x2F8) on read, Transmitter Holding Register on write
@@ -165,7 +172,8 @@ export default class SerialPort extends Component {
         CTS:            0x10,       // when set, the modem or data set is ready to exchange data (complement of the Clear To Send input signal)
         DSR:            0x20,       // when set, the modem or data set is ready to establish link (complement of the Data Set Ready input signal)
         RI:             0x40,       // complement of the RI (Ring Indicator) input
-        RLSD:           0x80        // complement of the RLSD (Received Line Signal Detect) input
+        RLSD:           0x80,       // complement of the RLSD (Received Line Signal Detect) input
+        DELTAS:         0x0F        // all the "delta" bits above
     };
 
     /**
@@ -348,15 +356,29 @@ export default class SerialPort extends Component {
          * No connection until initConnection() is called.
          */
         this.sDataReceived = "";
-        this.connection = this.sendData = this.updateStatus = this.sendBreak = null;
+        /**
+         * updateStatus() is called with the connection as 'this' (see outMCR()), so its type must be declared here;
+         * otherwise, Closure infers it from the modem's function in getModem(), as a function with a SerialPort 'this'.
+         *
+         * @type {function(number)|null}
+         */
+        this.updateStatus = null;
+        this.connection = this.sendData = this.sendBreak = this.getPeerCount = null;
         this.fAutoFlow = false;
         this.fFocusPending = false;
+
+        /**
+         * modem is a Modem that answers the port's AT commands, once a number is added to it (see addNumber()).
+         */
+        this.modem = null;
 
         /**
          * Export all functions required by bindConnection() or initConnection(), whichever is required.
          */
         this['exports'] = {
             'bind': this.bindConnection,
+            'addNumber': this.addNumber,
+            'addHost': this.addHost,
             'connect': this.initConnection,
             'receiveData': this.receiveData,
             'receiveStatus': this.receiveStatus,
@@ -385,6 +407,105 @@ export default class SerialPort extends Component {
             return true;
         }
         return false;
+    }
+
+    /**
+     * addNumber(number, service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else) and adds a "phone
+     * number" that the modem can dial: when the number answers, the modem calls the service's 'connect' function,
+     * and passes it the data that the port sends until the call ends (see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {string} number (eg, "555-0100")
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addNumber(number, service)
+    {
+        return this.getModem() && this.modem.addNumber(number, service);
+    }
+
+    /**
+     * addHost(service)
+     *
+     * Connects a Hayes-compatible modem to the port (if it isn't connected to anything else), whose service
+     * connects to the hosts that the modem dials (eg, ATDTbbs.example.com:23; see Modem for details).
+     *
+     * @this {SerialPort}
+     * @param {Object} service
+     * @returns {boolean} true if added, false if not
+     */
+    addHost(service)
+    {
+        if (!this.getModem()) return false;
+        this.modem.addHost(service);
+        return true;
+    }
+
+    /**
+     * getModem()
+     *
+     * Returns the port's modem, connecting one first if the port isn't connected to anything else.
+     *
+     * @this {SerialPort}
+     * @returns {Modem|null}
+     */
+    getModem()
+    {
+        if (!this.modem) {
+            if (this.connection) return null;
+            let serial = this;
+            this.modem = new Modem({
+                receiveData: function(data) { serial.receiveData(data); },
+                setCarrier: function(fOn) { serial.setCarrier(fOn); },
+                getBaud: function() { return Math.round(115200 / (serial.wDL || 1)); },
+                addTimer: function(id, fn) { return serial.cpu.addTimer(serial.id + "." + id, fn); },
+                setTimer: function(iTimer, ms, fReset) { serial.cpu.setTimer(iTimer, ms, fReset); }
+            });
+            this.connection = this.modem;
+            this.sendData = this.modem.receiveByte;
+            let modem = this.modem;
+            /**
+             * The modem uses RTS/CTS flow control (like a Hayes modem after AT&K3) once the PC raises RTS, holding
+             * received data while RTS is low (see advanceRBR()), until DTR drops; a program that never raises RTS
+             * (eg, one that sets only DTR) gets its data regardless.
+             */
+            this.updateStatus = function(pins) {
+                modem.updateDTR(!!(pins & RS232.DTR.MASK));
+                if (pins & RS232.RTS.MASK) {
+                    serial.fAutoFlow = true;
+                } else if (!(pins & RS232.DTR.MASK)) {
+                    serial.fAutoFlow = false;
+                }
+            };
+            this.fNullModem = false;
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+        }
+        return this.modem;
+    }
+
+    /**
+     * setCarrier(fOn)
+     *
+     * Sets (or clears) the Received Line Signal Detector (aka Carrier Detect) input, as a modem does when a call
+     * begins (or ends).
+     *
+     * @this {SerialPort}
+     * @param {boolean} fOn
+     */
+    setCarrier(fOn)
+    {
+        let bMSROld = this.bMSR;
+        if (fOn) {
+            this.bMSR |= SerialPort.MSR.RLSD;
+        } else {
+            this.bMSR &= ~SerialPort.MSR.RLSD;
+        }
+        if (bMSROld != this.bMSR) {
+            this.bMSR |= SerialPort.MSR.DRLSD;
+            this.updateIIR();
+        }
     }
 
     /**
@@ -494,9 +615,9 @@ export default class SerialPort extends Component {
      *
      * @this {SerialPort}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -527,8 +648,8 @@ export default class SerialPort extends Component {
     /**
      * initConnection(fNullModem)
      *
-     * If a machine 'connection' parameter exists of the form "{sourcePort}->{targetMachine}.{targetPort}",
-     * and "{sourcePort}" matches our idComponent, then look for a component with id "{targetMachine}.{targetPort}".
+     * If the machine 'connection' parameter has an entry for us (see findConnection()), then look for a component
+     * with id "{targetMachine}.{targetPort}".
      *
      * If the target component is found, then verify that it has exported functions with the following names:
      *
@@ -549,37 +670,56 @@ export default class SerialPort extends Component {
     initConnection(fNullModem)
     {
         if (!this.connection) {
-            let sConnection = this.cmp.getMachineParm('connection');
-            if (sConnection) {
-                let asParts = sConnection.split('->');
-                if (asParts.length == 2) {
-                    let sSourceID = StrLib.trim(asParts[0]);
-                    if (sSourceID != this.idComponent) return;  // this connection string is intended for another instance
-                    let sTargetID = StrLib.trim(asParts[1]);
-                    this.connection = Component.getComponentByID(sTargetID, false);
-                    if (this.connection) {
-                        let exports = this.connection['exports'];
-                        if (exports) {
-                            let fnConnect = /** @function */ (exports['connect']);
-                            if (fnConnect) fnConnect.call(this.connection, this.fNullModem);
-                            this.sendData = exports['receiveData'];
-                            if (this.sendData) {
-                                this.fNullModem = fNullModem;
-                                this.updateStatus = exports['receiveStatus'];
-                                this.sendBreak = exports['receiveBreak'] || null;
-                                this.printf(MESSAGE.STATUS, "Connected %s.%s to %s\n", this.idMachine, sSourceID, sTargetID);
-                                if (this.fFocusPending) this.setFocus(false);
-                                return;
-                            }
+            let sTargetID = this.findConnection();
+            if (sTargetID) {
+                this.connection = Component.getComponentByID(sTargetID, false);
+                if (this.connection) {
+                    let exports = this.connection['exports'];
+                    if (exports) {
+                        let fnConnect = /** @function */ (exports['connect']);
+                        if (fnConnect) fnConnect.call(this.connection, this.fNullModem);
+                        this.sendData = exports['receiveData'];
+                        if (this.sendData) {
+                            this.fNullModem = fNullModem;
+                            this.updateStatus = exports['receiveStatus'];
+                            this.sendBreak = exports['receiveBreak'] || null;
+                            this.getPeerCount = exports['getReceiveCount'] || null;
+                            this.printf(MESSAGE.STATUS, "Connected %s.%s to %s\n", this.idMachine, this.idComponent, sTargetID);
+                            if (this.fFocusPending) this.setFocus(false);
+                            return;
                         }
                     }
                 }
                 /**
                  * Changed from NOTICE to STATUS because sometimes a connection fails simply because one of us is a laggard.
                  */
-                this.printf(MESSAGE.STATUS, "Unable to establish connection: %s\n", sConnection);
+                this.printf(MESSAGE.STATUS, "Unable to establish connection: %s->%s\n", this.idComponent, sTargetID);
             }
         }
+    }
+
+    /**
+     * findConnection()
+     *
+     * The machine 'connection' parameter is a comma-separated list of "{sourcePort}->{targetMachine}.{targetPort}"
+     * entries (eg, "com1->vt100.serialPort,com2->vt100b.serialPort"), so that each serial port can be connected to
+     * a different machine.
+     *
+     * @this {SerialPort}
+     * @returns {string|null} the target ID ("{targetMachine}.{targetPort}") of the entry for this port, if any
+     */
+    findConnection()
+    {
+        let sConnection = this.cmp.getMachineParm('connection');
+        if (sConnection) {
+            for (let sEntry of sConnection.split(',')) {
+                let asParts = sEntry.split('->');
+                if (asParts.length == 2 && StrLib.trim(asParts[0]) == this.idComponent) {
+                    return StrLib.trim(asParts[1]);
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -591,13 +731,16 @@ export default class SerialPort extends Component {
      *
      * @this {SerialPort}
      * @param {boolean} [fScroll]
+     * @returns {boolean} true if this port has a connection (or will have one, when its target is ready)
      */
     setFocus(fScroll)
     {
+        if (!this.findConnection()) return false;
         let exports = this.connection && this.connection['exports'];
         let fnFocus = exports && /** @function */ (exports['focus']);
         if (fnFocus) fnFocus.call(this.connection, fScroll);
         this.fFocusPending = !this.connection;
+        return true;
     }
 
     /**
@@ -726,6 +869,15 @@ export default class SerialPort extends Component {
          */
         this.fTHRInt = (this.bIIR & (SerialPort.IIR.NO_INT | SerialPort.IIR.INT_BITS)) == SerialPort.IIR.INT_THR;
         this.fReceiveReady = true;
+        /**
+         * A modem's call doesn't survive a reset (or a restore), and its DTR follows the MCR.
+         */
+        if (this.modem) {
+            this.modem.hangup();
+            this.modem.reset();
+            this.modem.updateDTR(!!(this.bMCR & SerialPort.MCR.DTR));
+            this.bMSR &= ~(SerialPort.MSR.RLSD | SerialPort.MSR.DRLSD);
+        }
         return true;
     }
 
@@ -1024,7 +1176,7 @@ export default class SerialPort extends Component {
     inMSR(port, addrFrom)
     {
         let b = this.bMSR;
-        this.bMSR &= ~(SerialPort.MSR.DCTS | SerialPort.MSR.DDSR);
+        this.bMSR &= ~SerialPort.MSR.DELTAS;
         this.printIO(port, undefined, addrFrom, "MSR", b);
         return b;
     }
@@ -1090,6 +1242,11 @@ export default class SerialPort extends Component {
                 this.fTHRInt = true;
             }
             this.bIER = bOut;
+            /**
+             * The 8250 signals an interrupt as soon as one is enabled whose condition already exists (eg, a driver that
+             * disables RBR interrupts while it processes data and then reenables them after more data has arrived).
+             */
+            this.updateIIR();
         }
     }
 
@@ -1168,7 +1325,7 @@ export default class SerialPort extends Component {
         else if (this.fTHRInt && (this.bIER & SerialPort.IER.THR_EMPTY)) {
             bIIR = SerialPort.IIR.INT_THR;
         }
-        else if ((this.bMSR & (SerialPort.MSR.DCTS | SerialPort.MSR.DDSR)) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
+        else if ((this.bMSR & SerialPort.MSR.DELTAS) && (this.bIER & SerialPort.IER.MSR_DELTA)) {
             bIIR = SerialPort.IIR.INT_MSR;
         }
         if (bIIR >= 0) {
@@ -1279,10 +1436,17 @@ export default class SerialPort extends Component {
      *
      * Helper for clocking transmitted data at the expected baud rate.
      *
+     * A connected machine can't run during our bursts of instructions, so to keep us from getting too far ahead of
+     * it, the transmitter doesn't become empty while that machine has PEER_MAX or more bytes waiting.
+     *
      * @this {SerialPort}
      */
     transmitData()
     {
+        if (this.getPeerCount && this.getPeerCount.call(this.connection) >= SerialPort.PEER_MAX) {
+            this.cpu.setTimer(this.timerTransmitNext, this.getBaudTimeout());
+            return;
+        }
         this.bLSR |= (SerialPort.LSR.THRE | SerialPort.LSR.TSRE);
         this.fTHRInt = true;
         this.updateIIR();

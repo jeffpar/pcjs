@@ -9,12 +9,13 @@
 
 import ChipSet from "./chipset.js";
 import Disk from "./disk.js";
+import DiskMenu from "./diskmenu.js";
 import Errors from "./errors.js";
+import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
 import Panel from "./panel.js";
 import Component from "../../../modules/v2/component.js";
 import DiskAPI from "../../../modules/v2/diskapi.js";
-import JSONLib from "../../../modules/v2/jsonlib.js";
 import State from "../../../modules/v2/state.js";
 import StrLib from "../../../modules/v2/strlib.js";
 import WebLib from "../../../modules/v2/weblib.js";
@@ -457,9 +458,12 @@ export default class FDC extends Component {
         if (this.sortBy == "none") this.sortBy = null;
 
         /**
-         * Set once addDiskettes() has added the "None", "Local Disk" and "Remote Disk" entries (and auto-mounted).
+         * The diskette lists (see DiskMenu), which initBus() loads, and the lists of the drive that the "listDrives"
+         * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
          */
-        this.fDisksAdded = false;
+        this.menu = this.menuActive = null;
+        this.requests = {};                     // requests from programs in the machine, by function and text (see intDOS())
+        this.lists = {};                        // each drive letter's last list of matches (see doRequest())
 
         /**
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -529,7 +533,12 @@ export default class FDC extends Component {
         case "listDisks":
             this.bindings[sBinding] = controlSelect;
             controlSelect.onchange = function onChangeListDisks(event) {
+                /**
+                 * Selecting a diskette (which the disk list's panel does only when one is clicked or Enter is
+                 * pressed; see DiskMenu) loads it, as the "Load" button does, which is still useful to reload it.
+                 */
                 fdc.updateSelectedDiskette();
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -544,18 +553,14 @@ export default class FDC extends Component {
             controlSelect.onchange = function onChangeListDrives(event) {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
                 if (iDrive != null) fdc.displayDiskette(iDrive, true);
+                fdc.updateMountFile(true);
             };
             return true;
 
         case "loadDisk":
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDisk(event) {
-                if (!fdc.externalActive) {
-                    fdc.loadSelectedDisk();
-                } else {
-                    let externalDrive = fdc.externalDrives[fdc.externalActive];
-                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
-                }
+                fdc.loadActiveDisk();
             };
             return true;
 
@@ -619,21 +624,37 @@ export default class FDC extends Component {
             }
             this.bindings[sBinding] = controlForm;
             /**
+             * A page can replace the file control's own button and text (eg, "Choose File" and "No file chosen"),
+             * which browsers don't let pages change, with a button that clicks the (hidden) file control and a span
+             * that names the chosen file, or shows its original text (eg, "No image chosen") when none is chosen.
+             */
+            let controlChoose = controlForm.querySelector("button");
+            if (controlChoose) {
+                controlChoose.onclick = function onClickChooseDisk() {
+                    controlForm.querySelector("input[type=file]").click();
+                };
+            }
+            let controlName = controlForm.querySelector("span");
+            if (controlName) this.sNoFile = controlName.textContent;
+            /**
              * Enable "Mount" button only if a file is actually selected
              */
             controlForm.onchange = function onChangeMountDisk() {
-                let fieldset = controlForm.children[0];
-                let files = fieldset.children[0].files;
-                let submit = fieldset.children[1];
-                submit.disabled = !files.length;
+                fdc.updateMountFile();
             };
             controlForm.onsubmit = function onSubmitMountDisk(event) {
                 let file = event.currentTarget[1].files[0];
-                if (file) {
-                    let sDiskPath = file.name;
-                    let sDiskName = StrLib.getBaseName(sDiskPath, true);
-                    fdc.loadSelectedDrive(sDiskName, sDiskPath, file);
+                if (file && fdc.externalActive) {
+                    /**
+                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file.
+                     */
+                    let externalDrive = fdc.externalDrives[fdc.externalActive];
+                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                } else if (file) {
+                    fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
+                fdc.updateMountFile(true);
+                if (fdc.cmp) fdc.cmp.updateFocus();
                 /**
                  * Prevent reloading of web page after form submission
                  */
@@ -652,9 +673,9 @@ export default class FDC extends Component {
      *
      * @this {FDC}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -662,6 +683,7 @@ export default class FDC extends Component {
         this.cpu = cpu;
         this.dbg = dbg;
         this.cmp = cmp;
+        cpu.addIntNotify(Interrupts.DOS, this.intDOS.bind(this));
 
         let aDriveTypes = cmp.getMachineParm('floppyDrives');
         if (aDriveTypes) {
@@ -703,59 +725,24 @@ export default class FDC extends Component {
         /**
          * We now allow the FDC's 'diskettes' parameter to be overridden with a machine parameter;
          * fortunately, that's not a problem, since we weren't doing anything with the parameter until
-         * this point (initBus()) anyway, and it's just a comma-delimited list of "diskettes.json" files,
-         * the default one being "/machines/pcx86/diskettes.json".
+         * this point (initBus()) anyway, and it's just a comma-delimited list of disk lists, the default
+         * one being "/machines/pcx86/diskettes.json", whose menus list the other lists (see DiskMenu).
+         *
+         * Only the top-level lists are loaded now; the others are loaded as their menus are opened, or as
+         * they're searched for a diskette to auto-mount by name (or to show one that was mounted by path).
+         * Without a "listDisks" control (eg, in pc.js), every list is loaded, so that aDiskettes lists them all.
          */
-        this.aDiskettes = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
-
-        if (this.aDiskettes && typeof this.aDiskettes == "string") {
-            let fdc = this;
-            let hostName = WebLib.getHostName();
-            let limits = fdc.getDriveLimits();
-            let urls = fdc.aDiskettes.split(',');
-            let cLoaded = 0, cSuccessful = 0;
-            /**
-             * Preprocess the list of URLs, removing any that are not appropriate for the current host.
-             */
-            for (let i = 0; i < urls.length; i++) {
-                if (hostName != "localhost" && urls[i].indexOf("private") >= 0) {
-                    urls.splice(i--, 1);
-                }
+        let fdc = this;
+        let lists = this.cmp.getMachineParm('diskettes') || this.aDiskettes;
+        this.menu = new DiskMenu(this, this.bindings["listDisks"], this.sDisketteServer, this.getDriveLimits(), this.sortBy);
+        this.aDiskettes = this.menu.aDisks;
+        this.menu.load(lists, function() {
+            if (fdc.bindings["listDisks"]) {
+                fdc.addDiskettes();
+            } else {
+                fdc.menu.loadAll(function() { fdc.addDiskettes(); });
             }
-            fdc.aDiskettes = [];
-            for (let i = 0; i < urls.length; i++) {
-                let url = urls[i];
-                let sProgress = "Loading " + url + "...";
-                WebLib.getResource(url, "json", true, function loadDone(url, sResponse, nErrorCode) {
-                    let privateURL = url.indexOf("private") >= 0;
-                    if (sResponse && !nErrorCode) {
-                        try {
-                            JSONLib.parseDiskettes(fdc.aDiskettes, /** @type {Object} */ (JSON.parse(sResponse)), "/pcx86", fdc.sDisketteServer, hostName, limits);
-                            cSuccessful++;
-                        } catch(err) {
-                            if (!privateURL || sResponse[0] != '<') fdc.printf(MESSAGE.WARNING, "Unable to parse %s: %s\n", url, err.message);
-                        }
-                    } else {
-                        if (!privateURL) fdc.printf(MESSAGE.WARNING, "Unable to open %s (%d)\n", url, nErrorCode);
-                    }
-                    if (++cLoaded == urls.length) fdc.addDiskettes(!cSuccessful);
-                }, function(nState) {
-                    fdc.printf(MESSAGE.PROGRESS, "%s\n", sProgress);
-                });
-            }
-            /**
-             * Don't make the machine wait for the diskette libraries unless an auto-mount name can't be found
-             * without them; addDiskettes() will merge the libraries into the diskette list whenever they arrive.
-             */
-            let fWait = false;
-            for (let sDrive in this.configMount) {
-                let configDrive = this.configMount[sDrive];
-                if (!configDrive['path'] && !this.findDisketteByName(configDrive['name'], true)) fWait = true;
-            }
-            if (!fWait && !this.fDisksAdded) this.addDiskettes();
-            return;
-        }
-        this.addDiskettes();
+        });
     }
 
     /**
@@ -873,6 +860,7 @@ export default class FDC extends Component {
          * NOTE: The controller is also initialized by the constructor, to assist with auto-mount support,
          * so think about whether we can skip powerUp initialization.
          */
+        if (this.chipset) this.chipset.cancelDMA(ChipSet.DMA_FDC, this);
         this.initController();
         /**
          * Don't bother resetting the drive list if we're being called by powerUp(), because powerUp() will.
@@ -881,16 +869,21 @@ export default class FDC extends Component {
     }
 
     /**
-     * addDrive(drive, controller, controlDisks)
+     * addDrive(drive, controller, controlDisks, menu)
+     *
+     * The controller's disk menu, if any, is stored with a quoted key, because the compiler renames properties by
+     * type, and it would rename the controller's own "menu" property (which isn't a Component property) differently
+     * from a "menu" read through the Component type here, so the drive's list would show only "None".
      *
      * @this {FDC}
      * @param {DriveInfo} drive
      * @param {Component} controller
      * @param {HTMLSelectElement} controlDisks
+     * @param {DiskMenu|null} [menu]
      */
-    addDrive(drive, controller, controlDisks)
+    addDrive(drive, controller, controlDisks, menu)
     {
-        this.externalDrives[drive.name] = {drive, controller, controlDisks};
+        this.externalDrives[drive.name] = {drive, controller, controlDisks, 'menu': menu || null};
     }
 
     /**
@@ -949,6 +942,10 @@ export default class FDC extends Component {
      */
     save()
     {
+        /**
+         * A command's Execution Phase can't be saved, so complete any DMA transfer that's in progress.
+         */
+        if (this.chipset) this.chipset.flushDMA();
         let state = new State(this);
         state.set(0, this.saveController());
         return state.data();
@@ -995,6 +992,13 @@ export default class FDC extends Component {
          * is from processor to the FDC Data Register).
          */
         this.regStatus = data[i++];
+        if (!(this.regStatus & FDC.REG_STATUS.RQM)) {
+            /**
+             * The state was saved during a command's Execution Phase (which can happen only if a DMA transfer was
+             * waiting on remote I/O), and since that can't be resumed, the command is effectively abandoned.
+             */
+            this.regStatus = FDC.REG_STATUS.RQM;
+        }
 
         /**
          * There can be up to 9 command bytes, and 7 result bytes, so 9 data registers are sufficient for communicating
@@ -1541,6 +1545,27 @@ export default class FDC extends Component {
     }
 
     /**
+     * loadActiveDisk()
+     *
+     * Loads the disk selected in the disk list into the drive selected in the drive list (which may be another
+     * controller's drive, like the HDC's "CD"; see getDiskList()), and then returns the focus to the machine, so that
+     * typing goes to it rather than to the button or list.
+     *
+     * @this {FDC}
+     */
+    loadActiveDisk()
+    {
+        if (!this.externalActive) {
+            this.loadSelectedDisk();
+        } else {
+            let externalDrive = this.externalDrives[this.externalActive];
+            externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
+        }
+        this.updateMountFile(true);
+        if (this.cmp) this.cmp.updateFocus();
+    }
+
+    /**
      * loadSelectedDisk(...args)
      *
      * NOTE: Since this can be called via script command (eg, 'loadDisk FDC'), additional parameters can be
@@ -1553,9 +1578,9 @@ export default class FDC extends Component {
     loadSelectedDisk(...args)
     {
         let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            let sDiskName = controlDisks.options[controlDisks.selectedIndex].text;
+        if (controlDisks && controlDisks.selectedIndex >= 0) {
             let sDiskPath = controlDisks.value;
+            let sDiskName = this.menu.getName(sDiskPath) || controlDisks.options[controlDisks.selectedIndex].text;
             this.fAutoScroll = (args[0] == "scroll");
             return this.loadSelectedDrive(sDiskName, sDiskPath);
         }
@@ -1585,6 +1610,18 @@ export default class FDC extends Component {
             if (sDiskPath == "?") {
                 this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disk\n");
                 return false;
+            }
+
+            /**
+             * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page
+             * no longer has.
+             */
+            if (sDiskPath.indexOf("local:") == 0 && !file) {
+                file = DiskMenu.localFiles.get(sDiskPath);
+                if (!file) {
+                    this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", sDiskName);
+                    return false;
+                }
             }
 
             /**
@@ -1708,6 +1745,191 @@ export default class FDC extends Component {
     }
 
     /**
+     * intDOS(addr)
+     *
+     * Handles a request to PCjs from a program in the machine: an INT 21h with AX = 7F00h or 7F01h (a function that
+     * DOS doesn't have), BX:CX = "PCJS" (BX = 4350h, CX = 534Ah), and DS:DX -> the request (a string that ends with
+     * a null or a CR); with AX = 7F01h, ES:DI -> a buffer of SI bytes for our reply (a null-terminated string of
+     * CR LF lines).  For example, in BASIC-DOS:
+     *
+     *      DOS &H7F00, &H4350, &H534A, "LOAD D: PC-SIG Library CD-ROM 8th Edition (April 1990)"
+     *
+     * The only request is "LOAD drive: [spec]", which puts a disk in a diskette drive (A: is our drive 0) or in
+     * another controller's drive with that letter (eg, a CD-ROM drive; see HDC.getDriveLetter()); see doRequest().
+     * We skip the INT, with carry clear and AX = 0 if a disk was loaded (or removed), or AX = the number of matches
+     * (2 or more) if the spec matched several disks (none of which was loaded), or with carry set and AX = 2
+     * (ERR_NOFILE) if no disk matched or it couldn't be loaded, or 15 (ERR_BADDRIVE) if there's no such drive.
+     * Until the result is known (eg, while lists are fetched, or a diskette is loaded), we back up IP to the INT,
+     * so the program waits.  Without PCjs (or for any other request), DOS fails the function (eg, with ERR_INVALID).
+     *
+     * Requests are recognized by their function and text, so different programs can make requests at the same time;
+     * a result that isn't collected within 10 seconds (eg, because the program ended) is discarded.
+     *
+     * @this {FDC}
+     * @param {number} addr
+     * @returns {boolean} true to proceed with the INT 21h software interrupt, false to skip it
+     */
+    intDOS(addr)
+    {
+        let cpu = this.cpu;
+        let ax = cpu.regEAX & 0xffff;
+        if ((ax & ~1) != 0x7F00 || (cpu.regEBX & 0xffff) != 0x4350 || (cpu.regECX & 0xffff) != 0x534A) {
+            return true;
+        }
+        let sRequest = "";
+        for (let off = cpu.regEDX & 0xffff, b; sRequest.length < 256 && (b = cpu.getSOByte(cpu.segDS, off)) && b != 0x0D; off++) {
+            sRequest += String.fromCharCode(b);
+        }
+        let key = ax + ":" + sRequest, now = Date.now();
+        let request = this.requests[key];
+        if (request && request.time && now - request.time > 10000) request = null;
+        if (!request) {
+            let match = sRequest.match(/^\s*LOAD\s+([A-Z]):?(?:\s+(.*?))?\s*$/i);
+            if (!match) return true;
+            this.requests[key] = request = {result: -1, items: null, sLoaded: "", time: 0};
+            this.doRequest(match[1].toUpperCase(), match[2] || "", function(result, items, sLoaded) {
+                request.result = result;
+                request.items = items;
+                request.sLoaded = sLoaded;
+                request.time = Date.now();
+            });
+        }
+        if (request.result < 0) {
+            cpu.setIP(cpu.getIP() - 2);
+            return false;
+        }
+        delete this.requests[key];
+        if (ax & 1) {
+            let off = cpu.regEDI & 0xffff, len = cpu.regESI & 0xffff;
+            if (len) {
+                let s = FDC.getReply(request.items, request.sLoaded, len - 1);
+                for (let i = 0; i < s.length; i++) {
+                    let c = s.charCodeAt(i);
+                    cpu.setSOByte(cpu.segES, off + i, c < 0x7F? c : 0x3F);
+                }
+                cpu.setSOByte(cpu.segES, off + s.length, 0);
+            }
+        }
+        /*
+         * A list of matches (whose number could be mistaken for an error code, eg, 2) returns its number with carry clear.
+         */
+        let count = request.items && request.items.length > 1? Math.min(request.items.length, 0xffff) : 0;
+        let error = count? 0 : request.result;
+        cpu.regEAX = (cpu.regEAX & ~0xffff) | (count || error);
+        if (error) cpu.setCF(); else cpu.clearCF();
+        return false;
+    }
+
+    /**
+     * doRequest(sLetter, sSpec, done)
+     *
+     * Carries out a "LOAD drive: [spec]" request (see intDOS()):
+     *
+     *      no spec reports the disk in the drive (or "None");
+     *      a number picks that item from the drive's last list of matches (see below);
+     *      any other spec is searched for in the drive's lists (see DiskMenu.searchDisks()), and if exactly one disk
+     *      matches, it's loaded (or the disk is removed, for "None"), and if several match, they're the drive's list.
+     *
+     * done is called with 0 (success) or an error (2 or 15), and the items to report: the disk loaded (or in the drive),
+     * or the matches (in which case the result is their number), and if a disk was loaded or removed, the drive letter.
+     *
+     * @this {FDC}
+     * @param {string} sLetter
+     * @param {string} sSpec
+     * @param {function(number,Array.<Object>,string=)} done
+     */
+    doRequest(sLetter, sSpec, done)
+    {
+        let fdc = this, target = null;
+        let iDrive = sLetter.charCodeAt(0) - 0x41;
+        if (iDrive < this.nDrives) {
+            let drive = this.aDrives[iDrive];
+            target = {menu: this.menu, name: drive.disk? drive.sDiskName : "", load: function(item, loaded) {
+                if (!item['path']) {
+                    fdc.unloadDrive(iDrive, false, true);
+                    loaded(0);
+                } else {
+                    fdc.loadDrive(iDrive, item['name'], item['path'], false, null, function(disk) { loaded(disk? 0 : 2); });
+                }
+            }};
+        } else {
+            for (let name in this.externalDrives) {
+                let external = this.externalDrives[name], controller = external.controller, i = external.drive.iDrive;
+                if (controller.getDriveLetter(i) != sLetter) continue;
+                target = {menu: external['menu'], name: controller.getDiscName(i), load: function(item, loaded) {
+                    controller.mountNamedDisc(i, item['name'], item['path']);
+                    loaded(0);
+                }};
+            }
+        }
+        if (!target) {
+            done(15, null);
+            return;
+        }
+        let load = function(item) {
+            target.load(item, function(result) { done(result, result? null : [item], sLetter); });
+        };
+        let list = this.lists[sLetter];
+        if (!sSpec) {
+            done(0, [{'name': target.name || "None"}]);
+        } else if (/^\d+$/.test(sSpec) && list && +sSpec >= 1 && +sSpec <= list.length) {
+            load(list[+sSpec - 1]);
+        } else if (!target.menu) {
+            done(2, null);
+        } else {
+            target.menu.searchDisks(sSpec, function(items) {
+                if (!items.length) {
+                    done(2, null);
+                } else if (items.length == 1) {
+                    load(items[0]);
+                } else {
+                    fdc.lists[sLetter] = items;
+                    done(Math.min(items.length, 0xffff), items);
+                }
+            });
+        }
+    }
+
+    /**
+     * getReply(items, sLoaded, max)
+     *
+     * Returns the text of the reply to a request (see intDOS()), at most max characters: the disk that was loaded (and
+     * any file that it was found by), or a numbered line for each match, as many as fit, how many more there are, and
+     * how to load one.
+     *
+     * @param {Array.<Object>|null} items
+     * @param {string|undefined} sLoaded (the drive letter, if the disk in items was loaded or removed)
+     * @param {number} max
+     * @returns {string}
+     */
+    static getReply(items, sLoaded, max)
+    {
+        let describe = function(item) {
+            return item['name'] + (item['file']? " (" + item['file'] + (item['date']? ", " + item['date'] : "") + ")" : "");
+        };
+        if (!items) return "";
+        if (items.length == 1) {
+            let item = items[0], s = describe(item);
+            if (sLoaded && item['path']) {
+                s = "Loaded \"" + item['name'] + "\" in " + sLoaded + ":" + s.slice(item['name'].length);
+            } else if (sLoaded) {
+                s = "Removed the disk in " + sLoaded + ":";
+            }
+            return (s + "\r\n").slice(0, max);
+        }
+        let s = "", sUse = "Use \"LOAD [drive] [number]\" to load one of the numbered disks above\r\n";
+        for (let i = 0; i < items.length; i++) {
+            let line = (i + 1) + ": " + describe(items[i]) + "\r\n";
+            if (s.length + line.length + (i < items.length - 1? 24 : 0) + sUse.length > max) {
+                s += ("and " + (items.length - i) + " more\r\n");
+                break;
+            }
+            s += line;
+        }
+        return (s + sUse).slice(0, max);
+    }
+
+    /**
      * doneLoadDrive(drive, disk, sDiskName, sDiskPath, fAutoMount)
      *
      * @this {FDC}
@@ -1745,25 +1967,12 @@ export default class FDC extends Component {
             drive.sDiskPath = sDiskPath;
 
             /**
-             * Since we allow a diskette image to be auto-mounted even if it isn't in the machine's list of disks,
-             * let's add it to the list now, since the disk apparently exists.
+             * A diskette that isn't in the machine's list of disks (eg, an auto-mounted path, a remote disk, or a
+             * local disk; see DiskMenu.addLocalFile()) is added to the list now, since it apparently exists.
              */
             if (!this.findDisketteByPath(sDiskPath)) {
                 this.addDiskette(sDiskName, sDiskPath);
             }
-
-            /**
-             * Adding local disk image names to the disk list seems like a nice idea, but it's too confusing,
-             * because then it looks like the "Mount" button should be able to (re)load them, and that can NEVER
-             * happen, for security reasons; local disk images can ONLY be loaded via the "Mount" button after
-             * the user has selected them via the "Choose File" button.
-             *
-             *      this.addDiskette(sDiskName, sDiskPath);
-             *
-             * So we're going to take a different approach: when displayDiskette() is asked to display the name
-             * of a local disk image, it will map all such disks to "Local Disk", and any attempt to "Mount" such
-             * a disk, will essentially result in a "Disk not found" error.
-             */
             this.addDiskHistory(sDiskName, sDiskPath, disk);
 
             /**
@@ -1827,104 +2036,61 @@ export default class FDC extends Component {
     }
 
     /**
-     * addDiskette(sName, sPath, fTop)
+     * addDiskette(sName, sPath)
+     *
+     * Adds a diskette to the list (after the top-level menus), unless it's already listed, or an option that's
+     * always listed (eg, "None", "Local Disk", or "Remote Disk"; see DiskMenu.addFixed()).
      *
      * @this {FDC}
      * @param {string} sName
      * @param {string} sPath
-     * @param {boolean} [fTop] (default is bottom)
      */
-    addDiskette(sName, sPath, fTop)
+    addDiskette(sName, sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options) {
-            for (let i = 0; i < controlDisks.options.length; i++) {
-                if (controlDisks.options[i].value == sPath) return;
-            }
-            let controlOption = document.createElement("option");
-            controlOption.text = sName;
-            controlOption.value = sPath;
-            if (fTop && controlDisks.childNodes[0]) {
-                controlDisks.insertBefore(controlOption, controlDisks.childNodes[0]);
-            } else {
-                controlDisks.appendChild(controlOption);
-            }
-        }
+        this.menu.add(sName, sPath);
     }
 
     /**
-     * addDiskettes(fSilent)
+     * addDiskettes()
      *
-     * Merges aDiskettes into the "listDisks" control; the first call also adds the "None", "Local Disk" and
-     * "Remote Disk" entries and performs any auto-mounts.  Later calls (eg, after the diskette libraries have
-     * loaded) only merge.
+     * Called once the top-level diskette lists have loaded: adds the "None", "Local Disk", and "Remote Disk"
+     * entries, finds the paths of any diskettes to auto-mount by name (loading other lists as needed), and then
+     * performs the auto-mounts.
      *
      * @this {FDC}
-     * @param {boolean} [fSilent]
      */
-    addDiskettes(fSilent)
+    addDiskettes()
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options && this.aDiskettes) {
-            /**
-             * Existing options are divided into "None" (top), "Local Disk" and "Remote Disk" (bottom), and
-             * everything else (aOptions), which is merged with any new aDiskettes, sorted, and then reinserted.
-             * A path lookup table replaces the per-diskette scan that addDiskette() performs, because scanning
-             * thousands of options for each of thousands of diskettes took several seconds.
-             */
-            let i;
-            let paths = {};
-            let aTop = [], aOptions = [], aBottom = [];
-            let sValue = controlDisks.value, fdc = this;
-            for (i = 0; i < controlDisks.options.length; i++) {
-                let option = controlDisks.options[i];
-                paths[option.value] = true;
-                (option.value? (option.value[0] == '?'? aBottom : aOptions) : aTop).push(option);
-            }
-            let cOptions = aOptions.length;
-            for (i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (paths[diskette['path']]) continue;
-                paths[diskette['path']] = true;
-                let option = document.createElement("option");
-                option.text = diskette['name'];
-                option.value = diskette['path'];
-                aOptions.push(option);
-            }
-            /**
-             * Rebuild the control only if there are new options (or, on the first call, options to sort).
-             */
-            if (aOptions.length > cOptions || !this.fDisksAdded) {
-                if (this.sortBy) {
-                    aOptions.sort(function(a, b) {
-                        /**
-                         * I've switched to localeCompare() because it offers case-insensitivity by default.
-                         */
-                        return fdc.sortBy != "path"? a.text.localeCompare(b.text) : a.value.localeCompare(b.value);
-                    });
-                }
-                let fragment = document.createDocumentFragment();
-                aOptions = aTop.concat(aOptions, aBottom);
-                for (i = 0; i < aOptions.length; i++) fragment.appendChild(aOptions[i]);
-                controlDisks.textContent = "";
-                controlDisks.appendChild(fragment);
-                controlDisks.value = sValue;
+        let fdc = this;
+        this.addDiskette("None", "");
+        if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
+        this.addDiskette("Remote Disk", "??");
+        let configDrives = [];
+        for (let sDrive in this.configMount) {
+            let configDrive = this.configMount[sDrive];
+            if (!configDrive['path'] && configDrive['name'] && configDrive['name'] != "None") {
+                configDrives.push(configDrive);
             }
         }
-        if (!this.fDisksAdded) {
-            this.fDisksAdded = true;
-            this.addDiskette("None", "", true);
-            if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
-            this.addDiskette("Remote Disk", "??");
-            if (fSilent || !this.autoMount()) this.setReady();
-        }
+        let next = function() {
+            let configDrive = configDrives.shift();
+            if (!configDrive) {
+                if (!fdc.autoMount()) fdc.setReady();
+                return;
+            }
+            fdc.menu.search(DiskMenu.byName(configDrive['name']), "", function(result) {
+                if (result) configDrive['path'] = result.disk['path'];
+                next();
+            });
+        };
+        next();
     }
 
     /**
      * findDisketteByPath(sPath)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a path without a name;
-     * if we can find the path in the "listDisks" control, then we return the associated disk name.
+     * if we can find the path in the diskette lists loaded so far, then we return the associated disk name.
      *
      * @this {FDC}
      * @param {string} sPath
@@ -1932,28 +2098,14 @@ export default class FDC extends Component {
      */
     findDisketteByPath(sPath)
     {
-        let controlDisks = this.bindings["listDisks"];
-        if (controlDisks) {
-            if (controlDisks.options) {
-                for (let i = 0; i < controlDisks.options.length; i++) {
-                    let control = controlDisks.options[i];
-                    if (control.value == sPath) return control.text;
-                }
-            }
-        } else if (this.aDiskettes) {
-            for (let i = 0; i < this.aDiskettes.length; i++) {
-                let diskette = this.aDiskettes[i];
-                if (diskette['path'] == sPath) return diskette['name'];
-            }
-        }
-        return null;
+        return this.menu? this.menu.getName(sPath) : null;
     }
 
     /**
      * findDisketteByName(sName)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a name without a path;
-     * if we can find the name in the "listDisks" control, then we return the associated disk path.
+     * if we can find the name in the diskette lists loaded so far, then we return the associated disk path.
      *
      * @this {FDC}
      * @param {string|undefined} sName
@@ -1963,20 +2115,8 @@ export default class FDC extends Component {
     findDisketteByName(sName, fQuiet)
     {
         if (sName && sName != "None") {
-            let controlDisks = this.bindings["listDisks"];
-            if (controlDisks) {
-                if (controlDisks.options) {
-                    for (let i = 0; i < controlDisks.options.length; i++) {
-                        let control = controlDisks.options[i];
-                        if (control.text == sName) return control.value;
-                    }
-                }
-            } else if (this.aDiskettes) {
-                for (let i = 0; i < this.aDiskettes.length; i++) {
-                    let diskette = this.aDiskettes[i];
-                    if (diskette['name'] == sName) return diskette['path'];
-                }
-            }
+            let result = this.menu && this.menu.find(DiskMenu.byName(sName));
+            if (result) return result.disk['path'];
             if (!fQuiet) this.printf(MESSAGE.NOTICE, "Unable to find diskette \"%s\"\n", sName);
         }
         return "";
@@ -2020,7 +2160,9 @@ export default class FDC extends Component {
             if (option) {
                 let driveName = option.textContent;
                 controlDisks1 = this.bindings["listDisks"];
+                this.menuActive = this.menu;
                 if (this.externalDrives[driveName]) {
+                    this.menuActive = this.externalDrives[driveName]['menu'];
                     if (!this.externalActive) {
                         controlDisks2 = this.externalDrives[driveName].controlDisks;
                         this.externalActive = driveName;
@@ -2054,10 +2196,10 @@ export default class FDC extends Component {
                 }
             }
             /**
-             * Propagate the actual width (scrollWidth) of the currently visible control to the control we're
-             * about to make visible in its place, so that there's no discernable change in the overall layout.
+             * A disk list's control lists only its selected disk (and options like "None"; see DiskMenu.render()),
+             * so the control we're about to make visible sizes itself to show the whole name of its selected disk.
              */
-            controlDisks2.style.width = controlDisks1.scrollWidth + "px";
+            controlDisks2.style.width = "";
             controlDisks1.style.display = "none";
             controlDisks2.style.display = "inline-block";
             controlDisks1 = controlDisks2;
@@ -2094,17 +2236,21 @@ export default class FDC extends Component {
             let drive = this.driveActive;
             let controlDrives = this.bindings["listDrives"];
             let i, iDriveSelected = StrLib.parseInt(controlDrives.value, 10);
-            let sTargetPath = (drive.fLocal? "?" : drive.sDiskPath);
+            let sTargetPath = drive.sDiskPath;
             if (!isNaN(iDriveSelected) && iDriveSelected == iDrive) {
-                for (i = 0; i < controlDisks.options.length; i++) {
-                    if (controlDisks.options[i].value == sTargetPath) {
-                        if (controlDisks.selectedIndex != i) {
-                            controlDisks.selectedIndex = i;
+                if (this.menuActive) {
+                    this.menuActive.show(sTargetPath);
+                } else {
+                    for (i = 0; i < controlDisks.options.length; i++) {
+                        if (controlDisks.options[i].value == sTargetPath) {
+                            if (controlDisks.selectedIndex != i) {
+                                controlDisks.selectedIndex = i;
+                            }
+                            break;
                         }
-                        break;
                     }
+                    if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
                 }
-                if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
             }
             if (fDriveChange === false) {
                 /**
@@ -2136,6 +2282,30 @@ export default class FDC extends Component {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * updateMountFile(fClear)
+     *
+     * Updates the "Mount" button (enabled only if a file is chosen) and the name of the chosen file, if the page
+     * shows one (see setBinding()).  The choice is cleared (fClear) whenever a disk is mounted or loaded, or the
+     * selected drive changes, so that the control names only a file that's been chosen but not yet mounted; a
+     * mounted file is named by the disk list instead (see DiskMenu.addLocalFile()).
+     *
+     * @this {FDC}
+     * @param {boolean} [fClear]
+     */
+    updateMountFile(fClear)
+    {
+        let controlForm = this.bindings["mountDisk"];
+        if (controlForm) {
+            let input = controlForm.querySelector("input[type=file]");
+            if (fClear) input.value = "";
+            let file = input.files[0];
+            let controlName = controlForm.querySelector("span");
+            if (controlName) controlName.textContent = file? file.name : this.sNoFile;
+            controlForm.querySelector("input[type=submit]").disabled = !file;
         }
     }
 
@@ -2328,6 +2498,7 @@ export default class FDC extends Component {
     {
         this.printIO(port, bOut, addrFrom, "OUTPUT");
         if (!(bOut & FDC.REG_OUTPUT.ENABLE)) {
+            if (this.chipset) this.chipset.cancelDMA(ChipSet.DMA_FDC, this);
             this.initController();
             /**
              * initController() resets, among other things, the selected drive (this.iDrive), so if we were
@@ -2484,11 +2655,18 @@ export default class FDC extends Component {
     inFDCData(port, addrFrom)
     {
         let bIn = 0;
+        if (!(this.regStatus & FDC.REG_STATUS.RQM)) {
+            /**
+             * The FDC is in its Execution Phase (see beginExecution()), so it's not ready for data register access.
+             */
+            this.printIO(port, undefined, addrFrom, "DATA (BUSY)", bIn);
+            return bIn;
+        }
         if (this.regDataIndex < this.regDataTotal) {
             bIn = this.regDataArray[this.regDataIndex];
         }
         /**
-         * As per the discussion in doCmd(), once the first byte of the Result Phase has been read, the interrupt must be cleared.
+         * As per the discussion in endCmd(), once the first byte of the Result Phase has been read, the interrupt must be cleared.
          */
         if (this.regOutput & FDC.REG_OUTPUT.INT_ENABLE) {
             if (this.chipset) this.chipset.clearIRR(ChipSet.IRQ.FDC);
@@ -2515,6 +2693,14 @@ export default class FDC extends Component {
     {
         if (this.messageEnabled()) {
             this.printIO(port, bOut, addrFrom, "DATA[" + this.regDataTotal + "]");
+        }
+
+        if (!(this.regStatus & FDC.REG_STATUS.RQM)) {
+            /**
+             * The FDC is in its Execution Phase (see beginExecution()), so it's not ready for data register access.
+             */
+            this.printf(MESSAGE.PORT + MESSAGE.FDC, "%s.outFDCData(%#04x): ignored while busy\n", this.idComponent, bOut);
+            return;
         }
 
         if (this.regDataTotal < this.regDataArray.length) {
@@ -2577,6 +2763,7 @@ export default class FDC extends Component {
      */
     doCmd()
     {
+        let fdc = this;
         let fIRQ = false;
         this.regDataIndex = 0;
         let bCmd = this.popCmd();
@@ -2669,11 +2856,21 @@ export default class FDC extends Component {
                 drive.resCode = FDC.REG_DATA.RES.NO_DATA | FDC.REG_DATA.RES.INCOMPLETE;
                 fIRQ = true;
             } else {
+                /**
+                 * The Execution Phase (ie, the DMA transfer) now runs in parallel with the CPU, so the Result Phase
+                 * (and interrupt) is deferred until doRead() or doWrite() calls us back.
+                 */
+                this.beginExecution();
+                let onExecutionDone = function onFDCReadWriteDone(fIRQ) {
+                    fdc.pushResults(drive, bCmd, bHead, c, h, r, n);
+                    fdc.endCmd(drive, bCmdMasked, fIRQ);
+                };
                 if (bCmdMasked != FDC.REG_DATA.CMD.WRITE_DATA) {
-                    fIRQ = this.doRead(drive);
+                    this.doRead(drive, onExecutionDone);
                 } else {
-                    fIRQ = this.doWrite(drive);
+                    this.doWrite(drive, onExecutionDone);
                 }
+                return;
             }
             this.pushResults(drive, bCmd, bHead, c, h, r, n);
             break;
@@ -2757,10 +2954,12 @@ export default class FDC extends Component {
             drive.bSectorEnd = this.popCmd(FDC.TERMS.SC);   // SC (sectors/track)
             this.popCmd(FDC.TERMS.GPL);                     // GPL (spacing between sectors, excluding VCO Sync Field; 3)
             drive.bFiller = this.popCmd(FDC.TERMS.D);       // D (filler byte)
-            this.doFormat(drive);
-            this.pushResults(drive, bCmd, bHead, c, h, r, n);
-            fIRQ = true;
-            break;
+            this.beginExecution();
+            this.doFormat(drive, function onFDCFormatDone() {
+                fdc.pushResults(drive, bCmd, bHead, c, h, r, n);
+                fdc.endCmd(drive, bCmdMasked, true);
+            });
+            return;
 
         case FDC.REG_DATA.CMD.SEEK:                         // 0x0F
             bDrive = this.popCmd(FDC.TERMS.DS);
@@ -2802,8 +3001,40 @@ export default class FDC extends Component {
             break;
         }
 
+        this.endCmd(drive, bCmdMasked, fIRQ);
+    }
+
+    /**
+     * beginExecution()
+     *
+     * Called when a command enters its Execution Phase (ie, a DMA transfer); the FDC is busy and not ready for
+     * any data register access until the Result Phase begins (see endCmd()).
+     *
+     * @this {FDC}
+     */
+    beginExecution()
+    {
+        this.regDataIndex = this.regDataTotal = 0;
+        this.regStatus = (this.regStatus & ~(FDC.REG_STATUS.RQM | FDC.REG_STATUS.READ_DATA)) | FDC.REG_STATUS.BUSY;
+    }
+
+    /**
+     * endCmd(drive, bCmdMasked, fIRQ)
+     *
+     * Called when a command has finished (including its Execution Phase, if any) to begin the Result Phase.
+     *
+     * @this {FDC}
+     * @param {Object|undefined} drive
+     * @param {number} bCmdMasked
+     * @param {boolean} fIRQ
+     */
+    endCmd(drive, bCmdMasked, fIRQ)
+    {
+        this.regStatus |= FDC.REG_STATUS.RQM;
         if (this.regDataTotal > 0) {
             this.regStatus |= (FDC.REG_STATUS.READ_DATA | FDC.REG_STATUS.BUSY);
+        } else {
+            this.regStatus &= ~(FDC.REG_STATUS.READ_DATA | FDC.REG_STATUS.BUSY);
         }
 
         /**
@@ -3105,13 +3336,13 @@ export default class FDC extends Component {
     }
 
     /**
-     * doRead(drive)
+     * doRead(drive, done)
      *
      * @this {FDC}
      * @param {Object} drive
-     * @returns {boolean}
+     * @param {function(boolean)} done (called when the read has finished, with true if an interrupt should be generated)
      */
-    doRead(drive)
+    doRead(drive, done)
     {
         /**
          * With only NOT_READY and INCOMPLETE set, an empty drive causes DOS to report "General Failure";
@@ -3129,31 +3360,36 @@ export default class FDC extends Component {
             }
             if (drive.bHead > drive.nHeads - 1) {
                 drive.resCode = FDC.REG_DATA.RES.NO_DATA | FDC.REG_DATA.RES.INCOMPLETE;
-                return true;
+                done(true);
+                return;
             }
             drive.sector = null;
             drive.resCode = FDC.REG_DATA.RES.NONE;
             if (this.chipset) {
                 if (!drive.bCylinder && !drive.bHead && drive.bSector == 1) {
                     if (!drive.fBootable && this.chipset.getDMAState(ChipSet.DMA_FDC)[0] == 0x7C00) {
-                        return false;
+                        done(false);
+                        return;
                     }
                 }
                 this.chipset.connectDMA(ChipSet.DMA_FDC, this, 'dmaRead', drive);
-                this.chipset.requestDMA(ChipSet.DMA_FDC);
+                this.chipset.requestDMA(ChipSet.DMA_FDC, function onFDCReadDone(fComplete) {
+                    done(true);
+                }, this.getDataRate());
+                return;
             }
         }
-        return true;
+        done(true);
     }
 
     /**
-     * doWrite(drive)
+     * doWrite(drive, done)
      *
      * @this {FDC}
      * @param {Object} drive
-     * @returns {boolean}
+     * @param {function(boolean)} done (called when the write has finished, with true if an interrupt should be generated)
      */
-    doWrite(drive)
+    doWrite(drive, done)
     {
         drive.resCode = FDC.REG_DATA.RES.NOT_READY | FDC.REG_DATA.RES.INCOMPLETE;
         if (drive.disk) {
@@ -3166,20 +3402,25 @@ export default class FDC extends Component {
             }
             if (drive.bHead > drive.nHeads - 1) {
                 drive.resCode = FDC.REG_DATA.RES.NO_DATA | FDC.REG_DATA.RES.INCOMPLETE;
-                return true;
+                done(true);
+                return;
             }
             if (!drive.fWritable || drive.disk.fWriteProtected) {
                 drive.resCode = FDC.REG_DATA.RES.NOT_WRITABLE | FDC.REG_DATA.RES.INCOMPLETE;
-                return true;
+                done(true);
+                return;
             }
             drive.sector = null;
             drive.resCode = FDC.REG_DATA.RES.NONE;
             if (this.chipset) {
                 this.chipset.connectDMA(ChipSet.DMA_FDC, this, 'dmaWrite', drive);
-                this.chipset.requestDMA(ChipSet.DMA_FDC);
+                this.chipset.requestDMA(ChipSet.DMA_FDC, function onFDCWriteDone(fComplete) {
+                    done(true);
+                }, this.getDataRate());
+                return;
             }
         }
-        return true;
+        done(true);
     }
 
     /**
@@ -3196,8 +3437,9 @@ export default class FDC extends Component {
      *
      * @this {FDC}
      * @param {Object} drive
+     * @param {function()} done (called when the format has finished)
      */
-    doFormat(drive)
+    doFormat(drive, done)
     {
         drive.resCode = FDC.REG_DATA.RES.NOT_READY | FDC.REG_DATA.RES.INCOMPLETE;
         /**
@@ -3218,10 +3460,45 @@ export default class FDC extends Component {
                 drive.bFormatting = true;
                 drive.cSectorsFormatted = 0;
                 this.chipset.connectDMA(ChipSet.DMA_FDC, this, 'dmaFormat', drive);
-                this.chipset.requestDMA(ChipSet.DMA_FDC);
-                drive.bFormatting = false;
+                this.chipset.requestDMA(ChipSet.DMA_FDC, function onFDCFormatDone(fComplete) {
+                    drive.bFormatting = false;
+                    done();
+                }, this.getDataRate());
+                return;
             }
         }
+        done();
+    }
+
+    /**
+     * getDataRate()
+     *
+     * Returns the controller's data rate, in bytes per second, which is used to pace DMA transfers.  Prior to the
+     * MODEL_5170, the rate was always 250Kbps; on later models, it's selected with the Control Register (0x3F7).
+     *
+     * @this {FDC}
+     * @returns {number}
+     */
+    getDataRate()
+    {
+        let nRate = 250000;
+        if (this.chipset && this.chipset.model >= ChipSet.MODEL_5170) {
+            switch(this.regControl & 0x3) {
+            case FDC.REG_CONTROL.RATE500K:
+                nRate = 500000;
+                break;
+            case FDC.REG_CONTROL.RATE300K:
+                nRate = 300000;
+                break;
+            case FDC.REG_CONTROL.RATE250K:
+                nRate = 250000;
+                break;
+            default:
+                nRate = 1000000;            // RATEUNUSED on the MODEL_5170, but 1Mbps on later (2.88M) controllers
+                break;
+            }
+        }
+        return nRate >> 3;
     }
 
     /**

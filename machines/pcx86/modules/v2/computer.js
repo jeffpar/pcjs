@@ -7,8 +7,8 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
-import Busx86 from "./bus.js";
-import FPUx86 from "./fpux86.js";
+import BusX86 from "./bus.js";
+import FPUX86 from "./fpux86.js";
 import MESSAGE from "./message.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
@@ -141,10 +141,10 @@ export default class Computer extends Component {
          * Find the appropriate CPU (and Debugger and Control Panel, if any)
          *
          * CLOSURE COMPILER TIP: To override the type of a right-hand expression (as we need to do here,
-         * where we know getComponentByType() will only return an CPUx86 object or null), wrap the expression
+         * where we know getComponentByType() will only return an CPUX86 object or null), wrap the expression
          * in parentheses.  I never knew this until I stumbled across it in "Closure: The Definitive Guide".
          */
-        this.cpu = /** @type {CPUx86} */ (Component.getComponentByType("CPU", this.id));
+        this.cpu = /** @type {CPUX86} */ (Component.getComponentByType("CPU", this.id));
         if (!this.cpu) {
             Component.error("Unable to find CPU component");
             return;
@@ -154,10 +154,10 @@ export default class Computer extends Component {
          * We now record whether or not the machine was originally configured with an FPU (this.fpu),
          * but even when not, we still initialize an FPU, so that the machine can be dynamically reconfigured.
          */
-        this.fpu = /** @type {FPUx86} */ (Component.getComponentByType("FPU", this.id));
-        if (!this.fpu) new FPUx86({'id': this.idMachine + ".fpu"});
+        this.fpu = /** @type {FPUX86} */ (Component.getComponentByType("FPU", this.id));
+        if (!this.fpu) new FPUX86({'id': this.idMachine + ".fpu"});
 
-        this.dbg = /** @type {Debuggerx86} */ (Component.getComponentByType("Debugger", this.id));
+        this.dbg = /** @type {DebuggerX86} */ (Component.getComponentByType("Debugger", this.id));
 
         /**
          * Enumerate all the Video components for diagnostic displays, focus changes, and updateStatus() calls.
@@ -170,7 +170,7 @@ export default class Computer extends Component {
         /**
          * Initialize the Bus component
          */
-        this.bus = new Busx86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
+        this.bus = new BusX86({'id': this.idMachine + '.bus', 'busWidth': this.nBusWidth}, this.cpu, this.dbg);
 
         /**
          * Iterate through all the components and override their notice() and print() methods
@@ -197,6 +197,7 @@ export default class Computer extends Component {
         }
 
         this.cDiagnosticScreens = 0;
+        this.fShowDiagnostics = false;
         if (!this.controlPanel && this.nDiagnostics) {
             this.enableDiagnostics();
         }
@@ -430,13 +431,17 @@ export default class Computer extends Component {
     /**
      * outputDiagnostics(sMessage, bitsMessage)
      *
+     * Messages go to the Video textarea overlay whenever there's no Control Panel (which has its own textarea),
+     * even after the startup display has been hidden, so that toggleDiagnostics() can show all of them.  While
+     * the overlay is hidden after startup, all its text must remain selected (see Keyboard.start()).
+     *
      * @this {Computer}
      * @param {string} sMessage
      * @param {number} [bitsMessage]
      */
     outputDiagnostics(sMessage, bitsMessage = 0)
     {
-        if (this.cDiagnosticScreens) {
+        if (this.cDiagnosticScreens || !this.controlPanel) {
             for (let i = 0; i < this.aVideo.length; i++) {
                 let video = this.aVideo[i];
                 if (video) {
@@ -447,8 +452,38 @@ export default class Computer extends Component {
                         } else {
                             Component.appendControl(control, sMessage);
                         }
+                        if (!this.cDiagnosticScreens && !this.fShowDiagnostics) {
+                            control.setSelectionRange(0, control.value.length);
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * toggleDiagnostics()
+     *
+     * Shows or hides the Video textarea overlay after startup (the Keyboard calls this for CTRL-ALT-SLASH), so that
+     * the machine's messages can be reviewed.  The overlay still receives keyboard and mouse events while it's shown,
+     * so the machine keeps running as usual.  While it's shown, nothing is selected (so the text isn't highlighted)
+     * and its caret is transparent; while it's hidden, all its text is selected again (see Keyboard.start()).
+     *
+     * @this {Computer}
+     */
+    toggleDiagnostics()
+    {
+        if (this.cDiagnosticScreens || this.controlPanel) return;   // the startup display is still up, or there's a Control Panel
+        this.fShowDiagnostics = !this.fShowDiagnostics;
+        for (let i = 0; i < this.aVideo.length; i++) {
+            let video = this.aVideo[i];
+            let control = video && video.getTextArea();
+            if (control) {
+                let len = control.value.length;
+                control.style.opacity = this.fShowDiagnostics? "1" : "0";
+                control.style['caretColor'] = this.fShowDiagnostics? "transparent" : "";
+                control.setSelectionRange(this.fShowDiagnostics? len : 0, len);
+                control.scrollTop = control.scrollHeight;
             }
         }
     }
@@ -1744,11 +1779,11 @@ export default class Computer extends Component {
         else if (globals.browser) {
             /**
              * A machine with no video (eg, a PC whose only console is a terminal on a serial port) gives focus
-             * to whatever its serial ports are connected to instead.
+             * to whatever its first connected serial port is connected to instead.
              */
             let serial = null;
             while ((serial = /** @type {SerialPort} */ (this.getMachineComponent("SerialPort", serial || false)))) {
-                serial.setFocus(fScroll);
+                if (serial.setFocus(fScroll)) break;
             }
         }
     }
@@ -1766,7 +1801,7 @@ export default class Computer extends Component {
      * neither.  In theory, there could be BOTH, but that would be unusual.
      *
      * TODO: Consider alternate approaches to these largely register-oriented display updates.  Ordinarily, we like to
-     * separate logic from presentation, and currently the CPUx86 contains both, since it's the component that intimately
+     * separate logic from presentation, and currently the CPUX86 contains both, since it's the component that intimately
      * knows the names, number, sizes, etc, of all the active registers.  The Panel component is the logical candidate,
      * but Panel is an optional component; generally, only machines that include Debugger also include Panel.
      *

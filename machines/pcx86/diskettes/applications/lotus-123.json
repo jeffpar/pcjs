@@ -1,0 +1,69 @@
+{
+	"app": {
+		"@title": "Applications",
+		"lotus": {
+			"123": {
+				"@title": "1-2-3",
+				"@versions": {
+					"1a": {
+						"@title": "1-2-3 1A",
+						"@media": [
+							{
+								"@title": "Lotus 1-2-3 1A (1-System)",
+								"@diskette": "123-1A-DISK1-SYSTEM-PATCHED.json",
+								"@format": "PC320K"
+							},
+							{
+								"@title": "Lotus 1-2-3 1A (2-Utility)",
+								"@diskette": "123-1A-DISK2-UTILITY.json",
+								"@format": "PC320K"
+							},
+							{
+								"@title": "Lotus 1-2-3 1A (3-Graph)",
+								"@diskette": "123-1A-DISK3-GRAPH.json",
+								"@format": "PC320K"
+							},
+							{
+								"@title": "Lotus 1-2-3 1A (4-Tutorial)",
+								"@diskette": "123-1A-DISK4-TUTORIAL.json",
+								"@format": "PC320K"
+							}
+						]
+					},
+					"1aa": {
+						"@title": "1-2-3 1A*",
+						"@media": [
+							{
+								"@title": "Lotus 1-2-3 1A* (1-System)",
+								"@diskette": "123-1AA-DISK1-SYSTEM-PATCHED.json",
+								"@format": "PC320K",
+								"@kryoflux": true
+							},
+							{
+								"@title": "Lotus 1-2-3 1A* (2-Utility)",
+								"@diskette": "123-1AA-DISK2-UTILITY.json",
+								"@format": "PC320K",
+								"@kryoflux": true
+							},
+							{
+								"@title": "Lotus 1-2-3 1A* (3-Graph)",
+								"@diskette": "123-1AA-DISK3-GRAPH.json",
+								"@format": "PC320K",
+								"@kryoflux": true
+							},
+							{
+								"@title": "Lotus 1-2-3 1A* (4-Tutorial)",
+								"@diskette": "123-1AA-DISK4-TUTORIAL.json",
+								"@format": "PC320K",
+								"@kryoflux": true
+							}
+						],
+						"@source": "https://winworldpc.com/product/lotus-1-2-3/1x"
+					}
+				}
+			},
+			"@title": "Lotus"
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

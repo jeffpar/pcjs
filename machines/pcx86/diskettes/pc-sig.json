@@ -1,0 +1,224 @@
+{
+	"@menus": {
+		"Disks 0001-0099": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK00*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK00"
+		},
+		"Disks 0100-0199": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK01*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK01"
+		},
+		"Disks 0200-0299": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK02*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK02"
+		},
+		"Disks 0300-0399": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK03*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK03"
+		},
+		"Disks 0400-0499": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK04*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK04"
+		},
+		"Disks 0500-0599": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK05*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK05"
+		},
+		"Disks 0600-0699": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK06*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK06"
+		},
+		"Disks 0700-0799": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK07*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK07"
+		},
+		"Disks 0800-0899": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK08*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK08"
+		},
+		"Disks 0900-0999": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/0001-0999/DISK09*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/0001-0999/DISK09"
+		},
+		"Disks 1000-1099": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK10*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK10"
+		},
+		"Disks 1100-1199": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK11*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK11"
+		},
+		"Disks 1200-1299": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK12*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK12"
+		},
+		"Disks 1300-1399": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK13*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK13"
+		},
+		"Disks 1400-1499": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK14*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK14"
+		},
+		"Disks 1500-1599": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK15*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK15"
+		},
+		"Disks 1600-1699": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK16*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK16"
+		},
+		"Disks 1700-1799": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK17*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK17"
+		},
+		"Disks 1800-1899": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK18*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK18"
+		},
+		"Disks 1900-1999": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/1000-1999/DISK19*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/1000-1999/DISK19"
+		},
+		"Disks 2000-2099": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK20*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK20"
+		},
+		"Disks 2100-2199": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK21*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK21"
+		},
+		"Disks 2200-2299": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK22*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK22"
+		},
+		"Disks 2300-2399": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK23*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK23"
+		},
+		"Disks 2400-2499": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK24*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK24"
+		},
+		"Disks 2500-2599": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK25*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK25"
+		},
+		"Disks 2600-2699": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK26*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK26"
+		},
+		"Disks 2700-2799": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK27*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK27"
+		},
+		"Disks 2800-2899": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK28*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK28"
+		},
+		"Disks 2900-2999": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/2000-2999/DISK29*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/2000-2999/DISK29"
+		},
+		"Disks 3000-3099": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK30*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK30"
+		},
+		"Disks 3100-3199": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK31*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK31"
+		},
+		"Disks 3200-3299": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK32*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK32"
+		},
+		"Disks 3300-3399": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK33*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK33"
+		},
+		"Disks 3400-3499": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK34*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK34"
+		},
+		"Disks 3500-3599": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK35*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK35"
+		},
+		"Disks 3600-3699": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK36*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK36"
+		},
+		"Disks 3700-3799": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK37*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK37"
+		},
+		"Disks 3800-3899": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK38*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK38"
+		},
+		"Disks 3900-3999": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/3000-3999/DISK39*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/3000-3999/DISK39"
+		},
+		"Disks 4001-4099": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/4000-4999/DISK40*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/4000-4999/DISK40"
+		},
+		"Disks 4100-4199": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/4000-4999/DISK41*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/4000-4999/DISK41"
+		},
+		"Disks 4200-4293": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/4000-4999/DISK42*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/4000-4999/DISK42"
+		},
+		"Disks 4302-4313": {
+			"@menu": "/disks/pcsigdisks/pcx86/diskettes.json",
+			"@select": "sw/misc/pcsig/4000-4999/DISK43*",
+			"@prefix": "/disks/pcsigdisks/pcx86/sw/misc/pcsig/4000-4999/DISK43"
+		}
+	}
+}

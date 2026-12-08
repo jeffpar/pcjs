@@ -98,7 +98,7 @@ X86.helpSub64 = function(r64Dst, r64Src)
 /**
  * helpDECreg(w)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} w
  * @returns {number}
  */
@@ -117,7 +117,7 @@ X86.helpDECreg = function(w)
  *
  * Refer to: http://lxr.linux.no/linux+v2.6.22/lib/div64.c
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dstLo (low 32-bit portion of dividend)
  * @param {number} dstHi (high 32-bit portion of dividend)
  * @param {number} src (32-bit divisor)
@@ -163,7 +163,7 @@ X86.helpDIV32 = function(dstLo, dstHi, src)
  *
  * Refer to: http://lxr.linux.no/linux+v2.6.22/lib/div64.c
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dstLo (low 32-bit portion of dividend)
  * @param {number} dstHi (high 32-bit portion of dividend)
  * @param {number} src (32-bit divisor)
@@ -202,7 +202,7 @@ X86.helpIDIV32 = function(dstLo, dstHi, src)
 /**
  * helpINCreg(w)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} w
  * @returns {number}
  */
@@ -219,7 +219,7 @@ X86.helpINCreg = function(w)
  *
  * This is called by an 80386 control instruction (ie, MOV CR0,reg).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} l
  */
 X86.helpLoadCR0 = function(l)
@@ -242,7 +242,7 @@ X86.helpLoadCR0 = function(l)
  *
  * This is called by an 80386 control instruction (ie, MOV CR3,reg) or an 80386 task switch.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} l
  */
 X86.helpLoadCR3 = function(l)
@@ -259,7 +259,7 @@ X86.helpLoadCR3 = function(l)
 /**
  * helpSETcc()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {function(number,number)} fnSet
  */
 X86.helpSETcc = function(fnSet)
@@ -272,7 +272,7 @@ X86.helpSETcc = function(fnSet)
 /**
  * helpSHLDw(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count (0-31)
@@ -295,7 +295,7 @@ X86.helpSHLDw = function(dst, src, count)
 /**
  * helpSHLDd(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count
@@ -314,7 +314,7 @@ X86.helpSHLDd = function(dst, src, count)
 /**
  * helpSHRDw(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count (0-31)
@@ -337,7 +337,7 @@ X86.helpSHRDw = function(dst, src, count)
 /**
  * helpSHRDd(dst, src, count)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} dst
  * @param {number} src
  * @param {number} count
@@ -356,7 +356,7 @@ X86.helpSHRDd = function(dst, src, count)
 /**
  * helpSRC1()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRC1 = function()
@@ -368,7 +368,7 @@ X86.helpSRC1 = function()
 /**
  * helpSRCCL()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRCCL = function()
@@ -381,7 +381,7 @@ X86.helpSRCCL = function()
 /**
  * helpSRCByte()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number}
  */
 X86.helpSRCByte = function()
@@ -394,7 +394,7 @@ X86.helpSRCByte = function()
 /**
  * helpSRCNone()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number|null}
  */
 X86.helpSRCNone = function()
@@ -409,7 +409,7 @@ X86.helpSRCNone = function()
  * calculation.  So opPOPmw() does the pop, saves the popped value in regXX, and this passes src function
  * to the EA worker.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @returns {number} regXX
  */
 X86.helpSRCxx = function()
@@ -432,7 +432,7 @@ X86.helpSRCxx = function()
  * those pushes AND eliminate the need for pushData().  Unfortunately, load() is also used by loadIDT(), and loadIDT()
  * has different requirements (eg, pushing flags first), so it's not a trivial change.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} off
  * @param {number} sel
  */
@@ -448,7 +448,14 @@ X86.helpCALLF = function(off, sel)
     this.opLSP = this.regLSP;
     let oldIP = this.getIP();
     let oldSize = (I386? this.sizeData : 2);
+    this.segCS.sizeGate = 0;
     if (this.setCSIP(off, sel, true) != null) {
+        /**
+         * A call through a call gate pushes a return address the size of the gate, whatever the operand size
+         * of the CALL (eg, OS/2 2.0's 16-bit device drivers call DevHlp through an 80386 call gate, and DevHlp
+         * returns with a 32-bit RETF).
+         */
+        if (this.segCS.sizeGate) oldSize = this.segCS.sizeGate;
         /**
          * When the OPERAND size is 32 bits, the 80386 will decrement the stack pointer by 4, write the selector
          * into the 2 lower bytes, and leave the 2 upper bytes untouched; at least, that's the case for all other
@@ -468,7 +475,7 @@ X86.helpCALLF = function(off, sel)
  * how to load GDT and LDT descriptors, whereas interrupts must use setCS.loadIDT(), which deals exclusively
  * with IDT descriptors.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number|null} [nError]
  * @param {number} [nBytes] (size of opcode, if any)
@@ -483,11 +490,6 @@ X86.helpINT = function(nIDT, nError, nBytes = 0, nCycles = 0)
     let oldPS = this.getPS();
     let oldCS = this.getCS();
     let oldIP = this.getIP();
-    if (nIDT == 0x13 && this.model <= X86.MODEL_8088) {
-        if (DEBUGGER && this.dbg && this.regEAX == 0x0201 && this.regEBX == 0x7C00 && this.segES.sel == 0) {
-            this.setShort(0x52D, 0x4442);       // on 8088 boot up, set a special "BD" boot indicator in low memory
-        }
-    }
     let addr = this.segCS.loadIDT(nIDT, nBytes);
     if (addr !== X86.ADDR_INVALID) {
         /**
@@ -511,7 +513,7 @@ X86.helpINT = function(nIDT, nError, nBytes = 0, nCycles = 0)
 /**
  * helpIRET()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.helpIRET = function()
 {
@@ -526,7 +528,7 @@ X86.helpIRET = function()
          * Fortunately, X86.TSS286.PREV_TSS and X86.TSS386.PREV_TSS refer to the same TSS offset.
          * TODO: Update switchTS() to assess a cycle cost; currently, all we assess is what's shown above.
          */
-        let sel = this.getShort(addrNew + X86.TSS286.PREV_TSS);
+        let sel = this.accessSys(this.getShort, addrNew + X86.TSS286.PREV_TSS);
         this.segCS.switchTSS(sel, false);
     }
     else {
@@ -613,7 +615,7 @@ X86.helpIRET = function()
  * we may have switched to; setCSIP() returns true if a stack switch occurred, false if not, and null
  * if an error occurred.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} n
  */
 X86.helpRETF = function(n)
@@ -660,7 +662,7 @@ X86.helpRETF = function(n)
 /**
  * helpDIVOverflow()
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  */
 X86.helpDIVOverflow = function()
 {
@@ -686,7 +688,7 @@ X86.helpDIVOverflow = function()
  * Helper to dispatch external interrupts.  nCycles defaults to 11 for the 8086/8088
  * if no alternate value is specified.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number} [nCycles] (number of cycles in addition to the default of nOpCyclesInt)
  */
@@ -701,7 +703,7 @@ X86.helpInterrupt = function(nIDT, nCycles = 11)
  *
  * Helper to dispatch traps (ie, exceptions that occur AFTER the instruction, with NO error code)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nIDT
  * @param {number} [nBytes] (size of opcode, of any)
  * @param {number} [nCycles] (number of cycles in addition to the default of nOpCyclesInt)
@@ -717,7 +719,7 @@ X86.helpTrap = function(nIDT, nBytes, nCycles)
  *
  * Helper to dispatch faults (ie, exceptions that occur DURING an instruction and MAY generate an error code)
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nFault
  * @param {number|null} [nError] (if omitted, no error code will be pushed)
  * @param {number} [nCycles] cycle count to pass through to helpINT(), if any
@@ -877,7 +879,7 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
  *
  * Helper to dispatch page faults.
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} addr
  * @param {boolean} fPresent
  * @param {boolean} fWrite
@@ -901,9 +903,10 @@ X86.helpPageFault = function(addr, fPresent, fWrite)
  * At the moment, the only Debugger control you have over fault interception is setting MESSAGE.FAULT, which
  * will display faults as they occur, and MESSAGE.HALT, which will halt after any Debugger message, including
  * MESSAGE.FAULT.  If you want execution to continue after halting, clear MESSAGE.FAULT and/or MESSAGE.HALT,
- * or single-step over the offending instruction, which will allow the fault to be dispatched.
+ * or single-step over the offending instruction, which will allow the fault to be dispatched.  The Debugger
+ * displays each FAULT message only once, until its output is cleared (see DebuggerX86.message()).
  *
- * @this {CPUx86}
+ * @this {CPUX86}
  * @param {number} nFault
  * @param {number|null} [nError] (if omitted, no error code will be reported)
  * @param {boolean} [fHalt] (true to halt the CPU, false to not, undefined if "it depends")
@@ -1027,8 +1030,8 @@ X86.helpCheckFault = function(nFault, nError, fHalt)
  *
  * Helper to zero a segment register whenever transitioning to a less privileged (numerically higher) level.
  *
- * @this {CPUx86}
- * @param {Segx86} seg
+ * @this {CPUX86}
+ * @param {SegX86} seg
  */
 X86.zeroSeg = function(seg)
 {

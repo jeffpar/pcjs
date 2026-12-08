@@ -42,7 +42,7 @@ export default class CPU extends Component {
      *
      * The CPU class supports the following (parmsCPU) properties:
      *
-     *      cycles: the machine's base cycles per second; the CPUx86 constructor will provide us with a default
+     *      cycles: the machine's base cycles per second; the CPUX86 constructor will provide us with a default
      *      (based on the CPU model) to use as a fallback.
      *
      *      multiplier: base cycle multiplier; default is 1.
@@ -61,7 +61,7 @@ export default class CPU extends Component {
      * This component is primarily responsible for interfacing the CPU with the outside world (eg, Panel and Debugger
      * components), and managing overall CPU operation.
      *
-     * It is extended by the CPUx86 component, where all the x86-specific logic resides.
+     * It is extended by the CPUX86 component, where all the x86-specific logic resides.
      *
      * @this {CPU}
      * @param {Object} parmsCPU
@@ -88,6 +88,12 @@ export default class CPU extends Component {
         this.nBaseMultiplier = this.nCurrentMultiplier = this.nTargetMultiplier = nMultiplier;
         this.mhzBase = Math.round(this.nBaseCyclesPerSecond / 10000) / 100;
         this.mhzCurrent = this.mhzTarget = this.mhzBase * this.nTargetMultiplier;
+
+        /**
+         * A machine can have more than one "setSpeed" control (eg, the CPU's own button and the Debugger
+         * Panel's), so we record all of them, and setSpeed() updates every one.
+         */
+        this.aSpeedControls = [];
 
         /**
          * We add a number of flags to those initialized by Component.
@@ -227,9 +233,9 @@ export default class CPU extends Component {
      *
      * @this {CPU}
      * @param {Computer} cmp
-     * @param {Busx86} bus
+     * @param {BusX86} bus
      * @param {CPU} cpu
-     * @param {Debuggerx86} dbg
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -271,7 +277,7 @@ export default class CPU extends Component {
     /**
      * reset()
      *
-     * This is a placeholder for reset (overridden by the CPUx86 component).
+     * This is a placeholder for reset (overridden by the CPUX86 component).
      *
      * @this {CPU}
      */
@@ -282,7 +288,7 @@ export default class CPU extends Component {
     /**
      * save(fRunning)
      *
-     * This is a placeholder for save support (overridden by the CPUx86 component).
+     * This is a placeholder for save support (overridden by the CPUX86 component).
      *
      * @this {CPU}
      * @param {boolean} [fRunning]
@@ -296,7 +302,7 @@ export default class CPU extends Component {
     /**
      * restore(data)
      *
-     * This is a placeholder for restore support (overridden by the CPUx86 component).
+     * This is a placeholder for restore support (overridden by the CPUX86 component).
      *
      * @this {CPU}
      * @param {Object} data
@@ -414,7 +420,7 @@ export default class CPU extends Component {
     /**
      * getChecksum()
      *
-     * This will be implemented by the CPUx86 component.
+     * This will be implemented by the CPUX86 component.
      *
      * @this {CPU}
      * @returns {number} a 32-bit summation of key elements of the current CPU state (used by the CPU checksum code)
@@ -590,7 +596,7 @@ export default class CPU extends Component {
             break;
 
         case "setSpeed":
-            this.bindings[sBinding] = control;
+            this.aSpeedControls.push(control);
             control.onclick = function onClickSetSpeed() {
                 cpu.setSpeed(cpu.nTargetMultiplier << 1, true);
             };
@@ -819,8 +825,7 @@ export default class CPU extends Component {
             if (this.mhzTarget != mhzTarget) {
                 this.mhzTarget = mhzTarget;
                 let sSpeed = this.getSpeedTarget();
-                let controlSpeed = this.bindings["setSpeed"];
-                if (controlSpeed) controlSpeed.textContent = sSpeed;
+                for (let control of this.aSpeedControls) control.textContent = sSpeed;
                 this.printf(MESSAGE.NONE, "target speed: %s\n", sSpeed);
             }
             if (fUpdateFocus && this.cmp) this.cmp.updateFocus();
@@ -1402,7 +1407,7 @@ export default class CPU extends Component {
     /**
      * stepCPU(nMinCycles)
      *
-     * This will be implemented by the CPUx86 component.
+     * This will be implemented by the CPUX86 component.
      *
      * @this {CPU}
      * @param {number} nMinCycles (0 implies a single-step, and therefore breakpoints should be ignored)

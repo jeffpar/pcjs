@@ -16,10 +16,10 @@ import Format from "./format.js";
 import Struct from "./struct.js";
 
 /**
- * Instead of importing CPUx86 from /machines/pcx86/modules/v3/cpux86.js,
+ * Instead of importing CPUX86 from /machines/pcx86/modules/v3/cpux86.js,
  * we'll define the handful of constants we need here.
  */
-const CPUx86 = {
+const CPUX86 = {
     OPCODE: {
         JMP:    0xE9,   // 2-byte displacement
         JMPS:   0xEB,   // 1-byte displacement
@@ -507,7 +507,7 @@ export class DiskInfo {
      * to make both HIDDENSECS and LARGESECS 4-byte values, which meant that LARGESECS had to move from 0x01E to 0x020.
      */
     static BPB = {
-        OPCODE:         0x000,      // 1 byte for an x86 JMP opcode, followed by a 1 or 2-byte offset (or CPUx86.OPCODE.CLD for BASIC-DOS boot sectors)
+        OPCODE:         0x000,      // 1 byte for an x86 JMP opcode, followed by a 1 or 2-byte offset (or CPUX86.OPCODE.CLD for BASIC-DOS boot sectors)
         BEGIN:          0x003,      //
         OEM:            0x003,      // 8 bytes (eg, "IBM  2.0")
         SECBYTES:       0x00B,      // 2 bytes: bytes per sector (eg, 0x200 or 512)
@@ -1096,7 +1096,7 @@ export class DiskInfo {
          */
         let fBPBExists = false, bMediaIDBPB = 0;
 
-        if ((bByte0 == CPUx86.OPCODE.JMP || bByte0 == CPUx86.OPCODE.JMPS || bByte0 == CPUx86.OPCODE.CLD) && cbSectorBPB >= 128 && (cbSectorBPB & (cbSectorBPB - 1)) == 0) {
+        if ((bByte0 == CPUX86.OPCODE.JMP || bByte0 == CPUX86.OPCODE.JMPS || bByte0 == CPUX86.OPCODE.CLD) && cbSectorBPB >= 128 && (cbSectorBPB & (cbSectorBPB - 1)) == 0) {
 
             let nHeadsBPB = dbDisk.readUInt16LE(offBootSector + DiskInfo.BPB.DRIVEHEADS);
             let nSectorsPerTrackBPB = dbDisk.readUInt16LE(offBootSector + DiskInfo.BPB.TRACKSECS);

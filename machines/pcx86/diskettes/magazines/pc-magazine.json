@@ -1,0 +1,14 @@
+{
+	"@menus": {
+		"Volume 6 (1987)": "pc-magazine/volume-06.json",
+		"Volume 7 (1988)": "pc-magazine/volume-07.json",
+		"Volume 8 (1989)": "pc-magazine/volume-08.json",
+		"Volume 9 (1990)": "pc-magazine/volume-09.json",
+		"Volume 10 (1991)": "pc-magazine/volume-10.json",
+		"Volume 11 (1992)": "pc-magazine/volume-11.json",
+		"Volume 12 (1993)": "pc-magazine/volume-12.json",
+		"Volume 13 (1994)": "pc-magazine/volume-13.json",
+		"Volume 14 (1995)": "pc-magazine/volume-14.json",
+		"Miscellaneous": "pc-magazine/misc.json"
+	}
+}

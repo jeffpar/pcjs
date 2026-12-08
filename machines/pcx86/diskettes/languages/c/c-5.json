@@ -1,0 +1,124 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"microsoft": {
+			"@title": "Microsoft",
+			"c": {
+				"@title": "C",
+				"@versions": {
+					"5.00": {
+						"@title": "Microsoft C Compiler 5.00",
+						"@media": [
+							{
+								"@title": "MS C 5.00 (SETUP)",
+								"@diskette": "MSC500-DISK1-SETUP.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (COMPILER)",
+								"@diskette": "MSC500-DISK2-COMPILER.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (UTILITY1)",
+								"@diskette": "MSC500-DISK3-UTILITY1.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (INCLIBS)",
+								"@diskette": "MSC500-DISK4-INCLIBS.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (LIBMC)",
+								"@diskette": "MSC500-DISK5-LIBMC.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (LIBL)",
+								"@diskette": "MSC500-DISK6-LIBL.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (CODEVIEW)",
+								"@diskette": "MSC500-DISK7-CODEVIEW.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (QUICKC)",
+								"@diskette": "MSC500-DISK8-QUICKC.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							},
+							{
+								"@title": "MS C 5.00 (UTILITY2)",
+								"@diskette": "MSC500-DISK9-UTILITY2.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-c-c/5x"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "MS C 5.0 User's Guide (1987 PRE)",
+								"@file": "MSC50-USERGUIDE-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBfaLiJ-xzV75I_qw?e=QohYIb",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-ug-pre-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 User's Guide (1987 PRE UPD)",
+								"@file": "MSC50-UG-LR-PRE-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB0GJAPrVz_cZ7CAA?e=n2c3hG",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-ug-lr-pre-upd-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 User's Guide (1987)",
+								"@file": "MSC50-USERGUIDE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB5iaYUjobUab38cg?e=wIMD34",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-ug-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 Language Reference (1987 PRE)",
+								"@file": "MSC50-LANGREF-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heB1ZSfSgAzKkJE44w?e=DXAADz",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-lr-pre-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 Run-Time Library Reference (1987 PRE)",
+								"@file": "MSC50-RTL-PRE-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBgLW-dwbFUOrnmvg?e=CkwBGO",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-rtl-pre-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 Run-Time Library Reference (1987 PRE UPD)",
+								"@file": "MSC50-RTL-PRE-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBvuqj2ATEdvqx9IQ?e=krdcbO",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-rtl-pre-upd-1987.pdf"
+							},
+							{
+								"@title": "MS C 5.0 Run-Time Library Reference for OS/2 (1987 UPD)",
+								"@file": "MSC50-RTL-OS2-UPD-1987.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9heBz9FKds8vVT21KEw?e=yTBRjV",
+								"@cover": "jpg",
+								"@source": "http://www.os2museum.com/files/docs/os210sdk/ms-c-5.0-rtl-os2-upd-1987.pdf"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

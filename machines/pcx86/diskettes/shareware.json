@@ -1,0 +1,312 @@
+{
+	"sw": {
+		"@title": "Shareware",
+		"books": {
+			"@title": "Books",
+			"@versions": {
+				"dos_internals": {
+					"@title": "DOS Internals (1994)",
+					"@media": [
+						{
+							"@diskette": "DOS-INTERN.json",
+							"@format": "PC1200K"
+						}
+					],
+					"@documents": []
+				},
+				"graphics_for_the_ibm_pc": {
+					"@title": "Graphics for the IBM PC",
+					"@media": [
+						{
+							"@diskette": "BASIC-GRAPHICS.json",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "Graphics for the IBM PC (1984)",
+							"@file": "Graphics_for_the_IBM_PC-1984.pdf",
+							"@link": "/software/pcx86/sw/books/graphics_for_the_ibm_pc/",
+							"@doclink": "https://archive.org/details/graphics-for-the-ibm-pc-1984",
+							"@cover": "/documents/books/programming/covers/Graphics_for_the_IBM_PC-1984.jpg",
+							"@source": "PCjs",
+							"tags": "graphics"
+						}
+					]
+				},
+				"inside_the_ibm_pc": {
+					"@title": "Inside the IBM PC",
+					"@media": [
+						{
+							"@title": "Inside the IBM PC (Disk 1)",
+							"@diskette": "INSIDE-THE-IBM-PC-1A.json",
+							"@kryoflux": true
+						},
+						{
+							"@title": "Inside the IBM PC (Disk 2)",
+							"@diskette": "INSIDE-THE-IBM-PC-1B.json",
+							"@kryoflux": true
+						},
+						{
+							"@title": "Inside the IBM PC (Disk 3)",
+							"@diskette": "INSIDE-THE-IBM-PC-2A.json"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "Inside the IBM PC (1983)",
+							"@file": "Inside_the_IBM_PC-1983.pdf",
+							"@link": "/software/pcx86/sw/books/inside_the_ibm_pc/",
+							"@doclink": "https://1drv.ms/b/s!ArcO_mFRe1Z9heNXH482S8MFYjo4LQ?e=URcAbM",
+							"@embed": "https://onedrive.live.com/embed?cid=7D567B5161FE0EB7&resid=7D567B5161FE0EB7%2194679&authkey=ABB7WIsESPdRXgY&em=2",
+							"@cover": "/documents/books/programming/covers/Inside_the_IBM_PC-1983.jpg",
+							"@source": "PCjs",
+							"tags": "norton"
+						}
+					]
+				},
+				"unauthorized_windows_95": {
+					"@title": "Unauthorized Windows 95",
+					"@media": [
+						{
+							"@title": "Unauthorized Windows 95 (BIN)",
+							"@diskette": "UNAUTH_W95B.json",
+							"@format": "PC1440K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "Unauthorized Windows 95 (SRC)",
+							"@diskette": "UNAUTH_W95S.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "Unauthorized Windows 95 (1995)",
+							"@file": "Unauthorized_Windows_95.pdf",
+							"@link": "/software/pcx86/sw/books/unauthorized_windows_95/",
+							"@cover": "/documents/books/programming/covers/Unauthorized_Windows_95.jpg",
+							"@source": "",
+							"tags": "windows"
+						}
+					]
+				},
+				"undocumented_dos": {
+					"@title": "Undocumented DOS",
+					"@media": [
+						{
+							"@title": "Undocumented DOS (Disk 1)",
+							"@diskette": "UNDOC_DOS-DISK1.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Undocumented DOS (Disk 2)",
+							"@diskette": "UNDOC_DOS-DISK2.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Undocumented DOS (2nd Ed. BIN)",
+							"@diskette": "UNDOC_DOS-2ED-BIN.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						},
+						{
+							"@title": "Undocumented DOS (2nd Ed. SRC)",
+							"@diskette": "UNDOC_DOS-2ED-SRC.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "Undocumented DOS (2nd Edition)",
+							"@file": "Undocumented_DOS--Second_Edition.pdf",
+							"@link": "/software/pcx86/sw/books/undocumented_dos/",
+							"@cover": "/documents/books/programming/covers/Undocumented_DOS--Second_Edition.jpg",
+							"@source": "",
+							"tags": "dos"
+						}
+					]
+				},
+				"undocumented_pc": {
+					"@title": "The Undocumented PC",
+					"@media": [
+						{
+							"@title": "Undocumented PC",
+							"@diskette": "UNDOC_PC.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					],
+					"@documents": [
+						{
+							"@title": "The Undocumented PC (2nd Edition)",
+							"@file": "The_Undocumented_PC--Second_Edition.pdf",
+							"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqB2ir5cexJmwbxuTA?e=ucWAij",
+							"@cover": "/documents/books/programming/covers/The_Undocumented_PC--Second_Edition.jpg",
+							"@source": "PCjs"
+						}
+					]
+				},
+				"undocumented_windows": {
+					"@title": "Undocumented Windows",
+					"@media": [
+						{
+							"@title": "Undocumented Windows",
+							"@diskette": "UNDOC_WIN.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					]
+				}
+			}
+		},
+		"misc": {
+			"@title": "Miscellaneous",
+			"@versions": {
+				"bbs": {
+					"@title": "BBS Collections",
+					"@media": [
+						{
+							"@title": "BBS ZIP Banners",
+							"@diskette": "ZIP-BANNERS.json",
+							"@format": "PC1440K",
+							"@source": "https://archive.org/details/ibm-wgam-wbiz-collection"
+						}
+					]
+				},
+				"pcug": {
+					"@title": "PC User Groups",
+					"@media": [
+						{
+							"@title": "PC User Group Disk #1001",
+							"@diskette": "PCUG1001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #1002",
+							"@diskette": "PCUG1002.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #1003",
+							"@diskette": "PCUG1003.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #2001",
+							"@diskette": "PCUG2001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #2002",
+							"@diskette": "PCUG2002.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #2003",
+							"@diskette": "PCUG2003.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #2501",
+							"@diskette": "PCUG2501.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #2502",
+							"@diskette": "PCUG2502.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #3001",
+							"@diskette": "PCUG3001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #3002",
+							"@diskette": "PCUG3002.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #3003",
+							"@diskette": "PCUG3003.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #3007",
+							"@diskette": "PCUG3007.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #4001",
+							"@diskette": "PCUG4001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #5001",
+							"@diskette": "PCUG5001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #5801",
+							"@diskette": "PCUG5801.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #5802",
+							"@diskette": "PCUG5802.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						},
+						{
+							"@title": "PC User Group Disk #6001",
+							"@diskette": "PCUG6001.json",
+							"@format": "PC360K",
+							"@source": "Phil Mayes"
+						}
+					]
+				},
+				"scbc": {
+					"@title": "Small Computer Book Club",
+					"@media": [
+						{
+							"@title": "Small Computer Book Club (1990)",
+							"@diskette": "SCBC-1990.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"unprot": {
+					"@title": "Unprotect Collection",
+					"@media": [
+						{
+							"@title": "Unprotect Files (UNPROT 1 & 2)",
+							"@diskette": "UNPROT-1-2.json",
+							"@format": "PC1200K",
+							"@archive": "folder"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

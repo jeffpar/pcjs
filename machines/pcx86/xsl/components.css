@@ -80,6 +80,20 @@
   height: auto;
   background-color: black;
 }
+/*
+ * Monitors that opt into a black border around their canvas (eg, the VT100).  Other monitors (eg, the Palm
+ * devices, whose monitors are positioned over a device image) are not affected.
+ */
+.pcjs-monitor-border {
+  padding: 4px; /* black border around the canvas */
+  box-sizing: border-box; /* the border is inside the 100% width, so the chassis never scrolls */
+}
+.pcjs-monitor-border .pcjs-surface {
+  display: block; /* no descender gap below the canvas, so the border stays even */
+}
+.pcjs-monitor-border:fullscreen, .pcx86-video-object.pcjs-screen:fullscreen {
+  padding: 0; /* full-screen canvases are sized to the whole viewport */
+}
 .pcjs-chassis-image .pcjs-monitor {
   position: absolute;
 }
@@ -116,6 +130,9 @@
 }
 .pcjs-control {
   float: left;
+}
+.pcx86-fdc .pcx86-control {
+  margin-right: 4px;
 }
 .pcjs-control-title {
   font-size: small;
@@ -159,6 +176,7 @@
   float: left;
   text-align: right;
   font-size: small;
+  line-height: 16px; /* the VT100 LEDs' height, which centers the capitals on them */
 }
 .pcjs-controls textarea {
   font-family: Monaco, monospace;
@@ -321,7 +339,7 @@
   float: left;
   width: 8px;
   height: 8px;
-  margin: 4px;
+  margin: 5px 4px 3px; /* 1px lower, centering it on its label's text */
   border: 1px solid black;
   text-align: center;
   vertical-align: middle;
@@ -369,6 +387,10 @@
   height: auto;
   position: relative;
   line-height: 0; /* this is just an attempt to eliminate the side-effects of any whitespace between inner DIVs */
+}
+.pcx86-video-object.pcjs-screen {
+  padding: 4px; /* black border around the canvas */
+  background-color: black;
 }
 .pcjs-overlay, .pcjs-screen textarea {
   position: absolute;

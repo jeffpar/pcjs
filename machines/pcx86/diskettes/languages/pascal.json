@@ -1,0 +1,437 @@
+{
+	"lang": {
+		"@title": "Languages",
+		"borland": {
+			"@title": "Borland",
+			"pascal": {
+				"@title": "Turbo Pascal",
+				"@versions": {
+					"2.00b": {
+						"@title": "Borland Turbo Pascal 2.00B",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 2.00B",
+								"@diskette": "TURBO-PASCAL-200B.json",
+								"@format": "PC160K"
+							}
+						]
+					},
+					"3.00b": {
+						"@title": "Borland Turbo Pascal 3.00B",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 3.00B",
+								"@diskette": "TURBO-PASCAL-300B.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.01a": {
+						"@title": "Borland Turbo Pascal 3.01A",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 3.01A",
+								"@diskette": "TURBO-PASCAL-301A-8087-BCD.json",
+								"@photo": "jpg",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.02a": {
+						"@title": "Borland Turbo Pascal 3.02A",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 3.02A",
+								"@diskette": "TURBO-PASCAL-302A.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"4.00": {
+						"@title": "Borland Turbo Pascal 4.00",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 4.00 (Disk 1)",
+								"@diskette": "TURBO-PASCAL-400-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 4.00 (Disk 2)",
+								"@diskette": "TURBO-PASCAL-400-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 4.00 (Disk 3)",
+								"@diskette": "TURBO-PASCAL-400-DISK3.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "Borland Turbo Pascal 5.00",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 5.00 (Disk 1)",
+								"@subtitle": "INSTALL",
+								"@diskette": "TURBO-PASCAL-500-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 5.00 (Disk 2)",
+								"@subtitle": "HELP/UTILITIES",
+								"@diskette": "TURBO-PASCAL-500-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 5.00 (Disk 3)",
+								"@subtitle": "BGI/DEMOS/DOC/TURBO3",
+								"@diskette": "TURBO-PASCAL-500-DISK3.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.50": {
+						"@title": "Borland Turbo Pascal 5.50",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 5.50 (INSTALL)",
+								"@diskette": "TURBO-PASCAL-550-INSTALL.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 5.50 (UTILITY)",
+								"@diskette": "TURBO-PASCAL-550-UTILITY.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 5.50 (BGI)",
+								"@diskette": "TURBO-PASCAL-550-BGI.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 5.50 (HELP)",
+								"@diskette": "TURBO-PASCAL-550-HELP.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"6.00": {
+						"@title": "Borland Turbo Pascal 6.00",
+						"@media": [
+							{
+								"@title": "Borland Turbo Pascal 6.00 (Disk 1)",
+								"@diskette": "TURBO-PASCAL-600-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 6.00 (Disk 2)",
+								"@diskette": "TURBO-PASCAL-600-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 6.00 (Disk 3)",
+								"@diskette": "TURBO-PASCAL-600-DISK3.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Borland Turbo Pascal 6.00 (Disk 4)",
+								"@diskette": "TURBO-PASCAL-600-DISK4.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"dresearch": {
+			"@title": "Digital Research",
+			"pascal": {
+				"@title": "Pascal/MT+",
+				"@versions": {
+					"3.11": {
+						"@title": "Pascal/MT+ 3.11",
+						"@media": [
+							{
+								"@title": "DR Pascal/MT+ 3.11 (Disk 1)",
+								"@diskette": "PASCALMT311-DISK1.json",
+								"@photo": "jpg",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "DR Pascal/MT+ 3.11 (Disk 2)",
+								"@diskette": "PASCALMT311-DISK2.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "DR Pascal/MT+ 3.11 (Disk 3)",
+								"@diskette": "PASCALMT311-DISK3.json",
+								"@format": "PC160K"
+							},
+							{
+								"@title": "DR Pascal/MT+ 3.11 (Disk 4)",
+								"@diskette": "PASCALMT311-DISK4.json",
+								"@format": "PC160K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "Pascal/MT+ Notices",
+								"@file": "PASCALMT-311-NOTICES.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFwfKz6L5KLLFOXnA?e=AZ6rJu",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "Pascal/MT+ Programmer's Guide",
+								"@file": "PASCALMT-311-PROGRAMMERS-GUIDE.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFzf2rfPk25Wvnkbg?e=YaU25Z",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "Pascal/MT+ Reference Manual",
+								"@file": "PASCALMT-311-REFERENCE-MANUAL.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFywvuwHRIOLy9fgA?e=6JWrqA",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					}
+				}
+			}
+		},
+		"ibm": {
+			"@title": "IBM",
+			"pascal": {
+				"@title": "Pascal",
+				"@versions": {
+					"1.00": {
+						"@title": "IBM Pascal Compiler 1.00",
+						"@media": [
+							{
+								"@title": "IBM Pascal 1.00 (Disk 1)",
+								"@diskette": "PASCAL100-DISK1.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "IBM Pascal 1.00 (Disk 2)",
+								"@diskette": "PASCAL100-DISK2.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "IBM Pascal 1.00 (Disk 3)",
+								"@diskette": "PASCAL100-DISK3.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							},
+							{
+								"@title": "IBM Pascal 1.00 (Combined)",
+								"@diskette": "PASCAL100-DISKS.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"microsoft": {
+			"@title": "Microsoft",
+			"pascal": {
+				"@title": "Pascal",
+				"compiler": {
+					"@title": "Compiler",
+					"@versions": {
+						"3.20": {
+							"@title": "Microsoft Pascal Compiler 3.20",
+							"@media": [
+								{
+									"@title": "MS Pascal 3.20 (Disk 1)",
+									"@diskette": "PASCAL320-DISK1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS Pascal 3.20 (Disk 2)",
+									"@diskette": "PASCAL320-DISK2.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"3.30": {
+							"@title": "Microsoft Pascal Compiler 3.30",
+							"@media": [
+								{
+									"@title": "MS Pascal 3.30 (Disk 1)",
+									"@diskette": "PASCAL330-DISK1.json",
+									"@format": "PC360K",
+									"@photo": "jpg"
+								},
+								{
+									"@title": "MS Pascal 3.30 (Disk 2)",
+									"@diskette": "PASCAL330-DISK2.json",
+									"@format": "PC360K",
+									"@photo": "jpg"
+								}
+							]
+						},
+						"3.31": {
+							"@title": "Microsoft Pascal Compiler 3.31",
+							"@media": [
+								{
+									"@title": "MS Pascal 3.31 (Disk 1)",
+									"@diskette": "PASCAL331-DISK1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS Pascal 3.31 (Disk 2)",
+									"@diskette": "PASCAL331-DISK2.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"4.00": {
+							"@title": "Microsoft Pascal Compiler 4.00",
+							"@media": [
+								{
+									"@title": "MS Pascal 4.00 (Disk 1)",
+									"@diskette": "PASCAL400-DISK1.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 2)",
+									"@diskette": "PASCAL400-DISK2.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 3)",
+									"@diskette": "PASCAL400-DISK3.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 4)",
+									"@diskette": "PASCAL400-DISK4.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 5)",
+									"@diskette": "PASCAL400-DISK5.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 6)",
+									"@diskette": "PASCAL400-DISK6.json",
+									"@format": "PC360K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 7)",
+									"@diskette": "PASCAL400-DISK7.json",
+									"@format": "PC320K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 8)",
+									"@diskette": "PASCAL400-DISK8.json",
+									"@format": "PC320K",
+									"@archive": "folder"
+								},
+								{
+									"@title": "MS Pascal 4.00 (Disk 9)",
+									"@diskette": "PASCAL400-DISK9.json",
+									"@format": "PC320K",
+									"@archive": "folder"
+								}
+							]
+						}
+					}
+				},
+				"quickpascal": {
+					"@title": "QuickPascal",
+					"@versions": {
+						"1.00": {
+							"@title": "QuickPascal 1.00",
+							"@media": [
+								{
+									"@title": "MS QuickPascal 1.00 (360K Disk 1)",
+									"@subtitle": "Setup/Utilities",
+									"@diskette": "QUICKPASCAL-100-DISK1.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (360K Disk 2)",
+									"@subtitle": "Libraries",
+									"@diskette": "QUICKPASCAL-100-DISK2.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (360K Disk 3)",
+									"@subtitle": "Program",
+									"@diskette": "QUICKPASCAL-100-DISK3.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (360K Disk 4)",
+									"@subtitle": "Microsoft QuickPascal Express",
+									"@diskette": "QUICKPASCAL-100-DISK4.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (360K Disk 5)",
+									"@subtitle": "Microsoft QuickPascal Advisor",
+									"@diskette": "QUICKPASCAL-100-DISK5.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (720K Disk 1)",
+									"@subtitle": "Setup/Program/Utilities",
+									"@diskette": "QUICKPASCAL-100-720K-DISK1-SETUP.json",
+									"@format": "PC720K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (720K Disk 2)",
+									"@subtitle": "QuickPascal Advisor/QuickPascal Express",
+									"@diskette": "QUICKPASCAL-100-720K-DISK2-ADVISOR.json",
+									"@format": "PC720K"
+								},
+								{
+									"@title": "MS QuickPascal 1.00 (720K Disk 3)",
+									"@subtitle": "Libraries",
+									"@diskette": "QUICKPASCAL-100-720K-DISK3-LIBRARIES.json",
+									"@format": "PC720K"
+								}
+							],
+							"@documents": [
+								{
+									"@title": "Microsoft QuickPascal: Pascal By Example",
+									"@file": "MS_QuickPascal_100_Pascal_by_Example.pdf",
+									"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFVsisy9Gka2J_GxA?e=rNYD3n",
+									"@cover": "jpg",
+									"@source": "PCjs"
+								},
+								{
+									"@title": "Microsoft QuickPascal: Up and Running",
+									"@file": "MS_QuickPascal_100_Up_and_Running.pdf",
+									"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqFOML1HOTUKRFZLEQ?e=f3fHKv",
+									"@cover": "jpg",
+									"@source": "PCjs"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

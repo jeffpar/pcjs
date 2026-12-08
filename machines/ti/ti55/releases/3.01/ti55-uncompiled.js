@@ -2766,9 +2766,10 @@ class WebIO extends StdIO {
                     }
                 }
                 /**
-                 * Strangely, setSelectionRange() won't remain in effect unless the element also has focus.
+                 * We used to call element.focus() here, because setSelectionRange() once didn't remain in effect unless
+                 * the element also had focus; however, that meant every message printed (eg, at power-on) ripped focus
+                 * away from the machine (eg, a VT100 terminal), and modern browsers maintain the selection without focus.
                  */
-                element.focus();
                 element.setSelectionRange(insert, insert);
                 /**
                  * Prevent the <textarea> from getting too large; otherwise, printing becomes slower and slower.
@@ -4319,12 +4320,22 @@ class Input extends Device {
              * enough time to notice the input before releasing it.
              */
             if (this.time && this.releaseDelay) {
-                let input = this;
-                this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
-                    if (state.xStart < 0 && state.yStart < 0) { // auto-release ONLY if it's REALLY released
+                /**
+                 * Since addSurface() may be called more than once (eg, by a Monitor device), there is
+                 * only one timer, and it must check the state of every surface, not just the last one added.
+                 */
+                if (!this.aSurfaceStates) this.aSurfaceStates = [];
+                this.aSurfaceStates.push(state);
+                if (!this.timerInputRelease) {
+                    let input = this;
+                    this.timerInputRelease = this.time.addTimer("timerInputRelease", function onInputRelease() {
+                        for (let i = 0; i < input.aSurfaceStates.length; i++) {
+                            let s = input.aSurfaceStates[i];
+                            if (s.xStart >= 0 || s.yStart >= 0) return;     // auto-release ONLY if it's REALLY released
+                        }
                         input.setPosition(-1, -1);
-                    }
-                });
+                    });
+                }
             }
         }
 
@@ -7899,6 +7910,13 @@ class Bus extends Device {
             if (this.type == Bus.TYPE.DYNAMIC || (block.type & Memory.TYPE.READWRITE)) {
                 if (block.loadState) {
                     let stateBlock = state.shift();
+                    /**
+                     * A number is a block whose values were all the same (see saveState()); it's restored as dirty,
+                     * since whether it was dirty wasn't saved, and dirty is always the safer assumption.
+                     */
+                    if (typeof stateBlock == "number") {
+                        stateBlock = [block.idDevice, true, false, [block.size, stateBlock]];
+                    }
                     if (!block.loadState(stateBlock)) return false;
                 }
             }
@@ -7920,6 +7938,16 @@ class Bus extends Device {
                 if (block.saveState) {
                     let stateBlock = [];
                     block.saveState(stateBlock);
+                    /**
+                     * If every value in the block is the same (ie, its values compressed to a single "count, value"
+                     * pair), then we save only that value, because the rest of the block's state (its ID and flags)
+                     * would be many times larger.  Large machines (eg, the Palm Tungsten|E) have thousands of blocks
+                     * like that.
+                     */
+                    let values = stateBlock[3];
+                    if (stateBlock.length == 4 && Array.isArray(values) && values.length == 2 && values[0] == block.size && block.size > 2) {
+                        stateBlock = values[1];
+                    }
                     state.push(stateBlock);
                 }
             }
@@ -11845,11 +11873,28 @@ class Machine extends Device {
                 state = /** @type {Array} */ (JSON.parse(this.sStateInit));
                 this.printf("Initial state: %s\n", this.config['state']);
             }
-            if (state) {
-                this.loadState(state);
+            /**
+             * If the state can't be restored, some devices may have already restored theirs, so the machine must
+             * be reset before it's powered (which can't happen until all devices are ready).
+             */
+            let fReset = false;
+            if (state && !this.loadState(state)) {
+                this.printf("unable to restore machine state, resetting\n");
+                fReset = true;
             }
             this.setReady(true);
-            if (!this.whenReady(this.onPower.bind(this, power))) {
+            if (!this.whenReady(() => {
+                if (fReset) this.onReset();
+                this.onPower(power);
+                /**
+                 * If the page asked for it (eg, a terminal whose page exists solely to use it), give our Input device
+                 * focus, without scrolling, so that the machine receives keyboard input without having to click it first.
+                 */
+                if (power && this.config['autoFocus']) {
+                    let input = /** @type {Input} */ (this.findDeviceByClass("Input", false));
+                    if (input) input.setFocus(false);
+                }
+            })) {
                 this.printf("machine %s not ready to power, waiting for device(s)\n", this.idMachine);
             }
         }

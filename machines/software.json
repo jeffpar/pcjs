@@ -18,7 +18,7 @@
     "": {
       "@title": "IBM PC",
       "@path": "/pcx86",
-      "@type": "diskettes",
+      "@type": "library",
       "@diskette_drives": ["A", "B"]
     }
   },

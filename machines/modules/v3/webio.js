@@ -1136,9 +1136,10 @@ export default class WebIO extends StdIO {
                     }
                 }
                 /**
-                 * Strangely, setSelectionRange() won't remain in effect unless the element also has focus.
+                 * We used to call element.focus() here, because setSelectionRange() once didn't remain in effect unless
+                 * the element also had focus; however, that meant every message printed (eg, at power-on) ripped focus
+                 * away from the machine (eg, a VT100 terminal), and modern browsers maintain the selection without focus.
                  */
-                element.focus();
                 element.setSelectionRange(insert, insert);
                 /**
                  * Prevent the <textarea> from getting too large; otherwise, printing becomes slower and slower.

@@ -1,0 +1,12 @@
+{
+	"@menus": {
+		"IBM PC/IX": "unix/ibm-pcix.json",
+		"IBM XENIX": "unix/ibm-xenix.json",
+		"Microport": "unix/microport.json",
+		"MINIX": "unix/minix.json",
+		"QNX": "unix/qnx.json",
+		"SCO XENIX 8086": "unix/sco-xenix-8086.json",
+		"SCO XENIX 286": "unix/sco-xenix-286.json",
+		"SCO XENIX 386": "unix/sco-xenix-386.json"
+	}
+}

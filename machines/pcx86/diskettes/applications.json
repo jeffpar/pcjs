@@ -1,0 +1,11 @@
+{
+	"@menus": {
+		"dBASE": "applications/dbase.json",
+		"Lotus 1-2-3": "applications/lotus-123.json",
+		"Microsoft Excel": "applications/excel.json",
+		"Microsoft Word": "applications/word.json",
+		"Multiplan": "applications/multiplan.json",
+		"WordStar": "applications/wordstar.json",
+		"Miscellaneous": "applications/misc.json"
+	}
+}

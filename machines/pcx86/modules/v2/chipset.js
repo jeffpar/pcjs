@@ -9,7 +9,7 @@
 
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
-import ROMx86 from "./rom.js";
+import ROMX86 from "./rom.js";
 import X86 from "./x86.js";
 import Component from "../../../modules/v2/component.js";
 import State from "../../../modules/v2/state.js";
@@ -592,6 +592,9 @@ export default class ChipSet extends Component {
     static DMA_FDC        = 0x02;   // DMA channel assigned to the Floppy Drive Controller (FDC)
     static DMA_HDC        = 0x03;   // DMA channel assigned to the Hard Drive Controller (HDC; XTC only)
 
+    static DMA_QUANTUM_MS = 0.1;    // approximate interval at which paced DMA requests are serviced (see scheduleDMA())
+    static DMA_MAX_BYTES  = 0x10000;// maximum number of bytes a channel can transfer before reaching terminal count
+
     /**
      * 8259A Programmable Interrupt Controller (PIC) I/O ports
      *
@@ -1168,6 +1171,7 @@ export default class ChipSet extends Component {
      *      sw2:            8-character binary string representing the SW2 DIP switches (SW2[1-8]) (MODEL_5150 only)
      *      sound:          true (or non-zero) to enable sounds (default), false (or 0) to disable; number used as initial volume
      *      scaleTimers:    true to divide timer cycle counts by the CPU's cycle multiplier (default is false)
+     *      fastDMA:        true to perform device DMA transfers all at once, instead of at the device's data rate (default is false)
      *      floppies:       array of floppy drive sizes in Kb (default is "[360, 360]" if no sw1 value provided)
      *      monitor:        none|tv|color|mono|ega|vga (if no sw1 value provided, default is "ega" for 5170, "mono" otherwise)
      *      dateRTC:        optional RTC date/time (in GMT) to use on reset; use the ISO 8601 format; eg: "2014-10-01T08:00:00"
@@ -1269,6 +1273,16 @@ export default class ChipSet extends Component {
         }
 
         this.fScaleTimers = parmsChipSet['scaleTimers'] || false;
+
+        /**
+         * DMA requests from devices (see requestDMA()) are serviced by timerDMA (created by initBus()) at the
+         * device's data rate, unless fFastDMA is set.  nDMAWait generates unique tokens for transfers that are
+         * waiting on a device (see advanceDMA()).
+         */
+        let fastDMA = parmsChipSet['fastDMA'];
+        this.fFastDMA = (fastDMA === true || fastDMA === "true" || fastDMA === 1);
+        this.timerDMA = -1;
+        this.nDMAWait = 0;
         this.sDateRTC = parmsChipSet['dateRTC'];
 
         /**
@@ -1291,6 +1305,7 @@ export default class ChipSet extends Component {
             this.volumeInit = (typeof sound != "number" || sound < 0 || sound > 1)? 0.5 : sound;
             this.contextAudio = undefined;
         }
+        this.volumeSpeaker = this.volumeInit;
         /**
          * fSpeakerEnabled indicates whether the speaker is *logically* on, whereas fSpeakerOn indicates
          * whether we have ACTUALLY turned the speaker on.  And finally, fUserSound is set to true only after
@@ -1313,9 +1328,9 @@ export default class ChipSet extends Component {
      *
      * @this {ChipSet}
      * @param {Computer} cmp
-     * @param {Busx86} bus
-     * @param {CPUx86} cpu
-     * @param {Debuggerx86} dbg
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
      */
     initBus(cmp, bus, cpu, dbg)
     {
@@ -1323,6 +1338,11 @@ export default class ChipSet extends Component {
         this.cpu = cpu;
         this.dbg = dbg;
         this.cmp = cmp;
+
+        let chipset = this;
+        this.timerDMA = cpu.addTimer(this.id + ".dma", function onDMATimer() {
+            chipset.serviceDMA();
+        });
 
         this.fpuActive = null;
         /**
@@ -1343,7 +1363,17 @@ export default class ChipSet extends Component {
             let volume = +sound || 0;
             this.volumeInit = (sound == "true" || volume < 0 || volume > 1? 0.5 : volume);
         }
-        if (!this.volumeInit) this.printf(MESSAGE.NONE, "note: speaker disabled\n");
+        /**
+         * The 'speaker' parameter (eg, "?speaker=false" in a page's URL) affects only the PC speaker, whereas
+         * 'sound' affects every sound device (eg, a Sound Blaster); a number from 0 to 1 sets the speaker's volume.
+         */
+        this.volumeSpeaker = this.volumeInit;
+        let speaker = cmp.getMachineParm('speaker');
+        if (speaker != null) {
+            let volume = +speaker || 0;
+            this.volumeSpeaker = (String(speaker) == "true" || volume < 0 || volume > 1? this.volumeInit : volume);
+        }
+        if (!this.volumeSpeaker) this.printf(MESSAGE.NONE, "note: speaker disabled\n");
 
         /**
          * This divisor is invariant, so we calculate it as soon as we're able to query the CPU's base speed.
@@ -1412,6 +1442,9 @@ export default class ChipSet extends Component {
                 }
             }
             cpu.addIntNotify(Interrupts.TIMER, this.intBIOSTimer.bind(this));
+        }
+        if (this.model < ChipSet.MODEL_5170) {
+            cpu.addIntNotify(Interrupts.DISK, this.intBIOSDisk.bind(this));
         }
         this.setReady();
     }
@@ -1513,6 +1546,7 @@ export default class ChipSet extends Component {
         /**
          * DMA (Direct Memory Access) Controller initialization
          */
+        this.cancelAllDMA();
         this.aDMACs = new Array(this.cDMACs);
         for (i = 0; i < this.cDMACs; i++) {
             this.initDMAController(i);
@@ -1559,6 +1593,7 @@ export default class ChipSet extends Component {
         this.bPPICtrl = null;           // tracks writes to port 0x63 (eg, 0x99); read-only
         this.bNMI = ChipSet.NMI.RESET;  // tracks writes to the NMI Mask Register
         this.bKbdData = 0;              // records last byte received via receiveKbdData(); for machines without an 8042 (eg, PC/PC XT/PCjr)
+        this.fKbdFull = false;          // true while a PC/PC XT keyboard byte waits to be cleared (see receiveKbdData())
 
         if (this.model == ChipSet.MODEL_ATT_6300) {
             this.b8041Status = 0;       // similar to b8042Status (but apparently only bits 0 and 1 are used)
@@ -1761,10 +1796,27 @@ export default class ChipSet extends Component {
         } else {
             if (iRTC == ChipSet.CMOS.ADDR.STATUSA) {
                 /**
-                 * Make sure that the "Update-In-Progress" bit we set in updateRTCTime() doesn't stay set for
-                 * more than one read.
+                 * The "Update-In-Progress" bit is set from 244us before each once-a-second update until the
+                 * update ends (1984us later, with a 32.768Khz time base), and updateRTCTime() updates the time
+                 * all at once at the end of that period, so UIP is set during the period's last 2228us (or for
+                 * as long as the update is overdue), unless the SET bit has stopped updates.  It's never set when
+                 * the update ends, because an update-ended interrupt handler reads STATUSA to see whether it can
+                 * read the time, as OS/2 2.0's does (its clock stopped when this bit used to be set at the end of
+                 * each update until the next read); the MODEL_5170 BIOS POST just waits for UIP to go on and off.
+                 *
+                 * An overdue update (updateAllTimers() runs only between bursts of instructions) is done now, so
+                 * that UIP doesn't stay set longer than software waits for it to clear (eg, the BIOS's UPD_IPR).
                  */
-                this.abCMOSData[iRTC] &= ~ChipSet.CMOS.STATUSA.UIP;
+                b &= ~ChipSet.CMOS.STATUSA.UIP;
+                if (!(this.abCMOSData[ChipSet.CMOS.ADDR.STATUSB] & ChipSet.CMOS.STATUSB.SET)) {
+                    let nCyclesPerSecond = this.cpu.getBaseCyclesPerSecond();
+                    let nCyclesLeft = this.nRTCCyclesLastUpdate + nCyclesPerSecond - this.cpu.getCycles(this.fScaleTimers);
+                    if (nCyclesLeft <= 0) {
+                        this.updateRTCTime();
+                        nCyclesLeft = this.nRTCCyclesLastUpdate + nCyclesPerSecond - this.cpu.getCycles(this.fScaleTimers);
+                    }
+                    if (nCyclesLeft <= nCyclesPerSecond * 2228 / 1000000) b |= ChipSet.CMOS.STATUSA.UIP;
+                }
             }
         }
         return b;
@@ -1994,12 +2046,8 @@ export default class ChipSet extends Component {
             }
 
             /**
-             * Obviously, setting the "Update-In-Progress" bit now might seem rather pointless, since we just
-             * updated the RTC "atomically" as far as the machine is concerned; however, the bit must be set at
-             * at some point, in order to make the MODEL_5170 BIOS ("POST2_RTCUP") happy.
+             * The "Update-In-Progress" bit in STATUSA is calculated when it's read (see getRTCByte()).
              */
-            this.abCMOSData[ChipSet.CMOS.ADDR.STATUSA] |= ChipSet.CMOS.STATUSA.UIP;
-
             this.abCMOSData[ChipSet.CMOS.ADDR.STATUSC] |= ChipSet.CMOS.STATUSC.UF;
             if (this.abCMOSData[ChipSet.CMOS.ADDR.STATUSB] & ChipSet.CMOS.STATUSB.UIE) {
                 this.abCMOSData[ChipSet.CMOS.ADDR.STATUSC] |= ChipSet.CMOS.STATUSC.IRQF;
@@ -2161,9 +2209,9 @@ export default class ChipSet extends Component {
              * to divide that by 65536, which gives us 18.2065 interrupts ("ticks") per second.
              */
             let ticks = this.nRTCSeconds * 18.2065;
-            this.bus.setShort(ROMx86.BIOS.TIMER_LOW, ticks & 0xffff);
-            this.bus.setShort(ROMx86.BIOS.TIMER_HIGH, ticks >>> 16);
-            this.bus.setByte(ROMx86.BIOS.TIMER_OFL, 0);
+            this.bus.setShort(ROMX86.BIOS.TIMER_LOW, ticks & 0xffff);
+            this.bus.setShort(ROMX86.BIOS.TIMER_HIGH, ticks >>> 16);
+            this.bus.setByte(ROMX86.BIOS.TIMER_OFL, 0);
             this.nRTCSeconds = undefined;
         }
     }
@@ -2199,6 +2247,7 @@ export default class ChipSet extends Component {
      */
     save()
     {
+        this.flushDMA();
         let state = new State(this);
         state.set(0, [this.aDIPSwitches]);
         state.set(1, [this.saveDMAControllers()]);
@@ -2238,6 +2287,7 @@ export default class ChipSet extends Component {
         this.updateDIPSwitches();
 
         a = data[1];
+        this.cancelAllDMA();
         for (i = 0; i < this.cDMACs; i++) {
             this.initDMAController(i, a.length == 1? a[0][i] : a);
         }
@@ -2370,21 +2420,43 @@ export default class ChipSet extends Component {
                 addrInit: [0,0],
                 countInit: [0,0],
                 addrCurrent: [0,0],
-                countCurrent: [0,0]
+                countCurrent: [0,0],
+                /**
+                 * The remaining properties describe the state of a device's DMA request (see requestDMA()).
+                 */
+                component: null,
+                sDevice: "",
+                sFunction: "",
+                fnTransfer: null,
+                obj: null,
+                done: null,
+                fRequest: false,        // true while the device is requesting service (ie, DREQ is asserted)
+                nWait: 0,               // non-zero while waiting for the device to deliver a byte (see advanceDMA())
+                nCyclesPerByte: 0,      // transfer rate (zero to transfer all bytes immediately)
+                nBatch: 1,              // number of bytes to transfer per timer interval
+                cyclesLast: 0,          // CPU cycle count when the request was last serviced
+                accBytes: 0,            // bytes (and fractions thereof) accrued since cyclesLast
+                fWarning: false,
+                fError: false,
+                bto: null,              // BACKTRACK object for the current transfer, if any
+                cbDebug: 0,
+                sAddrDebug: null
             };
         }
-        let a = aState && aState.length == 8? aState : this.aDMAChannelInit;
+        /**
+         * Saved states contain 7 elements (older saved states may contain more, but none of the
+         * additional elements were ever usable).
+         */
+        let a = aState && aState.length >= 7? aState : this.aDMAChannelInit;
         channel.masked = a[0];
         channel.addrInit[0] = a[1][0]; channel.addrInit[1] = a[1][1];
         channel.countInit[0] = a[2][0];  channel.countInit[1] = a[2][1];
         channel.addrCurrent[0] = a[3][0]; channel.addrCurrent[1] = a[3][1];
         channel.countCurrent[0] = a[4][0]; channel.countCurrent[1] = a[4][1];
-        channel.mode = a[5];
-        channel.bPage = a[6];
-        // a[7] is deprecated
+        channel.mode = a[5] || 0;
+        channel.bPage = a[6] || 0;
         channel.controller = controller;
         channel.iChannel = iChannel;
-        this.initDMAFunction(channel, a[8], a[9]);
         controller.aChannels[iChannel] = channel;
     }
 
@@ -2422,7 +2494,7 @@ export default class ChipSet extends Component {
     saveDMAControllers()
     {
         let data = [];
-        for (let iDMAC = 0; iDMAC < this.aDMACs; iDMAC++) {
+        for (let iDMAC = 0; iDMAC < this.aDMACs.length; iDMAC++) {
             let controller = this.aDMACs[iDMAC];
             data[iDMAC] = [
                 controller.bStatus,
@@ -2448,16 +2520,18 @@ export default class ChipSet extends Component {
         let data = [];
         for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
             let channel = controller.aChannels[iChannel];
+            /**
+             * We don't save the channel's connection to a device (if any), because devices don't save their
+             * own transfer state; devices call flushDMA() before saving their state, to complete any transfers.
+             */
             data[iChannel] = [
                 channel.masked,
-                channel.addrInit,
-                channel.countInit,
-                channel.addrCurrent,
-                channel.countCurrent,
+                channel.addrInit.slice(),
+                channel.countInit.slice(),
+                channel.addrCurrent.slice(),
+                channel.countCurrent.slice(),
                 channel.mode,
-                channel.bPage,
-                channel.sDevice,
-                channel.sFunction
+                channel.bPage
             ];
         }
         return data;
@@ -3341,7 +3415,10 @@ export default class ChipSet extends Component {
         let iChannel = bOut & ChipSet.DMA_MASK.CHANNEL;
         let channel = controller.aChannels[iChannel];
         channel.masked = !!(bOut & ChipSet.DMA_MASK.CHANNEL_SET);
-        if (!channel.masked) this.requestDMA(controller.nChannelBase + iChannel);
+        /**
+         * Unmasking a channel with a pending request (see requestDMA()) starts (or resumes) the transfer.
+         */
+        if (!channel.masked && channel.fRequest) this.startDMA(channel);
     }
 
     /**
@@ -3551,19 +3628,33 @@ export default class ChipSet extends Component {
     }
 
     /**
-     * requestDMA(iDMAChannel, done)
+     * requestDMA(iDMAChannel, done, nRate)
+     *
+     * This is how a device (eg, the FDC or the XTC) asserts DREQ for a DMA channel it has connected to with
+     * connectDMA(): we then move bytes between the device and memory, as long as the channel is unmasked, until the
+     * channel's count reaches terminal count (TC), at which point the device's done() callback, if any, is invoked.
+     *
+     * DMA transfers now run in parallel with the CPU: rather than moving the entire block at once, we move bytes at
+     * the device's data rate (nRate, in bytes per second of simulated time), using a CPU timer to service the channel
+     * at regular intervals, so the CPU sees the channel's address and count registers advance as the transfer proceeds,
+     * and the device's result phase (and interrupt) occurs after the time a real transfer would have taken.
+     *
+     * If no rate is specified (or the ChipSet "fastDMA" property is set), the transfer happens all at once, as it
+     * always used to.  Rates are expressed in unscaled (base) CPU cycles, so if the CPU is running faster than its
+     * base speed, DMA transfers run correspondingly faster, too.
+     *
+     * For DMA_MODE.TYPE_WRITE (and TYPE_VERIFY) transfers, fnTransfer(-1) must return bytes as long as we request them
+     * (although it may return -1 if it runs out of bytes prematurely).
+     *
+     * Similarly, for DMA_MODE.TYPE_READ transfers, fnTransfer(b) must accept bytes as long as we deliver them (although
+     * it is certainly free to ignore bytes it no longer wants).
      *
      * @this {ChipSet}
      * @param {number} iDMAChannel
      * @param {function(boolean)} [done]
-     *
-     * For DMA_MODE.TYPE_WRITE transfers, fnTransfer(-1) must return bytes as long as we request them (although it may
-     * return -1 if it runs out of bytes prematurely).
-     *
-     * Similarly, for DMA_MODE.TYPE_READ transfers, fnTransfer(b) must accept bytes as long as we deliver them (although
-     * it is certainly free to ignore bytes it no longer wants).
+     * @param {number} [nRate] (bytes per second; zero or undefined to transfer all bytes immediately)
      */
-    requestDMA(iDMAChannel, done)
+    requestDMA(iDMAChannel, done, nRate)
     {
         let iDMAC = iDMAChannel >> 2;
         let controller = this.aDMACs[iDMAC];
@@ -3578,241 +3669,468 @@ export default class ChipSet extends Component {
         }
 
         /**
-         * We can't simply slam done into channel.done; that would be fine if requestDMA() was called only by functions
-         * like HDC.doRead() and HDC.doWrite(), but we're also called whenever a DMA channel is unmasked, and in those cases,
-         * we need to preserve whatever handler may have been previously set.
-         *
-         * However, in an effort to ensure we don't end up with stale done handlers, connectDMA() will reset channel.done.
+         * In an effort to ensure we don't end up with stale done handlers, connectDMA() resets channel.done.
          */
         if (done) channel.done = done;
 
+        if (!channel.fRequest) {
+            channel.fRequest = true;
+            channel.nWait = 0;
+            channel.fWarning = channel.fError = false;
+            channel.bto = null;
+            channel.nCyclesPerByte = 0;
+            channel.nBatch = 1;
+            if (nRate > 0 && !this.fFastDMA && this.cpu) {
+                channel.nCyclesPerByte = this.cpu.getBaseCyclesPerSecond() / nRate;
+                channel.nBatch = Math.max(1, Math.round(nRate * ChipSet.DMA_QUANTUM_MS / 1000));
+            }
+            /**
+             * Bits 4-7 of the status register are set whenever the corresponding channel is requesting service.
+             */
+            controller.bStatus |= (0x10 << iChannel);
+            if (DEBUG && DEBUGGER) {
+                channel.cbDebug = 0;
+                channel.sAddrDebug = null;
+            }
+        }
+
         if (channel.masked) {
-            if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.DATA, "requestDMA(%d): channel masked, request queued\n", iDMAChannel);
+            if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.DATA, "requestDMA(%d): channel masked, request pending\n", iDMAChannel);
             return;
         }
 
-        /**
-         * Let's try to do async DMA without asking the CPU for help...
-         *
-         *      this.cpu.setDMA(true);
-         */
-        this.advanceDMA(channel, true);
+        this.startDMA(channel);
     }
 
     /**
-     * advanceDMA(channel, fInit)
+     * startDMA(channel)
+     *
+     * Starts (or resumes) servicing a channel's pending DMA request; called when the request is made, or when the
+     * channel is unmasked while a request is pending.
      *
      * @this {ChipSet}
      * @param {Object} channel
-     * @param {boolean} [fInit]
      */
-    advanceDMA(channel, fInit)
+    startDMA(channel)
     {
-        if (fInit) {
-            channel.count = (channel.countCurrent[1] << 8) | channel.countCurrent[0];
-            channel.type = (channel.mode & ChipSet.DMA_MODE.TYPE);
-            channel.fWarning = channel.fError = false;
-            if (DEBUG && DEBUGGER) {
-                channel.cbDebug = channel.count + 1;
-                channel.sAddrDebug = (DEBUG && DEBUGGER? null : undefined);
+        channel.cyclesLast = this.getDMACycles();
+        channel.accBytes = 0;
+        if (channel.nWait) return;      // still waiting for the device to deliver a byte
+        if (!channel.nCyclesPerByte) {
+            this.advanceDMA(channel, ChipSet.DMA_MAX_BYTES);
+            return;
+        }
+        this.scheduleDMA();
+    }
+
+    /**
+     * cancelDMA(iDMAChannel, component)
+     *
+     * Cancels any pending DMA request on the specified channel (eg, when a device is reset in the middle of a
+     * transfer).  The device's done() callback is NOT invoked.
+     *
+     * @this {ChipSet}
+     * @param {number} iDMAChannel
+     * @param {Component} [component] (if specified, the request is cancelled only if it belongs to this component)
+     */
+    cancelDMA(iDMAChannel, component)
+    {
+        let controller = this.aDMACs[iDMAChannel >> 2];
+        if (controller) {
+            let channel = controller.aChannels[iDMAChannel & 0x3];
+            if (channel.fRequest && (!component || channel.component === component)) {
+                if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.DATA, "cancelDMA(%d): request cancelled\n", iDMAChannel);
+                this.endDMARequest(channel);
+                this.scheduleDMA();
             }
         }
-        /**
-         * To support async DMA without requiring help from the CPU (ie, without relying upon cpu.setDMA()), we require that
-         * the data transfer functions provide an fAsync parameter to their callbacks; fAsync must be true if the callback was
-         * truly asynchronous (ie, it had to wait for a remote I/O request to finish), or false if the data was already available
-         * and the callback was performed synchronously.
-         *
-         * Whenever a callback is issued asynchronously, we will immediately daisy-chain another pair of updateDMA()/advanceDMA()
-         * calls, which will either finish the DMA operation if no more remote I/O requests are required, or will queue up another
-         * I/O request, which will in turn trigger another async callback.  Thus, the DMA request keeps itself going without
-         * requiring any special assistance from the CPU via setDMA().
-         */
-        let bto = null;
+    }
+
+    /**
+     * cancelAllDMA()
+     *
+     * @this {ChipSet}
+     */
+    cancelAllDMA()
+    {
+        if (this.aDMACs) {
+            for (let iDMAC = 0; iDMAC < this.aDMACs.length; iDMAC++) {
+                let controller = this.aDMACs[iDMAC];
+                if (!controller) continue;
+                for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
+                    let channel = controller.aChannels[iChannel];
+                    if (channel && channel.fRequest) this.endDMARequest(channel);
+                }
+            }
+        }
+        if (this.cpu) this.cpu.clearTimer(this.timerDMA);
+    }
+
+    /**
+     * endDMARequest(channel)
+     *
+     * Drops the channel's DMA request, without invoking any done() callback.
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     */
+    endDMARequest(channel)
+    {
+        channel.fRequest = false;
+        channel.nWait = 0;          // any outstanding transfer callback is now stale
+        channel.done = null;
+        channel.component = channel.obj = null;
+        channel.controller.bStatus &= ~(0x10 << channel.iChannel);
+    }
+
+    /**
+     * flushDMA()
+     *
+     * Completes all unmasked DMA requests immediately.  Devices with DMA requests in progress call this before
+     * saving their state, since a saved state can't capture a transfer in mid-flight (the DMA controller's own
+     * state is saved, but the device's connection to it is not).
+     *
+     * @this {ChipSet}
+     */
+    flushDMA()
+    {
+        for (let iDMAC = 0; iDMAC < this.aDMACs.length; iDMAC++) {
+            let controller = this.aDMACs[iDMAC];
+            for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
+                let channel = controller.aChannels[iChannel];
+                if (channel.fRequest && !channel.masked && !channel.nWait) {
+                    this.advanceDMA(channel, ChipSet.DMA_MAX_BYTES);
+                }
+            }
+        }
+        this.scheduleDMA();
+    }
+
+    /**
+     * getDMACycles()
+     *
+     * @this {ChipSet}
+     * @returns {number}
+     */
+    getDMACycles()
+    {
+        return this.cpu? this.cpu.getCycles() : 0;
+    }
+
+    /**
+     * getDMAAddr(channel)
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     * @returns {number} (current physical address of the channel)
+     */
+    getDMAAddr(channel)
+    {
+        return (channel.bPage << 16) | (channel.addrCurrent[1] << 8) | channel.addrCurrent[0];
+    }
+
+    /**
+     * getDMARemaining(channel)
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     * @returns {number} (number of bytes remaining before terminal count)
+     */
+    getDMARemaining(channel)
+    {
+        return ((channel.countCurrent[1] << 8) | channel.countCurrent[0]) + 1;
+    }
+
+    /**
+     * serviceDMA()
+     *
+     * Called by the DMA timer: for every channel with an active (unmasked) paced request, moves as many bytes as the
+     * device's data rate allows for the number of cycles that have elapsed since the channel was last serviced.
+     *
+     * @this {ChipSet}
+     */
+    serviceDMA()
+    {
+        let cycles = this.getDMACycles();
+        for (let iDMAC = 0; iDMAC < this.aDMACs.length; iDMAC++) {
+            let controller = this.aDMACs[iDMAC];
+            for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
+                let channel = controller.aChannels[iChannel];
+                if (!channel.fRequest || channel.masked || channel.nWait || !channel.nCyclesPerByte) continue;
+                let nCycles = cycles - channel.cyclesLast;
+                if (nCycles < 0) nCycles = 0;           // the CPU's cycle counter was reset; just carry on
+                channel.cyclesLast = cycles;
+                channel.accBytes += nCycles / channel.nCyclesPerByte;
+                let nBytes = Math.floor(channel.accBytes);
+                if (nBytes > 0) {
+                    channel.accBytes -= nBytes;
+                    this.advanceDMA(channel, nBytes);
+                }
+            }
+        }
+        this.scheduleDMA();
+    }
+
+    /**
+     * scheduleDMA()
+     *
+     * Arms the DMA timer to fire when the next batch of bytes is due on any channel with an active paced request
+     * (each batch is roughly DMA_QUANTUM_MS of transfer time, or the rest of the transfer, whichever is less, so that
+     * terminal count, and the device's response to it, happens on time).
+     *
+     * @this {ChipSet}
+     */
+    scheduleDMA()
+    {
+        if (!this.cpu) return;
+        let cycles = this.getDMACycles();
+        let nCyclesNext = 0;
+        for (let iDMAC = 0; iDMAC < this.aDMACs.length; iDMAC++) {
+            let controller = this.aDMACs[iDMAC];
+            for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
+                let channel = controller.aChannels[iChannel];
+                if (!channel.fRequest || channel.masked || channel.nWait || !channel.nCyclesPerByte) continue;
+                let nElapsed = cycles - channel.cyclesLast;
+                if (nElapsed < 0) nElapsed = 0;
+                let nBytes = Math.min(channel.nBatch, this.getDMARemaining(channel));
+                let nCycles = Math.ceil((nBytes - channel.accBytes) * channel.nCyclesPerByte - nElapsed);
+                if (nCycles < 1) nCycles = 1;
+                if (!nCyclesNext || nCycles < nCyclesNext) nCyclesNext = nCycles;
+            }
+        }
+        if (nCyclesNext) {
+            this.cpu.setTimer(this.timerDMA, -nCyclesNext, true);
+        } else {
+            this.cpu.clearTimer(this.timerDMA);
+        }
+    }
+
+    /**
+     * advanceDMA(channel, nBytes)
+     *
+     * Moves up to nBytes between the channel's device and memory, stopping early if the request completes,
+     * the channel is masked, or the device can't deliver its next byte until some remote I/O has finished.
+     *
+     * To support async DMA (eg, a disk image that is fetched from a server on demand), the device's transfer
+     * function always delivers its byte via a callback.  If the callback is invoked synchronously, we carry on;
+     * otherwise, the channel waits (channel.nWait) until the callback arrives, and then resumes.
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     * @param {number} nBytes
+     */
+    advanceDMA(channel, nBytes)
+    {
         let chipset = this;
-        let fAsyncRequest = false;
-        let controller = channel.controller;
-        let iDMAChannel = controller.nChannelBase + channel.iChannel;
+        let iDMAChannel = channel.controller.nChannelBase + channel.iChannel;
 
-        while (true) {
-            if (channel.count >= 0) {
-                let b;
-                let addr = (channel.bPage << 16) | (channel.addrCurrent[1] << 8) | channel.addrCurrent[0];
-                if (DEBUG && DEBUGGER && channel.sAddrDebug === null) {
-                    channel.sAddrDebug = StrLib.toHex(addr >> 4, 4) + ":" + StrLib.toHex(addr & 0xf, 4);
-                    if (channel.type != ChipSet.DMA_MODE.TYPE_WRITE && this.messageEnabled(this.messageBitsDMA(iDMAChannel))) {
-                        this.printf(MESSAGE.DMA, "advanceDMA(%d) transferring %d bytes from %s\n", iDMAChannel, channel.cbDebug, channel.sAddrDebug);
-                        this.dbg.doDump(["db", channel.sAddrDebug, "l" + channel.cbDebug]);
-                    }
-                }
-                if (channel.type == ChipSet.DMA_MODE.TYPE_WRITE) {
-                    fAsyncRequest = true;
-                    (function advanceDMAWrite(addrCur) {
-                        channel.fnTransfer.call(channel.component, channel.obj, -1, function onTransferDMA(b, fAsync, obj, off) {
-                            if (b < 0) {
-                                if (!channel.fWarning) {
-                                    if (DEBUG) chipset.printf(MESSAGE.DMA, "advanceDMAWrite(%d) ran out of data, assuming 0xff\n", iDMAChannel);
-                                    channel.fWarning = true;
-                                }
-                                /**
-                                 * TODO: Determine whether to abort, as we do for DMA_MODE.TYPE_READ.
-                                 */
-                                b = 0xff;
-                            }
-                            if (!channel.masked && !channel.fError) {
-                                chipset.bus.setByte(addrCur, b);
-                                /**
-                                 * WARNING: Do NOT assume that obj is valid; if the sector data was not found, there will be no obj.
-                                 */
-                                if (BACKTRACK && obj) {
-                                    if (!off && obj.file) {
-                                        chipset.printf(MESSAGE.DISK, "loading %s[%#0X] at %%%0X\n", obj.file.path, obj.offFile, addrCur);
-                                        /**
-                                        if (obj.file.path == "\\SYSBAS.EXE" && obj.offFile == 512) {
-                                            chipset.cpu.stopCPU();
-                                        }
-                                        */
-                                    }
-                                    bto = chipset.bus.addBackTrackObject(obj, bto, off);
-                                    chipset.bus.writeBackTrackObject(addrCur, bto, off);
-                                }
-                            }
-                            fAsyncRequest = fAsync;
-                            if (fAsync) {
-                                setTimeout(function() {
-                                    if (!chipset.updateDMA(channel)) chipset.advanceDMA(channel);
-                                }, 0);
-                            }
-                        });
-                    }(addr));
-                }
-                else if (channel.type == ChipSet.DMA_MODE.TYPE_READ) {
-                    /**
-                     * TODO: Determine whether we should support async dmaWrite() functions (currently not required)
-                     */
-                    b = chipset.bus.getByte(addr);
-                    if (channel.fnTransfer.call(channel.component, channel.obj, b) < 0) {
-                        /**
-                         * In this case, I think I have no choice but to terminate the DMA operation in response to a failure,
-                         * because the ROM BIOS FDC.REG_DATA.CMD.FORMAT_TRACK command specifies a count that is MUCH too large
-                         * (a side-effect of the ROM BIOS using the same "DMA_SETUP" code for reads, writes AND formats).
-                         */
-                        channel.fError = true;
-                    }
-                }
-                else if (channel.type == ChipSet.DMA_MODE.TYPE_VERIFY) {
-                    /**
-                     * Originally, we did nothing here and just fell into updateDMA(); however, we actually need to probe for
-                     * data even though we're not going to do anything with it, so that any data errors get flagged by the FDC.
-                     *
-                     * This resolves the copy-protection check on "Life & Death II (Disk 1)", and it should also resolve a
-                     * similar problem with COMPAQ DeskPro 386 machines configured with 1.2M drives (where the BIOS would
-                     * attempt to verify sector 16 after reading the boot sector from a 15 sector/track diskette and expect
-                     * an error in order to confirm the CMOS drive type).  This will make disk type/drive type errors more
-                     * common on those machines (eg, loading a 1.44M diskette in a 1.2M drive), but that should just be a more
-                     * accurate reflection of historical reality.
-                     */
-                    (function advanceDMAVerify(addrCur) {
-                        channel.fnTransfer.call(channel.component, channel.obj, -1, function onTransferDMA(b, fAsync, obj, off) {
-                            if (b < 0) {
-                                if (!channel.fWarning) {
-                                    if (DEBUG) chipset.printf(MESSAGE.DMA, "advanceDMAVerify(%d) ran out of data\n", iDMAChannel);
-                                    channel.fWarning = true;
-                                }
-                                /**
-                                 * TODO: Determine whether to abort, as we do for DMA_MODE.TYPE_READ.
-                                 */
-                            }
-                        });
-                    }(addr));
-                }
-                else {
-                    if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.WARNING, "advanceDMA(%d) unsupported transfer type %#06X\n", iDMAChannel, channel.type);
-                    channel.fError = true;
+        while (nBytes-- > 0 && channel.fRequest && !channel.masked && !channel.nWait) {
+
+            let addr = this.getDMAAddr(channel);
+            let type = channel.mode & ChipSet.DMA_MODE.TYPE;
+
+            if (DEBUG && DEBUGGER && channel.sAddrDebug === null) {
+                channel.cbDebug = this.getDMARemaining(channel);
+                channel.sAddrDebug = StrLib.toHex(addr >> 4, 4) + ":" + StrLib.toHex(addr & 0xf, 4);
+                if (type != ChipSet.DMA_MODE.TYPE_WRITE && this.messageEnabled(this.messageBitsDMA(iDMAChannel))) {
+                    this.printf(MESSAGE.DMA, "advanceDMA(%d) transferring %d bytes from %s\n", iDMAChannel, channel.cbDebug, channel.sAddrDebug);
+                    this.dbg.doDump(["db", channel.sAddrDebug, "l" + channel.cbDebug]);
                 }
             }
-            if (fAsyncRequest || this.updateDMA(channel)) break;
+
+            if (type == ChipSet.DMA_MODE.TYPE_WRITE || type == ChipSet.DMA_MODE.TYPE_VERIFY) {
+                /**
+                 * TYPE_VERIFY doesn't move any data, but we still need to ask the device for it, so that any data errors
+                 * get flagged by the FDC.  This resolves the copy-protection check on "Life & Death II (Disk 1)", and it should
+                 * also resolve a similar problem with COMPAQ DeskPro 386 machines configured with 1.2M drives (where the BIOS
+                 * would attempt to verify sector 16 after reading the boot sector from a 15 sector/track diskette and expect
+                 * an error in order to confirm the CMOS drive type).
+                 */
+                let fSync = true;
+                let fDelivered = false;
+                let bSync = -1;
+                let objSync = null;
+                let offSync = 0;
+                let nWait = channel.nWait = ++this.nDMAWait;
+                channel.fnTransfer.call(channel.component, channel.obj, -1, function onTransferDMA(b, fAsync, obj, off) {
+                    if (channel.nWait !== nWait) return;        // the request was cancelled
+                    channel.nWait = 0;
+                    if (fSync) {
+                        bSync = b; objSync = obj; offSync = off || 0;
+                        fDelivered = true;
+                        return;
+                    }
+                    chipset.receiveDMA(channel, addr, b, obj, off || 0);
+                    if (channel.fRequest && !channel.masked) chipset.startDMA(channel);
+                });
+                fSync = false;
+                if (!fDelivered) {
+                    if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.DATA, "advanceDMA(%d): waiting for device\n", iDMAChannel);
+                    break;
+                }
+                this.receiveDMA(channel, addr, bSync, objSync, offSync);
+            }
+            else if (type == ChipSet.DMA_MODE.TYPE_READ) {
+                /**
+                 * TODO: Determine whether we should support async dmaWrite() functions (currently not required)
+                 */
+                let b = this.bus.getByte(addr);
+                if (channel.fnTransfer.call(channel.component, channel.obj, b) < 0) {
+                    /**
+                     * In this case, I think I have no choice but to terminate the DMA operation in response to a failure,
+                     * because the ROM BIOS FDC.REG_DATA.CMD.FORMAT_TRACK command specifies a count that is MUCH too large
+                     * (a side-effect of the ROM BIOS using the same "DMA_SETUP" code for reads, writes AND formats).
+                     */
+                    channel.fError = true;
+                    this.finishDMA(channel);
+                }
+                else if (this.stepDMA(channel)) {
+                    this.finishDMA(channel);
+                }
+            }
+            else {
+                if (DEBUG) this.printf(MESSAGE.DMA + MESSAGE.WARNING, "advanceDMA(%d) unsupported transfer type %#06X\n", iDMAChannel, type);
+                channel.fError = true;
+                this.finishDMA(channel);
+            }
         }
     }
 
     /**
-     * updateDMA(channel)
+     * receiveDMA(channel, addr, b, obj, off)
+     *
+     * Stores a byte delivered by a device (for TYPE_WRITE transfers; TYPE_VERIFY transfers discard it), and then
+     * advances the channel.
      *
      * @this {ChipSet}
      * @param {Object} channel
-     * @returns {boolean} true if DMA operation complete, false if not
+     * @param {number} addr
+     * @param {number} b (or -1 if the device has run out of data)
+     * @param {Object|null|undefined} obj (BACKTRACK object, if any)
+     * @param {number} off (BACKTRACK offset, if any)
      */
-    updateDMA(channel)
+    receiveDMA(channel, addr, b, obj, off)
     {
-        if (!channel.fError && --channel.count >= 0) {
-            if (channel.mode & ChipSet.DMA_MODE.DECREMENT) {
-                channel.addrCurrent[0]--;
-                if (channel.addrCurrent[0] < 0) {
-                    channel.addrCurrent[0] = 0xff;
-                    channel.addrCurrent[1]--;
-                    if (channel.addrCurrent[1] < 0) channel.addrCurrent[1] = 0xff;
-                }
-            } else {
-                channel.addrCurrent[0]++;
-                if (channel.addrCurrent[0] > 0xff) {
-                    channel.addrCurrent[0] = 0x00;
-                    channel.addrCurrent[1]++;
-                    if (channel.addrCurrent[1] > 0xff) channel.addrCurrent[1] = 0x00;
-                }
+        if (!channel.fRequest) return;
+        let type = channel.mode & ChipSet.DMA_MODE.TYPE;
+        if (b < 0) {
+            if (!channel.fWarning) {
+                if (DEBUG) this.printf(MESSAGE.DMA, "receiveDMA(%d) ran out of data%s\n", channel.controller.nChannelBase + channel.iChannel, type == ChipSet.DMA_MODE.TYPE_WRITE? ", assuming 0xff" : "");
+                channel.fWarning = true;
             }
             /**
-             * In situations where an HDC DMA operation took too long, the Fixed Disk BIOS would give up, but the DMA operation would continue.
-             *
-             * TODO: Verify that the Fixed Disk BIOS shuts down (ie, re-masks) a DMA channel for failed requests, and that this handles those failures.
+             * TODO: Determine whether to abort, as we do for DMA_MODE.TYPE_READ.
              */
-            if (!channel.masked) return false;
+            b = 0xff;
         }
+        if (type == ChipSet.DMA_MODE.TYPE_WRITE && !channel.fError) {
+            this.bus.setByte(addr, b);
+            /**
+             * WARNING: Do NOT assume that obj is valid; if the sector data was not found, there will be no obj.
+             */
+            if (BACKTRACK && obj) {
+                if (!off && obj.file) {
+                    this.printf(MESSAGE.DISK, "loading %s[%#0X] at %%%0X\n", obj.file.path, obj.offFile, addr);
+                }
+                channel.bto = this.bus.addBackTrackObject(obj, channel.bto, off);
+                this.bus.writeBackTrackObject(addr, channel.bto, off);
+            }
+        }
+        if (this.stepDMA(channel)) this.finishDMA(channel);
+    }
 
-        let controller = channel.controller;
-        let iDMAChannel = controller.nChannelBase + channel.iChannel;
-        controller.bStatus = (controller.bStatus & ~(0x10 << channel.iChannel)) | (0x1 << channel.iChannel);
-
-        /**
-         * EOP is supposed to automatically (re)mask the channel, unless it's set for auto-initialize, in which
-         * case the current address and count are reloaded from the base registers instead.
-         */
-        if (!(channel.mode & ChipSet.DMA_MODE.AUTOINIT)) {
-            channel.masked = true;
-            channel.component = channel.obj = null;
+    /**
+     * stepDMA(channel)
+     *
+     * Advances the channel's current address and count after one byte has been transferred, and handles terminal
+     * count (TC): the channel's TC status bit is set (and its request bit cleared), and then the channel is either
+     * reloaded from its base address and count registers (auto-initialize) or masked (in which case the current count
+     * register wraps to 0xFFFF).
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     * @returns {boolean} true if terminal count was reached
+     */
+    stepDMA(channel)
+    {
+        if (channel.mode & ChipSet.DMA_MODE.DECREMENT) {
+            if (--channel.addrCurrent[0] < 0) {
+                channel.addrCurrent[0] = 0xff;
+                if (--channel.addrCurrent[1] < 0) channel.addrCurrent[1] = 0xff;
+            }
         } else {
+            if (++channel.addrCurrent[0] > 0xff) {
+                channel.addrCurrent[0] = 0x00;
+                if (++channel.addrCurrent[1] > 0xff) channel.addrCurrent[1] = 0x00;
+            }
+        }
+        let count = ((channel.countCurrent[1] << 8) | channel.countCurrent[0]) - 1;
+        if (count >= 0) {
+            channel.countCurrent[0] = count & 0xff;
+            channel.countCurrent[1] = count >> 8;
+            return false;
+        }
+        let controller = channel.controller;
+        controller.bStatus = (controller.bStatus & ~(0x10 << channel.iChannel)) | (0x1 << channel.iChannel);
+        if (channel.mode & ChipSet.DMA_MODE.AUTOINIT) {
             channel.addrCurrent[0] = channel.addrInit[0];
             channel.addrCurrent[1] = channel.addrInit[1];
             channel.countCurrent[0] = channel.countInit[0];
             channel.countCurrent[1] = channel.countInit[1];
+            if (this.messageEnabled(MESSAGE.DMA + MESSAGE.PORT)) {
+                this.printf(MESSAGE.DMA, "stepDMA(%d): auto-initialize reload\n", controller.nChannelBase + channel.iChannel);
+            }
+        } else {
+            channel.masked = true;
+            channel.countCurrent[0] = channel.countCurrent[1] = 0xff;
+        }
+        return true;
+    }
+
+    /**
+     * finishDMA(channel)
+     *
+     * Ends the channel's DMA request (because terminal count was reached or an error occurred), and notifies the device.
+     *
+     * @this {ChipSet}
+     * @param {Object} channel
+     */
+    finishDMA(channel)
+    {
+        let controller = channel.controller;
+        let iDMAChannel = controller.nChannelBase + channel.iChannel;
+
+        if (channel.fError) {
+            /**
+             * An error ends the transfer as if EOP had occurred.
+             */
+            controller.bStatus = (controller.bStatus & ~(0x10 << channel.iChannel)) | (0x1 << channel.iChannel);
+            if (!(channel.mode & ChipSet.DMA_MODE.AUTOINIT)) channel.masked = true;
         }
 
-        if (DEBUG && channel.type == ChipSet.DMA_MODE.TYPE_WRITE && channel.sAddrDebug && this.messageEnabled(this.messageBitsDMA(iDMAChannel))) {
-            this.printf(MESSAGE.DMA, "updateDMA(%d) transferred %d bytes to %s\n", iDMAChannel, channel.cbDebug, channel.sAddrDebug);
+        if (DEBUG && (channel.mode & ChipSet.DMA_MODE.TYPE) == ChipSet.DMA_MODE.TYPE_WRITE && channel.sAddrDebug && this.messageEnabled(this.messageBitsDMA(iDMAChannel))) {
+            this.printf(MESSAGE.DMA, "finishDMA(%d) transferred %d bytes to %s\n", iDMAChannel, channel.cbDebug, channel.sAddrDebug);
             this.dbg.doDump(["db", channel.sAddrDebug, "l" + channel.cbDebug]);
         }
 
-        if (channel.done) {
-            channel.done(!channel.fError);
-            channel.done = null;
+        let done = channel.done;
+        channel.fRequest = false;
+        channel.nWait = 0;
+        channel.done = null;
+        if (!(channel.mode & ChipSet.DMA_MODE.AUTOINIT)) {
+            channel.component = channel.obj = null;
         }
-
-        /**
-         * While it might make sense to call cpu.setDMA() here, it's simpler to let the CPU issue one more call
-         * to chipset.checkDMA() and let the CPU update INTR.DMA on its own, based on the return value from checkDMA().
-         */
-        return true;
+        if (done) done(!channel.fError);
     }
 
     /**
      * transferDMA(iDMAChannel, abData, nBytes, fWrite)
      *
-     * This is an alternative to requestDMA()/advanceDMA() for devices that must pace their own transfers
-     * (eg, a sound card's DAC consuming samples at a fixed rate), as opposed to the disk controllers, which
-     * are happy to move an entire block in one shot.  The device calls this whenever it's ready to move a few
-     * more bytes, and we move as many as we can (up to nBytes), honoring the channel's current address, count,
-     * mode (increment/decrement, auto-initialize) and mask.  Terminal count is handled exactly as it is for
-     * "pushed" transfers: the TC status bit is set, and the channel is either re-masked or (if auto-initialize
-     * is enabled) reloaded from its base address and count registers.
+     * This is an alternative to requestDMA() for devices that pace their own transfers (eg, a sound card's DAC
+     * consuming samples at a fixed rate), as opposed to the disk controllers, which ask us to pace transfers for them.
+     * The device calls this whenever it's ready to move a few more bytes, and we move as many as we can (up to nBytes),
+     * honoring the channel's current address, count, mode (increment/decrement, auto-initialize) and mask.  Terminal count
+     * is handled exactly as it is for requestDMA() transfers (see stepDMA()).
      *
      * The device is responsible for its own notion of block completion (and interrupts); a Sound Blaster, for
      * example, counts the bytes it has played and ignores the DMA controller's terminal count entirely.
@@ -3835,46 +4153,14 @@ export default class ChipSet extends Component {
 
         let n = 0;
         while (n < nBytes && !channel.masked) {
-            let addr = (channel.bPage << 16) | (channel.addrCurrent[1] << 8) | channel.addrCurrent[0];
+            let addr = this.getDMAAddr(channel);
             if (fWrite) {
                 this.bus.setByte(addr, abData[n]);
             } else {
                 abData[n] = this.bus.getByte(addr);
             }
             n++;
-            if (channel.mode & ChipSet.DMA_MODE.DECREMENT) {
-                if (--channel.addrCurrent[0] < 0) {
-                    channel.addrCurrent[0] = 0xff;
-                    if (--channel.addrCurrent[1] < 0) channel.addrCurrent[1] = 0xff;
-                }
-            } else {
-                if (++channel.addrCurrent[0] > 0xff) {
-                    channel.addrCurrent[0] = 0x00;
-                    if (++channel.addrCurrent[1] > 0xff) channel.addrCurrent[1] = 0x00;
-                }
-            }
-            let count = ((channel.countCurrent[1] << 8) | channel.countCurrent[0]) - 1;
-            if (count < 0) {
-                /**
-                 * Terminal count: set the channel's TC status bit, and then either reload the channel (auto-initialize)
-                 * or re-mask it; in both cases, the current count register wraps to 0xFFFF.
-                 */
-                controller.bStatus = (controller.bStatus & ~(0x10 << iChannel)) | (0x1 << iChannel);
-                if (channel.mode & ChipSet.DMA_MODE.AUTOINIT) {
-                    channel.addrCurrent[0] = channel.addrInit[0];
-                    channel.addrCurrent[1] = channel.addrInit[1];
-                    channel.countCurrent[0] = channel.countInit[0];
-                    channel.countCurrent[1] = channel.countInit[1];
-                    if (this.messageEnabled(MESSAGE.DMA + MESSAGE.PORT)) {
-                        this.printf(MESSAGE.DMA, "transferDMA(%d): auto-initialize reload\n", iDMAChannel);
-                    }
-                    continue;
-                }
-                channel.masked = true;
-                count = 0xffff;
-            }
-            channel.countCurrent[0] = count & 0xff;
-            channel.countCurrent[1] = count >> 8;
+            this.stepDMA(channel);
         }
         return n;
     }
@@ -5086,6 +5372,7 @@ export default class ChipSet extends Component {
              */
             this.setSpeaker(bOut & ChipSet.PPI_B.SPK_TIMER2);
         }
+        if (bOut & ChipSet.PPI_B.CLEAR_KBD) this.fKbdFull = false;
         if (this.kbd) this.kbd.setEnabled(!(bOut & ChipSet.PPI_B.CLEAR_KBD), !!(bOut & ChipSet.PPI_B.CLK_KBD));
     }
 
@@ -5207,6 +5494,7 @@ export default class ChipSet extends Component {
         let b = this.bKbdData;
         this.printIO(port, undefined, addrFrom, "8041_KBD", b, MESSAGE.KBD);
         this.b8041Status &= ~ChipSet.C8042.STATUS.OUTBUFF_FULL;
+        this.fKbdFull = false;
         return b;
     }
 
@@ -5405,6 +5693,14 @@ export default class ChipSet extends Component {
                 if (this.kbd) this.set8042OutBuff(this.kbd.receiveCmd(bOut));
                 break;
             }
+        } else {
+            /**
+             * A data byte that doesn't follow a command goes to the Keyboard, too; eg, the second byte of a two-byte
+             * Keyboard command (like 0xED and its LED bits), which OS/2 2.0's DOS sessions write without any command
+             * in between.
+             */
+            this.set8042CmdData(this.b8042CmdData & ~ChipSet.C8042.DATA.CMD.NO_CLOCK);
+            if (this.kbd) this.set8042OutBuff(this.kbd.receiveCmd(bOut));
         }
         this.b8042InBuff = bOut;
         this.b8042Status &= ~ChipSet.C8042.STATUS.CMD_FLAG;
@@ -5682,6 +5978,12 @@ export default class ChipSet extends Component {
             } else {
                 this.b8042Status &= ~ChipSet.C8042.STATUS.OUTBUFF_FULL;
                 this.b8042Status |= ChipSet.C8042.STATUS.OUTBUFF_DELAY;
+                /**
+                 * Any data placed in the output buffer generates an interrupt if INT_ENABLE is set, not just
+                 * keyboard scan codes (eg, OS/2 2.0's keyboard driver sends READ_INPORT and reads the response in
+                 * its interrupt handler).
+                 */
+                if (this.b8042CmdData & ChipSet.C8042.DATA.CMD.INT_ENABLE) this.setIRR(ChipSet.IRQ.KBD, 120);
             }
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.PORT, "chipset.set8042OutBuff(%#04X,delay=%b)\n", b, !fNoDelay);
         }
@@ -5811,9 +6113,16 @@ export default class ChipSet extends Component {
             return false;
         }
         if (this.model < ChipSet.MODEL_5170) {
+            /**
+             * A PC or PC XT keyboard can't send another byte until the machine clears the current one (by setting
+             * PPI_B.CLEAR_KBD; see updatePPIB()), so a byte whose interrupt is still pending is never replaced; the
+             * keyboard keeps the rest in its own buffer.
+             */
+            if (this.fKbdFull) return false;
             if (this.bPPIB & ChipSet.PPI_B.CLK_KBD) {
                 this.bKbdData = b;
                 if (b) {
+                    this.fKbdFull = true;
                     this.setIRR(ChipSet.IRQ.KBD, 120);
                     this.b8041Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL;
                 }
@@ -6080,6 +6389,64 @@ export default class ChipSet extends Component {
     }
 
     /**
+     * intBIOSDisk(addr)
+     *
+     * Machines without a real-time clock (ie, models before MODEL_5170) watch for INT 0x13 reads into 0:7C00h,
+     * so that setBDClock() can check for a BASIC-DOS boot sector when the read returns.
+     *
+     * @this {ChipSet}
+     * @param {number} addr
+     * @returns {boolean} true to proceed with the INT 0x13 software interrupt
+     */
+    intBIOSDisk(addr)
+    {
+        let cpu = this.cpu;
+        if (((cpu.regEAX >> 8) & 0xff) == 0x02 && (cpu.regEBX & 0xffff) == 0x7C00 && !cpu.segES.sel) {
+            cpu.addIntReturn(addr, this.setBDClock.bind(this));
+        }
+        return true;
+    }
+
+    /**
+     * setBDClock(nLevel)
+     *
+     * If an INT 0x13 read into 0:7C00h succeeded and loaded a BASIC-DOS boot sector (its system file names
+     * follow its BPB at offset 0x2B), save the current date and time in vectors 0x58-0x5B, in the format that
+     * BASIC-DOS's CLOCK driver uses (see INT_CLKDATA in its bios.inc), so that it needn't prompt for them:
+     *
+     *      0x160: "PCJS"
+     *      0x164: day (1-31) and month (1-12) bytes
+     *      0x166: year (word)
+     *      0x168: ticks since midnight (dword; 0x1800B0 ticks per day)
+     *      0x16C: BIOS tick count (TIMER_LOW and TIMER_HIGH)
+     *
+     * CLOCK adds the difference between the BIOS tick count then and when it initializes to the saved time.
+     *
+     * @this {ChipSet}
+     * @param {number} nLevel
+     */
+    setBDClock(nLevel)
+    {
+        if (this.cpu.getCF()) return;
+        let bus = this.bus;
+        let sig = "BASDEV  COMBASDOS  COM";
+        for (let i = 0; i < sig.length; i++) {
+            if (bus.getByte(0x7C2B + i) != sig.charCodeAt(i)) return;
+        }
+        let date = new Date();
+        let ticks = Math.floor((((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()) * 0x1800B0 / 86400000);
+        let addr = 0x58 * 4;
+        bus.setShort(addr, 0x4350);             // "PC"
+        bus.setShort(addr + 2, 0x534A);         // "JS"
+        bus.setShort(addr + 4, date.getDate() | ((date.getMonth() + 1) << 8));
+        bus.setShort(addr + 6, date.getFullYear());
+        bus.setShort(addr + 8, ticks & 0xffff);
+        bus.setShort(addr + 10, ticks >>> 16);
+        bus.setShort(addr + 12, bus.getShort(ROMX86.BIOS.TIMER_LOW));
+        bus.setShort(addr + 14, bus.getShort(ROMX86.BIOS.TIMER_HIGH));
+    }
+
+    /**
      * setSpeaker(enable)
      *
      * @this {ChipSet}
@@ -6103,10 +6470,10 @@ export default class ChipSet extends Component {
             fOn = !!(this.fSpeakerEnabled && this.cpu && this.cpu.isRunning());
         }
         let freq = Math.round(ChipSet.TIMER_TICKS_PER_SEC / this.getTimerInit(ChipSet.PIT0.TIMER2));
-        if (freq < 20 || freq > 20000) {
+        if (freq < 20 || freq > 20000 || !this.volumeSpeaker) {
             /**
              * Treat frequencies outside the normal hearing range (below 20hz or above 20Khz) as a clever
-             * attempt to turn sound off.
+             * attempt to turn sound off (as well as a disabled speaker, which then needs no audio context).
              */
             fOn = false;
         }
@@ -6122,8 +6489,8 @@ export default class ChipSet extends Component {
                  */
                 // this.oscillatorAudio['frequency']['value'] = freq;
                 this.oscillatorAudio['frequency']['setValueAtTime'](freq, 0);
-                // this.volumeAudio['gain']['value'] = this.volumeInit;
-                this.volumeAudio['gain']['setValueAtTime'](this.volumeInit, 0);
+                // this.volumeAudio['gain']['value'] = this.volumeSpeaker;
+                this.volumeAudio['gain']['setValueAtTime'](this.volumeSpeaker, 0);
                 this.printf(MESSAGE.SPEAKER, "speaker on at  %dhz\n", freq);
             } else if (this.volumeAudio) {
                 this.volumeAudio['gain']['setValueAtTime'](0, 0);
@@ -6256,30 +6623,6 @@ export default class ChipSet extends Component {
         }
         return bitsMessage;
     }
-
-    /**
-     * checkDMA()
-     *
-     * Called by the CPU whenever INTR.DMA is set.
-     *
-     * @returns {boolean} true if one or more async DMA channels are still active (unmasked), false to reset INTR.DMA
-     *
-     checkDMA()
-     {
-         let fActive = false;
-         for (let iDMAC = 0; iDMAC < this.aDMACs; iDMAC++) {
-             let controller = this.aDMACs[iDMAC];
-             for (let iChannel = 0; iChannel < controller.aChannels.length; iChannel++) {
-                 let channel = controller.aChannels[iChannel];
-                 if (!channel.masked) {
-                     this.advanceDMA(channel);
-                     if (!channel.masked) fActive = true;
-                 }
-             }
-         }
-         return fActive;
-     }
-     */
 
     /**
      * ChipSet.init()

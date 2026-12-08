@@ -7,7 +7,7 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
-import CPUx86   from "./cpux86.js";
+import CPUX86   from "./cpux86.js";
 import CharSet  from "../v2/charset.js";
 import Device   from "../../../modules/v3/device.js";
 import MESSAGE  from "../../../modules/v3/message.js";
@@ -306,7 +306,7 @@ export default class DiskInfo {
      * to make both HIDDENSECS and LARGESECS 4-byte values, which meant that LARGESECS had to move from 0x01E to 0x020.
      */
     static BPB = {
-        OPCODE:         0x000,      // 1 byte for an x86 JMP opcode, followed by a 1 or 2-byte offset (or CPUx86.OPCODE.CLD for BASIC-DOS boot sectors)
+        OPCODE:         0x000,      // 1 byte for an x86 JMP opcode, followed by a 1 or 2-byte offset (or CPUX86.OPCODE.CLD for older BASIC-DOS boot sectors)
         BEGIN:          0x003,      //
         OEM:            0x003,      // 8 bytes (eg, "IBM  2.0")
         SECBYTES:       0x00B,      // 2 bytes: bytes per sector (eg, 0x200 or 512)
@@ -892,7 +892,7 @@ export default class DiskInfo {
          */
         let fBPBExists = false, bMediaIDBPB = 0;
 
-        if ((bByte0 == CPUx86.OPCODE.JMP || bByte0 == CPUx86.OPCODE.JMPS || bByte0 == CPUx86.OPCODE.CLD) && cbSectorBPB >= 128 && (cbSectorBPB & (cbSectorBPB - 1)) == 0) {
+        if ((bByte0 == CPUX86.OPCODE.JMP || bByte0 == CPUX86.OPCODE.JMPS || bByte0 == CPUX86.OPCODE.CLD) && cbSectorBPB >= 128 && (cbSectorBPB & (cbSectorBPB - 1)) == 0) {
 
             let nHeadsBPB = dbDisk.readUInt16LE(offBootSector + DiskInfo.BPB.DRIVEHEADS);
             let nSectorsPerTrackBPB = dbDisk.readUInt16LE(offBootSector + DiskInfo.BPB.TRACKSECS);
@@ -1044,7 +1044,7 @@ export default class DiskInfo {
                 }
             }
             if (!fBPBExists || fBPBWarning) {
-                if (bByte0 == CPUx86.OPCODE.JMPS && bByte1 >= 0x22 || forceBPB) {
+                if (bByte0 == CPUX86.OPCODE.JMPS && bByte1 >= 0x22 || forceBPB) {
                     /*
                      * I'm going to stick my neck out here and slam a BPB into this disk image, since it doesn't appear
                      * to have one, which should make it more "mountable" on modern operating systems.  PC DOS 1.x (and
@@ -5111,7 +5111,15 @@ export default class DiskInfo {
                      */
                     if (hasBPB) {
                         let bOpcode = db.readUInt8(0);
-                        if (bOpcode == CPUx86.OPCODE.CLD) {
+                        /*
+                         * BASIC-DOS boot sectors used to start with CLD; they now start with a near JMP to a CLD
+                         * (and have our OEM signature), since modern systems expect a boot sector to start with a JMP.
+                         */
+                        if (bOpcode == CPUX86.OPCODE.JMP && db.toString("latin1", DiskInfo.BPB.OEM, DiskInfo.BPB.OEM + 8) == DiskInfo.PCJS_OEM) {
+                            let offJMP = db.readUInt16LE(1) + 3;
+                            if (offJMP < db.length) bOpcode = db.readUInt8(offJMP);
+                        }
+                        if (bOpcode == CPUX86.OPCODE.CLD) {
                             /*
                              * BASIC-DOS uses all four hidden-sector bytes, including the DOS 2.x boot-drive byte.
                              */

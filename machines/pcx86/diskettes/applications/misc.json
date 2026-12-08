@@ -1,0 +1,283 @@
+{
+	"app": {
+		"@title": "Applications",
+		"ibm": {
+			"@title": "IBM",
+			"tobias": {
+				"@hidden": true,
+				"@title": "Andrew Tobias",
+				"@versions": {
+					"1.00": {
+						"@title": "Managing Your Money with the IBM PCjr 1.00",
+						"@media": [
+							{
+								"@title": "Andrew Tobias Money 1.00 (Disk 1)",
+								"@diskette": "TOBIAS100-PCJR-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Andrew Tobias Money 1.00 (Disk 2)",
+								"@diskette": "TOBIAS100-PCJR-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"karel": {
+				"@title": "Karel the Robot",
+				"@versions": {
+					"1.00": {
+						"@title": "Karel the Robot 1.00",
+						"@media": [
+							{
+								"@title": "Karel the Robot 1.00 (KAREL)",
+								"@diskette": "KAREL100-KAREL.json",
+								"@photo": "png",
+								"@format": "PC360K",
+								"@archive": "KAREL100-KAREL.img"
+							},
+							{
+								"@title": "Karel the Robot 1.00 (WORLDS)",
+								"@diskette": "KAREL100-WORLDS.json",
+								"@photo": "png",
+								"@format": "PC360K",
+								"@archive": "KAREL100-WORLDS.img"
+							},
+							{
+								"@title": "Karel the Robot 1.00 (ANSWERS)",
+								"@diskette": "KAREL100-ANSWERS.json",
+								"@photo": "png",
+								"@format": "PC360K",
+								"@archive": "KAREL100-ANSWERS.img"
+							}
+						]
+					}
+				}
+			}
+		},
+		"microsoft": {
+			"@title": "Microsoft",
+			"learningdos": {
+				"@title": "Learning MS-DOS",
+				"@versions": {
+					"1.00": {
+						"@title": "Learning MS-DOS 1.00",
+						"@media": [
+							{
+								"@title": "Learning MS-DOS 1.00 (Disk #1)",
+								"@diskette": "LEARNING-DOS-089-014-007-ERRORS.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.00 (Disk #2)",
+								"@diskette": "LEARNING-DOS-089-014-008-ERRORS.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.00 (Disk #3)",
+								"@diskette": "LEARNING-DOS-089-014-009-ERRORS.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.00 (Disk #4)",
+								"@diskette": "LEARNING-DOS-089-014-010-ERRORS.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"1.01": {
+						"@title": "Learning MS-DOS 1.01",
+						"@media": [
+							{
+								"@title": "Learning MS-DOS 1.01 (Disk #1)",
+								"@diskette": "LEARNING-DOS-089-014-032.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.01 (Disk #2)",
+								"@diskette": "LEARNING-DOS-089-014-033.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.01 (Disk #3)",
+								"@diskette": "LEARNING-DOS-089-014-034.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "Learning MS-DOS 1.01 (Disk #4)",
+								"@diskette": "LEARNING-DOS-089-014-035.json",
+								"@photo": "jpg",
+								"@source": "PCjs",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"chart": {
+				"@title": "Microsoft Chart",
+				"@versions": {
+					"2.02": {
+						"@title": "Microsoft Chart 2.02",
+						"@media": [
+							{
+								"@title": "MS Chart 2.02 (Modified)",
+								"@diskette": "CHART202.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"other": {
+			"@title": "Other",
+			"mac-series": {
+				"@title": "Mac Series",
+				"@versions": {
+					"1.0": {
+						"@title": "Mac Series 1.0",
+						"@media": [
+							{
+								"@title": "Mac Series Program Disk",
+								"@diskette": "MAC-SERIES-100.json",
+								"@format": "PC1200K"
+							}
+						]
+					}
+				}
+			},
+			"sc1": {
+				"@title": "SuperCalc",
+				"@versions": {
+					"1.10": {
+						"@title": "SuperCalc 1.10",
+						"@hardware": {
+							"options": "PC DOS 1.10"
+						},
+						"@media": [
+							{
+								"@title": "SuperCalc 1.10",
+								"@diskette": "SC1_V110.json",
+								"@format": "PC160K",
+								"@kryoflux": true,
+								"@photo": "png"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "SuperCalc 1.10 Manual",
+								"@file": "SuperCalc-1981.png",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9iMMVOsUIxq7s1s6Mog?e=0Nyc1a",
+								"@cover": "png",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "SuperCalc 1.10 Addendum",
+								"@file": "SuperCalc-Addendum.png",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9iMMWJlszoT0Y5LL21g?e=fgkSWn",
+								"@cover": "png",
+								"@source": "PCjs"
+							}
+						]
+					}
+				}
+			},
+			"sc2": {
+				"@title": "SuperCalc2",
+				"@versions": {
+					"1.00": {
+						"@title": "SuperCalc2 1.00",
+						"@media": [
+							{
+								"@title": "SuperCalc2 1.00",
+								"@diskette": "SC2_V100.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"sc3": {
+				"@title": "SuperCalc3",
+				"@versions": {
+					"1.00": {
+						"@title": "SuperCalc3 1.00",
+						"@media": [
+							{
+								"@title": "SuperCalc3 1.00 Setup",
+								"@diskette": "SC3_V100-SETUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "SuperCalc3 1.00 Utility",
+								"@diskette": "SC3_V100-UTILITY.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			},
+			"thinktank": {
+				"@title": "ThinkTank",
+				"@versions": {
+					"1987": {
+						"@title": "ThinkTank (1987)",
+						"@media": [
+							{
+								"@title": "ThinkTank (DOS)",
+								"@diskette": "THINKTANK-DOS.json",
+								"@format": "PC320K",
+								"@archive": "folder",
+								"@label": "ThinkTank"
+							},
+							{
+								"@title": "ThinkTank (OS/2)",
+								"@diskette": "THINKTANK-OS2.json",
+								"@format": "PC1200K",
+								"@archive": "folder",
+								"@label": "ThinkTank"
+							}
+						],
+						"@author": "Living Videotext",
+						"@releaseDate": "September 25, 1987",
+						"@version": "2.41NP"
+					}
+				}
+			},
+			"visicalc": {
+				"@title": "VisiCalc",
+				"@versions": {
+					"1981": {
+						"@title": "VisiCalc (1981)",
+						"@media": [
+							{
+								"@title": "VisiCalc (1981)",
+								"@diskette": "VISICALC-1981.json",
+								"@format": "PC160K",
+								"@archive": "folder",
+								"@label": "VISICALC81"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/miscdisks"
+	}
+}

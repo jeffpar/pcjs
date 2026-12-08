@@ -1,0 +1,151 @@
+{
+	"dev": {
+		"@title": "Devices",
+		"mouse": {
+			"@title": "Mouse",
+			"microsoft": {
+				"@title": "Microsoft Mouse",
+				"@versions": {
+					"2.00": {
+						"@title": "MS Mouse 2.00",
+						"@hardware": {
+							"config": "none",
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 2.00",
+								"@diskette": "MSMOUSE-200--1983-12-31.json",
+								"@photo": "jpg",
+								"@format": "PC320K"
+							}
+						]
+					},
+					"2.50": {
+						"@title": "MS Mouse 2.50",
+						"@hardware": {
+							"config": "none",
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 2.50 (Bus)",
+								"@diskette": "MSMOUSE-250.json",
+								"@photo": "jpg",
+								"@format": "PC320K",
+								"@args": "--forceBPB"
+							},
+							{
+								"@title": "MS Mouse 2.50 (Serial)",
+								"@diskette": "MSMOUSE-250-SERIAL.json",
+								"@format": "PC160K",
+								"@archive": "folder"
+							}
+						],
+						"@source": "https://winworldpc.com/product/microsoft-mouse/2x",
+						"@note": "Microsoft Mouse 2.50 (Word Bundle)"
+					},
+					"4.00": {
+						"@title": "MS Mouse 4.00",
+						"@hardware": {
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 4.00 (SYSTEM)",
+								"@diskette": "MSMOUSE-039599-400-DISK1-SYSTEM.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Mouse 4.00 (PROGRAM)",
+								"@diskette": "MSMOUSE-039599-400-DISK2-PROGRAM.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "MS Mouse 5.00",
+						"@hardware": {
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 5.00 (SYSTEM)",
+								"@diskette": "MSMOUSE-000199-500-DISK1-SYSTEM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Mouse 5.00 (PROGRAM)",
+								"@diskette": "MSMOUSE-000199-500-DISK2-PROGRAM.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"5.03": {
+						"@title": "MS Mouse 5.03",
+						"@hardware": {
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 5.03 (Disk 1)",
+								"@diskette": "MSMOUSE-503-DISK1.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/microsoft-mouse/5x"
+							},
+							{
+								"@title": "MS Mouse 5.03 (Disk 1 Revised)",
+								"@diskette": "MSMOUSE-503-DISK1-REVISED.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Mouse 5.03 (Disk 2)",
+								"@diskette": "MSMOUSE-503-DISK2.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							},
+							{
+								"@title": "MS Mouse 5.03 (Disk 3)",
+								"@diskette": "MSMOUSE-503-DISK3.json",
+								"@format": "PC360K",
+								"@photo": "jpg"
+							}
+						]
+					},
+					"6.xx": {
+						"@title": "MS Mouse 6.xx",
+						"@hardware": {
+							"options": "mouse"
+						},
+						"@media": [
+							{
+								"@title": "MS Mouse 6.14 (SETUP)",
+								"@diskette": "MSMOUSE-614-SETUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Mouse 6.24 (SETUP)",
+								"@diskette": "MSMOUSE-624-SETUP.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Mouse 6.24 (PROGRAM)",
+								"@diskette": "MSMOUSE-624-PROGRAM.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "MS Mouse 6.24 (UTILITIES)",
+								"@diskette": "MSMOUSE-624-UTILITIES.json",
+								"@format": "PC360K"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

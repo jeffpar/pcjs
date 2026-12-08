@@ -1,0 +1,139 @@
+{
+	"diag": {
+		"@title": "Diagnostics",
+		"compaq": {
+			"@title": "COMPAQ",
+			"@versions": {
+				"1986": {
+					"@title": "COMPAQ DeskPro 386 (1986)",
+					"@bootable": true,
+					"@hardware": {
+						"options": "compaq,deskpro386"
+					},
+					"@media": [
+						{
+							"@diskette": "COMPAQ-DESKPRO386-SUPP-1986-08-08.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1987": {
+					"@title": "COMPAQ User Programs (1987)",
+					"@bootable": true,
+					"@hardware": {
+						"options": "compaq,deskpro386"
+					},
+					"@media": [
+						{
+							"@diskette": "COMPAQ-UTILS-506-110387-REVG.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1989": {
+					"@title": "COMPAQ User Programs (1989)",
+					"@bootable": true,
+					"@hardware": {
+						"options": "compaq,deskpro386"
+					},
+					"@media": [
+						{
+							"@diskette": "COMPAQ-UTILS-072789.json",
+							"@format": "PC720K"
+						}
+					]
+				},
+				"1990": {
+					"@title": "COMPAQ SystemPro",
+					"@hardware": {
+						"options": "compaq,systempro"
+					},
+					"@media": [
+						{
+							"@title": "SystemPro Configuration Files 1.03",
+							"@diskette": "COMPAQ-CONFLIB-1.03-071090.json",
+							"@photo": "jpg",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "SystemPro Diagnostics 7.08",
+							"@diskette": "COMPAQ-DIAGS-708-092590.json",
+							"@photo": "jpg",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "SystemPro Owner Registration 3.05",
+							"@diskette": "COMPAQ-OWNREG-3.05-100890.json",
+							"@photo": "jpg",
+							"@format": "PC720K"
+						},
+						{
+							"@title": "SystemPro EISA Configuration 1.15",
+							"@diskette": "COMPAQ-SYSCONFIG-1.15-082790.json",
+							"@photo": "jpg",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "SystemPro User Programs 7.05 (Disk 1)",
+							"@diskette": "COMPAQ-USER_1-7.05-092890.json",
+							"@photo": "jpg",
+							"@format": "PC1440K"
+						},
+						{
+							"@title": "SystemPro User Programs 7.05 (Disk 2)",
+							"@diskette": "COMPAQ-USER_2-7.05-092890.json",
+							"@photo": "jpg",
+							"@format": "PC1440K"
+						}
+					]
+				},
+				"5.02": {
+					"@title": "COMPAQ Diagnostics 5.02",
+					"@hardware": {
+						"options": "compaq,deskpro386"
+					},
+					"@media": [
+						{
+							"@title": "COMPAQ Diagnostics 5.02",
+							"@diskette": "COMPAQ-DIAGS-502-051987-REVC.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "COMPAQ User Programs 5.02",
+							"@diskette": "COMPAQ-UTILS-502-052087-REVC.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"5.08": {
+					"@title": "COMPAQ Diagnostics 5.08",
+					"@bootable": true,
+					"@hardware": {
+						"options": "compaq,deskpro386"
+					},
+					"@media": [
+						{
+							"@diskette": "COMPAQ-DIAGS-508-012988-REVK.json",
+							"@photo": "jpg",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"6.12": {
+					"@title": "COMPAQ Diagnostics 6.12",
+					"@bootable": true,
+					"@media": [
+						{
+							"@diskette": "COMPAQ-DIAGS-612-062189.json",
+							"@format": "PC720K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

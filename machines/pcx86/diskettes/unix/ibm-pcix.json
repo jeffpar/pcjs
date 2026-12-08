@@ -1,0 +1,117 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"unix": {
+			"@title": "UNIX",
+			"ibm": {
+				"@title": "IBM",
+				"pcix": {
+					"@title": "PC/IX",
+					"@versions": {
+						"1.0": {
+							"@title": "PC/IX 1.0",
+							"@media": [
+								{
+									"@title": "PC/IX 1.0 (MAINT)",
+									"@diskette": "01MAINT.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE1)",
+									"@diskette": "02CORE1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE2)",
+									"@diskette": "03CORE2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE3)",
+									"@diskette": "04CORE3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE4)",
+									"@diskette": "05CORE4.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE5)",
+									"@diskette": "06CORE5.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE6)",
+									"@diskette": "07CORE6.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE7)",
+									"@diskette": "08CORE7.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (CORE8)",
+									"@diskette": "09CORE8.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (PROG1)",
+									"@diskette": "10PROG1.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (PROG2)",
+									"@diskette": "11PROG2.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (PROG3)",
+									"@diskette": "12PROG3.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (PROG4)",
+									"@diskette": "13PROG4.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (COMMS)",
+									"@diskette": "14COMMS.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (SCCS)",
+									"@diskette": "15SCCS.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (TEXT)",
+									"@diskette": "16TEXT.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (SPECIA)",
+									"@diskette": "17SPECIA.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (GAMES)",
+									"@diskette": "18GAMES.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "PC/IX 1.0 (ACCNT)",
+									"@diskette": "19ACCNT.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

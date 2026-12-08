@@ -1,0 +1,97 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"unix": {
+			"@title": "UNIX",
+			"microport": {
+				"@title": "Microport",
+				"system-v": {
+					"@title": "AT&T UNIX System V-AT",
+					"@versions": {
+						"2.3": {
+							"@title": "AT&T UNIX System V-AT 2.3",
+							"@media": [
+								{
+									"@title": "UNIX System V Boot Disk",
+									"@diskette": "SYSTEMV23-DISK01.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime (Disk 1)",
+									"@diskette": "SYSTEMV23-DISK02.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime (Disk 2)",
+									"@diskette": "SYSTEMV23-DISK03.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime (Disk 3)",
+									"@diskette": "SYSTEMV23-DISK04.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime Utilities",
+									"@diskette": "SYSTEMV23-DISK05.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime System",
+									"@diskette": "SYSTEMV23-DISK06.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Runtime Link Kit",
+									"@diskette": "SYSTEMV23-DISK07.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Software (Disk 1)",
+									"@diskette": "SYSTEMV23-DISK08.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Software (Disk 2)",
+									"@diskette": "SYSTEMV23-DISK09.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Software (Disk 3)",
+									"@diskette": "SYSTEMV23-DISK10.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Software (Disk 4)",
+									"@diskette": "SYSTEMV23-DISK11.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Software Upgrade",
+									"@diskette": "SYSTEMV23-DISK12.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Text Prep (Disk 1)",
+									"@diskette": "SYSTEMV23-DISK13.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Text Prep (Disk 2)",
+									"@diskette": "SYSTEMV23-DISK14.json",
+									"@format": "PC1200K"
+								},
+								{
+									"@title": "UNIX System V Text Prep (Disk 3)",
+									"@diskette": "SYSTEMV23-DISK15.json",
+									"@format": "PC1200K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

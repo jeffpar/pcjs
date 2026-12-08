@@ -1,0 +1,299 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"ext": {
+			"@title": "DOS Extensions",
+			"ibm": {
+				"@title": "IBM",
+				"topview": {
+					"@title": "TopView",
+					"@versions": {
+						"1.00": {
+							"@title": "TopView 1.00",
+							"@media": [
+								{
+									"@title": "IBM TopView 1.00 (Program)",
+									"@diskette": "TOPVIEW100-PROGRAM.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "IBM TopView 1.00 (Tutorial)",
+									"@diskette": "TOPVIEW100-TUTORIAL.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"1.01": {
+							"@title": "TopView 1.01",
+							"@media": [
+								{
+									"@title": "IBM TopView 1.01 (Program)",
+									"@diskette": "TOPVIEW101-PROGRAM.json",
+									"@format": "PC360K"
+								},
+								{
+									"@title": "IBM TopView 1.01 (Tutorial)",
+									"@diskette": "TOPVIEW101-TUTORIAL.json",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"1.10": {
+							"@title": "TopView 1.10",
+							"@media": [
+								{
+									"@title": "IBM TopView 1.10",
+									"@diskette": "TOPVIEW110.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			},
+			"microsoft": {
+				"@title": "Microsoft",
+				"dosmgr": {
+					"@title": "MS-DOS Manager",
+					"@versions": {
+						"1.00": {
+							"@title": "MS-DOS Manager 1.00",
+							"@autoType": "\\r\\rB:\\rMANAGER\\r",
+							"@hardware": {
+								"machine": "/machines/pcx86/ibm/5170/cga/"
+							},
+							"@media": [
+								{
+									"@title": "MS-DOS Manager 1.00",
+									"@diskette": "MSDOSMGR100.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			},
+			"quarterdeck": {
+				"@title": "Quarterdeck",
+				"desqview": {
+					"@title": "DESQview",
+					"@versions": {
+						"1.02": {
+							"@title": "DESQview 1.02",
+							"@media": [
+								{
+									"@title": "DESQview 1.02",
+									"@diskette": "DESQVIEW-102.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							],
+							"@documents": [
+								{
+									"@title": "DESQview 1.02 (AST Edition)",
+									"@file": "DESQVIEW-102-AST.pdf",
+									"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqF0lnH5iJKNMTatvA?e=QD3Sxl",
+									"@cover": "jpg",
+									"@source": "OS/2 Museum"
+								}
+							]
+						}
+					}
+				},
+				"qemm386": {
+					"@title": "QEMM-386",
+					"@versions": {
+						"4.10": {
+							"@title": "QEMM-386 4.10",
+							"@hardware": {
+								"options": "compaq,deskpro386",
+								"autoType": ""
+							},
+							"@media": [
+								{
+									"@title": "QEMM-386 4.10",
+									"@diskette": "QEMM386-410.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"4.23": {
+							"@title": "QEMM-386 4.23",
+							"@hardware": {
+								"options": "compaq,deskpro386",
+								"autoType": ""
+							},
+							"@media": [
+								{
+									"@title": "QEMM-386 4.23",
+									"@diskette": "QEMM386-423.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						},
+						"5.13": {
+							"@title": "QEMM-386 5.13",
+							"@hardware": {
+								"options": "compaq,deskpro386",
+								"autoType": ""
+							},
+							"@media": [
+								{
+									"@title": "QEMM-386 5.13",
+									"@diskette": "QEMM386-513.json",
+									"@format": "PC720K"
+								}
+							]
+						},
+						"6.02": {
+							"@title": "QEMM-386 6.02",
+							"@hardware": {
+								"options": "compaq,deskpro386",
+								"autoType": ""
+							},
+							"@media": [
+								{
+									"@title": "QEMM-386 6.02",
+									"@diskette": "QEMM386-602.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			},
+			"softlogic": {
+				"@title": "SoftLogic",
+				"carousel": {
+					"@title": "Software Carousel",
+					"@versions": {
+						"2.0.3": {
+							"@title": "Software Carousel 2.0.3",
+							"@media": [
+								{
+									"@title": "Software Carousel 2.0.3",
+									"@diskette": "SOFTWARE-CAROUSEL-203.json",
+									"@photo": "jpg",
+									"@format": "PC360K",
+									"@kryoflux": true,
+									"@args": "--suppData=/software/pcx86/sys/ext/softlogic/carousel/2.0.3/README.md"
+								}
+							]
+						},
+						"3.0.1": {
+							"@title": "Software Carousel 3.0.1",
+							"@media": [
+								{
+									"@title": "Software Carousel 3.0.1",
+									"@diskette": "SOFTWARE-CAROUSEL-301.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				},
+				"doubledos": {
+					"@title": "DoubleDOS",
+					"@versions": {
+						"2.1": {
+							"@title": "DoubleDOS 2.1",
+							"@media": [
+								{
+									"@title": "DoubleDOS 2.1",
+									"@diskette": "DOUBLEDOS.json",
+									"@format": "PC360K",
+									"@kryoflux": true,
+									"@args": "--suppData=/software/pcx86/sys/ext/softlogic/doubledos/2.1/README.md"
+								}
+							]
+						},
+						"2.1f": {
+							"@title": "DoubleDOS 2.1F",
+							"@media": [
+								{
+									"@title": "DoubleDOS 2.1F",
+									"@diskette": "DOUBLEDOS-21F.json",
+									"@format": "PC160K"
+								}
+							]
+						},
+						"2.1v": {
+							"@title": "DoubleDOS 2.1V",
+							"@media": [
+								{
+									"@title": "DoubleDOS 2.1V (Disk 1)",
+									"@diskette": "DOUBLEDOS-21V-DISK1.json",
+									"@photo": "jpg",
+									"@format": "PC360K",
+									"@kryoflux": true
+								},
+								{
+									"@title": "DoubleDOS 2.1V (Disk 2)",
+									"@diskette": "DOUBLEDOS-21V-DISK2.json",
+									"@format": "PC360K",
+									"@kryoflux": true
+								}
+							]
+						}
+					}
+				},
+				"optimizer": {
+					"@title": "Disk Optimizer",
+					"@versions": {
+						"2.0.3": {
+							"@title": "Disk Optimizer 2.0.3",
+							"@media": [
+								{
+									"@title": "Disk Optimizer 2.0.3",
+									"@diskette": "DISK-OPTIMIZER.json",
+									"@photo": "jpg",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			},
+			"other": {
+				"@title": "Other",
+				"omniview": {
+					"@title": "Omniview 386",
+					"@versions": {
+						"4.30": {
+							"@title": "Omniview 386 4.30",
+							"@media": [
+								{
+									"@title": "Omniview 386 4.30",
+									"@diskette": "OMNIVIEW386-430.json",
+									"@format": "PC1200K",
+									"@archive": "folder",
+									"@label": "OMNIVIEW386"
+								}
+							]
+						}
+					}
+				},
+				"homebase": {
+					"@title": "HomeBase",
+					"@versions": {
+						"1.04A": {
+							"@title": "HomeBase 1.04A",
+							"@media": [
+								{
+									"@title": "HomeBase 1.04A",
+									"@diskette": "HOMEBASE-104A.json",
+									"@format": "PC360K"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

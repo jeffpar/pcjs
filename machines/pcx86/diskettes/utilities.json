@@ -1,0 +1,6 @@
+{
+	"@menus": {
+		"Norton Utilities": "utilities/norton.json",
+		"Miscellaneous": "utilities/misc.json"
+	}
+}

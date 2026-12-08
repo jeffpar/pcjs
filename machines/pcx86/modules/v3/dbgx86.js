@@ -12,14 +12,14 @@ import Debugger from "../../../modules/v3/debugger.js";
 /**
  * Debugger for the x86 CPU
  *
- * @class Dbgx86
+ * @class DbgX86
  * @unrestricted
  */
-export default class Dbgx86 extends Debugger {
+export default class DbgX86 extends Debugger {
     /**
-     * Dbgx86(idMachine, idDevice, config)
+     * DbgX86(idMachine, idDevice, config)
      *
-     * @this {Dbgx86}
+     * @this {DbgX86}
      * @param {string} idMachine
      * @param {string} idDevice
      * @param {Config} [config]
@@ -34,7 +34,7 @@ export default class Dbgx86 extends Debugger {
      *
      * Overrides Debugger's default unassemble() function with one that understands x86 instructions.
      *
-     * @this {Dbgx86}
+     * @this {DbgX86}
      * @param {Address} address (advanced by the number of processed opcodes)
      * @param {Array.<number>} opcodes (each processed opcode is shifted out, reducing the size of the array)
      * @param {string} [annotation] (optional string to append to the final result)
@@ -82,4 +82,4 @@ export default class Dbgx86 extends Debugger {
     }
 }
 
-Dbgx86.CLASSES["Dbgx86"] = Dbgx86;
+DbgX86.CLASSES["DbgX86"] = DbgX86;

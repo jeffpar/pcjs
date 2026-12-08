@@ -1,0 +1,349 @@
+{
+	"sdk": {
+		"@title": "SDKs",
+		"windows": {
+			"@title": "Windows SDKs",
+			"@versions": {
+				"1.01": {
+					"@title": "Windows SDK 1.01",
+					"@media": [
+						{
+							"@title": "Windows SDK 1.01 (Disk 1)",
+							"@diskette": "WINSDK101-DISK1-UTILITIES.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 2)",
+							"@diskette": "WINSDK101-DISK2-LIBSMALL.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 3)",
+							"@diskette": "WINSDK101-DISK3-LIBMEDIUM.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 4)",
+							"@diskette": "WINSDK101-DISK4-LIBLARGE.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 5)",
+							"@diskette": "WINSDK101-DISK5-LIBPASCAL.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 6)",
+							"@diskette": "WINSDK101-DISK6-INCPIF.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (Disk 7)",
+							"@diskette": "WINSDK101-DISK7-SAMPLES.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.01 (C UPDATE)",
+							"@diskette": "WINSDK101-CUPDATE.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows Runtime 1.01 (SETUP)",
+							"@diskette": "WINRUN101-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows Runtime 1.01 (BUILD)",
+							"@diskette": "WINRUN101-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows Runtime 1.01 (UTILITY)",
+							"@diskette": "WINRUN101-DISK3-UTILITIES.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows Runtime 1.01 (APPS)",
+							"@diskette": "WINRUN101-DISK4-SAMPLES.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.03": {
+					"@title": "Windows SDK 1.03 ",
+					"@media": [
+						{
+							"@title": "Windows SDK 1.03 (Disk 1)",
+							"@diskette": "WINSDK103-DISK1-UTILS1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 2)",
+							"@diskette": "WINSDK103-DISK2-UTILS2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 3)",
+							"@diskette": "WINSDK103-DISK3-LIBC.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 4)",
+							"@diskette": "WINSDK103-DISK4-LIBPASCAL.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 5)",
+							"@diskette": "WINSDK103-DISK5-SYMBOLS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 6)",
+							"@diskette": "WINSDK103-DISK6-SAMPLES1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.03 (Disk 7)",
+							"@diskette": "WINSDK103-DISK7-SAMPLES2.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.04": {
+					"@title": "Windows SDK 1.04",
+					"@media": [
+						{
+							"@title": "Windows SDK 1.04 (UTIL 1)",
+							"@diskette": "WINSDK104-DISK1-UTILS1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (UTIL 2)",
+							"@diskette": "WINSDK104-DISK2-UTILS2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (LIB C)",
+							"@diskette": "WINSDK104-DISK3-LIBC.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (LIB PASCAL)",
+							"@diskette": "WINSDK104-DISK4-LIBPASCAL.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (SYMBOLS)",
+							"@diskette": "WINSDK104-DISK5-SYMBOLS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (SAMPLE1)",
+							"@diskette": "WINSDK104-DISK6-SAMPLES1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows SDK 1.04 (SAMPLE2)",
+							"@diskette": "WINSDK104-DISK7-SAMPLES2.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"2.03": {
+					"@title": "Windows SDK 2.03",
+					"@hidden": true,
+					"@media": [
+						{
+							"@title": "Windows SDK 2.03 (Disk 1)",
+							"@diskette": "WINSDK203-DISK1-DEV.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows SDK 2.03 (Disk 2)",
+							"@diskette": "WINSDK203-DISK2-UTILS.json",
+							"@format": "PC1200K"
+						},
+						{
+							"@title": "Windows SDK 2.03 (Disk 3)",
+							"@diskette": "WINSDK203-DISK3-SAMPLES.json",
+							"@format": "PC1200K"
+						}
+					]
+				},
+				"3.00": {
+					"@title": "Windows SDK 3.00",
+					"@media": [
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 1)",
+							"@diskette": "WIN30SDK-1200K-DEVTOOLS.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 2)",
+							"@diskette": "WIN30SDK-1200K-DBGTOOLS.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 3)",
+							"@diskette": "WIN30SDK-1200K-DEVFILES.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 4)",
+							"@diskette": "WIN30SDK-1200K-LIBRARIES.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 5)",
+							"@diskette": "WIN30SDK-1200K-SAMPLES1.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (1200K Disk 6)",
+							"@diskette": "WIN30SDK-1200K-SAMPLES2.json",
+							"@format": "PC1200K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 01)",
+							"@diskette": "WIN30SDK-720K-DISK01.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 02)",
+							"@diskette": "WIN30SDK-720K-DISK02.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 03)",
+							"@diskette": "WIN30SDK-720K-DISK03.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 04)",
+							"@diskette": "WIN30SDK-720K-DISK04.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 05)",
+							"@diskette": "WIN30SDK-720K-DISK05.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 06)",
+							"@diskette": "WIN30SDK-720K-DISK06.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 07)",
+							"@diskette": "WIN30SDK-720K-DISK07.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 08)",
+							"@diskette": "WIN30SDK-720K-DISK08.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 09)",
+							"@diskette": "WIN30SDK-720K-DISK09.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.00 (720K Disk 10)",
+							"@diskette": "WIN30SDK-720K-DISK10.json",
+							"@format": "PC720K",
+							"@photo": "jpg"
+						}
+					]
+				},
+				"3.10": {
+					"@title": "Windows SDK 3.10",
+					"@media": [
+						{
+							"@title": "Windows SDK 3.10 (Disk 01)",
+							"@diskette": "WIN31SDK-DISK01.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 02)",
+							"@diskette": "WIN31SDK-DISK02.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 03)",
+							"@diskette": "WIN31SDK-DISK03.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 04)",
+							"@diskette": "WIN31SDK-DISK04.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 05)",
+							"@diskette": "WIN31SDK-DISK05.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 06)",
+							"@diskette": "WIN31SDK-DISK06.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 07)",
+							"@diskette": "WIN31SDK-DISK07.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 08)",
+							"@diskette": "WIN31SDK-DISK08.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 09)",
+							"@diskette": "WIN31SDK-DISK09.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 10)",
+							"@diskette": "WIN31SDK-DISK10.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						},
+						{
+							"@title": "Windows SDK 3.10 (Disk 11)",
+							"@diskette": "WIN31SDK-DISK11.json",
+							"@format": "PC1440K",
+							"@photo": "jpg"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"@menus": {
+		"Issues #1-#20": "big-blue-disk/issues-01.json",
+		"Issues #21-#40": "big-blue-disk/issues-21.json",
+		"Issues #41-#60": "big-blue-disk/issues-41.json",
+		"Issues #61-#80": "big-blue-disk/issues-61.json",
+		"Issues #81-#90": "big-blue-disk/issues-81.json"
+	}
+}

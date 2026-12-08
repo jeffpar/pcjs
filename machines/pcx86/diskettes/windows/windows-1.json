@@ -1,0 +1,306 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"windows": {
+			"@title": "Windows",
+			"@versions": {
+				"1.00": {
+					"@title": "Microsoft Windows 1.00",
+					"@media": [
+						{
+							"@title": "Windows 1.00 (SETUP)",
+							"@diskette": "WIN100-DISK1.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.00 (BUILD)",
+							"@diskette": "WIN100-DISK2.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.00 (UTILITY)",
+							"@diskette": "WIN100-DISK3.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.00 (APPS)",
+							"@diskette": "WIN100-DISK4.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.01": {
+					"@title": "Microsoft Windows 1.01",
+					"@media": [
+						{
+							"@title": "Windows 1.01 (SETUP)",
+							"@diskette": "WIN101-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.01 (BUILD)",
+							"@diskette": "WIN101-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.01 (UTILITY)",
+							"@diskette": "WIN101-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.01 (APPS)",
+							"@diskette": "WIN101-DISK4-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.01 (WRITE)",
+							"@diskette": "WIN101-DISK5-WRITE.json",
+							"@format": "PC360K"
+						}
+					],
+					"@demos": {
+						"cga": {
+							"@title": "Windows 1.01 (CGA)",
+							"@bootable": true,
+							"@hardware": {
+								"url": "/machines/pcx86/ibm/5160/cga/"
+							},
+							"@state": "PCDOS200-WIN101-CGA-STATE.json",
+							"@media": [
+								{
+									"@name": "PC DOS 2.00 with Windows 1.01 (CGA)",
+									"@harddisk": "PCDOS200-WIN101-CGA-DISK",
+									"@type": "3",
+									"@size": "10Mb"
+								}
+							]
+						},
+						"ega": {
+							"@title": "Windows 1.01 (EGA)",
+							"@bootable": true,
+							"@hardware": {
+								"url": "/machines/pcx86/ibm/5160/ega/debugger/?sizeRAM=640"
+							},
+							"@state": "PCDOS200-WIN101-EGA-STATE.json",
+							"@media": [
+								{
+									"@name": "PC DOS 2.00 with Windows 1.01 (EGA)",
+									"@harddisk": "PCDOS200-WIN101-EGA-DISK",
+									"@type": "3",
+									"@size": "10Mb"
+								}
+							],
+							"@note": "The final path for each piece of media shall be formed by the key hierarchy (eg, /pcx86/sys/dos/ibm/2.00/) and the predefined media server (eg, https://harddisks.pcjs.org)"
+						}
+					}
+				},
+				"1.02": {
+					"@title": "Microsoft Windows 1.02",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 1.02 (SETUP)",
+							"@diskette": "WIN102-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.02 (BUILD)",
+							"@diskette": "WIN102-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.02 (UTILITY)",
+							"@diskette": "WIN102-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.02 (FONT)",
+							"@diskette": "WIN102-DISK4-FONT.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.02 (APPS)",
+							"@diskette": "WIN102-DISK5-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.02 (WRITE)",
+							"@diskette": "WIN102-DISK6-WRITE.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.03": {
+					"@title": "Microsoft Windows 1.03",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 1.03 (SETUP)",
+							"@diskette": "WIN103-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03 (BUILD)",
+							"@diskette": "WIN103-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03 (UTILITY)",
+							"@diskette": "WIN103-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03 (FONT)",
+							"@diskette": "WIN103-DISK4-FONT.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03 (APPS)",
+							"@diskette": "WIN103-DISK5-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03 (PROGRAM)",
+							"@diskette": "WIN103-DISK6-PROGRAM.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.03a": {
+					"@title": "Microsoft Windows 1.03a",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 1.03a (SETUP)",
+							"@diskette": "WIN103A-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (BUILD)",
+							"@diskette": "WIN103A-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (UTILITY)",
+							"@diskette": "WIN103A-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (FONT)",
+							"@diskette": "WIN103A-DISK4-FONT.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (APPS)",
+							"@diskette": "WIN103A-DISK5-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (PROGRAM)",
+							"@diskette": "WIN103A-DISK6-PROGRAM.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (SYMBOLS A)",
+							"@diskette": "WIN103A-DISK7-SYMBOLSA.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03a (SYMBOLS B)",
+							"@diskette": "WIN103A-DISK8-SYMBOLSB.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.03b": {
+					"@title": "Microsoft Windows 1.03b",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 1.03b (SETUP)",
+							"@diskette": "WIN103B-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03b (BUILD)",
+							"@diskette": "WIN103B-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03b (UTILITY)",
+							"@diskette": "WIN103B-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03b (FONT)",
+							"@diskette": "WIN103B-DISK4-FONT.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03b (APPS)",
+							"@diskette": "WIN103B-DISK5-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.03b (PROGRAM)",
+							"@diskette": "WIN103B-DISK6-PROGRAM.json",
+							"@format": "PC360K"
+						}
+					]
+				},
+				"1.04": {
+					"@title": "Microsoft Windows 1.04",
+					"@hardware": {
+						"config": "none"
+					},
+					"@media": [
+						{
+							"@title": "Windows 1.04 (SETUP)",
+							"@diskette": "WIN104-DISK1-SETUP.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (BUILD)",
+							"@diskette": "WIN104-DISK2-BUILD.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (UTILITY)",
+							"@diskette": "WIN104-DISK3-UTILITY.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (FONT)",
+							"@diskette": "WIN104-DISK4-FONT.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (APPS)",
+							"@diskette": "WIN104-DISK5-APPS.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (PROGRAM)",
+							"@diskette": "WIN104-DISK6-PROGRAM.json",
+							"@format": "PC360K"
+						},
+						{
+							"@title": "Windows 1.04 (SUPP)",
+							"@diskette": "WIN104-DISK7-SUPPDRV.json",
+							"@format": "PC360K"
+						}
+					]
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}

@@ -29,7 +29,14 @@ import DiskLib       from "../modules/disklib.js";
 import PCJSLib       from "../modules/pcjslib.js";
 import { node }      from "../modules/nodeapi.js";
 
-await node.import("child_process", "fs", "glob", "json5", "path", "xml2js");
+await node.import("child_process", "fs", "glob", "json5", "net", "path", "xml2js");
+
+/*
+ * Node 25 and up define a localStorage getter that warns ("localStorage is not available because
+ * --localstorage-file was not provided") on first use, which the machine's localStorage test triggers;
+ * replacing the getter (without calling it) makes localStorage simply undefined, as it was before.
+ */
+Object.defineProperty(globalThis, "localStorage", {value: undefined, configurable: true, writable: true});
 
 let device = new Device("node");
 let printf = device.printf.bind(device);
@@ -53,6 +60,10 @@ export default class PC extends PCJSLib {
     bootSector = "";
     bootSelect = "";
     serial = false;             // true if --serial specified
+    com2 = "";                  // host program to connect to COM2 (from --com2)
+    modem = null;               // phone book of the modem on COM2 (from --modem; "" for a modem without one)
+    ne2000 = "";                // host program to connect to an NE2000 (from --ne2000)
+    cdrom = "";                 // CD-ROM image (ISO file, chunk folder, or URL) from --cdrom
     speed = 0;                  // CPU speed multiplier from --speed (0 to use the machine's own setting)
     fpu = false;                // true if --fpu specified (install an 8087)
     kbRAM = 0;                  // RAM size (in Kb) from --ram (0 to use the machine's own setting)
@@ -66,12 +77,15 @@ export default class PC extends PCJSLib {
     systemType = "msdos";
     systemVersion = "3.30";
     systemMBR = "pcjs.mbr";
+    systemDate = null;          // date for the system files from --sysdate (null to use each file's own)
+    timeLoaded = 0;             // host time when the machine was loaded (see loadMachine)
     savedMachine = "compaq386.json";
     savedState = "state386.json";
     localMachine = "";          // current machine config file
     localDir = ".";             // local directory used to build localDisk
     localDisk = "harddisk.json";
     localDiskette = "floppy.json";
+    configFile = "";            // file to use as the drive's CONFIG.SYS (from --config)
     diskLabel = "default";
     diskOrder = "";             // root entries that come first, from --order (eg, "EXT,DEMOS")
     machineDrive = "";          // current drive *inside* the machine
@@ -536,6 +550,19 @@ export default class PC extends PCJSLib {
                         }
                     }
                 }
+            }
+
+            /**
+             * Connect COM2 to a host program if --com2 was specified.
+             */
+            if (this.com2) {
+                this.connectPort(Component, 2, this.com2);
+            }
+            else if (this.modem != null) {
+                this.connectModem(Component, 2, this.modem);
+            }
+            if (this.ne2000) {
+                this.connectNIC(Component, this.ne2000);
             }
 
             /**
@@ -1042,6 +1069,217 @@ export default class PC extends PCJSLib {
     }
 
     /**
+     * connectPort(Component, adapter, command)
+     *
+     * Connects a serial port (eg, adapter 2 for COM2) to a host program (eg, --com2="node tools/claude/gateway.js"):
+     * bytes the machine sends to the port go to the program's standard input, and the program's standard output
+     * goes to the port.  The program is started only once, so if the machine is reloaded, the new machine's port
+     * is connected to the same program.
+     *
+     * @this {PC}
+     * @param {Object} Component
+     * @param {number} adapter
+     * @param {string} command
+     */
+    connectPort(Component, adapter, command)
+    {
+        let port = null;
+        while ((port = Component.getComponentByType("SerialPort", undefined, port)) && port.iAdapter != adapter);
+        if (!port) {
+            printf("COM%d not found\n", adapter);
+            return;
+        }
+        let pc = this;
+        if (!this.portProgram) {
+            this.portProgram = node.child_process.spawn(command, {shell: true, stdio: ["pipe", "pipe", "inherit"]});
+            this.portProgram.stdin.on("error", function() {});
+            this.portProgram.stdout.on("data", function(data) {
+                if (pc.portTarget) pc.portTarget['exports']['receiveData'].call(pc.portTarget, Array.from(data));
+            });
+            this.portProgram.on("exit", function(code) {
+                printf("COM%d program ended (%d)\n", adapter, code);
+                pc.portProgram = null;
+            });
+        }
+        let fnSend = function(b) {
+            if (pc.portProgram) pc.portProgram.stdin.write(Buffer.from([b]));
+            return true;
+        };
+        if (!port['exports']['bind'].call(port, this, fnSend)) {
+            printf("COM%d is already connected\n", adapter);
+            return;
+        }
+        this.portTarget = port;
+    }
+
+    /**
+     * connectModem(Component, adapter, phoneBook)
+     *
+     * Connects a Hayes-compatible modem to a serial port (eg, adapter 2 for COM2) whose phone book is a list of
+     * numbers and host programs (eg, --modem="555-0100=node tools/net/gateway.js;555-0101=node tools/claude/gateway.js"):
+     * when the machine dials a number (eg, ATDT555-0100), its program is started, and until the call ends, the
+     * bytes the machine sends go to the program's standard input, and the program's standard output goes to the
+     * machine.  Hanging up ends the program's input (and then the program), and a program that ends hangs up.
+     * The modem also dials hosts (eg, ATDTbbs.example.com:23), with a TCP connection to each (see Modem).
+     *
+     * @this {PC}
+     * @param {Object} Component
+     * @param {number} adapter
+     * @param {string} phoneBook
+     */
+    connectModem(Component, adapter, phoneBook)
+    {
+        let port = null;
+        while ((port = Component.getComponentByType("SerialPort", undefined, port)) && port.iAdapter != adapter);
+        if (!port || !port['exports']['addNumber']) {
+            printf("COM%d not found\n", adapter);
+            return;
+        }
+        let socket = null;
+        port['exports']['addHost'].call(port, {
+            'connect': function(send, hangup, address) {
+                let i = address.lastIndexOf(":");
+                return new Promise(function(resolve, reject) {
+                    let s = socket = node.net.connect({host: address.slice(0, i), port: +address.slice(i + 1)});
+                    let connected = false;
+                    s.on("connect", function() {
+                        connected = true;
+                        resolve();
+                    });
+                    s.on("error", function() {
+                        if (!connected && socket == s) {
+                            socket = null;
+                            reject();
+                        }
+                        s.destroy();
+                    });
+                    s.on("data", function(data) {
+                        if (socket == s) send(Array.from(data));
+                    });
+                    s.on("close", function() {
+                        if (socket == s) {
+                            socket = null;
+                            hangup();
+                        }
+                    });
+                });
+            },
+            'receive': function(data) {
+                if (socket) socket.write(Buffer.from(data));
+            },
+            'disconnect': function() {
+                let s = socket;
+                socket = null;
+                if (s) s.destroy();
+            }
+        });
+        for (let entry of phoneBook.split(";")) {
+            if (!entry.trim()) continue;
+            let i = entry.indexOf("=");
+            if (i <= 0) {
+                printf("invalid phone book entry: %s\n", entry);
+                continue;
+            }
+            let number = entry.slice(0, i).trim(), command = entry.slice(i + 1).trim();
+            let program = null;
+            let service = {
+                'connect': function(send, hangup) {
+                    let child = program = node.child_process.spawn(command, {shell: true, stdio: ["pipe", "pipe", "inherit"]});
+                    child.stdin.on("error", function() {});
+                    child.stdout.on("data", function(data) {
+                        if (program == child) send(Array.from(data));
+                    });
+                    child.on("exit", function() {
+                        if (program == child) {
+                            program = null;
+                            hangup();
+                        }
+                    });
+                },
+                'receive': function(data) {
+                    if (program) program.stdin.write(Buffer.from(data));
+                },
+                'disconnect': function() {
+                    let child = program;
+                    program = null;
+                    if (child) child.stdin.end();
+                }
+            };
+            if (!port['exports']['addNumber'].call(port, number, service)) {
+                printf("unable to add %s to COM%d's phone book\n", number, adapter);
+            }
+        }
+    }
+
+    /**
+     * connectNIC(Component, command)
+     *
+     * Connects the machine's NE2000 to a host program (eg, --ne2000="node tools/net/gateway.js --ethernet"): the
+     * frames the machine sends go to the program's standard input, and the program's standard output goes to the
+     * machine, both SLIP-encoded (RFC 1055), since a pipe has no frames of its own.  Like --com2's program, the
+     * program is started only once.
+     *
+     * @this {PC}
+     * @param {Object} Component
+     * @param {string} command
+     */
+    connectNIC(Component, command)
+    {
+        const END = 0xC0, ESC = 0xDB, ESC_END = 0xDC, ESC_ESC = 0xDD;
+        let nic = Component.getComponentByType("NE2000");
+        if (!nic) {
+            printf("NE2000 not found\n");
+            return;
+        }
+        let pc = this;
+        if (!this.nicProgram) {
+            let frame = [], escaped = false;
+            this.nicProgram = node.child_process.spawn(command, {shell: true, stdio: ["pipe", "pipe", "inherit"]});
+            this.nicProgram.stdin.on("error", function() {});
+            this.nicProgram.stdout.on("data", function(data) {
+                for (let b of data) {
+                    if (b == END) {
+                        if (frame.length && pc.nicTarget) pc.nicTarget['exports']['receiveFrame'].call(pc.nicTarget, frame);
+                        frame = [];
+                        escaped = false;
+                    } else if (escaped) {
+                        frame.push(b == ESC_END? END : (b == ESC_ESC? ESC : b));
+                        escaped = false;
+                    } else if (b == ESC) {
+                        escaped = true;
+                    } else {
+                        frame.push(b);
+                    }
+                }
+            });
+            this.nicProgram.on("exit", function(code) {
+                printf("NE2000 program ended (%d)\n", code);
+                pc.nicProgram = null;
+            });
+        }
+        let fnSend = function(frame) {
+            if (!pc.nicProgram) return;
+            let out = [END];
+            for (let b of frame) {
+                if (b == END) {
+                    out.push(ESC, ESC_END);
+                } else if (b == ESC) {
+                    out.push(ESC, ESC_ESC);
+                } else {
+                    out.push(b);
+                }
+            }
+            out.push(END);
+            pc.nicProgram.stdin.write(Buffer.from(out));
+        };
+        if (!nic['exports']['bind'].call(nic, this, fnSend)) {
+            printf("NE2000 is already connected\n");
+            return;
+        }
+        this.nicTarget = nic;
+    }
+
+    /**
      * sendSerial(b)
      *
      * @this {PC}
@@ -1262,6 +1500,7 @@ export default class PC extends PCJSLib {
     {
         let pc = this;
         let result = "";
+        this.timeLoaded = Date.now();   // the machine's clock starts no earlier than this (see saveDisk)
 
         let getFactory = function(config) {
 
@@ -1374,6 +1613,26 @@ export default class PC extends PCJSLib {
                 config['hdc']['drives'] = drives;
             }
 
+            /**
+             * --cdrom adds a second HDC component, an ATAPI controller (which uses the AT's secondary interface,
+             * so it requires an 80286 or later machine), with a CD-ROM drive (type 0) containing the image.  The
+             * machine's own controller, if any, stays first, since that's the one machine.hdc refers to.
+             */
+            if (pc.cdrom) {
+                let model = config['cpu'] && config['cpu']['model'] || 8088;
+                if (model < 80286) {
+                    printf("error: --cdrom requires a PC AT or later machine\n");
+                    pc.exit(1);
+                }
+                let name = pc.cdrom.match(/^https?:/i)? pc.cdrom.replace(/[?#].*$/, "") : pc.cdrom;
+                let cdrom = {
+                    'id': "hdcCD",
+                    'type': "ATAPI",
+                    'drives': [{'name': node.path.basename(name), 'type': 0, 'path': pc.cdrom}]
+                };
+                config['hdc'] = config['hdc']? [config['hdc'], cdrom] : cdrom;
+            }
+
             if (config['fdc']) {
                 /**
                  * If the --diskette option was used, then localDiskette will be set, and so we
@@ -1427,6 +1686,12 @@ export default class PC extends PCJSLib {
              * over 640K goes in an extended memory block at 1Mb instead (eg, --ram=2M gives 640K of conventional
              * memory and 1408K of extended memory, like the PCjs 2048K PC AT machines).
              */
+            /**
+             * --ne2000 adds an NE2000 (at its default port and IRQ) to a machine that doesn't have one.
+             */
+            if (pc.ne2000 && !config['ne2000']) {
+                config['ne2000'] = {'id': "ne2000"};
+            }
             if (pc.fpu && config['chipset']) {
                 let sw1 = config['chipset']['sw1'];
                 if (typeof sw1 == "string") {
@@ -1439,7 +1704,18 @@ export default class PC extends PCJSLib {
             if (pc.kbRAM && config['ram']) {
                 let rams = Array.isArray(config['ram'])? config['ram'] : [config['ram']];
                 let kbLow = pc.kbRAM;
-                if (kbLow > 640 && config['cpu'] && config['cpu']['model'] >= 80286) {
+                /**
+                 * The ROM BIOS sizes memory by testing only the first word of each block (16K on a PC or XT, 64K
+                 * on a PC AT or later), so a size that ends partway through a block would be reported as the whole
+                 * block, and the machine would use memory that isn't there; and a PC or XT can't have more than 640K.
+                 */
+                let model = config['cpu'] && config['cpu']['model'] || 8088;
+                let kbBlock = model >= 80286? 64 : 16;
+                if (kbLow % kbBlock || model < 80286 && kbLow > 640) {
+                    printf("error: --ram must be %s on this machine\n", kbLow % kbBlock? "a multiple of " + kbBlock + "K" : "640K or less");
+                    pc.exit(1);
+                }
+                if (kbLow > 640 && model >= 80286) {
                     rams = rams.filter((ram) => ram['id'] != "ramExt");
                     rams.push({'id': "ramExt", 'addr': 0x100000, 'size': (kbLow - 640) * 1024});
                     config['ram'] = rams;
@@ -1935,12 +2211,15 @@ export default class PC extends PCJSLib {
                 /**
                  * If CONFIG.SYS or another text file from the system's list also exists in the directory we're
                  * building, the directory's copy wins (taking the system file's place in the root), so that a directory
-                 * (eg, configs/console/bios) can provide its own CONFIG.SYS.
+                 * (eg, configs/console/serial/fpe) can provide its own CONFIG.SYS; a --config file takes precedence
+                 * over both.
                  */
                 let baseName = node.path.basename(name);
                 let fConfig = baseName.toUpperCase() == "CONFIG.SYS";
                 let fText = fConfig || diskLib.isTextFile(name);
-                if (fText && diskLib.existsFile(node.path.join(sDir, baseName))) {
+                if (fConfig && this.configFile) {
+                    name = this.configFile;
+                } else if (fText && diskLib.existsFile(node.path.join(sDir, baseName))) {
                     name = node.path.join(sDir, baseName);
                 } else {
                     name = node.path.join(sSystemDisk, name);
@@ -1966,8 +2245,8 @@ export default class PC extends PCJSLib {
                     /*
                      * A system's "attrs" (if any) give the attributes of its system files, as DiskInfo.ATTR names
                      * separated by "|" (eg, BASIC-DOS's BASDEV.COM and BASDOS.COM are "HIDDEN | SYSTEM | READONLY",
-                     * and its COMMAND.COM is "SYSTEM | READONLY", so DIR still lists it, since in BASIC-DOS, only
-                     * HIDDEN keeps a file out of DIR); otherwise, the files of a "custom" system have no attributes,
+                     * and its COMMAND.COM is "READONLY", so DIR lists it and COPY *.* copies it, as in PC DOS, where it's
+                     * a normal file); otherwise, the files of a "custom" system have no attributes,
                      * and those of any other system are read-only hidden system files.
                      */
                     let attrs = this.getSystemValue("attrs");
@@ -1985,8 +2264,9 @@ export default class PC extends PCJSLib {
                     } else {
                         attr = this.systemType == "custom"? 0 : DiskInfo.ATTR.HIDDEN | DiskInfo.ATTR.SYSTEM | DiskInfo.ATTR.READONLY;
                     }
-                    date = node.fs.statSync(name).mtime;
+                    date = this.systemDate || node.fs.statSync(name).mtime;
                     desc = diskLib.makeFileDesc(node.path.dirname(name), node.path.basename(name), dbFile, attr, date);
+                    desc[DiskInfo.FILEDESC.NAME] = baseName;    // in case a --config file has another name
                     if (fText && !fConfig) {
                         aDeferred.push(desc);
                     } else {
@@ -2094,11 +2374,21 @@ export default class PC extends PCJSLib {
         }
 
         /**
-         * Create a CONFIG.SYS as needed.
+         * Create a CONFIG.SYS as needed.  A --config file that the system's list didn't already use (eg, for
+         * BASIC-DOS) takes the place of any CONFIG.SYS in the directory, and of the machine's default.
          */
         let text;
         let configSYS = configJSON['defaults'] && configJSON['defaults']['config'];
-        if (configSYS && configSYS.length) {
+        if (this.configFile) {
+            if (!driveInfo.files.some((desc) => desc[DiskInfo.FILEDESC.NAME].toUpperCase() == "CONFIG.SYS")) {
+                text = await diskLib.readFileAsync(this.configFile, "utf8", true);
+                if (!text) return "unable to read config file: " + this.configFile;
+                if (this.normalize) text = text.replace(/\r?\n/g, "\r\n");
+                let desc = diskLib.makeFileDesc(node.path.dirname(this.configFile), node.path.basename(this.configFile), text, DiskInfo.ATTR.ARCHIVE, node.fs.statSync(this.configFile).mtime);
+                desc[DiskInfo.FILEDESC.NAME] = "CONFIG.SYS";
+                driveInfo.files.push(desc);
+            }
+        } else if (configSYS && configSYS.length) {
             text = await diskLib.readFileAsync(node.path.join(sDir, "CONFIG.SYS"), "utf8", true);
             if (!text) {
                 text = configSYS.join("\r\n") + "\r\n";
@@ -2113,9 +2403,10 @@ export default class PC extends PCJSLib {
          * the user.  Ensuring that "C:\" is in the PATH ensures that the user can invoke "quit" to run
          * our hidden QUIT.COM program in the root of the drive, regardless of the current directory.
          *
-         * The exception is BASIC-DOS ("bd"), which doesn't currently support the PATH command.  And since it
-         * starts every BAT file with ECHO OFF, we don't create an AUTOEXEC.BAT unless there are commands that
-         * we can't put on a SHELL line (see below).
+         * The exception is BASIC-DOS ("bd"), which doesn't currently support the PATH command, and which runs
+         * its startup commands from a SHELL line, so we don't create an AUTOEXEC.BAT unless there are commands that
+         * we can't put on a SHELL line (see below), and then it begins with @ECHO OFF, since BASIC-DOS, like DOS,
+         * starts every BAT file with ECHO ON.
          *
          * With --bare, there's no QUIT.COM to find, so we leave any AUTOEXEC.BAT alone, and we don't create
          * one unless there are commands to put in it.
@@ -2184,6 +2475,9 @@ export default class PC extends PCJSLib {
                 desc[DiskInfo.FILEDESC.CONTENTS] = db;
                 desc[DiskInfo.FILEDESC.SIZE] = db.length;
             }
+        }
+        if (this.systemType == "bd" && !text && aCommands.length) {
+            text = "@ECHO OFF\n";
         }
         for (let command of aCommands) {
             text += command + "\n";
@@ -2256,6 +2550,16 @@ export default class PC extends PCJSLib {
             else if (verDOS >= 4.0) {
                 dbBoot.writeUInt8(bootDrive, DiskInfo.BPB.DRIVE);   // boot sector offset 0x0024
             }
+        }
+
+        /**
+         * The BASIC-DOS boot message names the boot media, so as SYS and FORMAT do, replace the diskette message
+         * with the hard disk message (both are 20 characters, since the diskette message starts with a CR) when
+         * building a hard disk.
+         */
+        if (this.systemType == "bd" && !this.floppy) {
+            let off = dbBoot.toString("latin1").indexOf("\rDiskette loading...");
+            if (off >= 0) dbBoot.write("Hard disk loading...", off, 20);
         }
 
         let pc = this;
@@ -2364,6 +2668,11 @@ export default class PC extends PCJSLib {
         if (log) {
             printf("reading files: %s\n", sDir);
         }
+        /**
+         * --sysdate dates the volume label, too, so that rebuilding a disk from the same files produces the
+         * same image (see readDir() in disklib.js).
+         */
+        if (this.systemDate) driveInfo.dateLabel = this.systemDate;
         diskLib.readDir(sDir, 0, 0, this.diskLabel == "."? node.path.basename(sDir) : this.diskLabel, null, this.normalize, kbCapacity, this.maxFiles, false, driveInfo, done);
 
         return driveInfo.driveManifest? "" : "unable to build drive";
@@ -2608,6 +2917,27 @@ export default class PC extends PCJSLib {
                         let bContents = b.contents || [];
                         return aContents.length === bContents.length && aContents.every((element, i) => element === bContents[i]);
                     };
+                    /**
+                     * The machine's clock runs fast when the CPU speed multiplier is > 1 (eg, --speed=4),
+                     * so don't let files from the machine appear newer than they are (otherwise, a source file
+                     * edited shortly after a build could appear older than the build's output files).  Files
+                     * are saved in path order, not the order the machine wrote them, so clamping each future
+                     * date to the time it's saved would make a build's output (eg, BASDEV.COM) older than the
+                     * inputs saved after it; instead, if the latest date is in the future, every date since the
+                     * machine was loaded is scaled into the time between then and now, keeping their order.
+                     */
+                    let timeNow = Date.now(), timeStart = this.timeLoaded, timeMax = 0;
+                    for (let item of newManifest) {
+                        let t = device.parseDate(item.date, true).getTime();
+                        if (t > timeMax) timeMax = t;
+                    }
+                    let fixDate = function(date) {
+                        let t = date.getTime();
+                        if (timeMax > timeNow && timeStart && t > timeStart) {
+                            date = new Date(timeStart + Math.floor((t - timeStart) * (timeNow - timeStart) / (timeMax - timeStart)));
+                        }
+                        return date;
+                    };
 
                     let curMappings = {"/": sDir};
                     while (iOld < oldManifest.length || iNew < newManifest.length) {
@@ -2617,13 +2947,7 @@ export default class PC extends PCJSLib {
                         let oldAttr = +oldItem.attr || 0;
                         let newAttr = +newItem.attr || 0;
                         let oldDate = device.parseDate(oldItem.date, true);
-                        let newDate = device.parseDate(newItem.date, true);
-                        /**
-                         * The machine's clock runs fast when the CPU speed multiplier is > 1 (eg, --speed=4),
-                         * so don't let files from the machine appear newer than they are (otherwise, a source file
-                         * edited shortly after a build could appear older than the build's output files).
-                         */
-                        if (newDate.getTime() > Date.now()) newDate = new Date();
+                        let newDate = fixDate(device.parseDate(newItem.date, true));
 
                         if (oldAttr & DiskInfo.ATTR.SUBDIR) {
                             curMappings[oldItem.path] = oldItem.origin;
@@ -3580,6 +3904,11 @@ export default class PC extends PCJSLib {
         this.noSync = PC.removeFlag(argv, 'nosync', this.noSync);
         this.floppy = PC.removeFlag(argv, 'floppy', this.floppy);
         this.diskLabel = PC.removeArg(argv, 'label', defaults['label'] || this.diskLabel);
+        let sConfig = PC.removeArg(argv, 'config');
+        if (sConfig) {
+            this.configFile = node.path.resolve(diskLib.getLocalPath(sConfig));
+            if (!diskLib.existsFile(this.configFile, false)) return "invalid config file: " + sConfig;
+        }
         this.diskOrder = PC.removeArg(argv, 'order', defaults['order'] || this.diskOrder);
         this.normalize = PC.removeFlag(argv, 'normalize', defaults['normalize'] || this.normalize);
         this.systemType = PC.removeArg(argv, ['system','sys'], defaults['sys'] || this.systemType).toLowerCase();
@@ -3595,12 +3924,19 @@ export default class PC extends PCJSLib {
             this.systemVersion = PC.removeArg(argv, ['version', 'ver'], defaults['ver'] || this.systemVersion);
         }
         this.systemMBR = PC.removeArg(argv, 'mbr', defaults['mbr'] || this.systemMBR);
+        let sDate = PC.removeArg(argv, 'sysdate', defaults['sysdate']);
+        if (sDate) {
+            this.systemDate = new Date(sDate);
+            if (isNaN(this.systemDate)) return "invalid system date: " + sDate;
+        }
 
         this.kbTarget = diskLib.getTargetValue(PC.removeArg(argv, 'target', defaults['target'])) || this.kbTarget;
         this.maxFiles = +PC.removeArg(argv, 'maxfiles', defaults['maxfiles'] || Math.trunc(this.kbTarget / 5));
         this.speed = +PC.removeArg(argv, 'speed', defaults['speed'] || this.speed) || 0;
         this.fpu = PC.removeFlag(argv, 'fpu', defaults['fpu'] || this.fpu);
-        this.kbRAM = diskLib.getTargetValue(PC.removeArg(argv, 'ram', defaults['ram'])) || 0;
+        let sRAM = PC.removeArg(argv, 'ram', defaults['ram']);
+        this.kbRAM = diskLib.getTargetValue(sRAM) || 0;
+        if (sRAM && !this.kbRAM) return "invalid RAM size: " + sRAM;
 
         if ([160, 180, 320, 360, 720, 1200, 1440, 2880].indexOf(this.kbTarget) >= 0) {
             this.floppy = true;
@@ -3678,6 +4014,31 @@ export default class PC extends PCJSLib {
             this.bootSector = boot;
         }
         this.serial = PC.removeFlag(argv, 'serial', defaults['serial'] || this.serial);
+        this.com2 = PC.removeArg(argv, 'com2', defaults['com2'] || this.com2);
+        this.modem = PC.removeArg(argv, 'modem', defaults['modem'] || this.modem);
+        if (PC.removeFlag(argv, 'modem')) this.modem = "";
+        this.ne2000 = PC.removeArg(argv, 'ne2000', defaults['ne2000'] || this.ne2000);
+        /**
+         * --cdrom accepts an ISO file, a raw image (eg, a BIN file), or a folder of 32Kb chunk files (see
+         * HDC.processPacket()), either local or an http(s) URL; a local path is relative to the current directory.
+         * A local CUE file is replaced by the first file it names (relative to the CUE file), which is the data track.
+         */
+        this.cdrom = PC.removeArg(argv, 'cdrom', defaults['cdrom'] || this.cdrom);
+        if (this.cdrom && !this.cdrom.match(/^https?:/i)) {
+            this.cdrom = node.path.resolve(this.cdrom);
+            if (this.cdrom.match(/\.cue$/i) && node.fs.existsSync(this.cdrom)) {
+                let match = node.fs.readFileSync(this.cdrom, "utf8").match(/^\s*FILE\s+(?:"([^"]*)"|(\S+))/im);
+                if (!match) {
+                    printf("error: no FILE in %s\n", this.cdrom);
+                    this.exit(1);
+                }
+                this.cdrom = node.path.resolve(node.path.dirname(this.cdrom), match[1] || match[2]);
+            }
+            if (!node.fs.existsSync(this.cdrom)) {
+                printf("error: unable to find %s\n", this.cdrom);
+                this.exit(1);
+            }
+        }
         if (checkRemaining) {
             this.checkRemainingArgs(argv);
         }
@@ -4096,14 +4457,19 @@ export default class PC extends PCJSLib {
             let optionsMain = {
                 "--boot=[drive]":           "\tselect boot drive (A, C, or none)",
                 "--commands[=...]":         "execute commands, separated by semicolons",
+                "--com2=[command]":         "connect COM2 to a program's input and output",
+                "--modem[=n=command;...]":  "connect COM2 to a modem that runs a program for each number (and dials hosts)",
+                "--ne2000=[command]":       "add an NE2000 and connect it to a program (SLIP-framed)",
+                "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO, BIN, or CUE file, chunk folder, or URL",
                 "--select=[machine]":       "select machine configuration file",
                 "--speed=[multiplier]":     "set CPU speed multiplier (eg, 4 for 4x)",
-                "--ram=[nK]":               "\tset RAM size (eg, 640K, or 2M on a PC AT)",
+                "--ram=[nK]":               "\tset RAM size in 16K steps, or 64K on a PC AT (eg, 640K or 2M)",
             };
             let optionsDisk = {
                 "--dir=[directory]":        "use drive directory (default is " + this.localDir + ")",
                 "--disk=[filename]":        "use drive disk image (instead of directory)",
                 "--diskette=[filename]":    "load diskette image into drive A",
+                "--config=[filename]":      "use file as drive's CONFIG.SYS (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
                 "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
@@ -4112,6 +4478,7 @@ export default class PC extends PCJSLib {
                 "--maxfiles=[number]":      "set maximum local files (default is " + this.maxFiles + ")",
                 "--order=[names]":          "set root entries that come first (eg, EXT,DEMOS)",
                 "--save=[filename]":        "save drive disk image and exit",
+                "--sysdate=[date]":         "set date of system files and volume label (eg, 1982-10-02T02:10)",
                 "--system=[string]":        "set operating system type (default is " + this.systemType + ")",
                 "--target=[nK|nM]":         "set target disk size (default is " + ((this.kbTarget / 1024)|0) + "M)",
                 "--version=[#.##]":         "set operating system version (default is " + this.systemVersion + ")"

@@ -1,0 +1,307 @@
+{
+	"sys": {
+		"@title": "Systems",
+		"dos": {
+			"@title": "DOS",
+			"compaq": {
+				"@title": "COMPAQ",
+				"@versions": {
+					"1.10": {
+						"@title": "COMPAQ MS-DOS 1.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 1.10 Rev B",
+								"@diskette": "COMPAQ-DOS110B.json",
+								"@photo": "jpg",
+								"@format": "PC320K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "COMPAQ MS-DOS Reference Guide (Dec 1982)",
+								"@file": "COMPAQ_MS-DOS_Reference_Guide_1982-12.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEYeGrszUBthjRnkg",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "COMPAQ BASIC Reference Guide (Dec 1982)",
+								"@file": "COMPAQ_BASIC_Reference_Guide_1982-12.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEZTO1wyEcsBJ1Njg",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"1.11": {
+						"@title": "COMPAQ MS-DOS 1.11",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 1.11",
+								"@diskette": "COMPAQ-DOS111.json",
+								"@format": "PC320K"
+							}
+						]
+					},
+					"1.12": {
+						"@title": "COMPAQ MS-DOS 1.12",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 1.12",
+								"@diskette": "COMPAQ-DOS112.json",
+								"@format": "PC320K"
+							}
+						]
+					},
+					"2.11": {
+						"@title": "COMPAQ MS-DOS 2.11",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 2.11",
+								"@diskette": "COMPAQ-DOS211.json",
+								"@format": "PC360K"
+							}
+						],
+						"@documents": [
+							{
+								"@title": "COMPAQ MS-DOS Version 2 Reference Guide (Oct 1984)",
+								"@file": "COMPAQ_MS-DOS_Version_2_Reference_Guide_1984-10.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEdqkIuA2P-Pu5H3Q",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "COMPAQ BASIC Version 2 Reference Guide (Oct 1984)",
+								"@file": "COMPAQ_BASIC_Version_2_Reference_Guide_1984-10.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEf6q02GrNLZPiW9A",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							},
+							{
+								"@title": "COMPAQ Operations Guide (Oct 1984)",
+								"@file": "COMPAQ_Operations_Guide_1984-10.pdf",
+								"@link": "https://1drv.ms/b/s!ArcO_mFRe1Z9gqEh-kj32tUiZmeiug",
+								"@cover": "jpg",
+								"@source": "PCjs"
+							}
+						]
+					},
+					"2.12": {
+						"@title": "COMPAQ MS-DOS 2.12",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 2.12",
+								"@diskette": "COMPAQ-DOS212.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.00": {
+						"@title": "COMPAQ MS-DOS 3.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 3.00 (Disk 1)",
+								"@diskette": "COMPAQ-DOS300-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.00 (Disk 2)",
+								"@diskette": "COMPAQ-DOS300-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.10": {
+						"@title": "COMPAQ MS-DOS 3.10",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1985 1.2M)",
+								"@diskette": "COMPAQ-DOS310-PERSONAL.json",
+								"@format": "PC1200K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1985-09 Disk 1)",
+								"@diskette": "COMPAQ-DOS310-19850930-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1985-09 Disk 2)",
+								"@diskette": "COMPAQ-DOS310-19850930-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1986-03 Disk 1)",
+								"@diskette": "COMPAQ-DOS310-19860327-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1986-10 Disk 1)",
+								"@diskette": "COMPAQ-DOS310-19861031-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.10 (1986-10 Disk 2)",
+								"@diskette": "COMPAQ-DOS310-19861031-DISK2.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ PC DOS 3.20 Support",
+								"@diskette": "COMPAQ-PCDOS320-SUPP.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.20": {
+						"@title": "COMPAQ MS-DOS 3.20",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 3.20A (Disk 1)",
+								"@diskette": "COMPAQ-DOS320-REVA-DISK1.json",
+								"@format": "PC360K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.20A (Disk 2)",
+								"@diskette": "COMPAQ-DOS320-REVA-DISK2.json",
+								"@format": "PC360K"
+							}
+						]
+					},
+					"3.31": {
+						"@title": "COMPAQ MS-DOS 3.31",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (360K Disk 1)",
+								"@diskette": "COMPAQ-DOS331-REVD-360K-DISK1.json",
+								"@format": "PC360K",
+								"@source": "https://archive.org/details/compaqpersonalcomputermsdosv331revd"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (360K Disk 2)",
+								"@diskette": "COMPAQ-DOS331-REVD-360K-DISK2.json",
+								"@format": "PC360K",
+								"@source": "https://archive.org/details/compaqpersonalcomputermsdosv331revd"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (360K Disk 3)",
+								"@diskette": "COMPAQ-DOS331-REVD-360K-DISK3.json",
+								"@format": "PC360K",
+								"@source": "https://archive.org/details/compaqpersonalcomputermsdosv331revd"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (720K Disk 1)",
+								"@diskette": "COMPAQ-DOS331-REVD-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (720K Disk 2)",
+								"@diskette": "COMPAQ-DOS331-REVD-720K-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31D (720K Disk 3)",
+								"@diskette": "COMPAQ-DOS331-REVD-720K-DISK3.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31G (720K Disk 1)",
+								"@diskette": "COMPAQ-DOS331-REVG-720K-DISK1.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31G (720K Disk 2)",
+								"@diskette": "COMPAQ-DOS331-REVG-720K-DISK2.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31G (720K Disk 3)",
+								"@diskette": "COMPAQ-DOS331-REVG-720K-DISK3.json",
+								"@format": "PC720K"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 3.31 (1987)",
+								"@diskette": "COMPAQ-DOS331-1987.json",
+								"@format": "PC1200K"
+							}
+						]
+					},
+					"4.01": {
+						"@title": "COMPAQ MS-DOS 4.01",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 4.01D (360K Disk 1)",
+								"@diskette": "COMPAQ-DOS401-REVD-360K-DISK1.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/ms-dos/4x"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 4.01D (360K Disk 2)",
+								"@diskette": "COMPAQ-DOS401-REVD-360K-DISK2.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/ms-dos/4x"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 4.01D (360K Disk 3)",
+								"@diskette": "COMPAQ-DOS401-REVD-360K-DISK3.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/ms-dos/4x"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 4.01D (360K Disk 4)",
+								"@diskette": "COMPAQ-DOS401-REVD-360K-DISK4.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/ms-dos/4x"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 4.01D (360K Disk 5)",
+								"@diskette": "COMPAQ-DOS401-REVD-360K-DISK5.json",
+								"@format": "PC360K",
+								"@source": "https://winworldpc.com/product/ms-dos/4x"
+							}
+						]
+					},
+					"5.00": {
+						"@title": "COMPAQ MS-DOS 5.00",
+						"@bootable": true,
+						"@media": [
+							{
+								"@title": "COMPAQ MS-DOS 5.00A (Disk 1)",
+								"@diskette": "COMPAQ-DOS500-REVA-DISK1.json",
+								"@format": "PC1440K",
+								"@source": "https://winworldpc.com/product/ms-dos/50"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 5.00A (Disk 2)",
+								"@diskette": "COMPAQ-DOS500-REVA-DISK2.json",
+								"@format": "PC1440K",
+								"@source": "https://winworldpc.com/product/ms-dos/50"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 5.00A (Disk 3)",
+								"@diskette": "COMPAQ-DOS500-REVA-DISK3.json",
+								"@format": "PC1440K",
+								"@source": "https://winworldpc.com/product/ms-dos/50"
+							},
+							{
+								"@title": "COMPAQ MS-DOS 5.00A (Disk 4)",
+								"@diskette": "COMPAQ-DOS500-REVA-DISK4.json",
+								"@format": "PC1440K",
+								"@source": "https://winworldpc.com/product/ms-dos/50"
+							}
+						]
+					}
+				}
+			}
+		},
+		"@server": "/disks/diskettes"
+	}
+}
