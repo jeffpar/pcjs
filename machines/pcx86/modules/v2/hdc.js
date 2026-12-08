@@ -884,7 +884,9 @@ export default class HDC extends Component {
 
         /**
          * A disc list's "Remote Disc" option (see loadSelectedDisk()) has the CORS proxy's archive.org download
-         * prefix after its "??", which replaces "ia:" at the start of any Internet Archive disc's path in the lists.
+         * prefix after its "??", which replaces "ia:" at the start of any Internet Archive disc's path in the lists,
+         * and in each drive's initial path (eg, a machine config's "ia:..." disc), here for the drives that reset()
+         * just initialized, and in initDrive() whenever the controller is initialized again (eg, at power-up).
          */
         let controlDisks = this.bindings["listDisks"];
         if (this.fATAPI && controlDisks) {
@@ -894,6 +896,10 @@ export default class HDC extends Component {
                 if (value.indexOf("??") == 0 && value.length > 2) aliases["ia:"] = value.slice(2);
             }
             this.menu = new DiskMenu(this, controlDisks, "", [], "name", aliases);
+            for (let iDrive = 0; iDrive < this.aDrives.length; iDrive++) {
+                let drive = this.aDrives[iDrive];
+                if (drive.sDiskPath) drive.sDiskPath = this.menu.expandPath(drive.sDiskPath);
+            }
             if (this.fLocalDisks) this.menu.add("Local Disc", "?");
             let hdc = this;
             this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {
@@ -915,7 +921,7 @@ export default class HDC extends Component {
         if (this.fdc && this.fATAPI && this.bindings["listDisks"]) {
             for (let iDrive = 0; iDrive < this.aDrives.length; iDrive++) {
                 let drive = this.aDrives[iDrive];
-                if (!drive.type) this.fdc.addDrive(drive, this, this.bindings["listDisks"]);
+                if (!drive.type) this.fdc.addDrive(drive, this, this.bindings["listDisks"], this.menu);
             }
         }
 
@@ -1248,7 +1254,8 @@ export default class HDC extends Component {
 
         drive.name = driveConfig['name'];
         if (drive.name === undefined) drive.name = HDC.DEFAULT_DRIVE_NAME;
-        drive.path = drive.sDiskPath = driveConfig['path'];
+        drive.path = driveConfig['path'];
+        drive.sDiskPath = this.menu? this.menu.expandPath(drive.path) : drive.path;     // see initBus()
 
         /**
          * If no 'mode' is specified, we fall back to the original behavior, which is to completely preload
