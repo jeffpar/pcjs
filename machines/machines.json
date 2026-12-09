@@ -24,7 +24,7 @@
   },
   "pcx86": {
     "name": "PCx86",
-    "version": "2.30",
+    "version": "2.31",
     "defines": [
       "APPVERSION",
       "DEBUGGER",
@@ -79,6 +79,8 @@
       "./machines/pcx86/modules/v2/opl.js",
       "./machines/pcx86/modules/v2/soundblaster.js",
       "./machines/pcx86/modules/v2/ne2000.js",
+      "./machines/pcx86/modules/v2/pci.js",
+      "./machines/pcx86/modules/v2/e100.js",
       "./machines/pcx86/modules/v2/testctl.js",
       "./machines/pcx86/modules/v2/testmon.js",
       "./machines/pcx86/modules/v2/mouse.js",
