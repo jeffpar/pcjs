@@ -2,6 +2,11 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {%- comment -%}
+    The site supplies its own dark colors, so browsers that darken pages on their own (eg, Safari) must leave them alone,
+    and form controls (eg, a machine's drop-downs) follow the page's color scheme.
+    {%- endcomment %}
+    <meta name="color-scheme" content="light dark">
     <title>{% if page.title %}{{ page.title }} | {% endif %}{{ site.title }}</title>
     {%- comment %}{% seo %}{% endcomment %}
     <meta name="description" content="{{ page.description | default: site.description | default: site.github.project_tagline | default: site.tagline | rstrip }}">
@@ -50,6 +55,29 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="{{ site.baseurl }}/assets/icons/browserconfig.xml">
 {% include machines/styles.html %}
+    {%- if page.machines %}
+    {%- comment -%}
+    The widths of the page's resized machines, as a style sheet that applies them before the page is first drawn (so
+    no machine starts out at its full width); see assets/js/machine-resize.js, which replaces it with inline styles.
+    {%- endcomment %}
+    <script>
+      try {
+        var widths = JSON.parse(localStorage.getItem("machineWidths")) || {}, path = location.pathname + "#", css = "";
+        for (var key in widths) {
+          var id = key.slice(path.length);
+          if (!key.indexOf(path) && /^[\w.-]+$/.test(id) && /^[\d.]+%$/.test(widths[key])) {
+            css += '.machine:is([id="' + id + '"],:has(>[id="' + id + '"])){width:' + widths[key] + '}';
+          }
+        }
+        if (css) {
+          var style = document.createElement("style");
+          style.id = "machine-widths";
+          style.textContent = css;
+          document.head.appendChild(style);
+        }
+      } catch (e) { /* no storage (or nothing valid in it) */ }
+    </script>
+    {%- endif %}
     <!--[if lt IE 9]>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv.min.js"></script>
     <![endif]-->

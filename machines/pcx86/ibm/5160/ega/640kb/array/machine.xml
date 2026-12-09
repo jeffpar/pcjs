@@ -11,10 +11,10 @@
 	<video ref="/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-128k-autolock640.xml"/>
 	<fdc ref="/machines/pcx86/ibm/fdc/library.xml"/>
 	<hdc ref="/machines/pcx86/ibm/hdc/10mb/unformatted-xt3.xml"/>
-	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<cpu id="cpu8088" model="8088">
 		<control type="button" binding="setSpeed">Fast</control>
 	</cpu>
+	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<chipset id="chipset" model="5160" sw1="01001101"/>
 	<serial id="com2" adapter="2"/>
 	<mouse serial="com2"/>

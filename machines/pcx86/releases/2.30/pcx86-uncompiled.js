@@ -50844,6 +50844,7 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.CTRL_X]:       KeyboardX86.SCANCODE.X           | (KeyboardX86.SCANCODE.CTRL << 8),
         [KeyboardX86.SIMCODE.CTRL_Y]:       KeyboardX86.SCANCODE.Y           | (KeyboardX86.SCANCODE.CTRL << 8),
         [KeyboardX86.SIMCODE.CTRL_Z]:       KeyboardX86.SCANCODE.Z           | (KeyboardX86.SCANCODE.CTRL << 8),
+        [KeyboardX86.SIMCODE.CTRL_PAUSE]:   KeyboardX86.SCANCODE.NUM_LOCK    | (KeyboardX86.SCANCODE.CTRL << 8),
         [KeyboardX86.SIMCODE.CTRL_BREAK]:   KeyboardX86.SCANCODE.SCROLL_LOCK | (KeyboardX86.SCANCODE.CTRL << 8),
 
         [KeyboardX86.SIMCODE.CTRL_ALT_DEL]:     KeyboardX86.SCANCODE.NUM_DEL | (KeyboardX86.SCANCODE.CTRL << 8) | (KeyboardX86.SCANCODE.ALT << 16),
@@ -50904,6 +50905,8 @@ class KeyboardX86 extends Component {
          * purpose is to signal findBinding() whether to waste any time looking for SOFTCODE matches.
          */
         this.cSoftCodes = 0;
+        this.aSoftLatched = [];             // soft modifier keys (eg, SHIFT) that stay down until the next soft key
+        this.nSoftDigits = 0;               // keypad digits clicked while a soft ALT is down (see setBinding())
         this.fSoftKeyboard = parmsKbd['softKeys'];
         this.controlSoftKeyboard = null;
         this.controlTextKeyboard = null;
@@ -51189,30 +51192,42 @@ class KeyboardX86 extends Component {
                     this.cSoftCodes++;
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding soft-code '%s'\n", sBinding);
-                    let msLastEvent = 0, nClickState = 0;
+                    let fPressed = false;
                     let fStateKey = (KeyboardX86.KEYSTATES[KeyboardX86.SOFTCODES[sBinding]] <= KeyboardX86.STATE.ALL_MODIFIERS);
+                    let fDigitKey = /^num-(ins|end|down|pgdn|left|center|right|home|up|pgup)$/.test(sBinding);
+                    /**
+                     * A modifier soft key (eg, SHIFT) stays down after it's clicked, until another soft key is clicked
+                     * (or the same modifier is clicked again, or the soft keyboard is hidden), so that the modifier applies
+                     * to the next key, as on the VT100's soft keyboard.  The exception is ALT followed by keypad digits,
+                     * which enter a character code (eg, ALT+6+5 for 'A') that the BIOS generates when ALT is released, so
+                     * ALT stays down until three digits have been clicked (or any other key).
+                     */
                     let fnDown = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingDown(event) {
-                            let msDelta = event.timeStamp - msLastEvent;
-                            nClickState = (nClickState && msDelta < kbd.msDoubleClick? (nClickState << 1) : 1);
-                            msLastEvent = event.timeStamp;
                             event.preventDefault();                 // preventDefault() is necessary to avoid "zooming" when you type rapidly
                             kbd.sInjectBuffer = "";                 // key events should stop any injection currently in progress
+                            if (fStateKey) {
+                                kbd.nSoftDigits = 0;
+                                let i = kbd.aSoftLatched.indexOf(simCode);
+                                if (i < 0) {
+                                    if (kbd.addActiveKey(simCode)) kbd.aSoftLatched.push(simCode);
+                                } else {
+                                    kbd.aSoftLatched.splice(i, 1);
+                                    kbd.removeActiveKey(simCode);
+                                }
+                                return;
+                            }
+                            fPressed = true;
                             kbd.addActiveKey(simCode);
                         };
                     }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
                     let fnUp = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingUp(event) {
-                            if (nClickState) {
-                                let msDelta = event.timeStamp - msLastEvent;
-                                nClickState = (fStateKey && msDelta < kbd.msDoubleClick? (nClickState << 1) : 0);
-                                msLastEvent = event.timeStamp;
-                                if (nClickState < 8) {
-                                    kbd.removeActiveKey(simCode);
-                                } else {
-                                    if (MAXDEBUG) this.printf(MESSAGE.LOG, "soft-locking '%s'\n", sBinding);
-                                    nClickState = 0;
-                                }
+                            if (fPressed) {
+                                fPressed = false;
+                                kbd.removeActiveKey(simCode);
+                                if (fDigitKey && kbd.aSoftLatched.indexOf(KeyboardX86.SIMCODE.ALT) >= 0 && ++kbd.nSoftDigits < 3) return;
+                                kbd.releaseSoftLatched();
                             }
                         };
                     }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
@@ -51843,6 +51858,21 @@ class KeyboardX86 extends Component {
     }
 
     /**
+     * releaseSoftLatched()
+     *
+     * Releases any modifier soft keys (eg, SHIFT) that a click left down (see the SOFTCODES bindings in setBinding()).
+     *
+     * @this {KeyboardX86}
+     */
+    releaseSoftLatched()
+    {
+        this.nSoftDigits = 0;
+        while (this.aSoftLatched.length) {
+            this.removeActiveKey(this.aSoftLatched.pop());
+        }
+    }
+
+    /**
      * enableSoftKeyboard(fEnable)
      *
      * In addition to enabling or disabling our own soft keyboard (if any), this also attempts to disable or enable
@@ -51855,6 +51885,7 @@ class KeyboardX86 extends Component {
     {
         if (this.controlSoftKeyboard) {
             if (!fEnable) {
+                this.releaseSoftLatched();
                 this.controlSoftKeyboard.style.display = "none";
                 if (this.controlTextKeyboard) {
                     this.controlTextKeyboard.readOnly = false;
@@ -51879,7 +51910,7 @@ class KeyboardX86 extends Component {
     setSoftKeyState(control, f)
     {
         control.style.color = (f? "#ffffff" : "#000000");
-        control.style.backgroundColor = (f? "#000000" : "#ffffff");
+        control.style.backgroundColor = (f? "#000000" : "");   // when "off", the page's color for the key (eg, gray)
     }
 
     /**
@@ -56509,10 +56540,19 @@ class VideoX86 extends Component {
     setFocus(fScroll)
     {
         if (this.inputScreen) {
-            this.inputScreen.focus();
             if (fScroll) {
+                this.inputScreen.focus();
                 let element = document.getElementById(this.idMachine) || this.inputScreen;
                 element.scrollIntoView();
+            } else {
+                /**
+                 * Focusing an element can scroll it into view (eg, after a Full Screen click), which is too
+                 * disconcerting, so we restore the page's scroll position afterward.
+                 */
+                let x = window.scrollX;
+                let y = window.scrollY;
+                this.inputScreen.focus();
+                window.scrollTo(x, y);
             }
         }
     }
@@ -92269,7 +92309,7 @@ class Computer extends Component {
             this.reset();
             if (this.cpu) this.cpu.autoStart();
         }
-        this.updateFocus(true);
+        this.updateFocus();             // (without scrolling the page, which is too disconcerting)
     }
 
     /**

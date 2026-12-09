@@ -437,13 +437,25 @@
 				<xsl:when test="@type = 'file'">
 					<form class="{$APPCLASS}-binding" data-value="{{{$type},{$binding}}}">
 						<fieldset class="{$CSSCLASS}-fieldset">
-							<input type="file"/>
+							<xsl:choose>
+								<!-- the FDC replaces the file control's own button and text with these (see FDC.setBinding) -->
+								<xsl:when test="@binding = 'mountDisk'">
+									<input type="file" hidden=""/><button type="button">Choose Image</button><span class="{$CSSCLASS}-file-name">No image chosen</span>
+								</xsl:when>
+								<xsl:otherwise>
+									<input type="file"/>
+								</xsl:otherwise>
+							</xsl:choose>
 							<input type="submit" value="Mount" disabled="true"/>
 						</fieldset>
 					</form>
 				</xsl:when>
 				<xsl:when test="@type = 'key'">
-					<div class="{$APPCLASS}-binding {$CSSCLASS}-{@type}" style="-webkit-user-select:none;width:100%;{$height}" data-value="{{{$type},{$binding}}}"><xsl:apply-templates/></div>
+					<!-- a key with a class (eg, "mod") also gets a pcjs-soft-key-class class (see components.css) -->
+					<xsl:variable name="keyClass">
+						<xsl:if test="@class"><xsl:text> </xsl:text><xsl:value-of select="$CSSCLASS"/><xsl:text>-soft-key-</xsl:text><xsl:value-of select="@class"/></xsl:if>
+					</xsl:variable>
+					<div class="{$APPCLASS}-binding {$CSSCLASS}-{@type}{$keyClass}" style="-webkit-user-select:none;width:100%;{$height}" data-value="{{{$type},{$binding}}}"><xsl:apply-templates/></div>
 				</xsl:when>
 				<xsl:when test="@type = 'led' or @type = 'rled'">
 					<div class="{$APPCLASS}-binding {$CSSCLASS}-{@type}" data-value="{{{$type},{$binding},{$value}}}" style="display:inline-block;"><xsl:value-of select="."/></div>

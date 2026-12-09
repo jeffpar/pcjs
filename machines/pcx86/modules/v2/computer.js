@@ -1710,7 +1710,7 @@ export default class Computer extends Component {
             this.reset();
             if (this.cpu) this.cpu.autoStart();
         }
-        this.updateFocus(true);
+        this.updateFocus();             // (without scrolling the page, which is too disconcerting)
     }
 
     /**

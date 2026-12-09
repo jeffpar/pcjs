@@ -11,8 +11,8 @@
 	<video ref="/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml"/>
 	<fdc ref="/machines/pcx86/ibm/fdc/library.xml" autoMount='{A:{name:"PC DOS 3.20 (Disk 1)"},B:{name:"PC DOS 3.20 (Disk 2)"}}'/>
 	<hdc ref="/machines/pcx86/ibm/hdc/10mb/pcdos200-empty-xt3.xml"/>
-	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<cpu id="cpu8088" model="8088"/>
+	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<debugger id="debugger"/>
 	<panel ref="/machines/pcx86/panel/wide.xml"/>
 	<chipset id="chipset" model="5160" sw1="01001100" pos="left" padLeft="8px" padBottom="8px">

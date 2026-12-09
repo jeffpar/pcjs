@@ -284,3 +284,6 @@ template doesn't add them to the Computer component anymore, since we started su
     <script>addStickyMachine('{{ machine_id }}');</script>
   {%- endif %}
 {%- endfor %}
+{%- if page.machines %}
+    <script src="{{ site.baseurl }}/assets/js/machine-resize.js"></script>
+{%- endif %}

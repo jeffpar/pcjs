@@ -230,7 +230,7 @@ in its configuration file.
             {%- elsif control.type == "file" %}
             <form class="{{ machine_type }}-binding" data-value="{type:'{{ control.type }}',binding:'{{ control.id }}'}">
               <fieldset class="pcjs-fieldset">
-                <input type="file"><input type="submit" value="{{ control.label }}" disabled="">
+                <input type="file" hidden=""><button type="button">Choose Image</button><span class="pcjs-file-name">No image chosen</span><input type="submit" value="{{ control.label }}" disabled="">
               </fieldset>
             </form>
             {%- elsif control.type == "keyboard" %}
@@ -239,9 +239,15 @@ in its configuration file.
             <!-- control {{ control.id }} make: '{{ control_make }}', model: '{{ control_model }} -->
               {%- endif %}
               {%- for key in keyboard_layout %}
-                {%- assign key_style = "" -%}{%- if key[1].height -%}{%- capture key_style %} style="height:{{ key[1].height }};"{%- endcapture -%}{%- endif %}
-            <div class="{{ machine_type }}-control" style="position:relative;left:{{ key[1].left }};top:{{ key[1].top }};width:{{ key[1].width }};">
-              <div class="{{ machine_type }}-binding pcjs-soft-key"{{ key_style}} data-value="{type:'key',binding:'{{ key[0] }}'}">{{ key[1].label }}</div>
+                {%- comment -%}
+                A layout whose heights are percentages (eg, us83 and us84) sizes each key's container instead, and a key
+                with a "class" (eg, "mod") also gets a pcjs-soft-key-class class (see components.css).
+                {%- endcomment -%}
+                {%- assign key_style = "" -%}{%- assign key_height = "" -%}
+                {%- if key[1].height contains "%" -%}{%- capture key_height %}height:{{ key[1].height }};{%- endcapture -%}
+                {%- elsif key[1].height -%}{%- capture key_style %} style="height:{{ key[1].height }};"{%- endcapture -%}{%- endif %}
+            <div class="{{ machine_type }}-control" style="position:relative;left:{{ key[1].left }};top:{{ key[1].top }};width:{{ key[1].width }};{{ key_height }}">
+              <div class="{{ machine_type }}-binding pcjs-soft-key{% if key[1].class %} pcjs-soft-key-{{ key[1].class }}{% endif %}"{{ key_style }} data-value="{type:'key',binding:'{{ key[0] }}'}">{{ key[1].label }}</div>
             </div>
               {%- endfor -%}
             {%- elsif control.type == "led" %}

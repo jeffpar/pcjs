@@ -10,6 +10,55 @@
 .machine h3 {
   color: #6091b7;
 }
+/*
+ * Grips on a machine's side edges (see assets/js/machine-resize.js, which adds them to PCx86 and VT100 machines),
+ * which show a bar while the pointer is over the machine.  A resized machine stays centered in its column.
+ */
+.machine-resizable {
+  position: relative;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: auto;
+}
+.machine-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.machine-grip-left {
+  left: 0;
+}
+.machine-grip-right {
+  right: 0;
+}
+.machine-grip::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 4px;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: 2px;
+  background-color: #6091b7;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.machine:hover > .machine-grip::after {
+  opacity: 0.5;
+}
+.machine > .machine-grip:hover::after, .machine-resizing .machine-grip::after {
+  opacity: 1;
+}
+.machine-resizing {
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .pcjs-embed {
 }
 .pcjs-embed:after {
@@ -68,6 +117,13 @@
   float: right;
   margin-top: 4px;
 }
+/*
+ * The VT100's soft keyboard (drawn by VT100Keyboard.addSoftKeyboard), below its controls.
+ */
+.pcjs-vt100-keyboard {
+  clear: both;
+  padding-top: 8px;
+}
 .pcjs-monitor {
   width: 100%;
   height: auto;
@@ -86,6 +142,7 @@
  */
 .pcjs-monitor-border {
   padding: 4px; /* black border around the canvas */
+  border-radius: 6px;
   box-sizing: border-box; /* the border is inside the 100% width, so the chassis never scrolls */
 }
 .pcjs-monitor-border .pcjs-surface {
@@ -93,6 +150,7 @@
 }
 .pcjs-monitor-border:fullscreen, .pcx86-video-object.pcjs-screen:fullscreen {
   padding: 0; /* full-screen canvases are sized to the whole viewport */
+  border-radius: 0;
 }
 .pcjs-chassis-image .pcjs-monitor {
   position: absolute;
@@ -104,6 +162,15 @@
   margin: 0 auto;
   clear: both;
   padding-bottom: 8px;
+}
+/*
+ * Space between a display's title row (eg, "Color Display" through Full Screen) and its screen.
+ */
+.pcjs-video > .pcjs-title {
+  margin-bottom: 4px;
+}
+.pcjs-video > .pcjs-title + .pcjs-group {
+  margin-bottom: 8px;
 }
 .pcjs-canvas {
   width: 100%;
@@ -133,6 +200,34 @@
 }
 .pcx86-fdc .pcx86-control {
   margin-right: 4px;
+}
+/*
+ * A hard disk controller's controls (eg, Save HD) end at the same line as the diskette controls beside them (whose
+ * rows have 8px of padding below them), so whatever wraps below them (eg, a CPU's Halt, Reset, and Speed controls)
+ * starts at the left edge, instead of tucking in under Save HD.  A control's own padding (an inline style) still wins,
+ * and a controller that has padding of its own (eg, padBottom="8px" in its XML) doesn't need any more.
+ */
+.machine.pcx86 .pcx86-hdc:not([style*="padding-bottom"]) .pcx86-control {
+  padding-bottom: 8px;
+}
+/*
+ * When a hard disk controller with controls (eg, Save HD) follows the diskette controller, the diskette
+ * controller's box dissolves, so that its controls and the hard disk's wrap as one row (otherwise, once the
+ * diskette controls wrap, their box takes the whole width, and Save HD gets a line of its own).
+ */
+.pcjs-fdc:has(+ .pcjs-hdc > .pcjs-control),
+.pcjs-fdc:has(+ .pcjs-hdc > .pcjs-control) > .pcjs-group {
+  display: contents;
+}
+.pcjs-fdc:has(+ .pcjs-hdc > .pcjs-control) .pcjs-control {
+  height: 22px;
+  padding-bottom: 8px;
+}
+.pcjs-fdc:has(+ .pcjs-hdc > .pcjs-control) [id$=".mountDisk"] {
+  padding-right: 8px;
+}
+.pcjs-fdc:has(+ .pcjs-hdc > .pcjs-control) [id$=".descDisk"]:has(> .pcjs-description:empty) {
+  display: none;
 }
 .pcjs-control-title {
   font-size: small;
@@ -184,6 +279,87 @@
 }
 .pcjs-button {
   -webkit-user-select: none;
+}
+/*
+ * Every control in a PCx86 or VT100 machine uses the font of its control titles (eg, Caps), and gets slightly rounded
+ * corners in every browser; a rounded corner drops a browser's own button style, so buttons get a flat style of their
+ * own.  Other machines (eg, Palm, TI, and Arcade machines) keep their browser's controls.
+ */
+.machine:is(.pcx86, .vt100) :is(button, select, input),
+.machine:is(.pcx86, .vt100) :is(.pcjs-file-name, .pcjs-description, .pcjs-status) {
+  font-family: Monaco, "Lucida Console", monospace;
+  font-size: small;
+}
+.machine:is(.pcx86, .vt100) :is(button, select, input) {
+  border-radius: 4px;
+}
+.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
+  color: black;
+  background-color: #e8e8e8;
+  border: 1px solid #222;
+  padding: 2px 6px;
+  line-height: 14px; /* 20px tall, like a control title, so their text lines up */
+}
+.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):hover {
+  background-color: white;
+}
+.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):active {
+  background-color: #c8c8c8;
+}
+.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):disabled {
+  color: #777;
+  background-color: #bbb;
+}
+.machine:is(.pcx86, .vt100) input[type="text"] {
+  border: 1px solid #222;
+  padding: 2px 4px;
+}
+/*
+ * The name of a chosen disk image is as tall as the buttons beside it and sits on the same line, so the disk controls'
+ * row is no taller than any other row of controls; a row that's even a pixel taller catches the floats that wrap below
+ * it (eg, a CPU's Halt, Reset, and Speed controls, which would wrap to the right of it instead of the left edge).
+ */
+.pcjs-file-name {
+  display: inline-block;
+  max-width: 16em;
+  margin: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 20px;
+  vertical-align: bottom;
+}
+/*
+ * In dark mode, PCx86 and VT100 machines get a dark chassis (the JSON machines' .pcjs-chassis, and the XML machines'
+ * outermost .pcjs-container, whose background color is an inline style), and their buttons match the browser's dark
+ * drop-downs (select elements, which follow the page's color-scheme); soft keyboard keys aren't buttons, so they keep
+ * their own (light) colors.
+ */
+@media (prefers-color-scheme: dark) {
+  .machine:is(.pcx86, .vt100) .pcjs-chassis,
+  .machine.pcx86 .pcx86-machine > .pcjs-container {
+    color: #eaeaea;
+    background-color: #4e5461 !important;
+  }
+  .machine.pcx86 .pcjs-container {
+    color: #eaeaea;
+  }
+  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
+    color: white;
+    background-color: #3b3b3b;
+    border-color: #858585;
+  }
+  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):hover {
+    background-color: #4b4b4b;
+  }
+  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):active {
+    background-color: #2b2b2b;
+  }
+  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):disabled {
+    color: #777;
+    background-color: #303030;
+    border-color: #555;
+  }
 }
 .pcjs-panel {
   clear: both;
@@ -274,13 +450,72 @@
   line-height: 2.0em;
   -webkit-user-select: none;
 }
+/*
+ * The soft keyboard layouts (machines/pcx86/ibm/keyboard/us83.json and us84.json, and the XML softkeys files generated
+ * from them) are 22 keys wide and 5 rows tall, with every key's position and size a percentage of the keyboard, so the
+ * keyboard keeps that shape and its legends scale with its width (cqw units); _includes/machine.html (or the XML key's
+ * "style" attribute) sizes each key's container, and setSoftKeyState() colors a key only while it's down, so the gray
+ * of modifier, function and keypad keys (pcjs-soft-key-mod) returns afterward.  JSON machines' keys are pcjs-soft-key
+ * elements, and XML machines' keys are pcjs-key elements.
+ */
 .pcjs-soft-keyboard {
   clear: both;
+  float: none;
+  display: none;
+  margin: 8px auto 0;
+  position: relative;
+  aspect-ratio: 22 / 5;
+  container-type: inline-size;
+  max-width: 900px;
+}
+.pcjs-soft-keyboard > div {
+  position: absolute !important;
+}
+.pcjs-soft-keyboard :is(.pcjs-soft-key, .pcjs-key) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100%;
+  line-height: 1.15;
+  border-radius: 4px;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: clamp(7px, 1.25cqw, 12px);
+  cursor: pointer;
+}
+.pcjs-soft-keyboard .pcjs-soft-key-mod {
+  background-color: #d0d0d0;
+}
+/*
+ * The PC AT's Enter key is L-shaped (one and a half keys wide beside Tab, two and a quarter beside Ctrl), so it's
+ * clipped to that shape, with an outline drawn to match, and its legend sits in the lower part.
+ */
+.pcjs-soft-keyboard .pcjs-soft-key-enter-at {
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(34.884% 0, 100% 0, 100% 100%, 0 100%, 0 47.368%, 34.884% 47.368%);
+  background: #d0d0d0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M34.884,0H100V100H0V47.368H34.884Z' fill='none' stroke='black' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  justify-content: flex-end;
+  padding-bottom: 1.6cqw;
+}
+/*
+ * Key combination buttons (eg, Ctrl-Alt-Del; see machines/pcx86/ibm/keyboard/keyboard-us83.json and the XML softkeys
+ * files) sit under the soft keyboard, aligned with its right edge, and appear only while it's displayed
+ * (KeyboardX86.enableSoftKeyboard sets its display style).
+ */
+.pcjs-key-buttons {
+  clear: both;
+  float: none;
+  display: flex;
+  justify-content: flex-end;
   margin: 0 auto;
   padding-top: 8px;
-  height: 210px;
-  max-width: 860px;
-  float: none;
+  max-width: 900px;
+}
+:is(.pcjs-keyboard, .pcx86-keyboard):has(.pcjs-soft-keyboard-mobile[style*="block"], .soft-keyboard-mobile[style*="block"]) .pcjs-key-buttons {
+  max-width: 680px;
+}
+:is(.pcjs-keyboard, .pcx86-keyboard):not(:has(.pcjs-soft-keyboard[style*="block"], .pcjs-soft-keyboard-mobile[style*="block"], .soft-keyboard-mobile[style*="block"])) :is(.pcjs-key-buttons, .pcjs-key-buttons > .pcjs-control) {
   display: none;
 }
 .pcjs-soft-keyboard-mobile {
@@ -299,6 +534,7 @@
   position: absolute;
   height: 34px;
   line-height: 34px; /* the equivalent of "vertical-align: middle" for single-line elements */
+  color: #000000; /* not the page's (eg, light in dark mode), as setSoftKeyState sets it */
   background-color: #ffffff;
   overflow: hidden;
   width:100%;
@@ -391,6 +627,7 @@
 .pcx86-video-object.pcjs-screen {
   padding: 4px; /* black border around the canvas */
   background-color: black;
+  border-radius: 6px;
 }
 .pcjs-overlay, .pcjs-screen textarea {
   position: absolute;
@@ -415,6 +652,7 @@
   position: absolute;
   height: 34px;
   line-height: 34px;
+  color: #000000; /* not the page's (eg, light in dark mode), as setSoftKeyState sets it */
   background-color: #ffffff;
   overflow: hidden;
 }

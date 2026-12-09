@@ -11,13 +11,13 @@
 	<video ref="/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-128k-autolockfs.xml"/>
 	<fdc ref="/machines/pcx86/ibm/fdc/library.xml" autoMount='{A:{name:"PC DOS 3.20 (Disk 1)"},B:{name:"PC DOS 3.20 (Disk 2)"}}'/>
 	<hdc ref="/machines/pcx86/ibm/hdc/10mb/pcdos200-empty-xt3.xml"/>
-	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<fpu id="fpu8087" model="8087"/>
-	<cpu id="cpu8088" model="8088" pos="right" padRight="8px" padBottom="8px">
+	<cpu id="cpu8088" model="8088" pos="left" padLeft="8px" padBottom="8px">
 		<control type="button" binding="run">Run</control>
 		<control type="button" binding="reset">Reset</control>
 		<control type="button" binding="setSpeed">Speed</control>
 	</cpu>
+	<keyboard ref="/machines/pcx86/ibm/keyboard/us83-softkeys.xml"/>
 	<chipset id="chipset" model="5160" sw1="00001101"/>
 	<serial id="com1" adapter="1"/>
 	<serial id="com2" adapter="2"/>
