@@ -63,6 +63,7 @@ export default class PC extends PCJSLib {
     com2 = "";                  // host program to connect to COM2 (from --com2)
     modem = null;               // phone book of the modem on COM2 (from --modem; "" for a modem without one)
     ne2000 = "";                // host program to connect to an NE2000 (from --ne2000)
+    e100 = "";                  // host program to connect to an E100, on a PCI bus (from --e100)
     cdrom = "";                 // CD-ROM image (ISO file, chunk folder, or URL) from --cdrom
     speed = 0;                  // CPU speed multiplier from --speed (0 to use the machine's own setting)
     fpu = false;                // true if --fpu specified (install an 8087)
@@ -561,8 +562,10 @@ export default class PC extends PCJSLib {
             else if (this.modem != null) {
                 this.connectModem(Component, 2, this.modem);
             }
-            if (this.ne2000) {
-                this.connectNIC(Component, this.ne2000);
+            if (this.e100) {
+                this.connectNIC(Component, this.e100, "E100");
+            } else if (this.ne2000) {
+                this.connectNIC(Component, this.ne2000, "NE2000");
             }
 
             /**
@@ -1212,9 +1215,9 @@ export default class PC extends PCJSLib {
     }
 
     /**
-     * connectNIC(Component, command)
+     * connectNIC(Component, command, type)
      *
-     * Connects the machine's NE2000 to a host program (eg, --ne2000="node tools/net/gateway.js --ethernet"): the
+     * Connects the machine's NE2000 or E100 to a host program (eg, --ne2000="node tools/net/gateway.js --ethernet"): the
      * frames the machine sends go to the program's standard input, and the program's standard output goes to the
      * machine, both SLIP-encoded (RFC 1055), since a pipe has no frames of its own.  Like --com2's program, the
      * program is started only once.
@@ -1222,13 +1225,14 @@ export default class PC extends PCJSLib {
      * @this {PC}
      * @param {Object} Component
      * @param {string} command
+     * @param {string} type (eg, "NE2000")
      */
-    connectNIC(Component, command)
+    connectNIC(Component, command, type)
     {
         const END = 0xC0, ESC = 0xDB, ESC_END = 0xDC, ESC_ESC = 0xDD;
-        let nic = Component.getComponentByType("NE2000");
+        let nic = Component.getComponentByType(type);
         if (!nic) {
-            printf("NE2000 not found\n");
+            printf("%s not found\n", type);
             return;
         }
         let pc = this;
@@ -1253,7 +1257,7 @@ export default class PC extends PCJSLib {
                 }
             });
             this.nicProgram.on("exit", function(code) {
-                printf("NE2000 program ended (%d)\n", code);
+                printf("%s program ended (%d)\n", type, code);
                 pc.nicProgram = null;
             });
         }
@@ -1273,7 +1277,7 @@ export default class PC extends PCJSLib {
             pc.nicProgram.stdin.write(Buffer.from(out));
         };
         if (!nic['exports']['bind'].call(nic, this, fnSend)) {
-            printf("NE2000 is already connected\n");
+            printf("%s is already connected\n", type);
             return;
         }
         this.nicTarget = nic;
@@ -1691,6 +1695,14 @@ export default class PC extends PCJSLib {
              */
             if (pc.ne2000 && !config['ne2000']) {
                 config['ne2000'] = {'id': "ne2000"};
+            }
+            /**
+             * --e100 adds a PCI bus and an E100 (an Intel EtherExpress PRO/100, at its default port and IRQ) to a
+             * machine that doesn't have them; the E100.SYS driver needs an 80386 or later.
+             */
+            if (pc.e100) {
+                if (!config['pci']) config['pci'] = {'id': "pci"};
+                if (!config['e100']) config['e100'] = {'id': "e100"};
             }
             if (pc.fpu && config['chipset']) {
                 let sw1 = config['chipset']['sw1'];
@@ -4018,6 +4030,7 @@ export default class PC extends PCJSLib {
         this.modem = PC.removeArg(argv, 'modem', defaults['modem'] || this.modem);
         if (PC.removeFlag(argv, 'modem')) this.modem = "";
         this.ne2000 = PC.removeArg(argv, 'ne2000', defaults['ne2000'] || this.ne2000);
+        this.e100 = PC.removeArg(argv, 'e100', defaults['e100'] || this.e100);
         /**
          * --cdrom accepts an ISO file, a raw image (eg, a BIN file), or a folder of 32Kb chunk files (see
          * HDC.processPacket()), either local or an http(s) URL; a local path is relative to the current directory.
@@ -4460,6 +4473,7 @@ export default class PC extends PCJSLib {
                 "--com2=[command]":         "connect COM2 to a program's input and output",
                 "--modem[=n=command;...]":  "connect COM2 to a modem that runs a program for each number (and dials hosts)",
                 "--ne2000=[command]":       "add an NE2000 and connect it to a program (SLIP-framed)",
+                "--e100=[command]":         "add a PCI bus and an Intel PRO/100, connected like --ne2000",
                 "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO, BIN, or CUE file, chunk folder, or URL",
                 "--select=[machine]":       "select machine configuration file",
                 "--speed=[multiplier]":     "set CPU speed multiplier (eg, 4 for 4x)",

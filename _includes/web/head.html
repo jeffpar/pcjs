@@ -58,15 +58,19 @@
     {%- if page.machines %}
     {%- comment -%}
     The widths of the page's resized machines, as a style sheet that applies them before the page is first drawn (so
-    no machine starts out at its full width); see assets/js/machine-resize.js, which replaces it with inline styles.
+    no machine starts out at its full width), along with the "machine-wide" class if any machine is wider than its
+    column; see assets/js/machine-resize.js, which replaces the style sheet with inline styles (so its rules skip any
+    machine that has been given grips).
     {%- endcomment %}
     <script>
       try {
         var widths = JSON.parse(localStorage.getItem("machineWidths")) || {}, path = location.pathname + "#", css = "";
         for (var key in widths) {
-          var id = key.slice(path.length);
-          if (!key.indexOf(path) && /^[\w.-]+$/.test(id) && /^[\d.]+%$/.test(widths[key])) {
-            css += '.machine:is([id="' + id + '"],:has(>[id="' + id + '"])){width:' + widths[key] + '}';
+          var id = key.slice(path.length), width = widths[key], wide = !String(width).indexOf("wide ");
+          if (wide) width = width.slice(5);
+          if (!key.indexOf(path) && /^[\w.-]+$/.test(id) && /^[\d.]+%$/.test(width)) {
+            css += '.machine:not(.machine-resizable):is([id="' + id + '"],:has(>[id="' + id + '"])){width:' + width + '}';
+            if (wide) document.documentElement.classList.add("machine-wide");
           }
         }
         if (css) {
