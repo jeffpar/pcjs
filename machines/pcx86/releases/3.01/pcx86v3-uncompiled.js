@@ -4624,7 +4624,7 @@ class Input extends Device {
                  * Unfortunately, setting focus on an element can cause the browser to scroll the element
                  * into view, so to avoid that, we use the following scrollTo() work-around.
                  */
-                let focusElement = input.altFocus? input.altFocusElement : input.focusElement;
+                let focusElement = input.getFocusElement();
                 if (focusElement) {
                     let x = window.scrollX;
                     let y = window.scrollY;
@@ -5232,7 +5232,7 @@ class Input extends Device {
          * powered; it won't be marked ready until all the onPower() calls have completed, including the CPU's onPower()
          * call, which in turn calls setFocus().
          */
-        let focusElement = this.altFocus? this.altFocusElement : this.focusElement;
+        let focusElement = this.getFocusElement();
         if (focusElement && this.machine.isReady()) {
             this.printf(MESSAGE.INPUT, 'setFocus("%s")\n', focusElement.id || focusElement.nodeName);
             if (fScroll) {
@@ -5249,6 +5249,21 @@ class Input extends Device {
                 window.scrollTo(x, y);
             }
         }
+    }
+
+    /**
+     * getFocusElement()
+     *
+     * Only a machine whose input surface is an image (see addSurface()) has an altFocusElement; any other machine
+     * (eg, a VT100, whose surface is a textarea) keeps its focusElement while it's full-screen, rather than leaving
+     * the focus wherever it was (eg, on the button that made it full-screen).
+     *
+     * @this {Input}
+     * @returns {Element|HTMLDocument|null}
+     */
+    getFocusElement()
+    {
+        return (this.altFocus && this.altFocusElement) || this.focusElement;
     }
 
     /**
