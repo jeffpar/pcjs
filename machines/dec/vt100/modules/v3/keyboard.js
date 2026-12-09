@@ -54,7 +54,115 @@ export default class VT100Keyboard extends Device {
         if (this.ledCaps) {
             this.input.addListener(Input.TYPE.KEYCODE, Device.KEYCODE.CAPS_LOCK, this.onCapsLock.bind(this));
         }
+        this.addSoftKeyboard(this.bindings['softKeyboard'], this.bindings['keys']);
         this.onReset();
+    }
+
+    /**
+     * addSoftKeyboard(container, button)
+     *
+     * Draws the soft keyboard (see VT100Keyboard.SOFTKEYS) in the container element, if any, which the button
+     * element shows and hides.  Each soft key presses its key position directly, except CAPS LOCK, which goes through
+     * Input (like the "keyCapsLock" button), so that the CAPS LED stays in step.  SHIFT and CTRL stay down until the
+     * next key (or another click).
+     *
+     * @this {VT100Keyboard}
+     * @param {Element} [container]
+     * @param {Element} [button]
+     */
+    addSoftKeyboard(container, button)
+    {
+        if (!container) return;
+        const NS = "http://www.w3.org/2000/svg", KEYNUM = VT100Keyboard.KEYNUM;
+        let input = this.input, latched = [], pointerType = "";
+        let svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "8 24 956 268");
+        svg.setAttribute("width", "100%");
+        let setFill = (keyNum, fill) => {
+            for (let shape of svg.querySelectorAll('[data-keynum="' + keyNum + '"]')) shape.setAttribute("fill", fill);
+        };
+        let releaseLatched = () => {
+            for (let keyNum of latched) {
+                input.addActiveKey(keyNum, true);       // released along with the key just pressed
+                setFill(keyNum, "#ffffff");
+            }
+            latched = [];
+        };
+        let onKey = (keyNum) => {
+            if (keyNum == KEYNUM.SHIFT || keyNum == KEYNUM.CTRL) {
+                let i = latched.indexOf(keyNum);
+                if (i < 0) {
+                    latched.push(keyNum);
+                    input.addActiveKey(keyNum);
+                    setFill(keyNum, "#c0c0c0");
+                } else {
+                    latched.splice(i, 1);
+                    input.addActiveKey(keyNum, true);
+                    setFill(keyNum, "#ffffff");
+                }
+                return;
+            }
+            if (keyNum == KEYNUM.CAPS_LOCK) {
+                input.onKeyCode(Device.KEYCODE.CAPS_LOCK, true, true);
+            } else {
+                input.addActiveKey(keyNum, true);
+            }
+            releaseLatched();
+            setFill(keyNum, "#c0c0c0");
+            setTimeout(() => setFill(keyNum, "#ffffff"), 150);
+        };
+        for (let key of VT100Keyboard.SOFTKEYS) {
+            let [keyNum, x, y, w = 40, h = 40, label = ""] = key;
+            let shape;
+            if (keyNum == KEYNUM.CR) {
+                /*
+                 * RETURN is L-shaped: one key wide in the upper row, and half a key wider in the lower row.
+                 */
+                shape = document.createElementNS(NS, "path");
+                shape.setAttribute("d", "M" + x + "," + y + "h40v84h-60v-40h20z");
+            } else {
+                shape = document.createElementNS(NS, "rect");
+                shape.setAttribute("x", x); shape.setAttribute("y", y);
+                shape.setAttribute("width", w); shape.setAttribute("height", h);
+                shape.setAttribute("rx", 3);
+            }
+            shape.setAttribute("fill", "#ffffff");
+            shape.setAttribute("stroke", "#000000");
+            shape.setAttribute("data-keynum", keyNum);
+            let g = document.createElementNS(NS, "g");
+            g.setAttribute("style", "cursor:pointer");
+            g.appendChild(shape);
+            let lines = (label || "").split("\n");
+            for (let i = 0; i < lines.length; i++) {
+                let text = document.createElementNS(NS, "text");
+                text.setAttribute("x", x + w / 2);
+                text.setAttribute("y", y + (keyNum == KEYNUM.CR? 20 : h / 2) + (i - (lines.length - 1) / 2) * 12);
+                text.setAttribute("text-anchor", "middle");
+                text.setAttribute("dominant-baseline", "central");
+                text.setAttribute("font-size", lines[i].length > 4? 8 : 11);
+                text.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+                text.setAttribute("fill", "#000000");
+                text.setAttribute("pointer-events", "none");
+                text.textContent = lines[i];
+                g.appendChild(text);
+            }
+            g.addEventListener("pointerdown", (event) => { pointerType = event.pointerType; });
+            g.addEventListener("click", () => {
+                onKey(keyNum);
+                /*
+                 * Give the terminal focus, so that typing continues there, except after a touch, because on a
+                 * touch device, that would also bring up the device's own keyboard.
+                 */
+                if (pointerType != "touch") input.setFocus(false);
+            });
+            svg.appendChild(g);
+        }
+        container.appendChild(svg);
+        if (button) {
+            button.addEventListener("click", () => {
+                container.style.display = (container.style.display == "block")? "none" : "block";
+            });
+        }
     }
 
     /**
@@ -548,6 +656,41 @@ VT100Keyboard.CLICKMAP = {
     "keyShiftLock":                [Device.KEYCODE.LOCK, Device.KEYCODE.SHIFT],
     "keyCapsLock":                  Device.KEYCODE.CAPS_LOCK
 };
+
+/*
+ * SOFTKEYS lays out the soft keyboard (see addSoftKeyboard()) like a real VT100 keyboard, using the positions in
+ * Figure 3-2 of the VT100 User Guide (https://vt100.net/docs/vt100-ug/chapter3.html), where each key is 40 units
+ * square, with a 44-unit pitch.  Each entry is [keyNum, x, y, width, height, label], where width and height default
+ * to 40, and a label's second line (if any) is the key's unshifted legend.  The gap in the top row is where the
+ * keyboard's LEDs are.  RETURN's x and y are those of its upper half (it's L-shaped).
+ */
+VT100Keyboard.SOFTKEYS = (function() {
+    const K = VT100Keyboard.KEYNUM, keys = [], row = (y, x, list) => {
+        for (let key of list) {
+            if (typeof key == "number") { x = key; continue; }
+            let [keyNum, label, w = 40, h = 40] = key;
+            keys.push([keyNum, x, y, w, h, label]);
+            x += w + 4;
+        }
+    };
+    row(28, 48, [[K.SETUP, "SET\nUP", 60], 532, [K.UP, "↑"], [K.DOWN, "↓"], [K.LEFT, "←"],
+        [K.RIGHT, "→"], 788, [K.F1, "PF1"], [K.F2, "PF2"], [K.F3, "PF3"], [K.F4, "PF4"]]);
+    row(72, 48, [[K.ESC, "ESC"], [K.ONE, "!\n1"], [K.TWO, "@\n2"], [K.THREE, "#\n3"], [K.FOUR, "$\n4"],
+        [K.FIVE, "%\n5"], [K.SIX, "^\n6"], [K.SEVEN, "&\n7"], [K.EIGHT, "*\n8"], [K.NINE, "(\n9"], [K.ZERO, ")\n0"],
+        [K.DASH, "_\n-"], [K.EQUALS, "+\n="], [K.BQUOTE, "~\n`"], [K.BS, "BACK\nSPACE"], [K.BREAK, "BREAK"],
+        788, [K.NUM_7, "7"], [K.NUM_8, "8"], [K.NUM_9, "9"], [K.NUM_SUB, "-"]]);
+    row(116, 48, [[K.TAB, "TAB", 56], [K.Q, "Q"], [K.W, "W"], [K.E, "E"], [K.R, "R"], [K.T, "T"], [K.Y, "Y"],
+        [K.U, "U"], [K.I, "I"], [K.O, "O"], [K.P, "P"], [K.LBRACK, "{\n["], [K.RBRACK, "}\n]"], [K.CR, "RETURN"],
+        [K.DEL, "DELETE"], 788, [K.NUM_4, "4"], [K.NUM_5, "5"], [K.NUM_6, "6"], [K.NUM_COMMA, ","]]);
+    row(160, 12, [[K.CTRL, "CTRL"], [K.CAPS_LOCK, "CAPS\nLOCK", 72], [K.A, "A"], [K.S, "S"], [K.D, "D"], [K.F, "F"],
+        [K.G, "G"], [K.H, "H"], [K.J, "J"], [K.K, "K"], [K.L, "L"], [K.SEMI, ":\n;"], [K.QUOTE, "\"\n'"], 680,
+        [K.BSLASH, "|\n\\"], 788, [K.NUM_1, "1"], [K.NUM_2, "2"], [K.NUM_3, "3"], [K.NUM_CR, "ENTER", 40, 84]]);
+    row(204, 12, [[K.NO_SCROLL, "NO\nSCROLL"], [K.SHIFT, "SHIFT", 94], [K.Z, "Z"], [K.X, "X"], [K.C, "C"], [K.V, "V"],
+        [K.B, "B"], [K.N, "N"], [K.M, "M"], [K.COMMA, "<\n,"], [K.PERIOD, ">\n."], [K.SLASH, "?\n/"],
+        [K.SHIFT, "SHIFT", 72], [K.LF, "LINE\nFEED"], 788, [K.NUM_0, "0", 84], [K.NUM_DEL, "."]]);
+    row(248, 172, [[K.SPACE, "", 400]]);
+    return keys;
+})();
 
 VT100Keyboard.LEDS = {
     [VT100Keyboard.STATUS.LED4]:            "led4",

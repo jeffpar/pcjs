@@ -10,12 +10,12 @@
 	<video ref="/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml"/>
 	<fdc ref="/machines/pcx86/ibm/fdc/library.xml" autoMount='{A:{name:"PC DOS 3.20 (Disk 1)"}, B:{name:"PC DOS 3.20 (Disk 2)"}}'/>
 	<hdc ref="/machines/pcx86/ibm/hdc/20mb/pcdos330-empty-at2.xml"/>
-	<keyboard ref="/machines/pcx86/ibm/keyboard/us84-softkeys.xml"/>
-	<cpu id="cpu286" model="80286" cycles="8000000" pos="right" padRight="8px" padBottom="8px">
+	<cpu id="cpu286" model="80286" cycles="8000000" pos="left" padLeft="8px" padBottom="8px">
 		<control type="button" binding="run">Run</control>
 		<control type="button" binding="reset">Reset</control>
 		<control type="button" binding="setSpeed">Speed</control>
 	</cpu>
+	<keyboard ref="/machines/pcx86/ibm/keyboard/us84-softkeys.xml"/>
 	<chipset id="chipset" model="5170" floppies="[1440,1200]"/>
 	<serial id="com1" adapter="1"/>
 	<mouse serial="com1"/>

@@ -935,7 +935,9 @@
       "keyShiftLock": "keyShiftLockVT100b",
       "keyCtrlLock": "keyCtrlLockVT100b",
       "keyCtrlC": "keyCtrlCVT100b",
-      "keyCapsLock": "keyCapsLockVT100b"
+      "keyCapsLock": "keyCapsLockVT100b",
+      "keys": "keysVT100b",
+      "softKeyboard": "softKeyboardVT100b"
     }
   },
   "serialPort": {

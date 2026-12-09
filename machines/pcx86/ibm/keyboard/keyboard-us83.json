@@ -7,23 +7,20 @@
     {
       "type": "group",
       "style": {
-        "float": "none"
-      }
-    },
-    {
-      "id": "ctrl-alt-del",
-      "type": "button",
-      "label": "Ctrl-Alt-Del",
-      "style": {
-        "padding-right": "8px"
+        "float": "right",
+        "padding-bottom": "8px",
+        "height": "22px"
       }
     },
     {
       "id": "keys",
       "type": "button",
-      "label": "Keys",
+      "label": "Keys"
+    },
+    {
+      "type": "group",
       "style": {
-        "padding-right": "8px"
+        "float": "none"
       }
     },
     {
@@ -37,6 +34,31 @@
       "type": "keyboard",
       "model": "us83-mobile",
       "class": "pcjs-soft-keyboard-mobile"
+    },
+    {
+      "type": "group",
+      "class": "pcjs-key-buttons"
+    },
+    {
+      "id": "ctrl-break",
+      "type": "button",
+      "label": "Ctrl-Break",
+      "style": {
+        "padding-right": "8px"
+      }
+    },
+    {
+      "id": "ctrl-pause",
+      "type": "button",
+      "label": "Ctrl-Pause",
+      "style": {
+        "padding-right": "8px"
+      }
+    },
+    {
+      "id": "ctrl-alt-del",
+      "type": "button",
+      "label": "Ctrl-Alt-Del"
     }
   ]
 }

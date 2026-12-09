@@ -5223,9 +5223,10 @@ class Input extends Device {
      * after starting the machine.
      *
      * @this {Input}
-     * @param {boolean} [fScroll] (false to leave the page's scroll position alone, eg, after a soft-key click)
+     * @param {boolean} [fScroll] (true to scroll the machine into view; by default, eg, after a Power or Full Screen
+     * click, we leave the page's scroll position alone, because scrolling then is too disconcerting)
      */
-    setFocus(fScroll = true)
+    setFocus(fScroll = false)
     {
         /**
          * In addition, we now check machine.isReady(), to avoid jerking the page's focus around when a machine is first
