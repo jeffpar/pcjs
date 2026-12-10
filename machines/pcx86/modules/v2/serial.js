@@ -940,7 +940,7 @@ export default class SerialPort extends Component {
      */
     getReceiveCount()
     {
-        return this.abReceive.length;
+        return this.abReceive? this.abReceive.length : 0;  // see receiveData() for why abReceive may not exist yet
     }
 
     /**
@@ -958,6 +958,12 @@ export default class SerialPort extends Component {
      */
     receiveData(data, flush)
     {
+        /**
+         * A connected machine (eg, a VT100, which transmits XON when it starts) may connect to us, and start
+         * sending data, before our machine has powered up (eg, while it's still loading its disks), so until
+         * reset() or restore() has initialized our state, there's no receiver to put any data into.
+         */
+        if (!this.abReceive) return false;
         if (flush) {
             /**
              * Technically, this component is only emulating an 8250 (not a 16550), so the hardware
