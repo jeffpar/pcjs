@@ -469,6 +469,10 @@ export default class Computer extends Component {
      * so the machine keeps running as usual.  While it's shown, nothing is selected (so the text isn't highlighted)
      * and its caret is transparent; while it's hidden, all its text is selected again (see Keyboard.start()).
      *
+     * Every overlay's lineHeight is "0" after startup (see disableDiagnostics()), except the Keyboard's, which
+     * Keyboard.start() sets to "normal", so on a machine with more than one Video component (eg, a Monochrome and
+     * a Color Display), the others need "normal" while they're shown, and their own value again once they're hidden.
+     *
      * @this {Computer}
      */
     toggleDiagnostics()
@@ -480,6 +484,12 @@ export default class Computer extends Component {
             let control = video && video.getTextArea();
             if (control) {
                 let len = control.value.length;
+                if (this.fShowDiagnostics) {
+                    control.dataset['lineHeight'] = control.style.lineHeight;
+                    control.style.lineHeight = "normal";
+                } else {
+                    control.style.lineHeight = control.dataset['lineHeight'];
+                }
                 control.style.opacity = this.fShowDiagnostics? "1" : "0";
                 control.style['caretColor'] = this.fShowDiagnostics? "transparent" : "";
                 control.setSelectionRange(this.fShowDiagnostics? len : 0, len);
