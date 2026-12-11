@@ -2977,6 +2977,12 @@ export default class VideoX86 extends Component {
         if (container) container.style.backgroundColor = this.colorScreen;
 
         /**
+         * When a model is specified, the card type is already known, so the overlay can show startup
+         * messages in the monitor's color now; otherwise, reset() sets it once the monitor type is known.
+         */
+        if (VideoX86.MODEL[this.model]) this.setOverlayColor(this.nCard == VideoX86.CARD.MDA);
+
+        /**
          * Support for disabling (or, less commonly, enabling) image smoothing, which all browsers
          * seem to support now (well, OK, I still have to test the latest MS Edge browser), despite
          * it still being labelled "experimental technology".  Let's hope the browsers standardize
@@ -3419,6 +3425,23 @@ export default class VideoX86 extends Component {
     getTextArea()
     {
         return this.inputTextArea;
+    }
+
+    /**
+     * setOverlayColor(fMono)
+     *
+     * Sets the color of the textarea overlay's text (ie, the machine's messages, which are displayed at
+     * startup and by CTRL-ALT-SLASH) to the monochrome monitor's normal green, or to the CSS default if not.
+     *
+     * @this {VideoX86}
+     * @param {boolean} fMono
+     */
+    setOverlayColor(fMono)
+    {
+        if (this.inputTextArea) {
+            let rgb = VideoX86.aMDAColors[2];
+            this.inputTextArea.style.color = fMono? "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")" : "";
+        }
     }
 
     /**
@@ -4158,6 +4181,7 @@ export default class VideoX86 extends Component {
         if (this.nMonitorType !== nMonitorType) {
             this.nMonitorType = nMonitorType;
         }
+        this.setOverlayColor(nMonitorType == ChipSet.MONITOR.MONO);
 
         this.cardActive = null;
         this.cardMono = this.cardMDA = new Card(this, VideoX86.CARD.MDA);
@@ -4212,8 +4236,8 @@ export default class VideoX86 extends Component {
                 }
                 this.bus.setShortDirect(addrScreen, bChar | (bAttr << 8));
             }
-            this.updateScreen(true);
             this.fRandomized = true;
+            this.updateScreen(true);
         }
     }
 
@@ -6543,9 +6567,10 @@ export default class VideoX86 extends Component {
          * BIOS arranges for the whole of a mode set: it writes the Sequencer's registers from its tables while
          * the card's memory still holds the previous mode's data (or with the "don't clear" bit, whatever the
          * caller left there), and the screen would show that data in the new mode until the BIOS (or the caller)
-         * replaced it.
+         * replaced it.  The exception is reset()'s random screen (fRandomized), drawn before the BIOS has
+         * enabled the video signal; clearRandomized() ends it at the first ATC index write.
          */
-        if (card === this.cardEGA && card.nCard == VideoX86.CARD.VGA) {
+        if (card === this.cardEGA && card.nCard == VideoX86.CARD.VGA && !this.fRandomized) {
             if ((card.regSEQData[Card.SEQ.CLKMODE.INDX] & Card.SEQ.CLKMODE.SCREEN_OFF) || !fEnabled) return false;
         }
 
