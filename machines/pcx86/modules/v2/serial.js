@@ -211,7 +211,10 @@ export default class SerialPort extends Component {
      *
      * The SerialPort component has the following component-specific (parms) properties:
      *
-     *      adapter: 1 (port 0x3F8) or 2 (port 0x2F8); 0 if not defined
+     *      adapter: 1 (port 0x3F8), 2 (port 0x2F8), 3 (port 0x3E8), or 4 (port 0x2E8); 0 if not defined
+     *
+     *      irq: the adapter's IRQ, if not its usual one (IRQ 4 for adapters 1 and 3, IRQ 3 for 2 and 4); eg,
+     *      a third adapter on IRQ 5, so that it doesn't share an IRQ with the first
      *
      *      binding: name of a control (based on its "binding" attribute) to bind to this port's I/O;
      *      as a special case, it can be set to "console" to direct all output to the component's default
@@ -224,8 +227,8 @@ export default class SerialPort extends Component {
      *      charBOL: a non-zero number specifies the ASCII code of a character to display at the beginning
      *      of every line; it applies only to the above binding, and the default is 0 (no BOL character)
      *
-     * In the future, we may support 'port' and 'irq' properties that allow the machine to define a non-standard
-     * serial port configuration, instead of only our pre-defined 'adapter' configurations.
+     * In the future, we may support a 'port' property that allows the machine to define a non-standard serial
+     * port address, instead of only our pre-defined 'adapter' addresses.
      *
      * NOTE: Since the XSL file defines 'adapter' as a number, not a string, there's no need to use parseInt(),
      * and as an added benefit, we don't need to worry about whether a hex or decimal format was used.
@@ -258,6 +261,18 @@ export default class SerialPort extends Component {
             this.portBase = 0x2F8;
             this.nIRQ = ChipSet.IRQ.COM2;
             break;
+        /**
+         * The IBM PC, XT, and AT ROM BIOS look only for adapters 1 and 2, so other software must find these
+         * (and their IRQs, which aren't standard, although IRQ 4 and IRQ 3 were the usual choices).
+         */
+        case 3:
+            this.portBase = 0x3E8;
+            this.nIRQ = ChipSet.IRQ.COM1;
+            break;
+        case 4:
+            this.portBase = 0x2E8;
+            this.nIRQ = ChipSet.IRQ.COM2;
+            break;
         default:
             if (this.idComponent != "test") {
                 Component.warning("Unrecognized serial adapter #" + this.iAdapter);
@@ -265,6 +280,7 @@ export default class SerialPort extends Component {
             }
             break;
         }
+        if (parms['irq'] != undefined) this.nIRQ = +parms['irq'];
 
         /**
          * consoleBuffer becomes a string that records serial port output if the 'binding' property is set to the
