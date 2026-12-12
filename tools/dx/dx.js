@@ -54,7 +54,7 @@
  */
 
 import fs from "fs/promises";
-import glob from "glob";
+import { globSync } from "../modules/globlib.js";
 import path from "path";
 import zlib from "zlib";
 import crypto from "crypto";
@@ -722,7 +722,7 @@ async function main(argc, argv, errors)
         if (argv.path[0] == '~') {
             argv.path = path.join(process.env.HOME, argv.path.slice(1));
         }
-        let items = glob.sync(argv.path, { /* follow: true, */ nodir: true, nocase: true, ignore: [".*"] });
+        let items = globSync(argv.path, { /* follow: true, */ nodir: true, nocase: true, ignore: [".*"] });
         //
         // If the path included both .img and .json extensions AND --pcjs was specified, then
         // we check every .img file for a neighboring .json file; if found, then the .img file is

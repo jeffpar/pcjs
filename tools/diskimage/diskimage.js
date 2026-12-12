@@ -9,7 +9,7 @@
  */
 
 import fs         from "fs";
-import glob       from "glob";
+import { globSync } from "../modules/globlib.js";
 import path       from "path";
 import DiskLib    from "../modules/disklib.js";
 import PCJSLib    from "../modules/pcjslib.js";
@@ -669,7 +669,7 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
                 let findConfig = function(configPath) {
                     configPath = diskLib.getLocalPath(configPath);
                     let configPossible;
-                    let aPossibleConfigs = glob.sync(configPath);
+                    let aPossibleConfigs = globSync(configPath);
                     let optionMemory = findOption(["kb"]);
                     for (let i = 0; i < aPossibleConfigs.length; i++) {
                         let configFile = aPossibleConfigs[i];
@@ -829,7 +829,7 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
         let samples = "";
         if (diskFile.indexOf("/pcsig/") >= 0) {
             let sampleSpec = path.join(path.dirname(diskLib.getLocalPath(diskette.path)), "archive", "**", "*.{ASM,BAS,DOC,TXT}");
-            let sampleFiles = glob.sync(sampleSpec);
+            let sampleFiles = globSync(sampleSpec);
             for (let sampleFile of sampleFiles) {
                 let sample = diskLib.readFileSync(sampleFile);
                 if (sample) {
@@ -960,7 +960,7 @@ function readCollection(argv)
     let cCollections = 0, cDisks = 0;
     let asCollections = [];
     asServers.forEach((server) => {
-        asCollections = asCollections.concat(glob.sync(path.join(rootDir, "disks" + path.sep + server + path.sep + family + path.sep + (server == "pcsigdisks"? "diskettes-annotated.json" : "diskettes.json"))));
+        asCollections = asCollections.concat(globSync(path.join(rootDir, "disks" + path.sep + server + path.sep + family + path.sep + (server == "pcsigdisks"? "diskettes-annotated.json" : "diskettes.json"))));
     });
     let messages;
     if (argv['quiet']) {
@@ -1111,7 +1111,7 @@ function processAll(all, argv)
 {
     if (all && typeof all == "string") {
         let max = +argv['max'] || 0;
-        let asFiles = glob.sync(diskLib.getLocalPath(all), { follow: true });
+        let asFiles = globSync(diskLib.getLocalPath(all), { follow: true });
         if (asFiles.length) {
             let outdir = argv['output'];                // if specified, --output is assumed to be a directory
             let type =  argv['type'] || "json";         // if specified, --type should be a known file extension

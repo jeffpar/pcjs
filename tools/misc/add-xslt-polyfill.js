@@ -12,8 +12,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import pkg from 'glob';
-const globSync = pkg.sync || pkg['module.exports']?.sync;
+import { globSync } from '../modules/globlib.js';
 
 const SCRIPT_LINE = '\t<script src="/assets/js/xslt-polyfill.min.js" xmlns="http://www.w3.org/1999/xhtml"></script>';
 const POLYFILL_MARKER = 'xslt-polyfill';

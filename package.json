@@ -6,7 +6,7 @@
   "description": "PCjs",
   "license": "MIT",
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=20.19.0"
   },
   "scripts": {
     "build": "gulp",
@@ -32,8 +32,9 @@
   },
   "homepage": "https://www.pcjs.org/",
   "dependencies": {
-    "eslint": "^8.57.1",
-    "glob": "^7.2.3",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^62.9.0",
+    "glob": "^15.0.3",
     "google-closure-compiler": "^20260128.0.0",
     "gulp": "^5.0.1",
     "gulp-chmod": "^3.1.0",
@@ -59,6 +60,9 @@
   "overrides": {
     "@gulp-sourcemaps/identity-map": {
       "postcss": "^8.4.31"
+    },
+    "gulp-newer": {
+      "glob": "^15.0.3"
     },
     "sequelize": {
       "uuid": "^11.1.1"

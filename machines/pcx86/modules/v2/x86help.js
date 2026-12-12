@@ -476,7 +476,7 @@ X86.helpCALLF = function(off, sel)
 };
 
 /**
- * helpINT(nIDT, nError, nBytes, nCycles)
+ * helpINT(nIDT, nError, nBytes, nCycles, fFault)
  *
  * NOTE: We no longer use setCSIP(), because it always loads the new CS using segCS.load(), which only knows
  * how to load GDT and LDT descriptors, whereas interrupts must use setCS.loadIDT(), which deals exclusively
@@ -487,14 +487,21 @@ X86.helpCALLF = function(off, sel)
  * @param {number|null} [nError]
  * @param {number} [nBytes] (size of opcode, if any)
  * @param {number} [nCycles] (in addition to the default of nOpCyclesInt)
+ * @param {boolean} [fFault] (true if delivering a fault, which sets RF in the flags pushed by an 80386)
  */
-X86.helpINT = function(nIDT, nError, nBytes = 0, nCycles = 0)
+X86.helpINT = function(nIDT, nError, nBytes = 0, nCycles = 0, fFault = false)
 {
     /**
      * TODO: We assess the cycle cost up front, because otherwise, if loadIDT() fails, no cost may be assessed.
      */
     this.nStepCycles -= this.cycleCounts.nOpCyclesInt + nCycles;
     let oldPS = this.getPS();
+    /**
+     * When an 80386 delivers a fault, it sets RF in the flags it pushes, so that when the handler returns to
+     * the faulting instruction, an instruction breakpoint on it won't fire again (see jeffpar/pcjs#128).  RF in
+     * the CPU's own flags is cleared on entry to the handler (see the regPSClear values in SegX86.loadDesc8()).
+     */
+    if (I386 && fFault && this.model >= X86.MODEL_80386) oldPS |= X86.PS.RF;
     let oldCS = this.getCS();
     let oldIP = this.getIP();
     let addr = this.segCS.loadIDT(nIDT, nBytes);
@@ -826,7 +833,12 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
     if (fDispatch) {
 
         this.nFault = nFault;
-        X86.helpINT.call(this, nFault, nError, 0, nCycles);
+        /**
+         * Every fault sets RF in the pushed flags, except a debug exception (whose handler is responsible for
+         * setting RF if it wants to resume after an instruction breakpoint), and DF_FAULT and MP_FAULT (vector 9,
+         * the 80386's coprocessor segment overrun), which are aborts.
+         */
+        X86.helpINT.call(this, nFault, nError, 0, nCycles, nFault != X86.EXCEPTION.DB_EXC && nFault != X86.EXCEPTION.DF_FAULT && nFault != X86.EXCEPTION.MP_FAULT);
 
         /**
          * REPeated instructions that rewind regLIP to opLIP used to screw up this dispatch,

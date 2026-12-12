@@ -9,7 +9,7 @@
  */
 
 import fs from "fs";
-import glob from "glob";
+import { globSync } from "../modules/globlib.js";
 import os from "os";
 import path from "path";
 import PCJSLib from "../modules/pcjslib.js";
@@ -100,7 +100,7 @@ function processFiles(sDir, fDebug, fFix)
     if (fileExists(sDiskettes)) {
         parseDiskettes(JSON.parse(fs.readFileSync(sDiskettes, {encoding: "utf8"})));
     }
-    let asFiles = glob.sync(path.join(sDir, "**", "*.md"));
+    let asFiles = globSync(path.join(sDir, "**", "*.md"));
     for (let i = 0; i < asFiles.length; i++) {
         let sFilePath = asFiles[i];
         if (sFilePath.indexOf("_posts") < 0 && sFilePath.indexOf("index.md") < 0) continue;

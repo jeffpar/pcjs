@@ -29,7 +29,7 @@ import DiskLib       from "../modules/disklib.js";
 import PCJSLib       from "../modules/pcjslib.js";
 import { node }      from "../modules/nodeapi.js";
 
-await node.import("child_process", "fs", "glob", "json5", "net", "path", "xml2js");
+await node.import("child_process", "fs", "./globlib.js", "json5", "net", "path", "xml2js");
 
 /*
  * Node 25 and up define a localStorage getter that warns ("localStorage is not available because
@@ -1979,8 +1979,8 @@ export default class PC extends PCJSLib {
                 if (sProgram.indexOf('/') < 0 && sProgram.indexOf('\\') < 0) {
                     sProgram = node.path.join(sDir, "**", sProgram);
                 }
-                if (node.glob) {
-                    let aFiles = node.glob.sync(sProgram);
+                if (node.globlib) {
+                    let aFiles = node.globlib.sync(sProgram);
                     if (!aFiles.length) {
                         sCommand = "";
                     } else {

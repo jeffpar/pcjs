@@ -52,7 +52,7 @@
  */
 import fs from "fs";
 import path from "path";
-import glob from "glob";
+import { globSync } from "../modules/globlib.js";
 
 /**
  * This class is primarily concerned with converting characters between CP437 and UTF-8, when
@@ -165,7 +165,7 @@ let longestFileName = "", longestPathName = "", longestMethod = "", longestDescr
 // 4-digit number derived from the 1-to-4-digit number at the end of a LST/TXT/PRN basename).
 //
 let tapeLookup = {};
-let tapeFiles = glob.sync("../Downloads/ibm-wgam-wbiz-collection/*-lists/**/*.{LST,TXT,PRN,lst,txt,prn}");
+let tapeFiles = globSync("../Downloads/ibm-wgam-wbiz-collection/*-lists/**/*.{LST,TXT,PRN,lst,txt,prn}");
 for (let tapeFile of tapeFiles) {
     let groupMatch = tapeFile.match(/\/([a-z]+)-lists\//);
     if (!groupMatch) {

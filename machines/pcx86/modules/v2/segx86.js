@@ -829,22 +829,22 @@ export default class SegX86 {
             }
             else if (type == X86.DESC.ACC.TYPE.GATE286_INT) {
                 sizeGate = 2;
-                regPSClear = (X86.PS.VM | X86.PS.NT | X86.PS.TF | X86.PS.IF);
+                regPSClear = (X86.PS.RF | X86.PS.VM | X86.PS.NT | X86.PS.TF | X86.PS.IF);
                 cpu.assert(!(acc & 0x1f));
             }
             else if (type == X86.DESC.ACC.TYPE.GATE386_INT) {
                 sizeGate = 4;
-                regPSClear = (X86.PS.VM | X86.PS.NT | X86.PS.TF | X86.PS.IF);
+                regPSClear = (X86.PS.RF | X86.PS.VM | X86.PS.NT | X86.PS.TF | X86.PS.IF);
                 cpu.assert(!(acc & 0x1f));
             }
             else if (type == X86.DESC.ACC.TYPE.GATE286_TRAP) {
                 sizeGate = 2;
-                regPSClear = (X86.PS.VM | X86.PS.NT | X86.PS.TF);
+                regPSClear = (X86.PS.RF | X86.PS.VM | X86.PS.NT | X86.PS.TF);
                 cpu.assert(!(acc & 0x1f));
             }
             else if (type == X86.DESC.ACC.TYPE.GATE386_TRAP) {
                 sizeGate = 4;
-                regPSClear = (X86.PS.VM | X86.PS.NT | X86.PS.TF);
+                regPSClear = (X86.PS.RF | X86.PS.VM | X86.PS.NT | X86.PS.TF);
                 cpu.assert(!(acc & 0x1f));
             }
             else if (type == X86.DESC.ACC.TYPE.GATE_TASK) {
@@ -1140,15 +1140,9 @@ export default class SegX86 {
                 return X86.ADDR_INVALID;
             }
             /**
-             * For more efficient IOPM lookups, we cache the starting linear address in segTSS.addrIOPM, and the
-             * last valid address in segTSS.addrIOPMLimit.  An 80286 TSS has no IOPM, so we clear addrIOPM.  The
-             * limit is the new descriptor's (this.limit still has the previous TSS's until it's updated below).
+             * NOTE: We do NOT cache the I/O permission map base here, because a 386 reads it from the TSS on every
+             * I/O permission check, so software is free to change it after the TSS is loaded (see checkIOPM()).
              */
-            this.addrIOPM = 0;
-            if (typeTSS == X86.DESC.ACC.TYPE.TSS386) {
-                this.addrIOPM = (base + cpu.accessSys(cpu.getShort, base + X86.TSS386.TASK_IOPM + 2)) >>> 0;
-                this.addrIOPMLimit = (base + limit) >>> 0;
-            }
             break;
 
         case SegX86.ID.VER:
