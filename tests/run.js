@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const tests = [
+    "./diskimage/lfn/test.js",
     "./pcx86/test386/test.js",
 ];
 

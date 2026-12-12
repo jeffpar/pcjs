@@ -16,6 +16,14 @@ The exit code is 0 only if every test that ran passed.  Each test saves its outp
 
 ## Tests
 
+### diskimage/lfn
+
+Checks the long filename (LFN) helpers in [diskinfo.js](../machines/pcx86/modules/v3/diskinfo.js), and then uses
+[diskimage.js](../tools/diskimage/) to build diskette images from a directory of files with long names, both with
+and without `--lfn`.  Each image is examined with a FAT12 reader in the test itself (not DiskInfo), which reassembles
+the LFN entries, verifies their checksums and the Windows-style short names, and reads back every file.  It takes
+a few seconds.
+
 ### pcx86/test386
 
 Runs [test386.asm](../software/pcx86/test/cpu/80386/test386.asm) as a ROM image in an

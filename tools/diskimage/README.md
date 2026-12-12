@@ -93,6 +93,13 @@ a recognized text file is any file ending with one of these extensions (.MD, .ME
 AND which contains only 7-bit ASCII characters -- since some files, like .bas files, can contain either ASCII or non-ASCII
 data.  The list of recognized text file extensions is likely to grow over time.
 
+By default, only short (8.3) filenames are recorded, so a file named `A Tale Of Two Cities.txt` will appear as `A TALE O.TXT`.
+If the disk image is intended for Windows 95 or later, use the `--lfn` option to also record long filenames in LFN directory
+entries; each file whose name can't be stored as-is in 8.3 format (because it's too long, contains lower-case letters, spaces,
+or other characters not allowed in 8.3 names) will then receive a Windows-style short name (eg, `ATALEO~1.TXT`) along with its
+long name.  Long filenames are not recorded by default, because they don't belong on disks for earlier versions of DOS, where
+they would also use up root directory entries, and where some disk utilities (eg, MS-DOS 6.x SCANDISK) consider them errors.
+
 ### Building PCjs Disk Images from ZIP (and ARC) files
 
 There are many large software collections where the diskette contents have been archived as ZIP files rather than as disk images, and in theory, it's trivial to `unzip` them into separate folders and then use `diskimage.js` to build new images from those folders (see `--dir` above).

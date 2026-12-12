@@ -218,6 +218,14 @@ function createDriveInfo(argv, diskette)
         }
     }
 
+    /**
+     * --lfn records long filenames (ie, any names that can't be stored as-is in 8.3 format) in LFN directory entries
+     * on disks built from files, for use with Windows 95 and up; otherwise, only short (8.3) names are recorded.
+     */
+    if (diskette && diskette.argv['lfn'] || argv['lfn']) {
+        driveInfo.lfn = true;
+    }
+
     driveInfo.sectorIDs = diskette && diskette.argv['sectorID'] || argv['sectorID'];
     driveInfo.sectorErrors = diskette && diskette.argv['sectorError'] || argv['sectorError'];
     driveInfo.suppData = diskLib.readFileSync(diskette && diskette.argv['suppData'] || argv['suppData']);
@@ -1125,7 +1133,7 @@ function processAll(all, argv)
                 if (outdir) {
                     args['output'] = path.join(outdir.replace("%d", path.dirname(sFile)), path.parse(sFile).name + type);
                 }
-                for (let arg of ['dest', 'drivetype', 'expand', 'extract', 'list', 'manifest', 'normalize', 'overwrite', 'quiet', 'target', 'verbose']) {
+                for (let arg of ['dest', 'drivetype', 'expand', 'extract', 'lfn', 'list', 'manifest', 'normalize', 'overwrite', 'quiet', 'target', 'verbose']) {
                     if (argv[arg] !== undefined) args[arg] = argv[arg];
                 }
                 processArgs(args);
@@ -1314,6 +1322,7 @@ function main(argc, argv)
             "--extract (-e)\t":         "extract all files in disks or archives",
             "--extract[=filename]":     "extract specified file in disks or archives",
             "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
+            "--lfn\t\t":               "record long filenames (for Windows 95 and up)",
             "--output=[diskimage]":     "write disk image (.img or .json)",
             "--target=[nK|nM]":         "set target disk size (eg, \"360K\", \"10M\")",
             "--type[=filename]":        "extract text file(s) to console",
