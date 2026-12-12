@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "gulp",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node tests/run.js",
     "postinstall": "node tools/misc/patch-vinyl-fs.cjs && node tools/misc/patch-source-map-resolve.cjs"
   },
   "repository": {

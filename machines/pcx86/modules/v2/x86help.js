@@ -224,6 +224,12 @@ X86.helpINCreg = function(w)
  */
 X86.helpLoadCR0 = function(l)
 {
+    /**
+     * Debug register addresses are physical when paging is disabled and linear when it's enabled, so whenever
+     * paging is turned on or off, any memory checks must be removed and then re-added under the new mapping.
+     */
+    let fPagingChange = !!((this.regCR0 ^ l) & X86.CR0.PG);
+    if (fPagingChange) this.checkDebugRegisters(false);
     this.regCR0 = l | X86.CR0.ON;
     this.setProtMode();
     if (this.regCR0 & X86.CR0.PG) {
@@ -235,6 +241,7 @@ X86.helpLoadCR0 = function(l)
     } else {
         this.disablePageBlocks();
     }
+    if (fPagingChange) this.checkDebugRegisters(true);
 };
 
 /**
@@ -247,12 +254,12 @@ X86.helpLoadCR0 = function(l)
  */
 X86.helpLoadCR3 = function(l)
 {
-    this.regCR3 = l;
     /**
-     * Normal use of regCR3 involves adding a 0-4K (12-bit) offset to obtain a page directory entry,
-     * so let's ensure that the low 12 bits of regCR3 are always zero.
+     * The low 12 bits of CR3 are reserved on the 80386 (and are cache control bits on later processors); software
+     * may still set them, so we preserve them for MOV reg,CR3, and mapPageBlock() masks them when locating the page
+     * directory.
      */
-    this.assert(!(this.regCR3 & X86.LADDR.OFFSET));
+    this.regCR3 = l;
     this.flushPageBlocks();
 };
 

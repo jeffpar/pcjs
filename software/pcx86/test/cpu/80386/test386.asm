@@ -140,6 +140,24 @@ start:	nop
 ;
 	mov	sp,tempStack
 ;
+;   All output goes to COM2 (see printChar), and when we're running as a ROM image, nothing else has initialized
+;   it, so set it to 115200 baud (Divisor Latch 0x0001), 8 data bits, no parity, and 1 stop bit; otherwise, the
+;   output is paced at whatever rate the UART happens to be using (eg, PCx86's default of 300 baud would make a
+;   complete run take nearly a day).
+;
+	mov	dx,0x2FB			; DX -> COM2 LCR (Line Control Register)
+	mov	al,0x80				; set DLAB (Divisor Latch Access Bit)
+	out	dx,al
+	mov	dx,0x2F8			; DX -> COM2 DLL (Divisor Latch LSB)
+	mov	al,0x01
+	out	dx,al
+	inc	dx				; DX -> COM2 DLM (Divisor Latch MSB)
+	mov	al,0x00
+	out	dx,al
+	mov	dx,0x2FB			; DX -> COM2 LCR
+	mov	al,0x03				; 8 data bits, no parity, 1 stop bit, and DLAB clear
+	out	dx,al
+;
 ;   Quick tests of unsigned 32-bit multiplication and division
 ;
 	mov	eax,0x80000001
