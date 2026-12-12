@@ -103,6 +103,7 @@ import { DRIVE_CTRLS, DRIVE_TYPES } from "../v2/driveinfo.js";
  * @property {number} verDOS
  * @property {boolean} trimFAT
  * @property {boolean} partitioned
+ * @property {boolean} lfn (true to record long filenames in LFN directory entries; see buildDir())
  * @property {Array} files
  * @property {Array|string} sectorIDs
  * @property {Array|string} sectorErrors
@@ -125,10 +126,13 @@ import { DRIVE_CTRLS, DRIVE_TYPES } from "../v2/driveinfo.js";
  * @property {Array.<VolInfo>|null} volTable
  * @property {Array.<FileInfo>|null} fileTable
  * @property {number} minDOSVersion
+ * @property {boolean} fLFN (set by buildDiskFromFiles() from driveInfo.lfn)
  */
 export default class DiskInfo {
 
     static MIN_PARTITION = 3000000;     // ~3MB (used in lieu of any partitioned media indicator)
+
+    static LFN_MAXLEN = 255;            // maximum length of a long filename (LFN), in UTF-16 code units
 
     /*
      * Top-level descriptors in "v2" JSON disk images.
@@ -1396,6 +1400,13 @@ export default class DiskInfo {
         this.minDOSVersion = 0;
 
         /*
+         * Long filenames (LFNs) are recorded only on request, because they don't belong on disks for any version
+         * of DOS prior to Windows 95 (where they would also consume precious root directory entries, and where
+         * some disk utilities, such as SCANDISK in MS-DOS 6.x, would consider them errors).
+         */
+        this.fLFN = !!driveInfo.lfn;
+
+        /*
          * Originally, we did not need to save a copy of the original file data, but now we do, so that we can
          * create associations between the built files *inside* the disk and the original files *outside* the disk.
          */
@@ -1549,8 +1560,12 @@ export default class DiskInfo {
              */
             rootEntries = driveInfo.rootEntries || 512;
             rootEntries = ((rootEntries + 15) >> 4) << 4;       // round up to nearest multiple of 16
-            if (!driveInfo.rootEntries && rootEntries < aFileData.length) {
-                rootEntries = Math.ceil(aFileData.length / rootEntries) * rootEntries;
+            /*
+             * Calculate total directory entries needed, including LFN entries
+             */
+            let cTotalRootEntries = this.getTotalDirEntries(aFileData);
+            if (!driveInfo.rootEntries && rootEntries < cTotalRootEntries) {
+                rootEntries = Math.ceil(cTotalRootEntries / rootEntries) * rootEntries;
             }
 
             /*
@@ -1910,7 +1925,11 @@ export default class DiskInfo {
                 if ((abBoot[DiskInfo.BPB.MEDIA] == DiskInfo.FAT.MEDIA_FIXED) != (kbTarget >= 10000)) continue;
                 rootEntries = getBoot(DiskInfo.BPB.DIRENTS, 2);
                 if (rootEntries > maxRoot) maxRoot = rootEntries;
-                if (aFileData.length > rootEntries) continue;
+                /*
+                 * Check if this BPB has enough root directory entries for our files,
+                 * including any LFN entries that may be required.
+                 */
+                if (this.getTotalDirEntries(aFileData) > rootEntries) continue;
                 cbSector = getBoot(DiskInfo.BPB.SECBYTES, 2);
                 cSectorsPerCluster = abBoot[DiskInfo.BPB.CLUSSECS];
                 cbCluster = cbSector * cSectorsPerCluster;
@@ -1938,7 +1957,11 @@ export default class DiskInfo {
             }
             if (iBPB == DiskInfo.aDefaultBPBs.length) {
                 rootEntries = maxRoot;
-                if (aFileData.length <= rootEntries) {
+                /*
+                 * If we ran out of BPBs but the issue isn't root directory entries
+                 * (including LFN entries), then it must be total disk size.
+                 */
+                if (this.getTotalDirEntries(aFileData) <= rootEntries) {
                     this.printf(MESSAGE.DISK + MESSAGE.ERROR, "files exceed supported disk formats (%d bytes total)\n", cbTotal);
                     return false;
                 }
@@ -1953,8 +1976,13 @@ export default class DiskInfo {
             this.cbSector = cbSector;
         }
 
-        if (aFileData.length > rootEntries) {
-            this.printf(MESSAGE.DISK + MESSAGE.ERROR, "%d files in root exceeds supported maximum of %d\n", aFileData.length, rootEntries);
+        /*
+         * Check if we have enough root directory entries for all files,
+         * including any LFN entries that may be required.
+         */
+        let cRootEntriesNeeded = this.getTotalDirEntries(aFileData);
+        if (cRootEntriesNeeded > rootEntries) {
+            this.printf(MESSAGE.DISK + MESSAGE.ERROR, "%d directory entries in root exceeds supported maximum of %d\n", cRootEntriesNeeded, rootEntries);
             return false;
         }
 
@@ -2083,7 +2111,7 @@ export default class DiskInfo {
             let cb = aFileData[iFile].size;
             let cbSubTotal = 0;
             if (cb < 0) {
-                cb = (aFileData[iFile].files.length + 2) * 32;
+                cb = (this.getTotalDirEntries(aFileData[iFile].files) + 2) * DiskInfo.DIRENT.LENGTH;
                 cbSubTotal = this.calcFileSizes(aFileData[iFile].files, cSectorsPerCluster);
             }
             cbTotal += cb;
@@ -2245,12 +2273,25 @@ export default class DiskInfo {
                 this.printf(MESSAGE.DISK, "file %s missing cluster, skipping\n", file.name);
                 continue;
             }
+            let fVolume = !!(file.attr & DiskInfo.ATTR.VOLUME);
+            let fLFN = this.getFileLFNEntries(file) > 0;
+            if (this.fLFN && !fLFN && !fVolume && file.name.length > DiskInfo.LFN_MAXLEN && this.needsLFN(file.name)) {
+                this.printf(MESSAGE.DISK + MESSAGE.WARNING, "file name exceeds %d characters, recording short name only: %s\n", DiskInfo.LFN_MAXLEN, file.name);
+            }
             let name, uniqueID = 0;
             do {
-                name = this.buildShortName(file.name, !!(file.attr & DiskInfo.ATTR.VOLUME), uniqueID++, file.nameEncoding);
+                name = this.buildShortName(file.name, fVolume, uniqueID++, file.nameEncoding, fLFN);
             } while (names.indexOf(name) >= 0);
-            if (file.attr != DiskInfo.ATTR.VOLUME) {
+            if (!fVolume) {
                 names.push(name);       // volume labels are not considered a potential name conflict
+                /*
+                 * LFN entries (if any) precede the short (8.3) entry.
+                 */
+                if (fLFN) {
+                    let cbLFN = this.buildLFNEntries(abDir, offDir, file.name, name);
+                    offDir += cbLFN;
+                    cEntries += cbLFN / DiskInfo.DIRENT.LENGTH;
+                }
             }
             offDir += this.buildDirEntry(abDir, offDir, name, file.size, file.attr, file.date, file.cluster);
             cEntries++;
@@ -2351,7 +2392,11 @@ export default class DiskInfo {
         for (let iFile = 0; iFile < aFileData.length; iFile++) {
             cb = aFileData[iFile].size;
             if (cb < 0) {
-                cb = (aFileData[iFile].files.length + 2) * 32;
+                /*
+                 * A subdirectory needs entries for "." and "..", plus all its files (including any LFN entries);
+                 * this must agree with the number of entries that buildDir() will actually build.
+                 */
+                cb = (this.getTotalDirEntries(aFileData[iFile].files) + 2) * DiskInfo.DIRENT.LENGTH;
                 cSubDirs++;
             }
             let cFileClusters = ((cb + cbCluster - 1) / cbCluster) | 0;
@@ -2482,18 +2527,50 @@ export default class DiskInfo {
     }
 
     /**
-     * buildShortName(sFile, fLabel, uniqueID, encoding)
+     * buildShortName(sFile, fLabel, uniqueID, encoding, fAlias)
+     *
+     * When fAlias is true, the name is also being recorded in LFN entries, so we build its short name (aka its
+     * "alias") the way Windows 95 does: all spaces, any leading periods, and any periods other than the last are
+     * removed before truncating, and if anything other than case had to change (ie, if characters were removed,
+     * replaced, or truncated), a numeric tail ("~1", "~2", etc) is always added, so "A Tale Of Two Cities.txt"
+     * becomes "ATALEO~1.TXT"; uniqueID then selects the next tail, in case a tail is already in use.
      *
      * @this {DiskInfo}
      * @param {string} sFile is the basename of a file
      * @param {boolean} [fLabel]
      * @param {number} [uniqueID]
      * @param {string} [encoding] (eg, "utf8", "cp437", "ascii")
+     * @param {boolean} [fAlias] (true if the name is also being recorded in LFN entries)
      * @returns {string} containing a corresponding filename in FAT "8.3" format
      */
-    buildShortName(sFile, fLabel=false, uniqueID=0, encoding="utf8")
+    buildShortName(sFile, fLabel=false, uniqueID=0, encoding="utf8", fAlias=false)
     {
         let sName = (encoding == "utf8")? sFile.toUpperCase() : CharSet.toUpperCaseASCII(sFile);
+        if (fAlias && !fLabel) {
+            let sUpper = sName;
+            sName = sName.replace(/ /g, "").replace(/^\.+/, "");
+            let iExt = sName.lastIndexOf('.');
+            let sExt = "";
+            if (iExt >= 0) {
+                sExt = sName.substr(iExt+1);
+                sName = sName.substr(0, iExt);
+            }
+            sName = sName.replace(/\./g, "");
+            if (encoding == "utf8") {
+                sName = sName.replace(/[^A-Z0-9!#$%&'()\-@^_`{}~]/g, '_');
+                sExt = sExt.replace(/[^A-Z0-9!#$%&'()\-@^_`{}~]/g, '_');
+            }
+            if (!sName) sName = '_';
+            sName = sName.substr(0, 8);
+            sExt = sExt.substr(0, 3);
+            let sShort = sName + (sExt? '.' + sExt : "");
+            if (sShort != sUpper) uniqueID++;
+            if (uniqueID) {
+                let suffix = "~" + uniqueID;
+                sShort = sName.substr(0, 8 - suffix.length) + suffix + (sExt? '.' + sExt : "");
+            }
+            return sShort;
+        }
         if (fLabel) {
             /*
              * Character validation is disabled for labels; I'm not sure what the limitations are on label characters,
@@ -2539,6 +2616,245 @@ export default class DiskInfo {
             }
         }
         return sName;
+    }
+
+    /**
+     * needsLFN(sFile)
+     *
+     * Determines whether a filename requires Long Filename (LFN) entries.
+     * LFN is needed if:
+     * - The name part exceeds 8 characters
+     * - The extension exceeds 3 characters
+     * - The name contains lowercase letters
+     * - The name contains characters not valid in 8.3 format (spaces, multiple dots, etc.)
+     *
+     * @this {DiskInfo}
+     * @param {string} sFile is the filename to check
+     * @returns {boolean} true if LFN entries are required
+     */
+    needsLFN(sFile)
+    {
+        if (!sFile || sFile === "." || sFile === "..") {
+            return false;
+        }
+
+        let iExt = sFile.lastIndexOf('.');
+        let sName, sExt;
+        if (iExt > 0) {
+            sName = sFile.substring(0, iExt);
+            sExt = sFile.substring(iExt + 1);
+        } else {
+            sName = sFile;
+            sExt = "";
+        }
+
+        // Check length constraints
+        if (sName.length > 8 || sExt.length > 3) {
+            return true;
+        }
+
+        // Check for lowercase letters
+        if (sFile !== sFile.toUpperCase()) {
+            return true;
+        }
+
+        // Check for characters not allowed in 8.3 format
+        // Valid chars: A-Z, 0-9, and certain special chars
+        let validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'()-@^_`{}~";
+        for (let i = 0; i < sName.length; i++) {
+            if (validChars.indexOf(sName.charAt(i)) < 0) {
+                return true;
+            }
+        }
+        for (let i = 0; i < sExt.length; i++) {
+            if (validChars.indexOf(sExt.charAt(i).toUpperCase()) < 0) {
+                return true;
+            }
+        }
+
+        // Check for multiple dots in the name (excluding the one separating name and extension)
+        if (sName.indexOf('.') >= 0) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * getLFNEntryCount(sLongName)
+     *
+     * Returns the number of LFN directory entries needed to store the long filename (each LFN entry stores
+     * 13 UTF-16 code units), or zero if the name doesn't need LFN entries or is too long for them.
+     *
+     * @this {DiskInfo}
+     * @param {string} sLongName the long filename
+     * @returns {number} number of LFN entries required
+     */
+    getLFNEntryCount(sLongName)
+    {
+        if (!this.needsLFN(sLongName) || sLongName.length > DiskInfo.LFN_MAXLEN) {
+            return 0;
+        }
+        return Math.ceil(sLongName.length / 13);
+    }
+
+    /**
+     * getFileLFNEntries(file)
+     *
+     * Returns the number of LFN directory entries that buildDir() will build for the given file, which is zero
+     * unless LFN support was requested (see driveInfo.lfn in buildDiskFromFiles()); volume labels never get them.
+     *
+     * @this {DiskInfo}
+     * @param {FileData} file
+     * @returns {number}
+     */
+    getFileLFNEntries(file)
+    {
+        if (!this.fLFN || (file.attr & DiskInfo.ATTR.VOLUME)) {
+            return 0;
+        }
+        return this.getLFNEntryCount(file.name);
+    }
+
+    /**
+     * getTotalDirEntries(aFileData)
+     *
+     * Calculates the total number of directory entries needed for an array of files,
+     * including both short (8.3) entries and any required LFN entries.
+     *
+     * @this {DiskInfo}
+     * @param {Array.<FileData>} aFileData
+     * @returns {number} total number of directory entries required
+     */
+    getTotalDirEntries(aFileData)
+    {
+        let cEntries = 0;
+        for (let iFile = 0; iFile < aFileData.length; iFile++) {
+            cEntries += 1 + this.getFileLFNEntries(aFileData[iFile]);
+        }
+        return cEntries;
+    }
+
+    /**
+     * buildLFNChecksum(sShortName)
+     *
+     * Calculates the checksum of a short (8.3) name that is stored in each of its LFN entries.  The checksum must
+     * cover the exact 11 bytes (8 name bytes and 3 extension bytes, space-padded) that buildDirEntry() stores for the
+     * short name, so we let buildDirEntry() produce those bytes, rather than trying to duplicate its logic here.
+     *
+     * Algorithm: for each byte, rotate checksum right by 1 bit, then add the byte.
+     *
+     * @this {DiskInfo}
+     * @param {string} sShortName is the 8.3 format short name (e.g., "LONGFI~1.TXT")
+     * @returns {number} the 8-bit checksum
+     */
+    buildLFNChecksum(sShortName)
+    {
+        let ab = [];
+        this.buildDirEntry(ab, 0, sShortName, 0, DiskInfo.ATTR.ARCHIVE, null, 0);
+        let sum = 0;
+        for (let i = 0; i < 11; i++) {
+            sum = (((sum & 1) << 7) + (sum >> 1) + (ab[i] & 0xff)) & 0xff;
+        }
+        return sum;
+    }
+
+    /**
+     * buildLFNEntries(ab, off, sLongName, sShortName)
+     *
+     * Builds the Long Filename (LFN) directory entries that precede a short 8.3 entry.
+     * LFN entries are stored in reverse order: the entry with the highest ordinal
+     * (and 0x40 flag) comes first, and ordinal 1 comes last (just before the short entry).
+     *
+     * Each LFN entry layout (32 bytes):
+     *   Byte 0:     Ordinal (1-based, 0x40 OR'd on the last/highest entry)
+     *   Bytes 1-10: Characters 1-5 in UTF-16LE (10 bytes)
+     *   Byte 11:    Attribute (0x0F for LFN)
+     *   Byte 12:    Type (always 0x00 for VFAT LFN)
+     *   Byte 13:    Checksum of short name
+     *   Bytes 14-25: Characters 6-11 in UTF-16LE (12 bytes)
+     *   Bytes 26-27: First cluster (always 0x0000 for LFN entries)
+     *   Bytes 28-31: Characters 12-13 in UTF-16LE (4 bytes)
+     *
+     * @this {DiskInfo}
+     * @param {Array.<number>} ab contains the bytes of a directory
+     * @param {number} off is the offset within ab to build the LFN entries
+     * @param {string} sLongName is the original long filename
+     * @param {string} sShortName is the 8.3 short filename
+     * @returns {number} number of bytes written (multiple of 32)
+     */
+    buildLFNEntries(ab, off, sLongName, sShortName)
+    {
+        let offStart = off;
+        let nEntries = this.getLFNEntryCount(sLongName);
+        if (nEntries === 0) {
+            return 0;
+        }
+
+        let checksum = this.buildLFNChecksum(sShortName);
+
+        // Convert long name to array of UTF-16LE code units
+        let chars = [];
+        for (let i = 0; i < sLongName.length; i++) {
+            chars.push(sLongName.charCodeAt(i));
+        }
+        // Add null terminator if there's room in the last entry
+        if (sLongName.length % 13 !== 0) {
+            chars.push(0x0000);
+        }
+        // Pad remaining slots with 0xFFFF
+        while (chars.length < nEntries * 13) {
+            chars.push(0xFFFF);
+        }
+
+        // Write entries in reverse order (highest ordinal first)
+        for (let entry = nEntries; entry >= 1; entry--) {
+            let ordinal = entry;
+            if (entry === nEntries) {
+                ordinal |= 0x40; // Mark as last (highest) entry
+            }
+
+            let charIndex = (entry - 1) * 13;
+
+            // Byte 0: Ordinal
+            ab[off++] = ordinal;
+
+            // Bytes 1-10: Characters 1-5 (UTF-16LE)
+            for (let i = 0; i < 5; i++) {
+                let ch = chars[charIndex + i];
+                ab[off++] = ch & 0xFF;
+                ab[off++] = (ch >> 8) & 0xFF;
+            }
+
+            // Byte 11: Attribute (LFN = 0x0F)
+            ab[off++] = DiskInfo.ATTR.LFN;
+
+            // Byte 12: Type (0x00)
+            ab[off++] = 0x00;
+
+            // Byte 13: Checksum
+            ab[off++] = checksum;
+
+            // Bytes 14-25: Characters 6-11 (UTF-16LE)
+            for (let i = 5; i < 11; i++) {
+                let ch = chars[charIndex + i];
+                ab[off++] = ch & 0xFF;
+                ab[off++] = (ch >> 8) & 0xFF;
+            }
+
+            // Bytes 26-27: First cluster (always 0x0000)
+            ab[off++] = 0x00;
+            ab[off++] = 0x00;
+
+            // Bytes 28-31: Characters 12-13 (UTF-16LE)
+            for (let i = 11; i < 13; i++) {
+                let ch = chars[charIndex + i];
+                ab[off++] = ch & 0xFF;
+                ab[off++] = (ch >> 8) & 0xFF;
+            }
+        }
+
+        return off - offStart;
     }
 
     /**
