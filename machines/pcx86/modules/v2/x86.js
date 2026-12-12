@@ -426,6 +426,7 @@ const X86 = {
         INTR:       0x01,       // h/w interrupt requested
         TRAP:       0x02,       // trap (INT 0x01) requested
         HALT:       0x04,       // halt (HLT) requested
+        RESUME:     0x08,       // RF set; clear it before the next instruction executes (80386 and up)
         DEBUGGER:   0x10        // debugger checks enabled
     },
     /**

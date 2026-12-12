@@ -24,7 +24,7 @@
   },
   "pcx86": {
     "name": "PCx86",
-    "version": "2.31",
+    "version": "2.32",
     "defines": [
       "APPVERSION",
       "DEBUGGER",

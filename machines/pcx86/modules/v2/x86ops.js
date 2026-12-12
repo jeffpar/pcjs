@@ -3526,14 +3526,10 @@ X86.opRETF = function()
 X86.opINT3 = function()
 {
     /**
-     * TODO: Consider swapping out this function whenever setProtMode() changes the mode to V86-mode.
-     */
-    if (I386 && (this.regPS & X86.PS.VM) && this.nIOPL < 3) {
-        if (DEBUG) this.printf(MESSAGE.ADDR, "INT 0x03 in v86-mode (IOPL < 3)\n");
-        X86.helpFault.call(this, X86.EXCEPTION.GP_FAULT, 0);
-        return;
-    }
-    /**
+     * Unlike INT n (opINTn), the one-byte INT3 is NOT IOPL-sensitive in V86-mode: it always delivers interrupt 3
+     * through the IDT, subject only to the usual gate checks (eg, the gate's DPL must be 3, since CPL is 3); see the
+     * "Virtual 8086 Mode Exceptions" for INT/INTO in the 80386 Programmer's Reference Manual (and jeffpar/pcjs#131).
+     *
      * Because INT3 is a trap, not a fault, we must use helpTrap() rather than helpFault().  Unfortunately, that
      * means you can't rely on the Debugger logic instead helpFault() to conditionally stop execution on an INT3,
      * so I've changed the Debugger's checkBreakpoint() function to stop execution on INT3 whenever both the
@@ -3578,13 +3574,8 @@ X86.opINTO = function()
 {
     if (this.getOF()) {
         /**
-         * TODO: Consider swapping out this function whenever setProtMode() changes the mode to V86-mode.
+         * Like INT3 (see opINT3), INTO is NOT IOPL-sensitive in V86-mode; only the usual gate checks apply.
          */
-        if (I386 && (this.regPS & X86.PS.VM) && this.nIOPL < 3) {
-            if (DEBUG) this.printf(MESSAGE.ADDR, "INTO in v86-mode (IOPL < 3)\n");
-            X86.helpFault.call(this, X86.EXCEPTION.GP_FAULT, 0);
-            return;
-        }
         X86.helpTrap.call(this, X86.EXCEPTION.OF_TRAP, 1, this.cycleCounts.nOpCyclesIntOD);
         return;
     }
@@ -4204,7 +4195,7 @@ X86.opREPZ = function()
 /**
  * op=0xF4 (HLT)
  *
- * TODO: For X86.MODEL_80286, we let the 80286 and 80287 Programmers Reference Manual speak for itself:
+ * For X86.MODEL_80286, we let the 80286 and 80287 Programmers Reference Manual speak for itself:
  *
  *      HLT (Halt) causes the processor to suspend processing operations pending an interrupt or a system reset.
  *      This trusted instruction provides an alternative to an endless software loop in situations where a program
@@ -4213,7 +4204,8 @@ X86.opREPZ = function()
  *
  *      HLT is a privileged instruction. #GP(O) if the current privilege level is not O.
  *
- * On the 80386, we now throw GP_FAULT when operating in V86 mode, but we still don't check CPL on an 80286.
+ * So on the 80286 and up, HLT generates a GP_FAULT whenever CPL is non-zero, which includes V86-mode (always CPL 3),
+ * regardless of IOPL (see jeffpar/pcjs#127).
  *
  * @this {CPUX86}
  */
