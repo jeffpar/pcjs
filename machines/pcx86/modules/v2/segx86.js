@@ -655,7 +655,7 @@ export default class SegX86 {
          */
         let cpl = cpu.nCPL;
         let limit = 0, limitOrig, acc = 0, base = 0, ext = 0;
-        cpu.nCPL = 0;                  // descriptor reads are supervisor accesses (see accessSys())
+        cpu.setCPL(0);                 // descriptor reads are supervisor accesses (see accessSys())
         try {
             limit = cpu.getShort(addrDesc + X86.DESC.LIMIT.OFFSET);
             acc = cpu.getShort(addrDesc + X86.DESC.ACC.OFFSET);
@@ -666,10 +666,10 @@ export default class SegX86 {
              * A page fault on the descriptor (eg, in a page of an OS/2 2.0 LDT that isn't present yet) has been
              * dispatched to its handler, so the handler's CPL (which setLIP() cached) must stay (see accessSys()).
              */
-            cpu.nCPL = cpu.segCS.cpl;
+            cpu.setCPL(cpu.segCS.cpl);
             throw err;
         }
-        cpu.nCPL = cpl;
+        cpu.setCPL(cpl);
         let type = (acc & X86.DESC.ACC.TYPE.MASK);
         let selMasked = sel & X86.SEL.MASK;
 
@@ -966,7 +966,7 @@ export default class SegX86 {
                      * for setLIP(); otherwise, paging would check them as user accesses (eg, a ring 3 interrupt or call
                      * whose ring 0 stack is on a supervisor page).
                      */
-                    cpu.nCPL = this.cpl;
+                    cpu.setCPL(this.cpl);
 
                     this.offIP = limit;
 

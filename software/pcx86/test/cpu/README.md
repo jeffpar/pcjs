@@ -34,6 +34,13 @@ The test program ([test386.asm](80386/test386.asm)) was carefully designed to be
     cd pcjs/tools/pc
     pc.js test386
 
+and type `g` at the debugger prompt.  test386 prints its results to COM2 at 115200 baud, which takes about 3 minutes.
+
+`npm test` also runs test386, without any typing, and compares the results to the real hardware output (see [tests](https://github.com/jeffpar/pcjs/blob/master/tests/README.md)).  After changing test386.asm, rebuild both the binary and its ROM image with:
+
+    cd pcjs/software/pcx86/test/cpu
+    make bin/test386.json
+
 ```asm
 {% include_relative 80386/test386.asm %}
 ```

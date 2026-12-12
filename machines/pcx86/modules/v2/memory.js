@@ -591,7 +591,7 @@ export default class MemoryX86 {
     }
 
     /**
-     * setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
+     * setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE, fReadOnly)
      *
      * @this {MemoryX86}
      * @param {MemoryX86} blockPhys
@@ -599,14 +599,17 @@ export default class MemoryX86 {
      * @param {number} offPDE
      * @param {MemoryX86} blockPTE
      * @param {number} offPTE
+     * @param {boolean} [fReadOnly] (true if the page is not writable at the current privilege level)
      */
-    setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE)
+    setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE, fReadOnly)
     {
         this.blockPhys = blockPhys;
         this.blockPDE = blockPDE;
         this.iPDE = offPDE >> 2;    // convert offPDE into iPDE (an adw index)
         this.blockPTE = blockPTE;
         this.iPTE = offPTE >> 2;    // convert offPTE into iPTE (an adw index)
+        this.bitPTEAccessed = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED) : 0;
+        this.bitPTEDirty = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
         /**
          * This is an optimization for "normal" pages, installing paged memory handlers that mimic
          * normal memory but also know how to update page tables.  If any of the criteria are not met
@@ -617,11 +620,20 @@ export default class MemoryX86 {
             this.aw = blockPhys.aw;
             this.adw = blockPhys.adw;
             this.setAccess(MemoryX86.afnPagedLE);
+            /**
+             * ROM must remain read-only through a paged mapping, so its writes go through the default "paged" write
+             * handlers, which update the PTE (as a real write cycle would) and then pass the write to the ROM block,
+             * which ignores it; the direct (PLE) write handlers would modify the ROM's buffer.
+             */
+            if (blockPhys.fReadOnly) this.setWriteAccess(MemoryX86.afnPaged);
         } else {
-            this.bitPTEAccessed = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED) : 0;
-            this.bitPTEDirty = blockPhys? MemoryX86.adjustEndian(X86.PTE.ACCESSED | X86.PTE.DIRTY) : 0;
+            this.ab = this.aw = this.adw = null;
             this.setAccess(MemoryX86.afnPaged);
         }
+        /**
+         * A page that isn't writable at the current privilege level gets write handlers that page fault.
+         */
+        if (fReadOnly) this.setWriteAccess(MemoryX86.afnPagedRO);
     }
 
     /**
@@ -1167,6 +1179,48 @@ export default class MemoryX86 {
     }
 
     /**
+     * writeBytePagedRO(off, b, addr)
+     *
+     * Write handler for a PAGED block whose page is not writable at the current privilege level (see setPhysBlock());
+     * the CPU dispatches a page fault, and nothing is written.
+     *
+     * @this {MemoryX86}
+     * @param {number} off
+     * @param {number} b
+     * @param {number} addr
+     */
+    writeBytePagedRO(off, b, addr)
+    {
+        this.cpu.faultPageWrite(addr);
+    }
+
+    /**
+     * writeShortPagedRO(off, w, addr)
+     *
+     * @this {MemoryX86}
+     * @param {number} off
+     * @param {number} w
+     * @param {number} addr
+     */
+    writeShortPagedRO(off, w, addr)
+    {
+        this.cpu.faultPageWrite(addr);
+    }
+
+    /**
+     * writeLongPagedRO(off, l, addr)
+     *
+     * @this {MemoryX86}
+     * @param {number} off
+     * @param {number} l
+     * @param {number} addr
+     */
+    writeLongPagedRO(off, l, addr)
+    {
+        this.cpu.faultPageWrite(addr);
+    }
+
+    /**
      * readShortUnpaged(off, addr)
      *
      * @this {MemoryX86}
@@ -1279,9 +1333,13 @@ export default class MemoryX86 {
          * We should look into creating special write handlers for pages containing PDE/PTE
          * entries, and whenever those entries are written, reset the read/write handlers
          * for the corresponding pages.
+         *
+         * If the block has breakpoints, we were called through a "checked" handler, which must remain in place.
          */
-        this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
-        this.fDirectRead = true;
+        if (!this.cReadBreakpoints) {
+            this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
+            this.fDirectRead = true;
+        }
         return this.ab[off];
     }
 
@@ -1342,8 +1400,10 @@ export default class MemoryX86 {
          * entries, and whenever those entries are written, reset the read/write handlers
          * for the corresponding pages.
          */
-        this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
-        this.fDirectRead = true;
+        if (!this.cReadBreakpoints) {
+            this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
+            this.fDirectRead = true;
+        }
         return (off & 0x1)? (this.ab[off] | (this.ab[off+1] << 8)) : this.aw[off >> 1];
     }
 
@@ -1401,8 +1461,10 @@ export default class MemoryX86 {
          * We should look into creating special write handlers for pages containing PDE/PTE entries, and whenever
          * those entries are written, reset the read/write handlers for the corresponding pages.
          */
-        this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
-        this.fDirectRead = true;
+        if (!this.cReadBreakpoints) {
+            this.readByte = this.readByteLE; this.readShort = this.readShortLE; this.readLong = this.readLongLE;
+            this.fDirectRead = true;
+        }
         return (off & 0x3)? (this.ab[off] | (this.ab[off+1] << 8) | (this.ab[off+2] << 16) | (this.ab[off+3] << 24)) : this.adw[off >> 2];
     }
 
@@ -1455,8 +1517,10 @@ export default class MemoryX86 {
          * We should look into creating special write handlers for pages containing PDE/PTE entries, and whenever
          * those entries are written, reset the read/write handlers for the corresponding pages.
          */
-        this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
-        this.fDirectWrite = true;
+        if (!this.cWriteBreakpoints) {
+            this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
+            this.fDirectWrite = true;
+        }
         /**
          * NOTE: Technically, we should be setting the DIRTY flag on blockPDE and blockPTE as well, but let's consider
          * the two sole uses of DIRTY.  First, we have cleanMemory(), which is currently used only by the Video component,
@@ -1535,8 +1599,10 @@ export default class MemoryX86 {
          * entries, and whenever those entries are written, reset the read/write handlers
          * for the corresponding pages.
          */
-        this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
-        this.fDirectWrite = true;
+        if (!this.cWriteBreakpoints) {
+            this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
+            this.fDirectWrite = true;
+        }
         /**
          * NOTE: Technically, we should be setting the DIRTY flag on blockPDE and blockPTE as well, but let's
          * consider the two sole uses of DIRTY.  First, we have cleanMemory(), which is currently used only by
@@ -1619,8 +1685,10 @@ export default class MemoryX86 {
          * entries, and whenever those entries are written, reset the read/write handlers
          * for the corresponding pages.
          */
-        this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
-        this.fDirectWrite = true;
+        if (!this.cWriteBreakpoints) {
+            this.writeByte = this.writeByteLE; this.writeShort = this.writeShortLE; this.writeLong = this.writeLongLE;
+            this.fDirectWrite = true;
+        }
         /**
          * NOTE: Technically, we should be setting the DIRTY flag on blockPDE and blockPTE as well, but let's
          * consider the two sole uses of DIRTY.  First, we have cleanMemory(), which is currently used only by
@@ -1772,6 +1840,18 @@ if (PAGEBLOCKS) {
         MemoryX86.prototype.writeShortUnpaged,
         MemoryX86.prototype.readLongUnpaged,
         MemoryX86.prototype.writeLongUnpaged
+    ];
+
+    /**
+     * Only the write handlers of afnPagedRO are used (see setPhysBlock()).
+     */
+    MemoryX86.afnPagedRO = [
+        MemoryX86.prototype.readBytePaged,
+        MemoryX86.prototype.writeBytePagedRO,
+        MemoryX86.prototype.readShortPaged,
+        MemoryX86.prototype.writeShortPagedRO,
+        MemoryX86.prototype.readLongPaged,
+        MemoryX86.prototype.writeLongPagedRO
     ];
 }
 

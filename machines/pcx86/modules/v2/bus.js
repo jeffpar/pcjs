@@ -672,6 +672,11 @@ export default class BusX86 extends Component {
             this.aMemBlocks[iBlock++] = block;
             size -= this.nBlockSize;
         }
+        /**
+         * Like addMemory() and removeMemory(), remapping physical blocks (eg, for A20 on 32-bit buses, or for shadow
+         * RAM) must kick out any PAGED blocks (and the CPU's fetch cache) that could refer to the old physical blocks.
+         */
+        if (this.cpu) this.cpu.flushPageBlocks();
     }
 
     /**

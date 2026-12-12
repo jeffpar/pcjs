@@ -1714,16 +1714,9 @@ X86.fnMOVwsr = function(dst, src)
     }
 
     /**
-     * When a 32-bit OPERAND size is in effect, segment register writes via opMOVwsr() must write 32 bits
-     * (zero-extended) if the destination is a register, but only 16 bits if the destination is memory,
-     * hence the setDataSize(2) below.
+     * NOTE: opMOVwsr() selects a 16-bit OPERAND size before decoding when the destination is memory, since
+     * segment register stores to memory are always 16 bits; register destinations are written zero-extended.
      *
-     * The only other caller, opMOVrc(), is not affected, because it writes only to register destinations.
-     */
-    if (this.regEAWrite !== X86.ADDR_INVALID) {
-        this.setDataSize(2);
-    }
-    /**
      * We could just return src, but nStepCycles needs to be updated, too.
      */
     return X86.fnMOV.call(this, dst, src);

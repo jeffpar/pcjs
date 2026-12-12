@@ -38,6 +38,7 @@ export default class CPUX86 extends CPU {
     };
 
     static PAGEBLOCKS_CACHE = 512;      // TODO: This seems adequate for 4Mb of RAM, but it should be dynamically reconfigured
+    static PAGEBLOCKS_MAX = 1024;       // maximum PAGED blocks per privilege level before the oldest is evicted (see mapPageBlock())
 
     /**
      * CPUX86(parmsCPU)
@@ -158,6 +159,33 @@ export default class CPUX86 extends CPU {
          */
         this.aBusBlocks = this.aMemBlocks = [];
         this.blockString = null;    // see getStringLimit()
+
+        /**
+         * Paging state (see enablePageBlocks()).
+         */
+        /** @type {Array<MemoryX86>|null} */
+        this.aMemBlocksSup = null;
+        /** @type {Array<MemoryX86>|null} */
+        this.aMemBlocksUser = null;
+        /** @type {Object|null} */
+        this.tlbSup = null;
+        /** @type {Object|null} */
+        this.tlbUser = null;
+        /** @type {MemoryX86|null} */
+        this.blockUnpaged = null;
+        /** @type {MemoryX86|null} */
+        this.memEmpty = null;
+
+        /**
+         * The fetch cache: abFetch is the byte array of the page that instructions were most recently fetched from,
+         * lipFetch is the linear address of that page, and cbFetch is the number of bytes at lipFetch that may be
+         * fetched directly (ie, without exceeding the page or the CS limit); zero means the cache is invalid.
+         * See getIPByte() and setFetch().
+         */
+        this.abFetch = new Uint8Array(0);
+        this.lipFetch = this.cbFetch = 0;
+        /** @type {Array<MemoryX86>|null} */
+        this.aFetchBlocks = null;
         this.nBusMask = this.nMemMask = -1;
         this.nBlockShift = this.nBlockSize = this.nBlockLimit = this.nBlockTotal = this.nBlockMask = 0;
 
@@ -249,6 +277,7 @@ export default class CPUX86 extends CPU {
     setAddressMask(nBusMask)
     {
         this.nBusMask = this.nMemMask = nBusMask;
+        this.cbFetch = 0;
     }
 
     /**
@@ -273,10 +302,19 @@ export default class CPUX86 extends CPU {
             if (aBlocks[iBlock]) {
                 aBlocks[iBlock].addBreakpoint(addr & this.nBlockLimit, fWrite);
                 /**
+                 * With paging enabled, a linear breakpoint must also be added to the other privilege level's block,
+                 * unless both arrays share the same (UNPAGED) block.
+                 */
+                if (!fPhysical && this.aMemBlocksUser) {
+                    let aOther = (aBlocks === this.aMemBlocksUser? this.aMemBlocksSup : this.aMemBlocksUser);
+                    if (aOther[iBlock] !== aBlocks[iBlock]) aOther[iBlock].addBreakpoint(addr & this.nBlockLimit, fWrite);
+                }
+                /**
                  * When a physical memory breakpoint is added, a fresh setPhysBlock() call is REQUIRED for any
                  * linear mappings to that address.  This is a bit of a sledgehammer solution, but at least it's a solution.
                  */
                 if (fPhysical) this.flushPageBlocks();
+                this.cbFetch = 0;
                 return true;
             }
         }
@@ -302,6 +340,11 @@ export default class CPUX86 extends CPU {
             let iBlock = addr >>> this.nBlockShift;
             let aBlocks = (fPhysical? this.aBusBlocks : this.aMemBlocks);
             aBlocks[iBlock].removeBreakpoint(addr & this.nBlockLimit, fWrite);
+            if (!fPhysical && this.aMemBlocksUser) {
+                let aOther = (aBlocks === this.aMemBlocksUser? this.aMemBlocksSup : this.aMemBlocksUser);
+                if (aOther[iBlock] !== aBlocks[iBlock]) aOther[iBlock].removeBreakpoint(addr & this.nBlockLimit, fWrite);
+            }
+            this.cbFetch = 0;
             /**
              * When a physical memory breakpoint is removed, a fresh setPhysBlock() call is RECOMMENDED for any
              * linear mappings to that address.  This is a bit of a sledgehammer solution, but at least it's a solution.
@@ -328,8 +371,21 @@ export default class CPUX86 extends CPU {
      */
     addMemCheck(addr, fWrite)
     {
-        let iBlock = addr >>> this.nBlockShift;
-        this.aMemBlocks[iBlock].addBreakpoint(addr & this.nBlockLimit, fWrite, this);
+        let iBlock = addr >>> this.nBlockShift, off = addr & this.nBlockLimit;
+        if (this.aMemBlocksUser) {
+            /**
+             * With paging enabled, Debug register addresses are linear, and checks are added only to PAGED blocks;
+             * blocks that become PAGED later receive their checks from mapPageBlock().  Checks must never be added to
+             * the shared UNPAGED block, which would apply them to every page (and lose them on the next TLB flush).
+             */
+            let block = this.aMemBlocksSup[iBlock];
+            if (block.type === MemoryX86.TYPE.PAGED) block.addBreakpoint(off, fWrite, this);
+            block = this.aMemBlocksUser[iBlock];
+            if (block.type === MemoryX86.TYPE.PAGED) block.addBreakpoint(off, fWrite, this);
+        } else {
+            this.aMemBlocks[iBlock].addBreakpoint(off, fWrite, this);
+        }
+        this.cbFetch = 0;
     }
 
     /**
@@ -341,8 +397,16 @@ export default class CPUX86 extends CPU {
      */
     removeMemCheck(addr, fWrite)
     {
-        let iBlock = addr >>> this.nBlockShift;
-        this.aMemBlocks[iBlock].removeBreakpoint(addr & this.nBlockLimit, fWrite);
+        let iBlock = addr >>> this.nBlockShift, off = addr & this.nBlockLimit;
+        if (this.aMemBlocksUser) {
+            let block = this.aMemBlocksSup[iBlock];
+            if (block.type === MemoryX86.TYPE.PAGED) block.removeBreakpoint(off, fWrite);
+            block = this.aMemBlocksUser[iBlock];
+            if (block.type === MemoryX86.TYPE.PAGED) block.removeBreakpoint(off, fWrite);
+        } else {
+            this.aMemBlocks[iBlock].removeBreakpoint(off, fWrite);
+        }
+        this.cbFetch = 0;
     }
 
     /**
@@ -354,11 +418,18 @@ export default class CPUX86 extends CPU {
      *
      * This also requires PAGEBLOCKS be enabled, to ensure the Bus is configured with a 4Kb block size.
      *
-     * The first time this function is called, aMemBlocks and aBusBlocks are identical, so aMemBlocks is
-     * reinitialized with special UNPAGED Memory blocks that know how to perform page directory/page table
-     * lookup and replace themselves with special PAGED Memory blocks that reference memory from the
-     * appropriate block in aBusBlocks.  A parallel array, aBlocksPaged, keeps track (by block number) of
-     * which blocks have been PAGED, so that whenever CR3 is updated, those blocks can be quickly UNPAGED.
+     * The first time this function is called, we create two linear block arrays, aMemBlocksSup (for CPL 0-2)
+     * and aMemBlocksUser (for CPL 3), and fill both with a special UNPAGED Memory block that knows how to perform
+     * page directory/page table lookup and replace itself with a PAGED Memory block that references memory in the
+     * appropriate block of aBusBlocks.  aMemBlocks always refers to the array for the current CPL (see setCPL()).
+     *
+     * Keeping separate arrays is how we honor the PTE USER and READWRITE bits on every access, as a real TLB does,
+     * rather than only when a page is first mapped: a page mapped by supervisor code (which may access any present
+     * page) never appears in aMemBlocksUser, where only pages that pass the user checks are mapped, and where pages
+     * that aren't writable at CPL 3 get write handlers that page fault (see MemoryX86.setPhysBlock()).
+     *
+     * Each array has a companion "TLB" record listing (by block number) which blocks have been PAGED, so that whenever
+     * CR3 is updated, those blocks can be quickly UNPAGED.
      *
      * @this {CPUX86}
      */
@@ -368,34 +439,26 @@ export default class CPUX86 extends CPU {
             this.setError("PAGEBLOCKS support required");
             return;
         }
-        let iBlock;
-        if (this.aMemBlocks === this.aBusBlocks) {
-            this.aMemBlocks = new Array(this.nBlockTotal);
+        if (!this.aMemBlocksUser) {
             /**
-             * TODO: Currently we allocate only one UNPAGED block for the entire linear address space;
-             * only when a block is touched and becomes PAGED do we allocate a dedicated Memory block
-             * for that slot.  One potential downside to using a single UNPAGED block, however, is that
-             * it will accumulate all breakpoints for all UNPAGED blocks, requiring copyBreakpoints() to
-             * do extra work to figure out which breakpoints should be copied (ie, removed) from the
-             * outgoing block -- which it can't currently do, because blocks only keep track of the total
-             * number of breakpoints, not the actual breakpoint addresses.
+             * TODO: Currently we allocate only one UNPAGED block for the entire linear address space (shared by both
+             * arrays); only when a block is touched and becomes PAGED do we allocate a dedicated Memory block for that
+             * slot.  One potential downside to using a single UNPAGED block, however, is that it will accumulate all
+             * Debugger breakpoints for all UNPAGED blocks, so every block that becomes PAGED while any linear Debugger
+             * breakpoint exists uses the slower "checked" memory handlers (the Debugger then checks the actual address).
              *
-             * So, Memory blocks either need to start maintaining their own breakpoint address lists,
-             * or we need to allocate separate (empty) UNPAGED blocks for every slot.  I've not tackled
-             * this yet, because it's largely just a debugging issue.
-             *
-             * Notice that when we call copyBreakpoints() here, it's merely to initialize the new block;
-             * we make no attempt to copy any breakpoints from physical blocks to linear blocks, although
-             * perhaps we should.  The plan for our Debugger is to maintain separate physical and linear
-             * breakpoint address lists, but what about CPU Debug registers?  If the CPU sets the Debug
-             * registers, then enables paging, do all the previous Debug register addresses automatically
-             * become linear addresses?  I'm guessing they do.
+             * CPU Debug register checks are NOT added to the UNPAGED block; mapPageBlock() applies them to each block
+             * as it becomes PAGED (see checkDebugRegisters()).
              */
             this.blockUnpaged = new MemoryX86(undefined, 0, 0, MemoryX86.TYPE.UNPAGED, null, this);
             this.blockUnpaged.copyBreakpoints(this.dbg);
-            for (iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
-                this.aMemBlocks[iBlock] = this.blockUnpaged;
+            this.aMemBlocksSup = new Array(this.nBlockTotal);
+            this.aMemBlocksUser = new Array(this.nBlockTotal);
+            for (let iBlock = 0; iBlock < this.nBlockTotal; iBlock++) {
+                this.aMemBlocksSup[iBlock] = this.aMemBlocksUser[iBlock] = this.blockUnpaged;
             }
+            this.tlbSup = {aBlocks: this.aMemBlocksSup, aiBlocks: new Int32Array(CPUX86.PAGEBLOCKS_MAX), iNext: 0, nUsed: 0};
+            this.tlbUser = {aBlocks: this.aMemBlocksUser, aiBlocks: new Int32Array(CPUX86.PAGEBLOCKS_MAX), iNext: 0, nUsed: 0};
             /**
              * We also use a special "empty" Memory block that mapPageBlock() can pass back to callers
              * whenever a valid block cannot be found for an UNPAGED block.  Under normal conditions,
@@ -403,7 +466,6 @@ export default class CPUX86 extends CPU {
              * if the Debugger is suppressing faults or calling probeAddr(), returning memEmpty is helpful.
              */
             this.memEmpty = new MemoryX86();
-
             /**
              * Initialize our PAGEBLOCKS cache (see acquirePageBlock() and releasePageBlock()).
              */
@@ -411,28 +473,95 @@ export default class CPUX86 extends CPU {
             this.iCacheBlocks = 0;
         } else {
             /**
-             * Our equivalent of a TLB flush.  NOTE: We do not attempt to simulate an actual TLB; our
-             * aMemBlocks array will "cache" as many pages (ie, allow as many PAGED block) as there are
-             * entries in the array.  I'm assuming we won't run into any system software that relies on
-             * a constrained TLB -- at least not from the 80386 era, which is all we're emulating.
+             * Our equivalent of a TLB flush.
              */
-            for (let i = 0; i < this.aBlocksPaged.length; i++) {
-                iBlock = this.aBlocksPaged[i];
-                this.releasePageBlock(this.aMemBlocks[iBlock]);
-                this.aMemBlocks[iBlock] = this.blockUnpaged;
+            this.flushTLB(this.tlbSup);
+            this.flushTLB(this.tlbUser);
+        }
+        this.aMemBlocks = (this.nCPL == 3? this.aMemBlocksUser : this.aMemBlocksSup);
+        this.cbFetch = 0;
+    }
+
+    /**
+     * flushTLB(tlb)
+     *
+     * Returns every PAGED block listed in the given TLB record to the UNPAGED state.
+     *
+     * @this {CPUX86}
+     * @param {Object} tlb (tlbSup or tlbUser)
+     */
+    flushTLB(tlb)
+    {
+        let aBlocks = tlb.aBlocks, aiBlocks = tlb.aiBlocks;
+        for (let i = 0; i < tlb.nUsed; i++) {
+            let iBlock = aiBlocks[i];
+            let block = aBlocks[iBlock];
+            /**
+             * A block number can be listed more than once (eg, if invalidatePage() reset the block and it was
+             * PAGED again), so we release only blocks that are still PAGED.
+             */
+            if (block.type === MemoryX86.TYPE.PAGED) {
+                this.releasePageBlock(block);
+                aBlocks[iBlock] = this.blockUnpaged;
             }
         }
-        this.aBlocksPaged = [];
+        tlb.iNext = tlb.nUsed = 0;
     }
 
     /**
      * flushPageBlocks()
      *
+     * Called whenever the physical memory map changes (eg, the Bus adding or removing memory, or remapping blocks
+     * for A20 or shadow RAM), or physical breakpoints change; besides flushing any PAGED blocks, we must also
+     * invalidate the fetch cache, even when paging is disabled, because it may refer to a physical block that is
+     * no longer mapped.
+     *
      * @this {CPUX86}
      */
     flushPageBlocks()
     {
+        this.cbFetch = 0;
         if (this.regCR0 & X86.CR0.PG) this.enablePageBlocks();
+    }
+
+    /**
+     * invalidatePage(addr)
+     *
+     * Our equivalent of invalidating a single TLB entry: any PAGED block for the given linear address (at any
+     * privilege level) reverts to UNPAGED, so that the next access walks the page tables again.  Since the CPU invalidates
+     * the TLB entry for a faulting address on a page fault, we call this before dispatching a protection fault, so
+     * an operating system that relaxes a PTE's protection (eg, resolving a copy-on-write fault) without flushing
+     * will still see the change when the instruction is restarted.
+     *
+     * The outgoing block is not recycled (see releasePageBlock()), because the instruction in progress may still
+     * hold a reference to it.
+     *
+     * @this {CPUX86}
+     * @param {number} addr is a linear address
+     */
+    invalidatePage(addr)
+    {
+        if (this.aMemBlocksUser) {
+            let iBlock = (addr & this.nMemMask) >>> this.nBlockShift;
+            if (this.aMemBlocksUser[iBlock].type === MemoryX86.TYPE.PAGED) this.aMemBlocksUser[iBlock] = this.blockUnpaged;
+            if (this.aMemBlocksSup[iBlock].type === MemoryX86.TYPE.PAGED) this.aMemBlocksSup[iBlock] = this.blockUnpaged;
+        }
+        this.cbFetch = 0;
+    }
+
+    /**
+     * faultPageWrite(addr)
+     *
+     * Called by the write handlers of a PAGED block whose page is not writable at the current privilege level
+     * (see MemoryX86.setPhysBlock()).
+     *
+     * @this {CPUX86}
+     * @param {number} addr is a linear address
+     */
+    faultPageWrite(addr)
+    {
+        this.invalidatePage(addr);
+        X86.helpPageFault.call(this, addr, true, true);
     }
 
     /**
@@ -472,6 +601,10 @@ export default class CPUX86 extends CPU {
      * Instead of simply tossing Memory blocks onto the garbage collector's heap, we'll retain a maximum
      * number (CPUX86.PAGEBLOCKS_CACHE) in aCacheBlocks, with iCacheBlocks pointing to the next free element.
      *
+     * Only blocks released by a TLB flush (which occurs only between instructions or during a task switch)
+     * are recycled; blocks invalidated or evicted while an instruction may still be using them are left for
+     * the garbage collector.
+     *
      * @this {CPUX86}
      * @param {MemoryX86} block
      */
@@ -488,8 +621,12 @@ export default class CPUX86 extends CPU {
      *
      * Locate the corresponding physical PDE, PTE and memory blocks for the given linear address, and then
      * upgrade the block from an UNPAGED Memory block to a new PAGED Memory block; all future accesses to
-     * the current page will go directly to that block, instead of coming here through the UNPAGED block
-     * handlers.
+     * the current page (at the current privilege level) will go directly to that block, instead of coming
+     * here through the UNPAGED block handlers.
+     *
+     * Page protection follows the 80386 rules: the effective USER and READWRITE bits are the more restrictive
+     * of the PDE and PTE bits; at CPL 3, a page must be USER to be accessed and READWRITE to be written, while
+     * at CPL 0-2, any present page may be read or written.
      *
      * Note that since the incoming address (addr) is a linear address, we never need to mask it with nBusMask,
      * but all the intermediate (PDE, PTE) and final physical addresses we calculate should still be masked.
@@ -499,30 +636,28 @@ export default class CPUX86 extends CPU {
      * (instead of changing the physical memory map to alias the 2nd Mb to the 1st Mb), then performing
      * consistent masking will be important.
      *
-     * Also, addrPDE, addrPTE and addrPhys do not need any offsets added to them, because we immediately shift
-     * the offset portion of those addresses out.  But for now, at least for debugging and documentation purposes,
-     * my preference is to include the offset in the address calculations.
-     *
-     * Besides, this should not be a performance-critical function; it's normally called only once per UNPAGED
-     * page.  Obviously, if CR3 is constantly being updated, that will trigger repeated calls to enablePageBlocks(),
-     * which will perform our equivalent of a TLB flush (ie, resetting all PAGED blocks back to UNPAGED blocks).
-     * That would hurt our performance, but it would hurt performance on a real machine as well, so presumably
-     * CR3 updates will be minimal.
+     * The number of PAGED blocks per privilege level is capped at CPUX86.PAGEBLOCKS_MAX; when the cap is reached,
+     * the oldest block reverts to UNPAGED.  A real 80386 TLB holds only 32 entries, so software that modifies a PTE
+     * without flushing would normally see the change soon; the cap bounds how long a stale mapping can survive here,
+     * without making typical working sets walk the page tables any more often.
      *
      * @this {CPUX86}
      * @param {number} addr is a linear address
      * @param {boolean} fWrite (true if called for a write, false if for a read)
-     * @param {boolean} [fSuppress] (true if any faults, remapping, etc should be suppressed)
+     * @param {boolean} [fSuppress] (true if any faults, remapping, protection checks, etc should be suppressed)
      * @returns {MemoryX86}
      */
     mapPageBlock(addr, fWrite, fSuppress)
     {
+        /**
+         * The low 12 bits of CR3 are reserved (or, on later processors, cache control bits), so they are never
+         * part of the page directory address.
+         */
         let offPDE = (addr & X86.LADDR.PDE.MASK) >>> X86.LADDR.PDE.SHIFT;
-        let addrPDE = this.regCR3 + offPDE;
+        let addrPDE = (this.regCR3 & X86.PTE.FRAME) + offPDE;
 
         /**
          * bus.getLong(addrPDE) would be simpler, but setPhysBlock() needs to know blockPDE and offPDE, too.
-         * TODO: Since we're immediately shifting addrPDE by nBlockShift, then we could also skip adding offPDE.
          */
         let blockPDE = this.aBusBlocks[(addrPDE & this.nBusMask) >>> this.nBlockShift];
         let pde = blockPDE.readLong(offPDE);
@@ -532,18 +667,9 @@ export default class CPUX86 extends CPU {
             return this.memEmpty;
         }
 
-        if (!(pde & X86.PTE.USER) && this.nCPL == 3) {
-            if (!fSuppress) X86.helpPageFault.call(this, addr, true, fWrite);
-            return this.memEmpty;
-        }
-
         let offPTE = (addr & X86.LADDR.PTE.MASK) >>> X86.LADDR.PTE.SHIFT;
         let addrPTE = (pde & X86.PTE.FRAME) + offPTE;
 
-        /**
-         * bus.getLong(addrPTE) would be simpler, but setPhysBlock() needs to know blockPTE and offPTE, too.
-         * TODO: Since we're immediately shifting addrPDE by nBlockShift, then we could also skip adding offPTE.
-         */
         let blockPTE = this.aBusBlocks[(addrPTE & this.nBusMask) >>> this.nBlockShift];
         let pte = blockPTE.readLong(offPTE);
 
@@ -552,33 +678,52 @@ export default class CPUX86 extends CPU {
             return this.memEmpty;
         }
 
-        if (!(pte & X86.PTE.USER) && this.nCPL == 3) {
-            if (!fSuppress) X86.helpPageFault.call(this, addr, true, fWrite);
-            return this.memEmpty;
+        let fUser = (this.nCPL == 3);
+        let bits = pde & pte;
+        if (fUser && !fSuppress) {
+            if (!(bits & X86.PTE.USER) || fWrite && !(bits & X86.PTE.READWRITE)) {
+                X86.helpPageFault.call(this, addr, true, fWrite);
+                return this.memEmpty;
+            }
         }
 
         let addrPhys = (pte & X86.PTE.FRAME) + (addr & X86.LADDR.OFFSET);
-        /**
-         * TODO: Since we're immediately shifting addrPhys by nBlockShift, we could also skip adding the addr's offset.
-         */
         let blockPhys = this.aBusBlocks[(addrPhys & this.nBusMask) >>> this.nBlockShift];
         if (fSuppress) return blockPhys;
 
+        let tlb = fUser? this.tlbUser : this.tlbSup;
+        let aBlocks = tlb.aBlocks;
         let iBlock = addr >>> this.nBlockShift;
-        let block = this.aMemBlocks[iBlock];
+        let block = aBlocks[iBlock];
 
         /**
          * So we have the block containing the physical memory corresponding to the given linear address.
          *
-         * Now we can create a new PAGED Memory block and record the physical block info using setPhysBlock().
+         * Now we can create a new PAGED Memory block and record the physical block info using setPhysBlock();
+         * at CPL 3, a page that isn't writable gets write handlers that page fault.
          */
         let blockPage = this.acquirePageBlock(addr & ~X86.LADDR.OFFSET);
-        blockPage.setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE);
+        blockPage.setPhysBlock(blockPhys, blockPDE, offPDE, blockPTE, offPTE, fUser && !(bits & X86.PTE.READWRITE));
         blockPage.copyBreakpoints(this.dbg, block);
+        if (this.regDR && (this.regDR[7] & X86.DR7.ENABLE)) this.checkDebugRegisters(true, blockPage);
 
-        this.aMemBlocks[iBlock] = blockPage;
-        this.aBlocksPaged.push(iBlock);
+        /**
+         * Record the new block in the TLB record, evicting the oldest block if the record is full.
+         */
+        let aiBlocks = tlb.aiBlocks;
+        if (tlb.nUsed < CPUX86.PAGEBLOCKS_MAX) {
+            tlb.nUsed++;
+        } else {
+            let iBlockOld = aiBlocks[tlb.iNext];
+            if (aBlocks[iBlockOld].type === MemoryX86.TYPE.PAGED) {
+                aBlocks[iBlockOld] = this.blockUnpaged;
+                this.cbFetch = 0;
+            }
+        }
+        aiBlocks[tlb.iNext] = iBlock;
+        if (++tlb.iNext == CPUX86.PAGEBLOCKS_MAX) tlb.iNext = 0;
 
+        aBlocks[iBlock] = blockPage;
         return blockPage;
     }
 
@@ -593,10 +738,12 @@ export default class CPUX86 extends CPU {
     {
         if (this.aMemBlocks !== this.aBusBlocks) {
             this.aMemBlocks = this.aBusBlocks;
+            this.aMemBlocksSup = this.aMemBlocksUser = null;
+            this.tlbSup = this.tlbUser = null;
             this.blockUnpaged = null;
-            this.aBlocksPaged = null;
             this.memEmpty = null;
         }
+        this.cbFetch = 0;
     }
 
     /**
@@ -610,6 +757,33 @@ export default class CPUX86 extends CPU {
         let fPaging = !!(this.regCR0 & X86.CR0.PG);
         this.assert((this.aMemBlocks !== this.aBusBlocks) === fPaging);
         return fPaging;
+    }
+
+    /**
+     * setCPL(cpl)
+     *
+     * All changes to the CPU's cached CPL (nCPL) must come through here, because when paging is enabled, the CPL
+     * also selects the linear block array (aMemBlocksSup or aMemBlocksUser) that all memory accesses use.
+     *
+     * When switching to the user array, the fetch cache must be invalidated unless it was filled from the user
+     * array, since it may refer to a supervisor-only page.
+     *
+     * @this {CPUX86}
+     * @param {number} cpl
+     */
+    setCPL(cpl)
+    {
+        this.nCPL = cpl;
+        if (this.aMemBlocksUser) {
+            if (cpl == 3) {
+                if (this.aMemBlocks !== this.aMemBlocksUser) {
+                    this.aMemBlocks = this.aMemBlocksUser;
+                    if (this.aFetchBlocks !== this.aMemBlocksUser) this.cbFetch = 0;
+                }
+            } else {
+                this.aMemBlocks = this.aMemBlocksSup;
+            }
+        }
     }
 
     /**
@@ -1176,6 +1350,10 @@ export default class CPUX86 extends CPU {
                 this.regEDX = 0x0300;       // in the absence of a specific stepping, set revision (DL) to zero
                 break;
             }
+            /**
+             * Remove any memory checks for the outgoing Debug registers before they're reinitialized.
+             */
+            if (this.regDR && this.aMemBlocks.length) this.checkDebugRegisters(false);
             this.regCR0 = X86.CR0.ON | X86.CR0.ET;
             this.regCR1 = 0;                // reserved
             this.regCR2 = 0;                // page fault linear address (PFLA)
@@ -1612,11 +1790,16 @@ export default class CPUX86 extends CPU {
      * active checks, then updates the Debug register, then calls us again with fEnable set to true to (re)ADD active
      * checks.
      *
+     * When blockPage is specified (by mapPageBlock()), only checks for addresses within that newly PAGED block
+     * are added, and only to that block.
+     *
      * @this {CPUX86}
      * @param {boolean} fEnable
+     * @param {MemoryX86} [blockPage]
      */
-    checkDebugRegisters(fEnable)
+    checkDebugRegisters(fEnable, blockPage)
     {
+        if (!this.regDR) return;
         /**
          * We use a constant mask for the enable bits (X86.DR7.L0 | X86.DR7.G0) and shift our copy of regDR7
          * right 2 bits after each Debug register check.
@@ -1645,7 +1828,11 @@ export default class CPUX86 extends CPU {
                 let addr = this.regDR[i];
                 let len = ((bitsDR7 >> 2) & 0x3);
                 addr &= ~len;       // NOTE: if LEN == 0x0, we don't need to mask, but ~0x0 is equivalent to no mask
-                if (fEnable) {
+                if (blockPage) {
+                    if (!((addr ^ blockPage.addr) & ~this.nBlockLimit)) {
+                        blockPage.addBreakpoint(addr & this.nBlockLimit, fWrite, this);
+                    }
+                } else if (fEnable) {
                     this.addMemCheck(addr, fWrite);
                 } else {
                     this.removeMemCheck(addr, fWrite);
@@ -1840,11 +2027,21 @@ export default class CPUX86 extends CPU {
             this.segTSS.restore(a[6]);
             this.nIOPL = a[7];
             if (I386 && this.model >= X86.MODEL_80386) {
+                this.checkDebugRegisters(false);
                 this.regCR1 = a[8];
                 this.regCR2 = a[9];
                 this.regCR3 = a[10];
                 this.regDR  = a[11];
                 this.regTR  = a[12];
+                /**
+                 * Paging must be re-established to match the restored CR0 (restore() re-adds Debug register checks
+                 * after memory has been restored).
+                 */
+                if (this.regCR0 & X86.CR0.PG) {
+                    this.enablePageBlocks();
+                } else {
+                    this.disablePageBlocks();
+                }
             }
             this.setProtMode();
         }
@@ -1969,6 +2166,8 @@ export default class CPUX86 extends CPU {
          * this callback.
          */
         if (this.chipset) this.chipset.syncRTCTime();
+        if (I386 && this.model >= X86.MODEL_80386) this.checkDebugRegisters(true);
+        this.cbFetch = 0;
         return fRestored;
     }
 
@@ -2242,7 +2441,8 @@ export default class CPUX86 extends CPU {
          * TODO: Verify the proper source for CPL.  Should it come from segCS.cpl or segCS.dpl?
          * Note that LOADALL386 wants it to come from segSS.dpl.
          */
-        this.nCPL = this.segCS.cpl;             // cache the current CPL where it's more convenient
+        this.setCPL(this.segCS.cpl);            // cache the current CPL where it's more convenient
+        this.cbFetch = 0;                       // regLIPMax may have changed, so the fetch cache must be refilled
 
         if (I386 && this.model >= X86.MODEL_80386) {
             this.resetSizes();
@@ -2302,6 +2502,7 @@ export default class CPUX86 extends CPU {
         addr = this.segCS.setBase(addr);
         this.regLIP = (addr + regIP)|0;
         this.regLIPMax = (addr >>> 0) + (this.segCS.limit >>> 0) + 1;
+        this.cbFetch = 0;
     }
 
     /**
@@ -3379,13 +3580,13 @@ export default class CPUX86 extends CPU {
     accessSys(fn, addr, data)
     {
         let cpl = this.nCPL;
-        this.nCPL = 0;
+        this.setCPL(0);
         try {
             let result = fn.call(this, addr, data);
-            this.nCPL = cpl;
+            this.setCPL(cpl);
             return result;
         } catch (err) {
-            this.nCPL = this.segCS.cpl;
+            this.setCPL(this.segCS.cpl);
             throw err;
         }
     }
@@ -4137,6 +4338,32 @@ export default class CPUX86 extends CPU {
     }
 
     /**
+     * setFetch(block, addr)
+     *
+     * Fills the fetch cache with the given block (which must support direct reads) for the page containing the given
+     * linear address; the number of bytes that may be fetched directly from that page (cbFetch) is also limited by the
+     * CS limit (regLIPMax), so that a fetch that would exceed either the page or the limit goes through the slow path.
+     *
+     * The cache must be invalidated (by zeroing cbFetch) whenever regLIPMax changes (setLIP(), setCSBase()), the linear
+     * mapping changes (paging, address mask, Bus memory map, CPL changes; see setCPL()), or a block's access functions
+     * may no longer permit direct reads (breakpoints).  It reads the block's live byte array, so writes to code (including
+     * self-modifying code and DMA) need no special handling.
+     *
+     * @this {CPUX86}
+     * @param {MemoryX86} block
+     * @param {number} addr is a linear address
+     */
+    setFetch(block, addr)
+    {
+        let lip = addr & ~this.nBlockLimit;
+        let cb = this.regLIPMax - (lip >>> 0);
+        this.abFetch = block.ab;
+        this.lipFetch = lip;
+        this.cbFetch = (cb <= 0? 0 : (cb < this.nBlockSize? cb : this.nBlockSize));
+        this.aFetchBlocks = this.aMemBlocks;
+    }
+
+    /**
      * getIPByte()
      *
      * @this {CPUX86}
@@ -4144,11 +4371,30 @@ export default class CPUX86 extends CPU {
      */
     getIPByte()
     {
+        if (!BACKTRACK && !PREFETCH) {
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) < this.cbFetch) {
+                this.regLIP = (this.regLIP + 1)|0;
+                return this.abFetch[off];
+            }
+        }
+        return this.getIPByteSlow();
+    }
+
+    /**
+     * getIPByteSlow()
+     *
+     * @this {CPUX86}
+     * @returns {number} byte at the current IP; IP advanced by 1
+     */
+    getIPByteSlow()
+    {
         let newLIP = this.checkIP(1);
         let addr = this.regLIP, b;
         let block = this.aMemBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
         if (!BACKTRACK && !PREFETCH && block.fDirectRead) {
             b = block.ab[addr & this.nBlockLimit];
+            this.setFetch(block, addr);
         } else {
             b = (PREFETCH? this.getBytePrefetch() : this.getByte(addr));
             if (BACKTRACK) this.bus.updateBackTrackCode(addr, this.backTrack.btiMem0);
@@ -4176,6 +4422,15 @@ export default class CPUX86 extends CPU {
     getIPShort()
     {
         let w;
+        if (!BACKTRACK && !PREFETCH) {
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) + 2 <= this.cbFetch) {
+                let ab = this.abFetch;
+                this.nStepCycles -= this.cycleCounts.nWordCyclePenalty;     // as charged by getShort()
+                this.regLIP = (this.regLIP + 2)|0;
+                return ab[off] | (ab[off+1] << 8);
+            }
+        }
         let newLIP = this.checkIP(2);
         if (PREFETCH) {
             w = this.getShortPrefetch();
@@ -4206,6 +4461,21 @@ export default class CPUX86 extends CPU {
     getIPAddr()
     {
         let w;
+        if (!BACKTRACK && !PREFETCH) {
+            let size = this.sizeAddr;
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) + size <= this.cbFetch) {
+                let ab = this.abFetch;
+                if (size == 2) {
+                    w = ab[off] | (ab[off+1] << 8);
+                    this.nStepCycles -= this.cycleCounts.nWordCyclePenalty;
+                } else {
+                    w = ab[off] | (ab[off+1] << 8) | (ab[off+2] << 16) | (ab[off+3] << 24);
+                }
+                this.regLIP = (this.regLIP + size)|0;
+                return w;
+            }
+        }
         let newLIP = this.checkIP(this.sizeAddr);
         let addr = this.regLIP, off = addr & this.nBlockLimit;
         let block = this.aMemBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
@@ -4251,6 +4521,21 @@ export default class CPUX86 extends CPU {
     getIPWord()
     {
         let w;
+        if (!BACKTRACK && !PREFETCH) {
+            let size = this.sizeData;
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) + size <= this.cbFetch) {
+                let ab = this.abFetch;
+                if (size == 2) {
+                    w = ab[off] | (ab[off+1] << 8);
+                    this.nStepCycles -= this.cycleCounts.nWordCyclePenalty;
+                } else {
+                    w = ab[off] | (ab[off+1] << 8) | (ab[off+2] << 16) | (ab[off+3] << 24);
+                }
+                this.regLIP = (this.regLIP + size)|0;
+                return w;
+            }
+        }
         let newLIP = this.checkIP(this.sizeData);
         let addr = this.regLIP, off = addr & this.nBlockLimit;
         let block = this.aMemBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
@@ -4295,17 +4580,14 @@ export default class CPUX86 extends CPU {
      */
     getIPDisp()
     {
-        let newLIP = this.checkIP(1);
-        let addr = this.regLIP, w;
-        let block = this.aMemBlocks[(addr & this.nMemMask) >>> this.nBlockShift];
-        if (!BACKTRACK && !PREFETCH && block.fDirectRead) {
-            w = (block.ab[addr & this.nBlockLimit] << 24) >> 24;
-        } else {
-            w = ((PREFETCH? this.getBytePrefetch() : this.getByte(addr)) << 24) >> 24;
-            if (BACKTRACK) this.bus.updateBackTrackCode(addr, this.backTrack.btiMem0);
+        if (!BACKTRACK && !PREFETCH) {
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) < this.cbFetch) {
+                this.regLIP = (this.regLIP + 1)|0;
+                return (this.abFetch[off] << 24) >> 24;
+            }
         }
-        this.regLIP = newLIP;
-        return w;
+        return (this.getIPByteSlow() << 24) >> 24;
     }
 
     /**
@@ -4316,6 +4598,10 @@ export default class CPUX86 extends CPU {
      */
     peekIPByte()
     {
+        if (!BACKTRACK && !PREFETCH) {
+            let off = (this.regLIP - this.lipFetch)|0;
+            if ((off >>> 0) < this.cbFetch) return this.abFetch[off];
+        }
         return (PREFETCH? this.getBytePrefetch() : this.getByte(this.regLIP));
     }
 

@@ -2190,6 +2190,16 @@ X86.opMOVwsr = function()
      * Like other MOV operations, the destination does not need to be read, just written.
      */
     this.opFlags |= X86.OPFLAG.NOREAD;
+    /**
+     * When a 32-bit OPERAND size is in effect, a segment register stored to a general-purpose register is written
+     * as 32 bits (zero-extended), but a segment register stored to memory is always written as 16 bits, leaving the
+     * upper word of the destination unchanged.  So, if the ModRM byte specifies a memory destination, we switch to
+     * a 16-bit OPERAND size BEFORE decoding, because the 32-bit memory decoders always write 32 bits.  setDataSize()
+     * also flags the change, so the default size is restored before the next instruction.
+     */
+    if (I386 && this.sizeData == 4 && this.peekIPByte() < 0xC0) {
+        this.setDataSize(2);
+    }
     this.decodeModMemWord.call(this, X86.fnMOVwsr);
 };
 

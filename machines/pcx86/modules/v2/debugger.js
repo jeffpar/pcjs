@@ -1921,7 +1921,7 @@ export default class DebuggerX86 extends DbgLib {
              */
             pageInfo = {};
             pageInfo.offPDE = (addr & X86.LADDR.PDE.MASK) >>> X86.LADDR.PDE.SHIFT;
-            pageInfo.addrPDE = this.cpu.regCR3 + pageInfo.offPDE;
+            pageInfo.addrPDE = (this.cpu.regCR3 & X86.PTE.FRAME) + pageInfo.offPDE;
             pageInfo.blockPDE = bus.aMemBlocks[(pageInfo.addrPDE & bus.nBusMask) >>> bus.nBlockShift];
             pageInfo.lPDE = pageInfo.blockPDE.readLong(pageInfo.offPDE);
             pageInfo.offPTE = (addr & X86.LADDR.PTE.MASK) >>> X86.LADDR.PTE.SHIFT;
