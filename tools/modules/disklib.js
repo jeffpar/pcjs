@@ -15,7 +15,7 @@ import CharSet    from "../../machines/pcx86/modules/v2/charset.js";
 import DiskInfo   from "../../machines/pcx86/modules/v3/diskinfo.js";
 import { node }   from "./nodeapi.js";
 
-await node.import("crypto", "fs", "glob", "os", "path", "./BASFile.js", "./FileLib.js", "./StreamZip.js");
+await node.import("crypto", "fs", "./globlib.js", "os", "path", "./BASFile.js", "./FileLib.js", "./StreamZip.js");
 
 /**
  * @class {DiskLib}
@@ -612,7 +612,7 @@ export default class DiskLib {
             let sArchiveFile = this.checkArchive(sArchiveDir);
             if (sArchiveFile) {
                 let aArchiveData = [];
-                let aArchiveFiles = node.glob.sync(node.path.join(sArchiveDir, "**"));
+                let aArchiveFiles = node.globlib.sync(node.path.join(sArchiveDir, "**"));
                 for (let j = 0; j < aArchiveFiles.length; j++) {
                     let sPath = aArchiveFiles[j];
                     let sName = node.path.basename(sPath);
@@ -1397,7 +1397,7 @@ export default class DiskLib {
             if (di) {
                 let sDir = this.getLocalPath(diskFile.replace(/\.[a-z]+$/i, ""));
                 // sDir = node.path.join(node.path.dirname(sDir), "archive", node.path.basename(sDir));
-                let aDiskFiles = node.glob.sync(node.path.join(sDir, "**"));
+                let aDiskFiles = node.globlib.sync(node.path.join(sDir, "**"));
                 for (let i = 0; i < aDiskFiles.length; i++) {
                     this.addMetaData(di, sDir, aDiskFiles[i].slice(sDir.length));
                 }

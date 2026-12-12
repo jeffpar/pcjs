@@ -13,7 +13,7 @@
 
 import fs from "fs";
 import path from "path";
-import glob from "glob";
+import { globSync } from "../../../modules/globlib.js";
 import mkdirp from "mkdirp";
 import crypto from "crypto";
 import str from "../../../../machines/modules/v2/strlib.js";
@@ -1651,7 +1651,7 @@ DiskDump.prototype.buildManifestInfo = function(sImage)
         if (sDir != sImage) {
             sDir += path.sep;
             try {
-                asFiles = glob.sync(sDir + "**");
+                asFiles = globSync(sDir + "**");
             } catch(err) {
                 console.log(err.message);
             }

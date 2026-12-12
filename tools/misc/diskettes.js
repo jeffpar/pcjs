@@ -9,7 +9,7 @@
  */
 
 import fs from "fs";
-import glob from "glob";
+import { globSync } from "../modules/globlib.js";
 import mkdirp from "mkdirp";
 import os from "os";
 import path from "path";
@@ -337,7 +337,7 @@ function processFolders(sDir, argv)
     let prefixDir = diskettesPath.slice(0, diskettesPath.indexOf("pcx86") + 6);
 
     printf("scanning %s...\n", diskettesPath.slice(rootDir.length));
-    let asFiles = glob.sync(diskettesPath);
+    let asFiles = globSync(diskettesPath);
 
     /*
      * Make sure that every IMG file located directly underneath an "archive" folder is represented in the JSON file.
@@ -663,7 +663,7 @@ function processManifests(sDir, output, fDebug)
     if (typeof output == "string" && fileExists(output)) {
         return JSON.parse(fs.readFileSync(output, {encoding: "utf8"}));
     }
-    let asFiles = glob.sync(path.join(sDir, "**", "manifest.xml"));
+    let asFiles = globSync(path.join(sDir, "**", "manifest.xml"));
     for (let i = 0; i < asFiles.length; i++) {
         let aKeys = [];
         let sFile = asFiles[i];

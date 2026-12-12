@@ -9,7 +9,7 @@
  */
 
 import fs from "fs";
-import glob from "glob";
+import { globSync } from "../modules/globlib.js";
 import path from "path";
 import xml2js from "xml2js";
 import PCJSLib from "../modules/pcjslib.js";
@@ -87,7 +87,7 @@ function processLaunch(aMachines, fDebug)
  */
 function processMachines(sDir)
 {
-    let asFiles = glob.sync(path.join(sDir, "**", "machine.xml"));
+    let asFiles = globSync(path.join(sDir, "**", "machine.xml"));
     for (let i = 0; i < asFiles.length; i++) {
         let sFile = asFiles[i];
         if (sFile.indexOf('/debugger') >= 0) {
@@ -123,7 +123,7 @@ function processMachines(sDir)
 function processPages(sDir, fLaunch, fDebug)
 {
     let aMachines = [];
-    let asFiles = glob.sync(path.join(sDir, "**", "index.md"));
+    let asFiles = globSync(path.join(sDir, "**", "index.md"));
     for (let i = 0; i < asFiles.length; i++) {
         let sFile = asFiles[i], sMarkdown;
         if (sFile.indexOf("/archive") >= 0 || sFile.indexOf("/private") >= 0 || sFile.indexOf("/unlisted") >= 0) continue;

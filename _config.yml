@@ -19,6 +19,7 @@ exclude:
   - docker-init.sh
   - Gemfile
   - Gemfile.lock
+  - eslint.config.js
   - gulpfile.js
   - README.md
   - "*.log"
