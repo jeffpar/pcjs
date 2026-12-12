@@ -472,10 +472,11 @@ export default class PC extends PCJSLib {
                      * A component whose output is bound to the "console" (eg, a SerialPort or ParallelPort with
                      * a "console" binding) prints that output one line at a time, without a linefeed, the way
                      * console.log() expects.  It's the machine's own output, not a status message, so we display
-                     * it even when the machine was auto-started, and we supply the linefeed.
+                     * it even when the machine was auto-started, and we supply the linefeed.  However, if the port
+                     * is also our own --serial connection, receiveSerial() has already displayed that output.
                      */
                     if (!bitsMessage && this.consoleBuffer != null) {
-                        printf("%s\n", s);
+                        if (this.connection !== pc) printf("%s\n", s);
                         return;
                     }
                     if ((pc.debugMode || !pc.autoStart) && !bitsMessage || (bitsMessage || pc.messages) && pc.Component.testBits(pc.messagesFilter, bitsMessage)) {
