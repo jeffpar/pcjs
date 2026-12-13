@@ -56686,12 +56686,27 @@ class VideoX86 extends Component {
              */
             this.inputScreen.unlockPointer = (sProp = WebLib.findProperty(document, 'exitPointerLock')) && document[sProp].bind(document);
             if (this.inputScreen.lockPointer) {
+                let sPointerLock = WebLib.findProperty(document, 'pointerLockElement');
+                let isPointerLocked = function() {
+                    return !!(sPointerLock && document[sPointerLock] === video.inputScreen);
+                };
                 sEvent = WebLib.findProperty(document, 'on', 'pointerlockchange');
                 if (sEvent) {
-                    let sPointerLock = WebLib.findProperty(document, 'pointerLockElement');
                     document.addEventListener(sEvent, function onPointerLockChange() {
-                        let fLocked = !!(sPointerLock && document[sPointerLock] === video.inputScreen);
-                        video.notifyPointerLocked(fLocked);
+                        video.notifyPointerLocked(isPointerLocked());
+                    }, false);
+                }
+                /**
+                 * A browser can refuse a lock request (Safari, for example, is stricter than Chrome about when it will
+                 * grant one), and when it does, it fires 'pointerlockerror' instead of 'pointerlockchange', so we must
+                 * listen for that as well; otherwise, the Mouse would think the request was still pending and never
+                 * make another one.  And in case the refused request was a duplicate (eg, from a quick second click),
+                 * we report the actual lock state rather than assuming the pointer isn't locked.
+                 */
+                sEvent = WebLib.findProperty(document, 'on', 'pointerlockerror');
+                if (sEvent) {
+                    document.addEventListener(sEvent, function onPointerLockError() {
+                        video.notifyPointerLocked(isPointerLocked());
                     }, false);
                 }
             }
@@ -57159,8 +57174,22 @@ class VideoX86 extends Component {
         if (this.inputScreen && this.mouse) {
             if (fLock) {
                 if (this.inputScreen.lockPointer) {
-                    this.inputScreen.lockPointer();
-                    this.mouse.notifyPointerLocked(true);
+                    /**
+                     * Locking is asynchronous: the browser tells us whether the request succeeded with either a
+                     * 'pointerlockchange' or 'pointerlockerror' event (see the handlers established in the constructor),
+                     * so we don't tell the Mouse that the pointer is locked yet; instead, we set its fLocked state to
+                     * undefined, which means "request pending", so that it doesn't make additional requests in the
+                     * meantime.  Newer browsers also return a Promise, which we must catch, to avoid an unhandled
+                     * rejection when a request is refused.
+                     */
+                    this.mouse.notifyPointerLocked(undefined);
+                    let video = this;
+                    let promise = this.inputScreen.lockPointer();
+                    if (promise && promise.catch) {
+                        promise.catch(function onLockPointerError() {
+                            if (video.mouse.fLocked === undefined) video.notifyPointerLocked(false);
+                        });
+                    }
                     fSuccess = true;
                 }
             } else {
@@ -70822,8 +70851,11 @@ class Mouse extends Component {
     /**
      * notifyPointerLocked()
      *
+     * fLocked is true if the pointer is locked, false if not, undefined if a lock request is pending (see
+     * VideoX86.lockPointer()), and null if pointer locking is unavailable (see processMouseEvent()).
+     *
      * @this {Mouse}
-     * @param {boolean} fLocked
+     * @param {boolean|undefined} fLocked
      */
     notifyPointerLocked(fLocked)
     {
@@ -70860,7 +70892,7 @@ class Mouse extends Component {
          * Software that powers the mouse off (eg, BASIC-DOS's INT 33h function 1Fh) is done with it, so we also
          * release the browser's pointer, if we locked it.
          */
-        if (this.fLocked && this.aVideo.length) {
+        if ((this.fLocked || this.fLocked === undefined) && this.aVideo.length) {
             this.aVideo[0].lockPointer(false);
         }
     }
@@ -70951,7 +70983,7 @@ class Mouse extends Component {
     processMouseEvent(event, fDown)
     {
         if (fDown !== undefined) {
-            if (this.fLocked === false && this.fActive && !this.cmp.fShowDiagnostics) {
+            if ((this.fLocked === false || fDown && this.fLocked === undefined) && this.fActive && !this.cmp.fShowDiagnostics) {
                 /**
                  * If there's no support for automatic pointer locking in the Video component, notifyPointerActive()
                  * will return false, and we will set fLocked to null, ensuring that we never attempt this again.
@@ -70959,6 +70991,10 @@ class Mouse extends Component {
                  * The pointer is locked only while the mouse is active (ie, after software has powered it on), so a
                  * click on the screen before then (eg, to give it the keyboard focus) leaves the pointer alone, and
                  * not while the textarea overlay is shown (see Computer.toggleDiagnostics()), so its text can be selected.
+                 *
+                 * If a previous request is still pending (fLocked is undefined), a new click retries it, in case the
+                 * browser refused the request without telling us; we retry only on a button press, not on its release,
+                 * so that a single click doesn't make two requests.
                  */
                 if (!this.aVideo.length || !this.aVideo[0].notifyPointerActive(true)) {
                     this.fLocked = null;
