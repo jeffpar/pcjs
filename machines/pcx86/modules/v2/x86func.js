@@ -3330,7 +3330,7 @@ X86.fnXCHGrw = function(dst, src)
             this.setSP((this.getSP() & ~this.maskData) | dst);
             break;
         case 0x5:       // [E]BP
-            this.regEBP = (this.regEBX & ~this.maskData) | dst;
+            this.regEBP = (this.regEBP & ~this.maskData) | dst;
             break;
         case 0x6:       // [E]SI
             this.regESI = (this.regESI & ~this.maskData) | dst;
