@@ -40,11 +40,13 @@ exclude:
   - docker-init.sh
   - Gemfile
   - Gemfile.lock
+  - eslint.config.js
   - gulpfile.js
   - README.md
   - "*.log"
   - "**/tmp"
   - "**/archive"
+  - "**/private"
   - /package*.json
   - /.history
   - /.vscode
@@ -52,6 +54,7 @@ exclude:
   - /node_modules
   - /software/pcx86/sys/dos/microsoft/1.25/src
   - /software/pcx86/sys/dos/microsoft/2.11/src
+  - /tests
   - /tools/pc/disks
 
 softwareLocal:

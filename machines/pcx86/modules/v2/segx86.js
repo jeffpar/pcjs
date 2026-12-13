@@ -803,7 +803,17 @@ export default class SegX86 {
                              * the stack registers.
                              */
                             regSP = cpu.popWord();
-                            cpu.setSS(cpu.popWord(), true);
+                            let selSS = cpu.popWord();
+                            regSPPrev = cpu.getSP();
+                            cpu.setSS(selSS, true);
+                            /**
+                             * The width of the new stack pointer is determined by the new stack segment, not by
+                             * the OPERAND size: if the new SS is a 16-bit segment, only SP is loaded, and the upper
+                             * word of ESP retains its (inner) value (the 386 behavior that 64-bit Linux "espfix"
+                             * works around); if the new SS is a 32-bit segment, the entire ESP is loaded, and a
+                             * 16-bit RETF or IRET zero-extends the SP it popped (see issue #84).
+                             */
+                            if (I386) regSP = (regSPPrev & ~cpu.segSS.maskAddr) | (regSP & cpu.segSS.maskAddr);
                             cpu.setSP(regSP);
                             this.fStackSwitch = true;
                         }
