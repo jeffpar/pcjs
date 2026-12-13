@@ -22,7 +22,7 @@
 		<control type="description" padLeft="16px" padBottom="8px">Speed:</control>
 		<control type="description" binding="speed" padLeft="4px" padBottom="8px">Stopped</control>
 	</control>
-	<control type="container" padBottom="8px">
+	<control type="container" padBottom="8px" style="display:flex;flex-wrap:wrap;align-items:center;">
 		<control type="text" binding="debugInput" width="100px"/>
 		<control type="button" binding="debugEnter">Enter</control>
 		<control type="button" binding="clear">Clear</control>
