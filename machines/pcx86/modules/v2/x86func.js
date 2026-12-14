@@ -1184,12 +1184,13 @@ X86.fnLAR = function(dst, src)
      * Currently, segVER.load() will return an error only if the selector is beyond the bounds of the
      * descriptor table or the descriptor is not for a segment.
      *
-     * TODO: This instruction's 80286 documentation does not discuss conforming code segments; determine
-     * if we need a special check for them.
+     * As with LSL, a conforming code segment is visible at any privilege level, so neither CPL nor RPL
+     * is checked against its DPL.
      */
     this.clearZF();
     if (this.segVER.load(src) !== X86.ADDR_INVALID) {
-        if (this.segVER.dpl >= this.nCPL && this.segVER.dpl >= (src & X86.SEL.RPL)) {
+        let fConforming = ((this.segVER.acc & X86.DESC.ACC.TYPE.CODE_CONFORMING) == X86.DESC.ACC.TYPE.CODE_CONFORMING);
+        if (fConforming || this.segVER.dpl >= this.nCPL && this.segVER.dpl >= (src & X86.SEL.RPL)) {
             this.setZF();
             dst = this.segVER.acc & ~X86.DESC.ACC.BASE1623;
             if (this.sizeData > 2) {
@@ -1476,7 +1477,7 @@ X86.fnLSL = function(dst, src)
      */
     if ((src & (X86.SEL.MASK | X86.SEL.LDT)) && this.segVER.load(src) !== X86.ADDR_INVALID) {
         let fConforming = ((this.segVER.acc & X86.DESC.ACC.TYPE.CODE_CONFORMING) == X86.DESC.ACC.TYPE.CODE_CONFORMING);
-        if ((fConforming || this.segVER.dpl >= this.nCPL) && this.segVER.dpl >= (src & X86.SEL.RPL)) {
+        if (fConforming || this.segVER.dpl >= this.nCPL && this.segVER.dpl >= (src & X86.SEL.RPL)) {
             this.setZF();
             return this.segVER.limit;
         }
