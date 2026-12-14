@@ -1416,7 +1416,7 @@ X86.opMOVZXb = function()
         this.regEBX = (this.regEBX & ~this.maskData) | (this.regEBX & 0xff);
         break;
     case 0x4:
-        this.regESP = (this.regESP & ~this.maskData) | ((this.regEAX >> 8) & 0xff);
+        this.setSP((this.getSP() & ~this.maskData) | ((this.regEAX >> 8) & 0xff));
         this.regEAX = this.regXX;
         break;
     case 0x5:
@@ -1460,7 +1460,12 @@ X86.opMOVZXw = function()
         this.regEBX = (this.regEBX & 0xffff);
         break;
     case 0x4:
-        this.regESP = (this.regESP & 0xffff);
+        /**
+         * ESP must be updated with setSP(), not by modifying regESP directly, because regLSP (the linear stack
+         * pointer that all stack operations use) must stay in sync; eg, Windows 95 uses "MOVZX ESP,SP" after loading
+         * SS with a 16-bit stack alias, and leaving the high word of ESP in regLSP would add the SS base twice.
+         */
+        this.setSP(this.getSP() & 0xffff);
         break;
     case 0x5:
         this.regEBP = (this.regEBP & 0xffff);
@@ -1547,7 +1552,7 @@ X86.opMOVSXb = function()
         this.regEBX = (this.regEBX & ~this.maskData) | ((((this.regEBX & 0xff) << 24) >> 24) & this.maskData);
         break;
     case 0x4:
-        this.regESP = (this.regESP & ~this.maskData) | (((this.regEAX << 16) >> 24) & this.maskData);
+        this.setSP((this.getSP() & ~this.maskData) | (((this.regEAX << 16) >> 24) & this.maskData));
         this.regEAX = this.regXX;
         break;
     case 0x5:
@@ -1591,7 +1596,7 @@ X86.opMOVSXw = function()
         this.regEBX = ((this.regEBX << 16) >> 16);
         break;
     case 0x4:
-        this.regESP = ((this.regESP << 16) >> 16);
+        this.setSP((this.getSP() << 16) >> 16);
         break;
     case 0x5:
         this.regEBP = ((this.regEBP << 16) >> 16);
