@@ -293,6 +293,16 @@
 .machine:is(.pcx86, .vt100) :is(button, select, input) {
   border-radius: 4px;
 }
+/*
+ * Every PCx86 control that holds a button, a drop-down (select element), or a disk image form takes up the same height,
+ * because browsers don't agree on the natural heights of those elements (eg, Safari's drop-downs are 2px taller than its
+ * buttons, and won't change their height, and iPads have none of the fonts above), and a row of controls that's even a
+ * pixel taller than the row beside it catches the floats that wrap below them (eg, the diskette controls' drop-downs
+ * would catch a CPU's Halt, Reset, and Speed controls under a Save HD button, instead of letting them wrap to the left).
+ */
+.machine.pcx86 .pcx86-control:has(> :is(button, select, form)) {
+  height: 21px;
+}
 .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
   color: black;
   background-color: #e8e8e8;

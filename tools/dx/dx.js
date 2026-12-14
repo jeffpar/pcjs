@@ -1433,7 +1433,11 @@ async function main(argc, argv, errors)
                 printf("%8d file%s %10d byte%s\n", nDirFiles, nDirFiles == 1? " " : "s", nDirBytes);
                 if (handle.item.volTable && handle.item.volTable.length) {
                     let volume = handle.item.volTable[0];
-                    printf("               %10d byte%s free\n", volume.clusFree * volume.clusSecs * volume.cbSector);
+                    //
+                    // Volumes in a JSON image's volTable don't record cbSector, so use the disk's sector size.
+                    //
+                    let cbSector = volume.cbSector || handle.item.cbSector;
+                    printf("               %10d byte%s free\n", volume.clusFree * volume.clusSecs * cbSector);
                  // printf("               %10d byte%s capacity\n", (volume.clusTotal - volume.clusBad) * volume.clusSecs * volume.cbSector);
                 }
             }
