@@ -59382,13 +59382,14 @@ class VideoX86 extends Component {
     }
 
     /**
-     * setDimensions()
+     * setDimensions(fReset)
      *
      * This is the workhorse of setMode()
      *
      * @this {VideoX86}
+     * @param {boolean} [fReset] (false if the mode is unchanged and only the buffer mapping changed)
      */
-    setDimensions()
+    setDimensions(fReset)
     {
         this.nCardFont = this.nActiveFont = this.nAlternateFont = 0;
         this.nCols = this.nColsDefault;
@@ -59518,7 +59519,12 @@ class VideoX86 extends Component {
             this.yScreenOffset = (cyBorder >> 1);
             this.cyScreenOffset -= cyBorder;
         }
-        if (cxBorder || cyBorder) {
+        /**
+         * Clearing the screen for its borders is skipped when only the buffer mapping changed (eg, the Windows 95 VDD
+         * moving the planes to B800:0000 and back while creating a windowed VM): the dimensions are the same, and on
+         * real hardware, remapping the planes for the CPU doesn't affect the display, so clearing it caused a flicker.
+         */
+        if ((cxBorder || cyBorder) && fReset) {
             this.contextScreen.fillStyle = this.canvasScreen.style.backgroundColor;
             this.contextScreen.fillRect(0, 0, this.cxScreen, this.cyScreen);
         }
@@ -59857,7 +59863,7 @@ class VideoX86 extends Component {
                 }
             }
 
-            this.setDimensions();
+            this.setDimensions(!!fReset);
             this.invalidateCellCache();
 
             /**
