@@ -199,47 +199,26 @@ which you can find on the PCjs diskette labelled "PC Magazine (Vol. 06 No. 20)".
 
 ### 2026 Update
 
-In [Issue #120](https://github.com/jeffpar/pcjs/issues/120), [dbalsom](https://github.com/dbalsom), who has been
-looking into the MC6845 from a die perspective, offered the following clarifications of the behavior described above,
-which do a much better job of explaining it:
+In [PCjs issue #120](https://github.com/jeffpar/pcjs/issues/120), [GloriousCow](https://github.com/dbalsom) offered the following clarifications of the behavior described above:
 
-The 6845 maintains a single cursor flag.  This is flipped ON when we reach a row counter equal to *Cursor Start*, and
-flipped OFF when we reach *Cursor End*.  This is computed all the time, for every row of the screen -- the cursor is
-just only actually *drawn* in the exact cell that matches the cursor address registers.  Notably, this flag is
-persistent *across frames*.  Nothing resets it, except maybe resetting the chip.
+The 6845 maintains a single cursor flag.  This is flipped ON when we reach a row counter equal to *Cursor Start*, and flipped OFF when we reach *Cursor End*.  This is computed all the time, for every row of the screen -- the cursor is just only actually *drawn* in the exact cell that matches the cursor address registers.  Notably, this flag is persistent *across frames*.  Nothing resets it, except maybe resetting the chip.
 
-> Setting the *Cursor End* register to a value greater than or equal to the number of scan lines has a different
-> effect: the scan line generator logic wraps around to zero and continues until it reaches the *Cursor Start* scan
-> line, resulting in a block cursor equal to the full height of the character cell.
+> Setting the *Cursor End* register to a value greater than or equal to the number of scan lines has a different effect: the scan line generator logic wraps around to zero and continues until it reaches the *Cursor Start* scan line, resulting in a block cursor equal to the full height of the character cell.
 
-It's not wrapping that causes this -- the cursor flag is flipped ON permanently because we can reach *Cursor Start*
-but we can never reach *Cursor End*.  So the cursor is stuck on, and so for that one cell match against the cursor
-address we see a window into permanent cursor-land.
+It's not wrapping that causes this -- the cursor flag is flipped ON permanently because we can reach *Cursor Start* but we can never reach *Cursor End*.  So the cursor is stuck on, and so for that one cell match against the cursor address we see a window into permanent cursor-land.
 
 As for split cursors:
 
-> Setting the *Cursor End* register to a value less than the *Cursor Start* register also causes wrap around, but the
-> wrap around stops when the internal scan line value reaches *Cursor End*, thereby leaving a gap between the ending
-> and starting scan lines.  The effect makes it appear as if the cursor has been "split" into two separate blocks,
-> with the top block always starting at the top and the bottom block always ending at the bottom.
+> Setting the *Cursor End* register to a value less than the *Cursor Start* register also causes wrap around, but the wrap around stops when the internal scan line value reaches *Cursor End*, thereby leaving a gap between the ending and starting scan lines.  The effect makes it appear as if the cursor has been "split" into two separate blocks, with the top block always starting at the top and the bottom block always ending at the bottom.
 
-Again, not really wrapping around -- we are reaching *Cursor Start* from the row above (or the last row of the
-previous frame), drawing cursor into the next row, hitting *Cursor End*, and flipping the cursor flag off, then
-reaching *Cursor Start* again, and flipping it on -- no wrapping required, we've just reversed the way the cursor
-normally toggles.
+Again, not really wrapping around -- we are reaching *Cursor Start* from the row above (or the last row of the previous frame), drawing cursor into the next row, hitting *Cursor End*, and flipping the cursor flag off, then reaching *Cursor Start* again, and flipping it on -- no wrapping required, we've just reversed the way the cursor normally toggles.
 
 The [order-of-operations dependent discovery](#order-matters) is easy to explain now:
 
-> Now if you set *Cursor Start* to 14, the cursor disappears, and if you THEN set *Cursor End* to 15, the cursor
-> is still gone.
+> Now if you set *Cursor Start* to 14, the cursor disappears, and if you THEN set *Cursor End* to 15, the cursor is still gone.
 
-The moment we set *Cursor Start* to 14, the cursor flag cannot be turned ON, only OFF -- which it quickly will do,
-since *Cursor End* is still reachable (12).  So the cursor goes poof, never to return, and fiddling with *Cursor End*
-will never bring it back.
+The moment we set *Cursor Start* to 14, the cursor flag cannot be turned ON, only OFF -- which it quickly will do, since *Cursor End* is still reachable (12).  So the cursor goes poof, never to return, and fiddling with *Cursor End* will never bring it back.
 
-> If you start over and set *Cursor End* to 15 first, you'll get the wrap-around block cursor, and if you THEN set
-> *Cursor Start* to 14, the cursor is still a block.
+> If you start over and set *Cursor End* to 15 first, you'll get the wrap-around block cursor, and if you THEN set *Cursor Start* to 14, the cursor is still a block.
 
-We've reversed things this way.  The moment we set *Cursor End* to 15, it becomes unreachable, and the cursor flag
-can never be turned OFF.  So the cursor quickly turns ON and stays ON.  At this point it is irrelevant whether you set
-*Cursor Start* to anything else; the cursor is stuck on.
+We've reversed things this way.  The moment we set *Cursor End* to 15, it becomes unreachable, and the cursor flag can never be turned OFF.  So the cursor quickly turns ON and stays ON.  At this point it is irrelevant whether you set *Cursor Start* to anything else; the cursor is stuck on.
