@@ -54,6 +54,8 @@
     <link rel="shortcut icon" href="{{ site.baseurl }}/assets/icons/favicon.ico">
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="{{ site.baseurl }}/assets/icons/browserconfig.xml">
+    {%- comment %}Explorer's inline click handlers need this script before the body can be interacted with.{% endcomment %}
+    <script src="/tools/modules/web/explorer.js"></script>
 {% include machines/styles.html %}
     {%- if page.machines %}
     {%- comment -%}

@@ -82,6 +82,11 @@ And [1989-04-14](1989-04-14/1989-04-14.json5) was generated from the two 16Kb BI
 	cd 1989-04-14
 	fileimage.js --file=archive/109592-005.U11.bin --merge=archive/109591-005.U13.bin --output=1989-04-14.json5 --comments
 
+The DeskPro 386/20e's 64KiB [Rev N.2 image](20e/CQ320N2.json) contains a video option ROM in its lower half and the system BIOS in its upper half.  The 20e VGA configurations load the extracted 32KiB [system BIOS](20e/CQ320N2-HI.json5) and use the IBM VGA adapter's ROM for video.
+
+	cd 20e
+	fileimage.js --file=CQ320N2.json --offset=0x8000 --length=0x8000 --output=CQ320N2-HI.json5 --comments
+
 ## Recreating ROM Source Code
 
 In the current directory, an original ROM can be regenerated from the JSON-encoded file:

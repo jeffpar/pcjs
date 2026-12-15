@@ -13,6 +13,10 @@ DeskPro 386 configurations currently include:
   - [Enhanced Graphics](ega/)
   - [VGA Display](vga/)
 
+DeskPro 386/20e configurations currently include:
+
+  - [VGA Display](20e/vga/)
+
 All configurations currently use IBM display adapters.  Configurations with COMPAQ Monochrome Graphics, COMPAQ Enhanced Graphics, and COMPAQ VGA will eventually be added as well.
 
 ### COMPAQ DeskPro 386/25 Technical Reference Guide

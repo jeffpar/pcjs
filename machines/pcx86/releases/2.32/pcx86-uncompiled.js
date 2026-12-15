@@ -42858,6 +42858,7 @@ class ChipSet extends Component {
         LPT1:               0x07,
         RTC:                0x08,   // MODEL_5170
         IRQ2:               0x09,   // MODEL_5170
+        AUX:                0x0C,   // PS/2 auxiliary device
         FPU:                0x0D,   // MODEL_5170
         ATC1:               0x0E,   // MODEL_5170 uses IRQ 14 for primary ATC controller interrupts
         ATC2:               0x0F    // MODEL_5170 *can* use IRQ 15 for secondary ATC controller interrupts
@@ -43038,10 +43039,12 @@ class ChipSet extends Component {
             PORT:           0x60,
             CMD: {                  // this.b8042CmdData (C8042.DATA.CMD "data bytes" written to port 0x60, after writing a C8042.CMD byte to port 0x64)
                 INT_ENABLE: 0x01,   // generate an interrupt when the controller places data in the output buffer
+                AUX_INT:    0x02,   // enable IRQ12 on a PS/2 controller
                 SYS_FLAG:   0x04,   // this value is propagated to ChipSet.C8042.STATUS.SYS_FLAG
                 NO_INHIBIT: 0x08,   // disable inhibit function
                 NO_CLOCK:   0x10,   // disable keyboard by driving "clock" line low
                 PC_MODE:    0x20,
+                AUX_OFF:    0x20,   // on a PS/2 controller, inhibit the auxiliary clock
                 PC_COMPAT:  0x40    // generate IBM PC-compatible scan codes
             },
             SELF_TEST: {            // result of ChipSet.C8042.CMD.SELF_TEST command (0xAA)
@@ -43101,6 +43104,9 @@ class ChipSet extends Component {
             COMPAQ_SLOWD:   0xA3,   // enable system slow down; see COMPAQ 386/25 TechRef p2-111
             COMPAQ_TOGGLE:  0xA4,   // toggle speed-control bit; see COMPAQ 386/25 TechRef p2-111
             COMPAQ_SREAD2:  0xA5,   // special read of "port 2"; see COMPAQ 386/25 TechRef p2-111
+            DISABLE_AUX:    0xA7,
+            ENABLE_AUX:     0xA8,
+            TEST_AUX:       0xA9,
             SELF_TEST:      0xAA,   // self-test (C8042.DATA.SELF_TEST.OK is placed in the output buffer if no errors)
             INTF_TEST:      0xAB,   // interface test
             DIAG_DUMP:      0xAC,   // diagnostic dump
@@ -43109,6 +43115,8 @@ class ChipSet extends Component {
             READ_INPORT:    0xC0,   // read input port and place data in output buffer (use only if output buffer empty)
             READ_OUTPORT:   0xD0,   // read output port and place data in output buffer (use only if output buffer empty)
             WRITE_OUTPORT:  0xD1,   // next byte written to C8042.PORT (port 0x60) is placed in the output port (see C8042.OUTPORT)
+            WRITE_AUX_OUT:  0xD3,   // inject the next byte into the auxiliary output buffer
+            WRITE_AUX:      0xD4,   // send the next byte to the auxiliary device
             READ_TEST:      0xE0,
             PULSE_OUTPORT:  0xF0    // this is the 1st of 16 commands (0xF0-0xFF) that pulse bits 0-3 of the output port
         },
@@ -43120,6 +43128,7 @@ class ChipSet extends Component {
             CMD_FLAG:       0x08,   // set on write to C8042.CMD (port 0x64), clear on write to C8042.DATA (port 0x60)
             NO_INHIBIT:     0x10,   // (in COMPAQ parlance: security lock not engaged)
             XMT_TIMEOUT:    0x20,
+            AUX_DATA:       0x20,   // on a PS/2 controller, output buffer contains auxiliary data
             RCV_TIMEOUT:    0x40,
             PARITY_ERR:     0x80,   // last byte of data received had EVEN parity (ODD parity is normally expected)
             OUTBUFF_DELAY:  0x100
@@ -43356,6 +43365,7 @@ class ChipSet extends Component {
         }
 
         this.model = ChipSet.MODELS[model] || ChipSet.MODEL_5150_OTHER;
+        this.mousePS2 = null;
 
         let bSwitches;
         this.aDIPSwitches = [];
@@ -43770,8 +43780,9 @@ class ChipSet extends Component {
              */
             this.b8042Status = ChipSet.C8042.STATUS.NO_INHIBIT;
             this.b8042InBuff = 0;
-            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK;
+            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK | (this.mousePS2? ChipSet.C8042.DATA.CMD.AUX_OFF : 0);
             this.b8042OutBuff = 0;
+            this.ab8042Aux = [];
 
             /**
              * TODO: Provide more control over these 8042 "Input Port" bits (eg, the keyboard lock)
@@ -44411,8 +44422,10 @@ class ChipSet extends Component {
         state.set(3, [this.bPIT0Ctrl, this.saveTimers(), this.bPIT1Ctrl]);
         state.set(4, [this.bPPIA, this.bPPIB, this.bPPIC, this.bPPICtrl, this.bNMI]);
         if (this.model >= ChipSet.MODEL_5170) {
-            state.set(5, [this.b8042Status, this.b8042InBuff, this.b8042CmdData,
-                          this.b8042OutBuff, this.b8042InPort, this.b8042OutPort]);
+            let state8042 = [this.b8042Status, this.b8042InBuff, this.b8042CmdData,
+                             this.b8042OutBuff, this.b8042InPort, this.b8042OutPort];
+            if (this.mousePS2) state8042.push(this.ab8042Aux.slice());
+            state.set(5, state8042);
             state.set(6, [this.abDMAPageSpare[7], this.abDMAPageSpare, this.bCMOSAddr, this.abCMOSData, this.nRTCCyclesLastUpdate, this.nRTCCyclesNextUpdate]);
         }
         return state.data();
@@ -44476,6 +44489,7 @@ class ChipSet extends Component {
             this.b8042OutBuff = a[3];
             this.b8042InPort = a[4];
             this.b8042OutPort = a[5];
+            this.ab8042Aux = a[6]? a[6].slice() : [];
         }
 
         a = data[6];
@@ -47748,7 +47762,14 @@ class ChipSet extends Component {
         let b = this.b8042OutBuff;
         this.printIO(port, undefined, addrFrom, "8042_OUTBUFF", b, MESSAGE.C8042);
         this.b8042Status &= ~(ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.OUTBUFF_DELAY);
-        if (this.kbd) this.kbd.checkBuffer(b);
+        let aux = this.mousePS2 && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA);
+        if (aux) {
+            this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
+            this.clearIRR(ChipSet.IRQ.AUX);
+            this.mousePS2.notePS2Byte(b);
+        }
+        if (this.kbd) this.kbd.checkBuffer(aux? undefined : b);
+        if (this.mousePS2) this.flush8042Aux();
         return b;
     }
 
@@ -47780,6 +47801,19 @@ class ChipSet extends Component {
                 this.set8042OutPort(bOut);
                 break;
 
+            case ChipSet.C8042.CMD.WRITE_AUX_OUT:
+                if (this.mousePS2) {
+                    this.set8042OutBuff(bOut, true, true);
+                    break;
+                }
+                // fall through on a keyboard-only controller
+            case ChipSet.C8042.CMD.WRITE_AUX:
+                if (this.mousePS2) {
+                    this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
+                    this.queue8042Aux(this.mousePS2.receivePS2Command(bOut));
+                    break;
+                }
+                // fall through on a keyboard-only controller
             /**
              * This case is reserved for command bytes that the 8042 is not expecting, which should therefore be passed
              * on to the Keyboard itself.
@@ -48005,6 +48039,26 @@ class ChipSet extends Component {
              */
             break;
 
+        case ChipSet.C8042.CMD.DISABLE_AUX:
+            if (!this.mousePS2) break;
+            this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
+            break;
+
+        case ChipSet.C8042.CMD.ENABLE_AUX:
+            if (!this.mousePS2) break;
+            this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
+            this.flush8042Aux();
+            break;
+
+        case ChipSet.C8042.CMD.TEST_AUX:
+            if (this.mousePS2) this.set8042OutBuff(ChipSet.C8042.DATA.INTF_TEST.OK);
+            break;
+
+        case ChipSet.C8042.CMD.WRITE_AUX_OUT:
+        case ChipSet.C8042.CMD.WRITE_AUX:
+            // The next write to port 0x60 supplies the data byte.
+            break;
+
         case ChipSet.C8042.CMD.DISABLE_KBD:     // 0xAD
             this.set8042CmdData(this.b8042CmdData | ChipSet.C8042.DATA.CMD.NO_CLOCK);
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard disabled\n");
@@ -48101,7 +48155,48 @@ class ChipSet extends Component {
              * powered on, it performs the BAT, and then when the clock and data lines go high, the keyboard sends
              * a completion code (eg, 0xAA for success, or 0xFC or something else for failure).
              */
-            this.kbd.setEnabled(!!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK));
+            this.kbd.setEnabled(!!this.mousePS2 || !!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK), !this.mousePS2);
+        }
+        if (this.mousePS2) {
+            if (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA) {
+                if (b & ChipSet.C8042.DATA.CMD.AUX_INT) this.setIRR(ChipSet.IRQ.AUX);
+                else this.clearIRR(ChipSet.IRQ.AUX);
+            }
+            this.flush8042Aux();
+        }
+    }
+
+    /**
+     * @param {Mouse} mouse
+     * @returns {boolean}
+     */
+    bindPS2Mouse(mouse)
+    {
+        if (this.model < ChipSet.MODEL_5170 || this.mousePS2) return false;
+        this.mousePS2 = mouse;
+        this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
+        return true;
+    }
+
+    /** @returns {boolean} */
+    canQueue8042Aux()
+    {
+        return !(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) &&
+            !(this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA) && !this.ab8042Aux.length;
+    }
+
+    /** @param {!Array.<number>} bytes */
+    queue8042Aux(bytes)
+    {
+        this.ab8042Aux.push(...bytes);
+        this.flush8042Aux();
+    }
+
+    flush8042Aux()
+    {
+        if (!(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) && this.ab8042Aux.length &&
+            !(this.b8042Status & (ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.OUTBUFF_DELAY))) {
+            this.set8042OutBuff(this.ab8042Aux.shift(), true, true);
         }
     }
 
@@ -48124,12 +48219,22 @@ class ChipSet extends Component {
      * @this {ChipSet}
      * @param {number} b
      * @param {boolean} [fNoDelay]
+     * @param {boolean} [fAux]
      */
-    set8042OutBuff(b, fNoDelay)
+    set8042OutBuff(b, fNoDelay, fAux)
     {
         if (b >= 0) {
+            if (this.mousePS2 && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA)) {
+                this.ab8042Aux.unshift(this.b8042OutBuff);
+                this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
+                this.clearIRR(ChipSet.IRQ.AUX);
+            }
             this.b8042OutBuff = b;
-            if (fNoDelay) {
+            if (fAux) {
+                this.b8042Status &= ~ChipSet.C8042.STATUS.OUTBUFF_DELAY;
+                this.b8042Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.AUX_DATA;
+                if (this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_INT) this.setIRR(ChipSet.IRQ.AUX);
+            } else if (fNoDelay) {
                 this.b8042Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL;
             } else {
                 this.b8042Status &= ~ChipSet.C8042.STATUS.OUTBUFF_FULL;
@@ -50425,6 +50530,8 @@ class KeyboardX86 extends Component {
          */
         SET_RATE:   0xF3,
 
+        READ_ID:    0xF2,
+
         /**
          * ECHO (0xEE)
          *
@@ -50557,6 +50664,7 @@ class KeyboardX86 extends Component {
         SHIFT:            Keys.KEYCODE.SHIFT       + Keys.KEYCODE.ONDOWN,
         RSHIFT:           Keys.KEYCODE.SHIFT       + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         CTRL:             Keys.KEYCODE.CTRL        + Keys.KEYCODE.ONDOWN,
+        RCTRL:            Keys.KEYCODE.CTRL        + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         ALT:              Keys.KEYCODE.ALT         + Keys.KEYCODE.ONDOWN,
         RALT:             Keys.KEYCODE.ALT         + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         CAPS_LOCK:        Keys.KEYCODE.CAPS_LOCK   + Keys.KEYCODE.ONDOWN,
@@ -50584,6 +50692,7 @@ class KeyboardX86 extends Component {
         F10:              Keys.KEYCODE.F10         + Keys.KEYCODE.ONDOWN,
         F11:              Keys.KEYCODE.F11         + Keys.KEYCODE.ONDOWN,
         F12:              Keys.KEYCODE.F12         + Keys.KEYCODE.ONDOWN,
+        PAUSE:            Keys.KEYCODE.PAUSE       + Keys.KEYCODE.ONDOWN,
         NUM_LOCK:         Keys.KEYCODE.NUM_LOCK    + Keys.KEYCODE.ONDOWN,
         SCROLL_LOCK:      Keys.KEYCODE.SCROLL_LOCK + Keys.KEYCODE.ONDOWN,
         PRTSC:            Keys.KEYCODE.PRTSC       + Keys.KEYCODE.ONDOWN,
@@ -50604,6 +50713,9 @@ class KeyboardX86 extends Component {
         NUM_ADD:          Keys.KEYCODE.NUM_ADD     + Keys.KEYCODE.ONDOWN,
         NUM_SUB:          Keys.KEYCODE.NUM_SUB     + Keys.KEYCODE.ONDOWN,
         NUM_DEL:          Keys.KEYCODE.NUM_DEL     + Keys.KEYCODE.ONDOWN,
+        NUM_ENTER:        0x100                    + Keys.KEYCODE.ONDOWN, // no distinct legacy browser keyCode
+        NUM_DIV:          Keys.KEYCODE.NUM_DIV     + Keys.KEYCODE.ONDOWN,
+        NUM_MUL:          Keys.KEYCODE.NUM_MUL     + Keys.KEYCODE.ONDOWN,
         RIGHT:            Keys.KEYCODE.RIGHT       + Keys.KEYCODE.ONDOWN,
         END:              Keys.KEYCODE.END         + Keys.KEYCODE.ONDOWN,
         DOWN:             Keys.KEYCODE.DOWN        + Keys.KEYCODE.ONDOWN,
@@ -50798,8 +50910,9 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
         [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
         [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.RCTRL]:       KeyboardX86.STATE.RCTRL,
         [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
-        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.RALT,
         [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
         [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
         [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD
@@ -50812,8 +50925,9 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
         [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
         [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.RCTRL]:       KeyboardX86.STATE.RCTRL,
         [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
-        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.RALT,
         [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
         [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
         [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD,
@@ -50978,6 +51092,8 @@ class KeyboardX86 extends Component {
         /* 57 */    'space':        KeyboardX86.SIMCODE.SPACE,
         /* 58 */    'caps-lock':    KeyboardX86.SIMCODE.CAPS_LOCK,
         /* 68 */    'f10':          KeyboardX86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
+                    'f11':          KeyboardX86.SIMCODE.F11,
+                    'f12':          KeyboardX86.SIMCODE.F12,
         /* 59 */    'f1':           KeyboardX86.SIMCODE.F1,
         /* 60 */    'f2':           KeyboardX86.SIMCODE.F2,
         /* 61 */    'f3':           KeyboardX86.SIMCODE.F3,
@@ -51014,37 +51130,53 @@ class KeyboardX86 extends Component {
         /* 81 */    'num-pgdn':     KeyboardX86.SIMCODE.PGDN,          // formerly "page-down"
         /* 82 */    'num-ins':      KeyboardX86.SIMCODE.INS,           // formerly "ins"
         /* 83 */    'num-del':      KeyboardX86.SIMCODE.DEL,           // formerly "del"
-        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
+        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ,
+                    'pause':        KeyboardX86.SIMCODE.PAUSE,
+                    'num-enter':    KeyboardX86.SIMCODE.NUM_ENTER,
+                    'num-div':      KeyboardX86.SIMCODE.NUM_DIV,
+                    'num-mul':      KeyboardX86.SIMCODE.NUM_MUL,
+                    'right-ctrl':   KeyboardX86.SIMCODE.RCTRL,
+                    'right-alt':    KeyboardX86.SIMCODE.RALT,
+                    'home':         KeyboardX86.SIMCODE.HOME,
+                    'up':           KeyboardX86.SIMCODE.UP,
+                    'pgup':         KeyboardX86.SIMCODE.PGUP,
+                    'left':         KeyboardX86.SIMCODE.LEFT,
+                    'right':        KeyboardX86.SIMCODE.RIGHT,
+                    'end':          KeyboardX86.SIMCODE.END,
+                    'down':         KeyboardX86.SIMCODE.DOWN,
+                    'pgdn':         KeyboardX86.SIMCODE.PGDN,
+                    'ins':          KeyboardX86.SIMCODE.INS,
+                    'del':          KeyboardX86.SIMCODE.DEL
+    };
 
-        /**
-         * If I ever add 101-key keyboard support (and it's not clear that I will), then the following entries
-         * will have to be converted to SIMCODE indexes, and each SIMCODE index will need an entry in the SIMCODES
-         * table that defines the appropriate SCANCODE(S); as this component has evolved, SOFTCODES are no longer
-         * mapped directly to SCANCODES.
-         */
+    static SOFTNUM101 = {
+        'num-ins':   KeyboardX86.SIMCODE.NUM_INS,
+        'num-end':   KeyboardX86.SIMCODE.NUM_END,
+        'num-down':  KeyboardX86.SIMCODE.NUM_DOWN,
+        'num-pgdn':  KeyboardX86.SIMCODE.NUM_PGDN,
+        'num-left':  KeyboardX86.SIMCODE.NUM_LEFT,
+        'num-right': KeyboardX86.SIMCODE.NUM_RIGHT,
+        'num-home':  KeyboardX86.SIMCODE.NUM_HOME,
+        'num-up':    KeyboardX86.SIMCODE.NUM_UP,
+        'num-pgup':  KeyboardX86.SIMCODE.NUM_PGUP,
+        'num-del':   KeyboardX86.SIMCODE.NUM_DEL
+    };
 
-    //  /* 84 */    'pause':        KeyboardX86.SCANCODE.PAUSE,        // 101-key keyboard only
-    //  /* 85 */    'f11':          KeyboardX86.SCANCODE.F11,
-    //  /* 86 */    'f12':          KeyboardX86.SCANCODE.F12,
-    //  /* 87 */    'num-enter':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ENTER << 8),
-    //  /* 88 */    'right-ctrl':   KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.CTRL << 8),
-    //  /* 89 */    'num-div':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.SLASH << 8),
-    //  /* 90 */    'num-mul':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.PRTSC << 8),
-    //  /* 91 */    'right-alt':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ALT << 8),
-    //  /* 92 */    'home':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_HOME << 8),
-    //  /* 93 */    'up':           KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_UP << 8),
-    //  /* 94 */    'pgup':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGUP << 8),
-    //  /* 95 */    'left':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_LEFT << 8),
-    //  /* 96 */    'right':        KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_RIGHT << 8),
-    //  /* 97 */    'end':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_END << 8),
-    //  /* 98 */    'down':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DOWN << 8),
-    //  /* 99 */    'pgdn':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGDN << 8),
-    //  /*100 */    'ins':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_INS << 8),
-    //  /*101 */    'del':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DEL << 8),
-
-    //  /*102 */    'win':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.WIN << 8),
-    //  /*103 */    'right-win':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.RWIN << 8),
-    //  /*104 */    'menu':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.MENU << 8)
+    static EXTENDED101 = {
+        [KeyboardX86.SIMCODE.RCTRL]:      KeyboardX86.SCANCODE.CTRL,
+        [KeyboardX86.SIMCODE.RALT]:       KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.NUM_ENTER]:  KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.NUM_DIV]:    KeyboardX86.SCANCODE.SLASH,
+        [KeyboardX86.SIMCODE.HOME]:       KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.UP]:         KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.PGUP]:       KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.LEFT]:       KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.RIGHT]:      KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.END]:        KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.DOWN]:       KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.PGDN]:       KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.INS]:        KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.DEL]:        KeyboardX86.SCANCODE.NUM_DEL
     };
 
     /**
@@ -51175,6 +51307,7 @@ class KeyboardX86 extends Component {
         [Keys.ASCII['/']]:                  KeyboardX86.SCANCODE.SLASH,
         [Keys.ASCII['?']]:                  KeyboardX86.SCANCODE.SLASH  | (KeyboardX86.SCANCODE.SHIFT << 8),
         [KeyboardX86.SIMCODE.RSHIFT]:       KeyboardX86.SCANCODE.RSHIFT,
+        [KeyboardX86.SIMCODE.RCTRL]:        KeyboardX86.SCANCODE.CTRL,
         [KeyboardX86.SIMCODE.PRTSC]:        KeyboardX86.SCANCODE.PRTSC,
         [KeyboardX86.SIMCODE.ALT]:          KeyboardX86.SCANCODE.ALT,
         [KeyboardX86.SIMCODE.RALT]:         KeyboardX86.SCANCODE.ALT,
@@ -51213,6 +51346,10 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.NUM_INS]:      KeyboardX86.SCANCODE.NUM_INS,
         [KeyboardX86.SIMCODE.NUM_ADD]:      KeyboardX86.SCANCODE.NUM_ADD,
         [KeyboardX86.SIMCODE.NUM_SUB]:      KeyboardX86.SCANCODE.NUM_SUB,
+        [KeyboardX86.SIMCODE.NUM_ENTER]:    KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.NUM_DIV]:      KeyboardX86.SCANCODE.SLASH,
+        [KeyboardX86.SIMCODE.NUM_MUL]:      KeyboardX86.SCANCODE.PRTSC,
+        [KeyboardX86.SIMCODE.PAUSE]:        KeyboardX86.SCANCODE.PAUSE,
         [KeyboardX86.SIMCODE.DEL]:          KeyboardX86.SCANCODE.NUM_DEL,
         [KeyboardX86.SIMCODE.NUM_DEL]:      KeyboardX86.SCANCODE.NUM_DEL,
 
@@ -51228,9 +51365,6 @@ class KeyboardX86 extends Component {
          * keyboard with your browser, which raises the question of what to do with newer keys that older machines
          * wouldn't understand.  I don't attempt to filter out any of the entries below based on machine model, but that
          * would seem like a wise thing to do.
-         *
-         * TODO: Add entries for 'num-mul', 'num-div', 'num-enter', the stand-alone arrow keys, etc, AND at the same time,
-         * make sure that keys with multi-byte sequences (eg, 0xe0 0x1c) work properly.
          */
         [KeyboardX86.SIMCODE.SYS_REQ]:      KeyboardX86.SCANCODE.SYS_REQ,
         [KeyboardX86.SIMCODE.F11]:          KeyboardX86.SCANCODE.F11,
@@ -51287,7 +51421,7 @@ class KeyboardX86 extends Component {
      *
      *          "US83" (default)
      *          "US84"
-     *          "US101" (not fully supported yet)
+     *          "US101" (enhanced keyboard with translated set 1 scancodes)
      *
      *      autoType: string of keys to automatically inject when the machine is ready (undefined if none)
      *
@@ -51465,6 +51599,7 @@ class KeyboardX86 extends Component {
         let kbd = this;
         let className;
         let id = sHTMLType + '-' + sBinding, sCode;
+        let softCode = this.getSoftCode(sBinding);
         let controlText = /** @type {HTMLTextAreaElement} */ (control);
 
         if (this.bindings[id] === undefined) {
@@ -51604,7 +51739,7 @@ class KeyboardX86 extends Component {
                     }(this, sCode, KeyboardX86.CLICKCODES[sCode]);
                     return true;
                 }
-                else if (KeyboardX86.SOFTCODES[sBinding] !== undefined) {
+                else if (softCode !== undefined) {
                     /**
                      * TODO: Fix this rather fragile code, which depends on the current structure of the given xxxx-softkeys.xml
                      */
@@ -51616,7 +51751,7 @@ class KeyboardX86 extends Component {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding soft-code '%s'\n", sBinding);
                     let fPressed = false;
-                    let fStateKey = (KeyboardX86.KEYSTATES[KeyboardX86.SOFTCODES[sBinding]] <= KeyboardX86.STATE.ALL_MODIFIERS);
+                    let fStateKey = (KeyboardX86.KEYSTATES[softCode] <= KeyboardX86.STATE.ALL_MODIFIERS);
                     let fDigitKey = /^num-(ins|end|down|pgdn|left|center|right|home|up|pgup)$/.test(sBinding);
                     /**
                      * A modifier soft key (eg, SHIFT) stays down after it's clicked, until another soft key is clicked
@@ -51643,7 +51778,7 @@ class KeyboardX86 extends Component {
                             fPressed = true;
                             kbd.addActiveKey(simCode);
                         };
-                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
+                    }(this, sBinding, softCode);
                     let fnUp = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingUp(event) {
                             if (fPressed) {
@@ -51653,7 +51788,7 @@ class KeyboardX86 extends Component {
                                 kbd.releaseSoftLatched();
                             }
                         };
-                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
+                    }(this, sBinding, softCode);
                     if ('ontouchstart' in window) {
                         controlText.ontouchstart = fnDown;
                         controlText.ontouchend = fnUp;
@@ -51694,6 +51829,15 @@ class KeyboardX86 extends Component {
     {
         event.preventDefault();     // preventDefault() is necessary for the updateFocus() call to work
         if (!this.fSoftKeyboard && this.cmp) this.cmp.updateFocus();
+    }
+
+    /**
+     * @param {string} binding
+     * @returns {number|undefined}
+     */
+    getSoftCode(binding)
+    {
+        return (this.modelKeys === 101 && KeyboardX86.SOFTNUM101[binding]) || KeyboardX86.SOFTCODES[binding];
     }
 
     /**
@@ -51754,13 +51898,14 @@ class KeyboardX86 extends Component {
                 simCode = KeyboardX86.SIMCODE.SYS_REQ;
             }
             for (let sBinding in KeyboardX86.SOFTCODES) {
-                if (KeyboardX86.SOFTCODES[sBinding] == simCode || KeyboardX86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
+                let softCode = this.getSoftCode(sBinding);
+                if (softCode == simCode || softCode == this.toUpperKey(simCode)) {
                     let id = sType + '-' + sBinding;
                     control = this.bindings[id];
                     if (control && fDown !== undefined) {
                         this.setSoftKeyState(control, fDown);
                     }
-                    break;
+                    if (control) break;
                 }
             }
         }
@@ -51880,15 +52025,17 @@ class KeyboardX86 extends Component {
      * resetDevice()
      *
      * @this {KeyboardX86}
+     * @param {boolean} [fDefer] (leave the self-test byte queued until the reset ACK has been read)
      */
-    resetDevice()
+    resetDevice(fDefer)
     {
         /**
          * TODO: There's more to reset, like LED indicators, default type rate, and emptying the scan code buffer.
          */
         this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard reset\n");
         this.abBuffer = [];
-        this.setResponse(KeyboardX86.CMDRES.BAT_OK);
+        if (fDefer) this.abBuffer.push(KeyboardX86.CMDRES.BAT_OK);
+        else this.setResponse(KeyboardX86.CMDRES.BAT_OK);
     }
 
     /**
@@ -51976,7 +52123,16 @@ class KeyboardX86 extends Component {
 
         case KeyboardX86.CMD.RESET:              // 0xFF
             b = KeyboardX86.CMDRES.ACK;
-            this.resetDevice();
+            this.resetDevice(!!(this.chipset && this.chipset.mousePS2));
+            break;
+
+        case KeyboardX86.CMD.READ_ID:            // 0xF2
+            if (this.chipset && this.modelKeys === 101) {
+                // The PS/2 controller translates the second MF2 ID byte from 83h to 41h in set 1.
+                let translated = !!(this.chipset.b8042CmdData & ChipSet.C8042.DATA.CMD.PC_COMPAT);
+                this.abBuffer.unshift(0xab, translated? 0x41 : 0x83);
+                b = KeyboardX86.CMDRES.ACK;
+            }
             break;
 
         case KeyboardX86.CMD.SET_RATE:           // 0xF3
@@ -52017,9 +52173,10 @@ class KeyboardX86 extends Component {
      * @this {KeyboardX86}
      * @param {boolean} fData is true if the keyboard simulated data line should be enabled
      * @param {boolean} fClock is true if the keyboard's simulated clock line should be enabled
+     * @param {boolean} [fResetOnClock] is false when a PS/2 controller uses the clock line only to inhibit transmission
      * @returns {boolean} true if keyboard was re-enabled, false if not (or no change)
      */
-    setEnabled(fData, fClock)
+    setEnabled(fData, fClock, fResetOnClock = true)
     {
         let fReset = false;
         if (this.fClock !== fClock) {
@@ -52028,7 +52185,8 @@ class KeyboardX86 extends Component {
              * Toggling the clock line low and then high signals a "reset", which we acknowledge once the
              * data line is high as well.
              */
-            this.fClock = this.fResetOnEnable = fClock;
+            this.fClock = fClock;
+            this.fResetOnEnable = fClock && fResetOnClock;
         }
         if (this.fData !== fData) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard data line changing to %b\n", fData);
@@ -52246,6 +52404,7 @@ class KeyboardX86 extends Component {
         this.msInjectDelay = data[i] || this.msInjectDefault;
 
         this.bCmdPending = 0;       // when non-zero, a command is pending (eg, SET_LED or SET_RATE)
+        this.aPrintScreenBreak = null;
 
         /**
          * The current (assumed) physical (and simulated) modifier/lock key states, along with a set
@@ -52453,13 +52612,13 @@ class KeyboardX86 extends Component {
                 for (let i = 0; i < this.softCodeKeys.length; i++) {
                     let name = this.softCodeKeys[i];
                     if (this.sInjectBuffer.indexOf(name) == 1) {
-                        simCode = KeyboardX86.SOFTCODES[name];
+                        simCode = this.getSoftCode(name);
                         this.sInjectBuffer = this.sInjectBuffer.substr(name.length + 1);
                         break;
                     }
                     let shortName = (name.indexOf('num-') == 0? name.substr(4) : "");
                     if (shortName && this.sInjectBuffer.indexOf(shortName) == 1) {
-                        simCode = KeyboardX86.SOFTCODES[name];
+                        simCode = this.getSoftCode(this.modelKeys === 101 && KeyboardX86.SOFTCODES[shortName]? shortName : name);
                         this.sInjectBuffer = this.sInjectBuffer.substr(shortName.length + 1);
                         break;
                     }
@@ -52774,6 +52933,8 @@ class KeyboardX86 extends Component {
      */
     addActiveKey(simCode, fPress)
     {
+        if (this.modelKeys !== 101 && (simCode === KeyboardX86.SIMCODE.PAUSE || simCode === KeyboardX86.SIMCODE.NUM_ENTER ||
+            simCode === KeyboardX86.SIMCODE.NUM_DIV || simCode === KeyboardX86.SIMCODE.NUM_MUL)) return false;
         let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
 
         if (!wCode) {
@@ -52829,7 +52990,9 @@ class KeyboardX86 extends Component {
         }
 
         key.fDown = true;
-        key.nRepeat = (fPress? -1: (KeyboardX86.KEYSTATES[simCode]? 0 : 1));
+        let noRepeat = KeyboardX86.KEYSTATES[simCode] || (this.modelKeys === 101 &&
+            (simCode === KeyboardX86.SIMCODE.PAUSE || simCode === KeyboardX86.SIMCODE.PRTSC));
+        key.nRepeat = fPress? -1 : (noRepeat? 0 : 1);
 
         this.updateActiveKey(key);
         return true;
@@ -53065,6 +53228,13 @@ class KeyboardX86 extends Component {
         let fIgnore = false;
         let keyCode = event.keyCode;
 
+        if (this.modelKeys === 101 && event.location === Keys.LOCATION.NUMPAD) {
+            let digit = /^Numpad([0-9])$/.exec(event.code || "");
+            if (digit) keyCode = Keys.KEYCODE.NUM_0 + +digit[1];
+            else if (event.code === "NumpadDecimal") keyCode = Keys.KEYCODE.NUM_DEL;
+            else if (keyCode === Keys.KEYCODE.CR || event.code === "NumpadEnter") keyCode = KeyboardX86.SIMCODE.NUM_ENTER - Keys.KEYCODE.ONDOWN;
+        }
+
         /**
          * HACK for the Apple Magic Keyboard connected to an iPad: iPadOS inexplicably generates CTRL-ENTER (or CTRL-J)
          * whenever CTRL-C is pressed, so we attempt to undo that behavior -- at the loss of a genuine CTRL-ENTER, sadly.
@@ -53146,7 +53316,8 @@ class KeyboardX86 extends Component {
 
         if (KeyboardX86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
 
-            simCode += Keys.KEYCODE.ONDOWN;
+            // Function and keypad keyCodes overlap lower-case ASCII but are physical keys.
+            simCode = (this.modelKeys === 101? keyCode : simCode) + Keys.KEYCODE.ONDOWN;
             if (event.location == Keys.LOCATION.RIGHT) {
                 simCode += Keys.KEYCODE.ONRIGHT;
             }
@@ -53316,7 +53487,7 @@ class KeyboardX86 extends Component {
                  * we fake an ALT activation first.
                  */
                 if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
-                    let simCodeAlt = KeyboardX86.SIMCODE.ALT;
+                    let simCodeAlt = this.modelKeys === 101 && !(this.bitsState & KeyboardX86.STATE.ALT)? KeyboardX86.SIMCODE.RALT : KeyboardX86.SIMCODE.ALT;
                     this.printf(MESSAGE.EVENT, "onKeyActive(%d): simulating ALT down\n", simCodeAlt);
                     this.addActiveKey(simCodeAlt);
                 }
@@ -53371,7 +53542,7 @@ class KeyboardX86 extends Component {
              * we fake an ALT activation first.
              */
             if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
-                let simCodeAlt = KeyboardX86.SIMCODE.ALT;
+                let simCodeAlt = this.modelKeys === 101 && !(this.bitsState & KeyboardX86.STATE.ALT)? KeyboardX86.SIMCODE.RALT : KeyboardX86.SIMCODE.ALT;
                 this.printf(MESSAGE.EVENT, "onKeyPress(%d): simulating ALT down\n", simCodeAlt);
                 this.addActiveKey(simCodeAlt);
             }
@@ -53477,6 +53648,39 @@ class KeyboardX86 extends Component {
     }
 
     /**
+     * Returns the translated set 1 byte sequence for enhanced keys that have a prefix or special make/break codes.
+     * @param {number} simCode
+     * @param {boolean} fDown
+     * @returns {Array.<number>|null}
+     */
+    getEnhancedScanCodes(simCode, fDown)
+    {
+        if (simCode === KeyboardX86.SIMCODE.PAUSE) {
+            if (!fDown) return [];
+            return this.bitsStateSim & KeyboardX86.STATE.CTRLS? [0xe0, 0x46, 0xe0, 0xc6] : [0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5];
+        }
+        if (simCode === KeyboardX86.SIMCODE.PRTSC) {
+            if (!fDown) {
+                let codes = this.aPrintScreenBreak || [];
+                this.aPrintScreenBreak = null;
+                return codes;
+            }
+            if (this.bitsStateSim & KeyboardX86.STATE.ALTS) {
+                this.aPrintScreenBreak = [0xd4];
+                return [0x54];
+            }
+            if (this.bitsStateSim & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.SHIFTS)) {
+                this.aPrintScreenBreak = [0xe0, 0xb7];
+                return [0xe0, 0x37];
+            }
+            this.aPrintScreenBreak = [0xe0, 0xb7, 0xe0, 0xaa];
+            return [0xe0, 0x2a, 0xe0, 0x37];
+        }
+        let scan = KeyboardX86.EXTENDED101[simCode];
+        return scan===undefined? null : [0xe0, scan | (fDown? 0 : KeyboardX86.SCANCODE.BREAK)];
+    }
+
+    /**
      * simulateKey(simCode, fDown)
      *
      * @this {KeyboardX86}
@@ -53489,6 +53693,14 @@ class KeyboardX86 extends Component {
         let fSimulated = false;
 
         this.updateShiftState(simCode, true, fDown);
+
+        if (this.modelKeys === 101) {
+            let codes = this.getEnhancedScanCodes(simCode, fDown);
+            if (codes) {
+                for (let code of codes) this.addScanCode(code);
+                return true;
+            }
+        }
 
         let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
 
@@ -70479,6 +70691,7 @@ class Mouse extends Component {
     static INTERFACE = {
         BUS:    "bus",
         INPORT: "inport",
+        PS2:    "ps2",
         SERIAL: "serial"
     };
 
@@ -70670,7 +70883,7 @@ class Mouse extends Component {
      *
      *      serial: the ID of a corresponding serial component (used in lieu of type="serial" and binding="ID")
      *
-     *      type: one of "bus", "inport", or "serial"; the default is "serial" if serial or binding properties are set
+     *      type: one of "bus", "inport", "ps2", or "serial"; the default is "serial" if serial or binding properties are set
      *
      * The first version of this component supported ONLY emulation of the original Microsoft serial mouse,
      * so a valid SerialPort component ID using the 'serial' property was required.  Now, using the 'type' property,
@@ -70746,6 +70959,17 @@ class Mouse extends Component {
         if (this.sType == Mouse.INTERFACE.BUS) {
             bus.addPortInputTable(this, Mouse.aBusInput, Mouse.BUS.DATA.PORT);
             bus.addPortOutputTable(this, Mouse.aBusOutput, Mouse.BUS.DATA.PORT);
+        } else if (this.sType == Mouse.INTERFACE.PS2) {
+            let chipset = cmp.getMachineComponent("ChipSet");
+            if (chipset && chipset.bindPS2Mouse(this)) {
+                this.chipset = chipset;
+                for (let video of this.aVideo) {
+                    let screen = video.getScreen(this);
+                    if (screen) this.aScreens.push(screen);
+                }
+            } else {
+                Component.warning(this.id + ": PS/2 auxiliary port unavailable");
+            }
         }
         this.setReady();
     }
@@ -70872,6 +71096,10 @@ class Mouse extends Component {
     {
         let state = new State(this);
         state.set(0, this.saveState());
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            state.set(1, [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last]);
+        }
         return state.data();
     }
 
@@ -70886,7 +71114,12 @@ class Mouse extends Component {
      */
     restore(data)
     {
-        return this.initState(data[0]);
+        this.initState(data[0]);
+        if (this.sType == Mouse.INTERFACE.PS2 && data[1]) {
+            [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last] = data[1];
+        }
+        return true;
     }
 
     /**
@@ -70898,6 +71131,7 @@ class Mouse extends Component {
      */
     initState(data)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) this.resetPS2();
         let i = 0;
         if (data === undefined) data = [false, -1, -1, 0, 0, false, false, 0];
         this.setActive(data[i++]);
@@ -71169,8 +71403,9 @@ class Mouse extends Component {
              * non-zero value (thanks to Math.sign() again).  This ensures that the tiniest movement of the physical
              * mouse always results in at least the tiniest movement of the virtual mouse.
              */
-            let xScaled = (Math.round(Math.abs(xDelta) * this.scale) * Math.sign(xDelta)) || Math.sign(xDelta);
-            let yScaled = (Math.round(Math.abs(yDelta) * this.scale) * Math.sign(yDelta)) || Math.sign(yDelta);
+            let scale = this.sType == Mouse.INTERFACE.PS2? this.scale * (1 << this.bPS2Resolution) / 4 : this.scale;
+            let xScaled = (Math.round(Math.abs(xDelta) * scale) * Math.sign(xDelta)) || Math.sign(xDelta);
+            let yScaled = (Math.round(Math.abs(yDelta) * scale) * Math.sign(yDelta)) || Math.sign(yDelta);
             if (xScaled || yScaled) {
                 this.printf(MESSAGE.MOUSE, "moveMouse(%s,%s)\n", xScaled, yScaled);
                 /**
@@ -71178,7 +71413,8 @@ class Mouse extends Component {
                  */
                 this.xDelta += xScaled;
                 this.yDelta += yScaled;
-                this.sendMovement();
+                if (this.sType == Mouse.INTERFACE.PS2) this.schedulePS2Report();
+                else this.sendMovement();
             }
         }
     }
@@ -71195,6 +71431,13 @@ class Mouse extends Component {
      */
     sendMovement()
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap && this.hasPS2Movement()) {
+                if (this.chipset.canQueue8042Aux()) this.chipset.queue8042Aux(this.getPS2Packet());
+                else this.schedulePS2Report();
+            }
+            return;
+        }
         if (this.xDelta || this.yDelta) {
             if (this.componentDevice && this.componentDevice.getReceiveCount()) {
                 this.cpu.setTimer(this.timerMove, 5);
@@ -71223,6 +71466,10 @@ class Mouse extends Component {
      */
     sendPacket(sDiag, xDiag, yDiag)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            this.schedulePS2Report();
+            return;
+        }
         /**
          * Each packet can report movement of at most 127 in either direction (or -128), so any movement beyond
          * that remains in xDelta and yDelta for the next packet.
@@ -71237,6 +71484,116 @@ class Mouse extends Component {
         this.xDelta -= xDelta;
         this.yDelta -= yDelta;
         if (this.xDelta || this.yDelta) this.cpu.setTimer(this.timerMove, 5);
+    }
+
+    resetPS2()
+    {
+        this.fPS2Reporting = this.fPS2Remote = this.fPS2Scaling = this.fPS2Wrap = false;
+        this.bPS2Parameter = 0;
+        this.bPS2Resolution = 2;
+        this.bPS2Rate = 100;
+        this.bPS2Buttons = 0;
+        this.bPS2Last = 0xfe;
+        this.xDelta = this.yDelta = 0;
+    }
+
+    /** @returns {number} */
+    getPS2Buttons()
+    {
+        return (this.fButton1? 1 : 0) | (this.fButton2? 2 : 0);
+    }
+
+    /** @returns {boolean} */
+    hasPS2Movement()
+    {
+        return !!(this.xDelta || this.yDelta || this.bPS2Buttons !== this.getPS2Buttons());
+    }
+
+    schedulePS2Report()
+    {
+        if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap) {
+            this.cpu.setTimer(this.timerMove, 1000 / this.bPS2Rate);
+        }
+    }
+
+    /** @returns {!Array.<number>} */
+    getPS2Packet()
+    {
+        let x = this.xDelta, y = -this.yDelta;
+        if (this.fPS2Scaling && !this.fPS2Remote) {
+            x = Mouse.scalePS2(x);
+            y = Mouse.scalePS2(y);
+        }
+        let status = 0x08 | (this.bPS2Buttons = this.getPS2Buttons());
+        if (x < 0) status |= 0x10;
+        if (y < 0) status |= 0x20;
+        if (x < -256 || x > 255) status |= 0x40;
+        if (y < -256 || y > 255) status |= 0x80;
+        this.xDelta = this.yDelta = 0;
+        return [status, Math.max(-256, Math.min(255, x)) & 0xff, Math.max(-256, Math.min(255, y)) & 0xff];
+    }
+
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    static scalePS2(n)
+    {
+        let magnitude = Math.abs(n);
+        return Math.sign(n) * (magnitude < 6? [0, 1, 1, 3, 6, 9][magnitude] : 2 * magnitude);
+    }
+
+    /** @param {number} b */
+    notePS2Byte(b)
+    {
+        this.bPS2Last = b;
+    }
+
+    /**
+     * @param {number} command
+     * @returns {!Array.<number>}
+     */
+    receivePS2Command(command)
+    {
+        const ack = 0xfa, resend = 0xfe;
+        let response = [ack];
+        if (command !== 0xff && command !== 0xec && this.fPS2Wrap) return [command];
+        if (command !== 0xff && this.bPS2Parameter) {
+            if (this.bPS2Parameter === 0xe8 && command <= 3) this.bPS2Resolution = command;
+            else if (this.bPS2Parameter === 0xf3 && [10, 20, 40, 60, 80, 100, 200].includes(command)) this.bPS2Rate = command;
+            else return [resend];
+            this.bPS2Parameter = 0;
+        } else {
+            switch (command) {
+            case 0xe6: this.fPS2Scaling = false; break;
+            case 0xe7: this.fPS2Scaling = true; break;
+            case 0xe8: case 0xf3: this.bPS2Parameter = command; break;
+            case 0xe9:
+                response.push((this.fPS2Remote? 0x40 : 0) | (this.fPS2Reporting? 0x20 : 0) |
+                    (this.fPS2Scaling? 0x10 : 0) | (this.fButton1? 4 : 0) | (this.fButton2? 1 : 0), this.bPS2Resolution, this.bPS2Rate);
+                break;
+            case 0xea: this.fPS2Remote = false; break;
+            case 0xeb: response.push(...this.getPS2Packet()); break;
+            case 0xec: this.fPS2Wrap = false; break;
+            case 0xee: this.fPS2Wrap = true; break;
+            case 0xf0: this.fPS2Remote = true; break;
+            case 0xf2: response.push(0); break;       // standard three-byte mouse
+            case 0xf4: this.fPS2Reporting = true; break;
+            case 0xf5: this.fPS2Reporting = false; break;
+            case 0xf6: this.resetPS2(); break;
+            case 0xfe: return [this.bPS2Last];
+            case 0xff: this.resetPS2(); response.push(0xaa, 0); break;
+            default: return [resend];
+            }
+            if (command !== 0xeb) this.xDelta = this.yDelta = 0;
+        }
+        let active = (this.fPS2Reporting || this.fPS2Remote) && !this.fPS2Wrap;
+        if (active !== this.fActive) {
+            this.setActive(active);
+            if (active) this.captureAll();
+            else this.releaseAll();
+        }
+        return response;
     }
 
     /**
@@ -74816,6 +75173,7 @@ class DiskMenu {
             return;
         }
         entry = DiskMenu.lists[url] = {data: null, waiters: [done]};
+        component.printf(MESSAGE.DISK, "Loading %s...\n", url);
         WebLib.getResource(url, "json", true, function(sURL, sResponse, nErrorCode) {
             let privateURL = url.indexOf("private") >= 0;
             if (sResponse && !nErrorCode) {
@@ -74830,12 +75188,6 @@ class DiskMenu {
             let waiters = entry.waiters;
             entry.waiters = null;
             for (let i = 0; i < waiters.length; i++) waiters[i](entry.data);
-        }, component.cmp && !component.cmp.flags.powered? undefined : function(nState) {
-            /**
-             * Lists fetched before the machine is powered (ie, during startup) don't report their progress,
-             * so that they don't clutter the startup messages.
-             */
-            component.printf(MESSAGE.PROGRESS, "Loading %s...\n", url);
         });
     }
 }

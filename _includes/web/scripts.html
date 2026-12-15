@@ -1,6 +1,3 @@
-{%- if include.explorer %}
-    <script src="{{ include.explorer }}"></script>
-{%- endif %}
 {%- for module in page.modules %}
     <script type="module" src="{{ module }}"></script>
 {%- endfor %}
