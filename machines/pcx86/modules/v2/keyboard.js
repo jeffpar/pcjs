@@ -1694,7 +1694,7 @@ export default class KeyboardX86 extends Component {
 
         case KeyboardX86.CMD.RESET:              // 0xFF
             b = KeyboardX86.CMDRES.ACK;
-            this.resetDevice(!!(this.chipset && this.chipset.mousePS2));
+            this.resetDevice(!!(this.chipset && this.chipset.f8042Aux));
             break;
 
         case KeyboardX86.CMD.READ_ID:            // 0xF2

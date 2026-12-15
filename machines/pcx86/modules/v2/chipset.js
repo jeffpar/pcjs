@@ -1176,6 +1176,7 @@ export default class ChipSet extends Component {
      * The ChipSet component has the following component-specific (parmsChipSet) properties:
      *
      *      model:          eg, "5150", "5160", "5170", "deskpro386" (should be a member of ChipSet.MODELS)
+     *      auxiliary:      true if the 8042 has a PS/2 auxiliary port (default false)
      *      sw1:            8-character binary string representing the SW1 DIP switches (SW1[1-8]); see Switches Overview
      *      sw2:            8-character binary string representing the SW2 DIP switches (SW2[1-8]) (MODEL_5150 only)
      *      sound:          true (or non-zero) to enable sounds (default), false (or 0) to disable; number used as initial volume
@@ -1210,6 +1211,8 @@ export default class ChipSet extends Component {
 
         this.model = ChipSet.MODELS[model] || ChipSet.MODEL_5150_OTHER;
         this.mousePS2 = null;
+        let auxiliary = parmsChipSet['auxiliary'];
+        this.f8042Aux = auxiliary === true || auxiliary === "true";
 
         let bSwitches;
         this.aDIPSwitches = [];
@@ -1624,7 +1627,7 @@ export default class ChipSet extends Component {
              */
             this.b8042Status = ChipSet.C8042.STATUS.NO_INHIBIT;
             this.b8042InBuff = 0;
-            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK | (this.mousePS2? ChipSet.C8042.DATA.CMD.AUX_OFF : 0);
+            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK | (this.f8042Aux? ChipSet.C8042.DATA.CMD.AUX_OFF : 0);
             this.b8042OutBuff = 0;
             this.ab8042Aux = [];
 
@@ -2268,7 +2271,7 @@ export default class ChipSet extends Component {
         if (this.model >= ChipSet.MODEL_5170) {
             let state8042 = [this.b8042Status, this.b8042InBuff, this.b8042CmdData,
                              this.b8042OutBuff, this.b8042InPort, this.b8042OutPort];
-            if (this.mousePS2) state8042.push(this.ab8042Aux.slice());
+            if (this.f8042Aux) state8042.push(this.ab8042Aux.slice());
             state.set(5, state8042);
             state.set(6, [this.abDMAPageSpare[7], this.abDMAPageSpare, this.bCMOSAddr, this.abCMOSData, this.nRTCCyclesLastUpdate, this.nRTCCyclesNextUpdate]);
         }
@@ -5606,14 +5609,14 @@ export default class ChipSet extends Component {
         let b = this.b8042OutBuff;
         this.printIO(port, undefined, addrFrom, "8042_OUTBUFF", b, MESSAGE.C8042);
         this.b8042Status &= ~(ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.OUTBUFF_DELAY);
-        let aux = this.mousePS2 && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA);
+        let aux = this.f8042Aux && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA);
         if (aux) {
             this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
             this.clearIRR(ChipSet.IRQ.AUX);
-            this.mousePS2.notePS2Byte(b);
+            if (this.mousePS2) this.mousePS2.notePS2Byte(b);
         }
         if (this.kbd) this.kbd.checkBuffer(aux? undefined : b);
-        if (this.mousePS2) this.flush8042Aux();
+        if (this.f8042Aux) this.flush8042Aux();
         return b;
     }
 
@@ -5646,15 +5649,19 @@ export default class ChipSet extends Component {
                 break;
 
             case ChipSet.C8042.CMD.WRITE_AUX_OUT:
-                if (this.mousePS2) {
+                if (this.f8042Aux) {
                     this.set8042OutBuff(bOut, true, true);
                     break;
                 }
                 // fall through on a keyboard-only controller
             case ChipSet.C8042.CMD.WRITE_AUX:
-                if (this.mousePS2) {
+                if (this.f8042Aux) {
                     this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
-                    this.queue8042Aux(this.mousePS2.receivePS2Command(bOut));
+                    /**
+                     * If no mouse is connected, the 8042 reports a timeout (0xFE); without any response, the
+                     * DeskPro 386/20e ROM polls for one for so long that its POST reports a 304 (keyboard) error.
+                     */
+                    this.queue8042Aux(this.mousePS2? this.mousePS2.receivePS2Command(bOut) : [0xfe]);
                     break;
                 }
                 // fall through on a keyboard-only controller
@@ -5884,18 +5891,18 @@ export default class ChipSet extends Component {
             break;
 
         case ChipSet.C8042.CMD.DISABLE_AUX:
-            if (!this.mousePS2) break;
+            if (!this.f8042Aux) break;
             this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
             break;
 
         case ChipSet.C8042.CMD.ENABLE_AUX:
-            if (!this.mousePS2) break;
+            if (!this.f8042Aux) break;
             this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
             this.flush8042Aux();
             break;
 
         case ChipSet.C8042.CMD.TEST_AUX:
-            if (this.mousePS2) this.set8042OutBuff(ChipSet.C8042.DATA.INTF_TEST.OK);
+            if (this.f8042Aux) this.set8042OutBuff(ChipSet.C8042.DATA.INTF_TEST.OK);
             break;
 
         case ChipSet.C8042.CMD.WRITE_AUX_OUT:
@@ -5999,9 +6006,9 @@ export default class ChipSet extends Component {
              * powered on, it performs the BAT, and then when the clock and data lines go high, the keyboard sends
              * a completion code (eg, 0xAA for success, or 0xFC or something else for failure).
              */
-            this.kbd.setEnabled(!!this.mousePS2 || !!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK), !this.mousePS2);
+            this.kbd.setEnabled(this.f8042Aux || !!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK), !this.f8042Aux);
         }
-        if (this.mousePS2) {
+        if (this.f8042Aux) {
             if (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA) {
                 if (b & ChipSet.C8042.DATA.CMD.AUX_INT) this.setIRR(ChipSet.IRQ.AUX);
                 else this.clearIRR(ChipSet.IRQ.AUX);
@@ -6017,6 +6024,7 @@ export default class ChipSet extends Component {
     bindPS2Mouse(mouse)
     {
         if (this.model < ChipSet.MODEL_5170 || this.mousePS2) return false;
+        this.f8042Aux = true;
         this.mousePS2 = mouse;
         this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
         return true;
@@ -6068,7 +6076,7 @@ export default class ChipSet extends Component {
     set8042OutBuff(b, fNoDelay, fAux)
     {
         if (b >= 0) {
-            if (this.mousePS2 && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA)) {
+            if (this.f8042Aux && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA)) {
                 this.ab8042Aux.unshift(this.b8042OutBuff);
                 this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
                 this.clearIRR(ChipSet.IRQ.AUX);

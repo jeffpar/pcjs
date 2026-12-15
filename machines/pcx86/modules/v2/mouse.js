@@ -852,7 +852,7 @@ export default class Mouse extends Component {
     getPS2Packet()
     {
         let x = this.xDelta, y = -this.yDelta;
-        if (this.fPS2Scaling && !this.fPS2Remote) {
+        if (this.fPS2Scaling) {
             x = Mouse.scalePS2(x);
             y = Mouse.scalePS2(y);
         }
@@ -902,7 +902,7 @@ export default class Mouse extends Component {
             case 0xe8: case 0xf3: this.bPS2Parameter = command; break;
             case 0xe9:
                 response.push((this.fPS2Remote? 0x40 : 0) | (this.fPS2Reporting? 0x20 : 0) |
-                    (this.fPS2Scaling? 0x10 : 0) | (this.fButton1? 4 : 0) | (this.fButton2? 1 : 0), this.bPS2Resolution, this.bPS2Rate);
+                    (this.fPS2Scaling? 0x10 : 0) | this.getPS2Buttons(), this.bPS2Resolution, this.bPS2Rate);
                 break;
             case 0xea: this.fPS2Remote = false; break;
             case 0xeb: response.push(...this.getPS2Packet()); break;
