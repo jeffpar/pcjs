@@ -1537,7 +1537,7 @@ export default class BusX86 extends Component {
             let aNotify = this.aPortOutputNotify[port];
             let sizePort = this.aPortOutputWidth[port] || 1;
             let maskPort = (sizePort == 1? 0xff : (sizePort == 2? 0xffff : -1));
-            let dataPort = (data >>>= shift) & maskPort;
+            let dataPort = (data >>> shift) & maskPort;
 
             /**
              * TODO: We need to decide what to do about 8-bit I/O to a 16-bit port (ditto for 16-bit I/O
