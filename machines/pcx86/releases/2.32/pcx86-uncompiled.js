@@ -13464,7 +13464,7 @@ class BusX86 extends Component {
             let aNotify = this.aPortOutputNotify[port];
             let sizePort = this.aPortOutputWidth[port] || 1;
             let maskPort = (sizePort == 1? 0xff : (sizePort == 2? 0xffff : -1));
-            let dataPort = (data >>>= shift) & maskPort;
+            let dataPort = (data >>> shift) & maskPort;
 
             /**
              * TODO: We need to decide what to do about 8-bit I/O to a 16-bit port (ditto for 16-bit I/O
@@ -42858,6 +42858,7 @@ class ChipSet extends Component {
         LPT1:               0x07,
         RTC:                0x08,   // MODEL_5170
         IRQ2:               0x09,   // MODEL_5170
+        AUX:                0x0C,   // PS/2 auxiliary device
         FPU:                0x0D,   // MODEL_5170
         ATC1:               0x0E,   // MODEL_5170 uses IRQ 14 for primary ATC controller interrupts
         ATC2:               0x0F    // MODEL_5170 *can* use IRQ 15 for secondary ATC controller interrupts
@@ -43038,10 +43039,12 @@ class ChipSet extends Component {
             PORT:           0x60,
             CMD: {                  // this.b8042CmdData (C8042.DATA.CMD "data bytes" written to port 0x60, after writing a C8042.CMD byte to port 0x64)
                 INT_ENABLE: 0x01,   // generate an interrupt when the controller places data in the output buffer
+                AUX_INT:    0x02,   // enable IRQ12 on a PS/2 controller
                 SYS_FLAG:   0x04,   // this value is propagated to ChipSet.C8042.STATUS.SYS_FLAG
                 NO_INHIBIT: 0x08,   // disable inhibit function
                 NO_CLOCK:   0x10,   // disable keyboard by driving "clock" line low
                 PC_MODE:    0x20,
+                AUX_OFF:    0x20,   // on a PS/2 controller, inhibit the auxiliary clock
                 PC_COMPAT:  0x40    // generate IBM PC-compatible scan codes
             },
             SELF_TEST: {            // result of ChipSet.C8042.CMD.SELF_TEST command (0xAA)
@@ -43101,6 +43104,9 @@ class ChipSet extends Component {
             COMPAQ_SLOWD:   0xA3,   // enable system slow down; see COMPAQ 386/25 TechRef p2-111
             COMPAQ_TOGGLE:  0xA4,   // toggle speed-control bit; see COMPAQ 386/25 TechRef p2-111
             COMPAQ_SREAD2:  0xA5,   // special read of "port 2"; see COMPAQ 386/25 TechRef p2-111
+            DISABLE_AUX:    0xA7,
+            ENABLE_AUX:     0xA8,
+            TEST_AUX:       0xA9,
             SELF_TEST:      0xAA,   // self-test (C8042.DATA.SELF_TEST.OK is placed in the output buffer if no errors)
             INTF_TEST:      0xAB,   // interface test
             DIAG_DUMP:      0xAC,   // diagnostic dump
@@ -43109,6 +43115,8 @@ class ChipSet extends Component {
             READ_INPORT:    0xC0,   // read input port and place data in output buffer (use only if output buffer empty)
             READ_OUTPORT:   0xD0,   // read output port and place data in output buffer (use only if output buffer empty)
             WRITE_OUTPORT:  0xD1,   // next byte written to C8042.PORT (port 0x60) is placed in the output port (see C8042.OUTPORT)
+            WRITE_AUX_OUT:  0xD3,   // inject the next byte into the auxiliary output buffer
+            WRITE_AUX:      0xD4,   // send the next byte to the auxiliary device
             READ_TEST:      0xE0,
             PULSE_OUTPORT:  0xF0    // this is the 1st of 16 commands (0xF0-0xFF) that pulse bits 0-3 of the output port
         },
@@ -43120,6 +43128,7 @@ class ChipSet extends Component {
             CMD_FLAG:       0x08,   // set on write to C8042.CMD (port 0x64), clear on write to C8042.DATA (port 0x60)
             NO_INHIBIT:     0x10,   // (in COMPAQ parlance: security lock not engaged)
             XMT_TIMEOUT:    0x20,
+            AUX_DATA:       0x20,   // on a PS/2 controller, output buffer contains auxiliary data
             RCV_TIMEOUT:    0x40,
             PARITY_ERR:     0x80,   // last byte of data received had EVEN parity (ODD parity is normally expected)
             OUTBUFF_DELAY:  0x100
@@ -43323,6 +43332,7 @@ class ChipSet extends Component {
      * The ChipSet component has the following component-specific (parmsChipSet) properties:
      *
      *      model:          eg, "5150", "5160", "5170", "deskpro386" (should be a member of ChipSet.MODELS)
+     *      auxiliary:      true if the 8042 has a PS/2 auxiliary port (default false)
      *      sw1:            8-character binary string representing the SW1 DIP switches (SW1[1-8]); see Switches Overview
      *      sw2:            8-character binary string representing the SW2 DIP switches (SW2[1-8]) (MODEL_5150 only)
      *      sound:          true (or non-zero) to enable sounds (default), false (or 0) to disable; number used as initial volume
@@ -43356,6 +43366,9 @@ class ChipSet extends Component {
         }
 
         this.model = ChipSet.MODELS[model] || ChipSet.MODEL_5150_OTHER;
+        this.mousePS2 = null;
+        let auxiliary = parmsChipSet['auxiliary'];
+        this.f8042Aux = auxiliary === true || auxiliary === "true";
 
         let bSwitches;
         this.aDIPSwitches = [];
@@ -43770,8 +43783,9 @@ class ChipSet extends Component {
              */
             this.b8042Status = ChipSet.C8042.STATUS.NO_INHIBIT;
             this.b8042InBuff = 0;
-            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK;
+            this.b8042CmdData = ChipSet.C8042.DATA.CMD.NO_CLOCK | (this.f8042Aux? ChipSet.C8042.DATA.CMD.AUX_OFF : 0);
             this.b8042OutBuff = 0;
+            this.ab8042Aux = [];
 
             /**
              * TODO: Provide more control over these 8042 "Input Port" bits (eg, the keyboard lock)
@@ -44411,8 +44425,10 @@ class ChipSet extends Component {
         state.set(3, [this.bPIT0Ctrl, this.saveTimers(), this.bPIT1Ctrl]);
         state.set(4, [this.bPPIA, this.bPPIB, this.bPPIC, this.bPPICtrl, this.bNMI]);
         if (this.model >= ChipSet.MODEL_5170) {
-            state.set(5, [this.b8042Status, this.b8042InBuff, this.b8042CmdData,
-                          this.b8042OutBuff, this.b8042InPort, this.b8042OutPort]);
+            let state8042 = [this.b8042Status, this.b8042InBuff, this.b8042CmdData,
+                             this.b8042OutBuff, this.b8042InPort, this.b8042OutPort];
+            if (this.f8042Aux) state8042.push(this.ab8042Aux.slice());
+            state.set(5, state8042);
             state.set(6, [this.abDMAPageSpare[7], this.abDMAPageSpare, this.bCMOSAddr, this.abCMOSData, this.nRTCCyclesLastUpdate, this.nRTCCyclesNextUpdate]);
         }
         return state.data();
@@ -44476,6 +44492,7 @@ class ChipSet extends Component {
             this.b8042OutBuff = a[3];
             this.b8042InPort = a[4];
             this.b8042OutPort = a[5];
+            this.ab8042Aux = a[6]? a[6].slice() : [];
         }
 
         a = data[6];
@@ -47748,7 +47765,14 @@ class ChipSet extends Component {
         let b = this.b8042OutBuff;
         this.printIO(port, undefined, addrFrom, "8042_OUTBUFF", b, MESSAGE.C8042);
         this.b8042Status &= ~(ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.OUTBUFF_DELAY);
-        if (this.kbd) this.kbd.checkBuffer(b);
+        let aux = this.f8042Aux && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA);
+        if (aux) {
+            this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
+            this.clearIRR(ChipSet.IRQ.AUX);
+            if (this.mousePS2) this.mousePS2.notePS2Byte(b);
+        }
+        if (this.kbd) this.kbd.checkBuffer(aux? undefined : b);
+        if (this.f8042Aux) this.flush8042Aux();
         return b;
     }
 
@@ -47780,6 +47804,23 @@ class ChipSet extends Component {
                 this.set8042OutPort(bOut);
                 break;
 
+            case ChipSet.C8042.CMD.WRITE_AUX_OUT:
+                if (this.f8042Aux) {
+                    this.set8042OutBuff(bOut, true, true);
+                    break;
+                }
+                // fall through on a keyboard-only controller
+            case ChipSet.C8042.CMD.WRITE_AUX:
+                if (this.f8042Aux) {
+                    this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
+                    /**
+                     * If no mouse is connected, the 8042 reports a timeout (0xFE); without any response, the
+                     * DeskPro 386/20e ROM polls for one for so long that its POST reports a 304 (keyboard) error.
+                     */
+                    this.queue8042Aux(this.mousePS2? this.mousePS2.receivePS2Command(bOut) : [0xfe]);
+                    break;
+                }
+                // fall through on a keyboard-only controller
             /**
              * This case is reserved for command bytes that the 8042 is not expecting, which should therefore be passed
              * on to the Keyboard itself.
@@ -48005,6 +48046,26 @@ class ChipSet extends Component {
              */
             break;
 
+        case ChipSet.C8042.CMD.DISABLE_AUX:
+            if (!this.f8042Aux) break;
+            this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
+            break;
+
+        case ChipSet.C8042.CMD.ENABLE_AUX:
+            if (!this.f8042Aux) break;
+            this.b8042CmdData &= ~ChipSet.C8042.DATA.CMD.AUX_OFF;
+            this.flush8042Aux();
+            break;
+
+        case ChipSet.C8042.CMD.TEST_AUX:
+            if (this.f8042Aux) this.set8042OutBuff(ChipSet.C8042.DATA.INTF_TEST.OK);
+            break;
+
+        case ChipSet.C8042.CMD.WRITE_AUX_OUT:
+        case ChipSet.C8042.CMD.WRITE_AUX:
+            // The next write to port 0x60 supplies the data byte.
+            break;
+
         case ChipSet.C8042.CMD.DISABLE_KBD:     // 0xAD
             this.set8042CmdData(this.b8042CmdData | ChipSet.C8042.DATA.CMD.NO_CLOCK);
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard disabled\n");
@@ -48101,7 +48162,49 @@ class ChipSet extends Component {
              * powered on, it performs the BAT, and then when the clock and data lines go high, the keyboard sends
              * a completion code (eg, 0xAA for success, or 0xFC or something else for failure).
              */
-            this.kbd.setEnabled(!!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK));
+            this.kbd.setEnabled(this.f8042Aux || !!(b & ChipSet.C8042.DATA.CMD.NO_INHIBIT), !(b & ChipSet.C8042.DATA.CMD.NO_CLOCK), !this.f8042Aux);
+        }
+        if (this.f8042Aux) {
+            if (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA) {
+                if (b & ChipSet.C8042.DATA.CMD.AUX_INT) this.setIRR(ChipSet.IRQ.AUX);
+                else this.clearIRR(ChipSet.IRQ.AUX);
+            }
+            this.flush8042Aux();
+        }
+    }
+
+    /**
+     * @param {Mouse} mouse
+     * @returns {boolean}
+     */
+    bindPS2Mouse(mouse)
+    {
+        if (this.model < ChipSet.MODEL_5170 || this.mousePS2) return false;
+        this.f8042Aux = true;
+        this.mousePS2 = mouse;
+        this.b8042CmdData |= ChipSet.C8042.DATA.CMD.AUX_OFF;
+        return true;
+    }
+
+    /** @returns {boolean} */
+    canQueue8042Aux()
+    {
+        return !(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) &&
+            !(this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA) && !this.ab8042Aux.length;
+    }
+
+    /** @param {!Array.<number>} bytes */
+    queue8042Aux(bytes)
+    {
+        this.ab8042Aux.push(...bytes);
+        this.flush8042Aux();
+    }
+
+    flush8042Aux()
+    {
+        if (!(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) && this.ab8042Aux.length &&
+            !(this.b8042Status & (ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.OUTBUFF_DELAY))) {
+            this.set8042OutBuff(this.ab8042Aux.shift(), true, true);
         }
     }
 
@@ -48124,12 +48227,22 @@ class ChipSet extends Component {
      * @this {ChipSet}
      * @param {number} b
      * @param {boolean} [fNoDelay]
+     * @param {boolean} [fAux]
      */
-    set8042OutBuff(b, fNoDelay)
+    set8042OutBuff(b, fNoDelay, fAux)
     {
         if (b >= 0) {
+            if (this.f8042Aux && (this.b8042Status & ChipSet.C8042.STATUS.AUX_DATA)) {
+                this.ab8042Aux.unshift(this.b8042OutBuff);
+                this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
+                this.clearIRR(ChipSet.IRQ.AUX);
+            }
             this.b8042OutBuff = b;
-            if (fNoDelay) {
+            if (fAux) {
+                this.b8042Status &= ~ChipSet.C8042.STATUS.OUTBUFF_DELAY;
+                this.b8042Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL | ChipSet.C8042.STATUS.AUX_DATA;
+                if (this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_INT) this.setIRR(ChipSet.IRQ.AUX);
+            } else if (fNoDelay) {
                 this.b8042Status |= ChipSet.C8042.STATUS.OUTBUFF_FULL;
             } else {
                 this.b8042Status &= ~ChipSet.C8042.STATUS.OUTBUFF_FULL;
@@ -50425,6 +50538,8 @@ class KeyboardX86 extends Component {
          */
         SET_RATE:   0xF3,
 
+        READ_ID:    0xF2,
+
         /**
          * ECHO (0xEE)
          *
@@ -50557,6 +50672,7 @@ class KeyboardX86 extends Component {
         SHIFT:            Keys.KEYCODE.SHIFT       + Keys.KEYCODE.ONDOWN,
         RSHIFT:           Keys.KEYCODE.SHIFT       + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         CTRL:             Keys.KEYCODE.CTRL        + Keys.KEYCODE.ONDOWN,
+        RCTRL:            Keys.KEYCODE.CTRL        + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         ALT:              Keys.KEYCODE.ALT         + Keys.KEYCODE.ONDOWN,
         RALT:             Keys.KEYCODE.ALT         + Keys.KEYCODE.ONDOWN + Keys.KEYCODE.ONRIGHT,
         CAPS_LOCK:        Keys.KEYCODE.CAPS_LOCK   + Keys.KEYCODE.ONDOWN,
@@ -50584,6 +50700,7 @@ class KeyboardX86 extends Component {
         F10:              Keys.KEYCODE.F10         + Keys.KEYCODE.ONDOWN,
         F11:              Keys.KEYCODE.F11         + Keys.KEYCODE.ONDOWN,
         F12:              Keys.KEYCODE.F12         + Keys.KEYCODE.ONDOWN,
+        PAUSE:            Keys.KEYCODE.PAUSE       + Keys.KEYCODE.ONDOWN,
         NUM_LOCK:         Keys.KEYCODE.NUM_LOCK    + Keys.KEYCODE.ONDOWN,
         SCROLL_LOCK:      Keys.KEYCODE.SCROLL_LOCK + Keys.KEYCODE.ONDOWN,
         PRTSC:            Keys.KEYCODE.PRTSC       + Keys.KEYCODE.ONDOWN,
@@ -50604,6 +50721,9 @@ class KeyboardX86 extends Component {
         NUM_ADD:          Keys.KEYCODE.NUM_ADD     + Keys.KEYCODE.ONDOWN,
         NUM_SUB:          Keys.KEYCODE.NUM_SUB     + Keys.KEYCODE.ONDOWN,
         NUM_DEL:          Keys.KEYCODE.NUM_DEL     + Keys.KEYCODE.ONDOWN,
+        NUM_ENTER:        0x100                    + Keys.KEYCODE.ONDOWN, // no distinct legacy browser keyCode
+        NUM_DIV:          Keys.KEYCODE.NUM_DIV     + Keys.KEYCODE.ONDOWN,
+        NUM_MUL:          Keys.KEYCODE.NUM_MUL     + Keys.KEYCODE.ONDOWN,
         RIGHT:            Keys.KEYCODE.RIGHT       + Keys.KEYCODE.ONDOWN,
         END:              Keys.KEYCODE.END         + Keys.KEYCODE.ONDOWN,
         DOWN:             Keys.KEYCODE.DOWN        + Keys.KEYCODE.ONDOWN,
@@ -50798,8 +50918,9 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
         [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
         [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.RCTRL]:       KeyboardX86.STATE.RCTRL,
         [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
-        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.RALT,
         [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
         [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
         [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD
@@ -50812,8 +50933,9 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.RSHIFT]:      KeyboardX86.STATE.RSHIFT,
         [KeyboardX86.SIMCODE.SHIFT]:       KeyboardX86.STATE.SHIFT,
         [KeyboardX86.SIMCODE.CTRL]:        KeyboardX86.STATE.CTRL,
+        [KeyboardX86.SIMCODE.RCTRL]:       KeyboardX86.STATE.RCTRL,
         [KeyboardX86.SIMCODE.ALT]:         KeyboardX86.STATE.ALT,
-        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.ALT,
+        [KeyboardX86.SIMCODE.RALT]:        KeyboardX86.STATE.RALT,
         [KeyboardX86.SIMCODE.CMD]:         KeyboardX86.STATE.CMD,
         [KeyboardX86.SIMCODE.RCMD]:        KeyboardX86.STATE.RCMD,
         [KeyboardX86.SIMCODE.FF_CMD]:      KeyboardX86.STATE.CMD,
@@ -50978,6 +51100,8 @@ class KeyboardX86 extends Component {
         /* 57 */    'space':        KeyboardX86.SIMCODE.SPACE,
         /* 58 */    'caps-lock':    KeyboardX86.SIMCODE.CAPS_LOCK,
         /* 68 */    'f10':          KeyboardX86.SIMCODE.F10,           // listed before 'f1' so that injectKeys() doesn't mismatch
+                    'f11':          KeyboardX86.SIMCODE.F11,
+                    'f12':          KeyboardX86.SIMCODE.F12,
         /* 59 */    'f1':           KeyboardX86.SIMCODE.F1,
         /* 60 */    'f2':           KeyboardX86.SIMCODE.F2,
         /* 61 */    'f3':           KeyboardX86.SIMCODE.F3,
@@ -51014,37 +51138,53 @@ class KeyboardX86 extends Component {
         /* 81 */    'num-pgdn':     KeyboardX86.SIMCODE.PGDN,          // formerly "page-down"
         /* 82 */    'num-ins':      KeyboardX86.SIMCODE.INS,           // formerly "ins"
         /* 83 */    'num-del':      KeyboardX86.SIMCODE.DEL,           // formerly "del"
-        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ        // 84-key keyboard only (simulated with 'alt'+'prtsc' on 101-key keyboards)
+        /* 84 */    'sys-req':      KeyboardX86.SIMCODE.SYS_REQ,
+                    'pause':        KeyboardX86.SIMCODE.PAUSE,
+                    'num-enter':    KeyboardX86.SIMCODE.NUM_ENTER,
+                    'num-div':      KeyboardX86.SIMCODE.NUM_DIV,
+                    'num-mul':      KeyboardX86.SIMCODE.NUM_MUL,
+                    'right-ctrl':   KeyboardX86.SIMCODE.RCTRL,
+                    'right-alt':    KeyboardX86.SIMCODE.RALT,
+                    'home':         KeyboardX86.SIMCODE.HOME,
+                    'up':           KeyboardX86.SIMCODE.UP,
+                    'pgup':         KeyboardX86.SIMCODE.PGUP,
+                    'left':         KeyboardX86.SIMCODE.LEFT,
+                    'right':        KeyboardX86.SIMCODE.RIGHT,
+                    'end':          KeyboardX86.SIMCODE.END,
+                    'down':         KeyboardX86.SIMCODE.DOWN,
+                    'pgdn':         KeyboardX86.SIMCODE.PGDN,
+                    'ins':          KeyboardX86.SIMCODE.INS,
+                    'del':          KeyboardX86.SIMCODE.DEL
+    };
 
-        /**
-         * If I ever add 101-key keyboard support (and it's not clear that I will), then the following entries
-         * will have to be converted to SIMCODE indexes, and each SIMCODE index will need an entry in the SIMCODES
-         * table that defines the appropriate SCANCODE(S); as this component has evolved, SOFTCODES are no longer
-         * mapped directly to SCANCODES.
-         */
+    static SOFTNUM101 = {
+        'num-ins':   KeyboardX86.SIMCODE.NUM_INS,
+        'num-end':   KeyboardX86.SIMCODE.NUM_END,
+        'num-down':  KeyboardX86.SIMCODE.NUM_DOWN,
+        'num-pgdn':  KeyboardX86.SIMCODE.NUM_PGDN,
+        'num-left':  KeyboardX86.SIMCODE.NUM_LEFT,
+        'num-right': KeyboardX86.SIMCODE.NUM_RIGHT,
+        'num-home':  KeyboardX86.SIMCODE.NUM_HOME,
+        'num-up':    KeyboardX86.SIMCODE.NUM_UP,
+        'num-pgup':  KeyboardX86.SIMCODE.NUM_PGUP,
+        'num-del':   KeyboardX86.SIMCODE.NUM_DEL
+    };
 
-    //  /* 84 */    'pause':        KeyboardX86.SCANCODE.PAUSE,        // 101-key keyboard only
-    //  /* 85 */    'f11':          KeyboardX86.SCANCODE.F11,
-    //  /* 86 */    'f12':          KeyboardX86.SCANCODE.F12,
-    //  /* 87 */    'num-enter':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ENTER << 8),
-    //  /* 88 */    'right-ctrl':   KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.CTRL << 8),
-    //  /* 89 */    'num-div':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.SLASH << 8),
-    //  /* 90 */    'num-mul':      KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.PRTSC << 8),
-    //  /* 91 */    'right-alt':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.ALT << 8),
-    //  /* 92 */    'home':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_HOME << 8),
-    //  /* 93 */    'up':           KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_UP << 8),
-    //  /* 94 */    'pgup':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGUP << 8),
-    //  /* 95 */    'left':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_LEFT << 8),
-    //  /* 96 */    'right':        KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_RIGHT << 8),
-    //  /* 97 */    'end':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_END << 8),
-    //  /* 98 */    'down':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DOWN << 8),
-    //  /* 99 */    'pgdn':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_PGDN << 8),
-    //  /*100 */    'ins':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_INS << 8),
-    //  /*101 */    'del':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.NUM_DEL << 8),
-
-    //  /*102 */    'win':          KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.WIN << 8),
-    //  /*103 */    'right-win':    KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.RWIN << 8),
-    //  /*104 */    'menu':         KeyboardX86.SCANCODE.EXTEND1 | (KeyboardX86.SCANCODE.MENU << 8)
+    static EXTENDED101 = {
+        [KeyboardX86.SIMCODE.RCTRL]:      KeyboardX86.SCANCODE.CTRL,
+        [KeyboardX86.SIMCODE.RALT]:       KeyboardX86.SCANCODE.ALT,
+        [KeyboardX86.SIMCODE.NUM_ENTER]:  KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.NUM_DIV]:    KeyboardX86.SCANCODE.SLASH,
+        [KeyboardX86.SIMCODE.HOME]:       KeyboardX86.SCANCODE.NUM_HOME,
+        [KeyboardX86.SIMCODE.UP]:         KeyboardX86.SCANCODE.NUM_UP,
+        [KeyboardX86.SIMCODE.PGUP]:       KeyboardX86.SCANCODE.NUM_PGUP,
+        [KeyboardX86.SIMCODE.LEFT]:       KeyboardX86.SCANCODE.NUM_LEFT,
+        [KeyboardX86.SIMCODE.RIGHT]:      KeyboardX86.SCANCODE.NUM_RIGHT,
+        [KeyboardX86.SIMCODE.END]:        KeyboardX86.SCANCODE.NUM_END,
+        [KeyboardX86.SIMCODE.DOWN]:       KeyboardX86.SCANCODE.NUM_DOWN,
+        [KeyboardX86.SIMCODE.PGDN]:       KeyboardX86.SCANCODE.NUM_PGDN,
+        [KeyboardX86.SIMCODE.INS]:        KeyboardX86.SCANCODE.NUM_INS,
+        [KeyboardX86.SIMCODE.DEL]:        KeyboardX86.SCANCODE.NUM_DEL
     };
 
     /**
@@ -51175,6 +51315,7 @@ class KeyboardX86 extends Component {
         [Keys.ASCII['/']]:                  KeyboardX86.SCANCODE.SLASH,
         [Keys.ASCII['?']]:                  KeyboardX86.SCANCODE.SLASH  | (KeyboardX86.SCANCODE.SHIFT << 8),
         [KeyboardX86.SIMCODE.RSHIFT]:       KeyboardX86.SCANCODE.RSHIFT,
+        [KeyboardX86.SIMCODE.RCTRL]:        KeyboardX86.SCANCODE.CTRL,
         [KeyboardX86.SIMCODE.PRTSC]:        KeyboardX86.SCANCODE.PRTSC,
         [KeyboardX86.SIMCODE.ALT]:          KeyboardX86.SCANCODE.ALT,
         [KeyboardX86.SIMCODE.RALT]:         KeyboardX86.SCANCODE.ALT,
@@ -51213,6 +51354,10 @@ class KeyboardX86 extends Component {
         [KeyboardX86.SIMCODE.NUM_INS]:      KeyboardX86.SCANCODE.NUM_INS,
         [KeyboardX86.SIMCODE.NUM_ADD]:      KeyboardX86.SCANCODE.NUM_ADD,
         [KeyboardX86.SIMCODE.NUM_SUB]:      KeyboardX86.SCANCODE.NUM_SUB,
+        [KeyboardX86.SIMCODE.NUM_ENTER]:    KeyboardX86.SCANCODE.ENTER,
+        [KeyboardX86.SIMCODE.NUM_DIV]:      KeyboardX86.SCANCODE.SLASH,
+        [KeyboardX86.SIMCODE.NUM_MUL]:      KeyboardX86.SCANCODE.PRTSC,
+        [KeyboardX86.SIMCODE.PAUSE]:        KeyboardX86.SCANCODE.PAUSE,
         [KeyboardX86.SIMCODE.DEL]:          KeyboardX86.SCANCODE.NUM_DEL,
         [KeyboardX86.SIMCODE.NUM_DEL]:      KeyboardX86.SCANCODE.NUM_DEL,
 
@@ -51228,9 +51373,6 @@ class KeyboardX86 extends Component {
          * keyboard with your browser, which raises the question of what to do with newer keys that older machines
          * wouldn't understand.  I don't attempt to filter out any of the entries below based on machine model, but that
          * would seem like a wise thing to do.
-         *
-         * TODO: Add entries for 'num-mul', 'num-div', 'num-enter', the stand-alone arrow keys, etc, AND at the same time,
-         * make sure that keys with multi-byte sequences (eg, 0xe0 0x1c) work properly.
          */
         [KeyboardX86.SIMCODE.SYS_REQ]:      KeyboardX86.SCANCODE.SYS_REQ,
         [KeyboardX86.SIMCODE.F11]:          KeyboardX86.SCANCODE.F11,
@@ -51279,6 +51421,21 @@ class KeyboardX86 extends Component {
     };
 
     /**
+     * Maps the accents produced by dead keys (both combining and stand-alone forms) to the closest US keyboard characters.
+     */
+    static DEADCHARS = {
+        '\u0300': '`',
+        '\u0301': "'",
+        '\u0302': '^',
+        '\u0303': '~',
+        '\u0308': '"',
+        '\u00A8': '"',
+        '\u00B4': "'",
+        '\u02C6': '^',
+        '\u02DC': '~'
+    };
+
+    /**
      * KeyboardX86(parmsKbd)
      *
      * The Keyboard component can be configured with the following (parmsKbd) properties:
@@ -51287,7 +51444,7 @@ class KeyboardX86 extends Component {
      *
      *          "US83" (default)
      *          "US84"
-     *          "US101" (not fully supported yet)
+     *          "US101" (enhanced keyboard with translated set 1 scancodes)
      *
      *      autoType: string of keys to automatically inject when the machine is ready (undefined if none)
      *
@@ -51322,6 +51479,17 @@ class KeyboardX86 extends Component {
          * those keys generate only a DOWN event when "locking" and only an UP event when "unlocking".
          */
         this.fMSWindows = WebLib.isUserAgent("Windows");
+
+        /**
+         * On macOS, the Option key doubles as AltGr, so browsers don't report it as "AltGraph" (see getAltGrChar()).
+         */
+        this.fMacOS = WebLib.isUserAgent("Macintosh");
+
+        /**
+         * Dead key state: 0 if none, 1 if a dead key has been pressed, 2 if the key that completes it has been pressed
+         * as well (see checkDeadKey()).
+         */
+        this.nDeadKey = 0;
 
         /**
          * This is count of the number of "soft keyboard" keys present.  At the moment, its only
@@ -51465,6 +51633,7 @@ class KeyboardX86 extends Component {
         let kbd = this;
         let className;
         let id = sHTMLType + '-' + sBinding, sCode;
+        let softCode = this.getSoftCode(sBinding);
         let controlText = /** @type {HTMLTextAreaElement} */ (control);
 
         if (this.bindings[id] === undefined) {
@@ -51540,6 +51709,31 @@ class KeyboardX86 extends Component {
                             kbd.onPaste(event);
                         }
                     );
+                    /**
+                     * Some browsers (eg, on macOS) use "composition" events instead of "press" events to deliver dead key
+                     * characters.  Composition also replaces the control's selected text, which must be restored afterward,
+                     * because "copy" events depend on it (see onCopy()).
+                     */
+                    let sTextSaved = null;
+                    this.controlTextKeyboard.addEventListener(
+                        'compositionstart',
+                        function onKeyCompositionStart(event) {
+                            if (sTextSaved == null) sTextSaved = controlText.value;
+                        }
+                    );
+                    this.controlTextKeyboard.addEventListener(
+                        'compositionend',
+                        function onKeyCompositionEnd(event) {
+                            if (kbd.nDeadKey && event.data) kbd.typeDeadChars(event.data);
+                            setTimeout(function onKeyCompositionDone() {
+                                if (sTextSaved != null) {
+                                    controlText.value = sTextSaved;
+                                    controlText.select();
+                                    sTextSaved = null;
+                                }
+                            }, 0);
+                        }
+                    );
                 }
                 controlText.onkeydown = function onKeyDown(event) {
                     return kbd.onKeyActive(event, true);
@@ -51604,7 +51798,7 @@ class KeyboardX86 extends Component {
                     }(this, sCode, KeyboardX86.CLICKCODES[sCode]);
                     return true;
                 }
-                else if (KeyboardX86.SOFTCODES[sBinding] !== undefined) {
+                else if (softCode !== undefined) {
                     /**
                      * TODO: Fix this rather fragile code, which depends on the current structure of the given xxxx-softkeys.xml
                      */
@@ -51616,7 +51810,7 @@ class KeyboardX86 extends Component {
                     this.bindings[id] = controlText;
                     if (MAXDEBUG) this.printf(MESSAGE.LOG, "binding soft-code '%s'\n", sBinding);
                     let fPressed = false;
-                    let fStateKey = (KeyboardX86.KEYSTATES[KeyboardX86.SOFTCODES[sBinding]] <= KeyboardX86.STATE.ALL_MODIFIERS);
+                    let fStateKey = (KeyboardX86.KEYSTATES[softCode] <= KeyboardX86.STATE.ALL_MODIFIERS);
                     let fDigitKey = /^num-(ins|end|down|pgdn|left|center|right|home|up|pgup)$/.test(sBinding);
                     /**
                      * A modifier soft key (eg, SHIFT) stays down after it's clicked, until another soft key is clicked
@@ -51643,7 +51837,7 @@ class KeyboardX86 extends Component {
                             fPressed = true;
                             kbd.addActiveKey(simCode);
                         };
-                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
+                    }(this, sBinding, softCode);
                     let fnUp = function(kbd, sKey, simCode) {
                         return function onKeyboardBindingUp(event) {
                             if (fPressed) {
@@ -51653,7 +51847,7 @@ class KeyboardX86 extends Component {
                                 kbd.releaseSoftLatched();
                             }
                         };
-                    }(this, sBinding, KeyboardX86.SOFTCODES[sBinding]);
+                    }(this, sBinding, softCode);
                     if ('ontouchstart' in window) {
                         controlText.ontouchstart = fnDown;
                         controlText.ontouchend = fnUp;
@@ -51694,6 +51888,15 @@ class KeyboardX86 extends Component {
     {
         event.preventDefault();     // preventDefault() is necessary for the updateFocus() call to work
         if (!this.fSoftKeyboard && this.cmp) this.cmp.updateFocus();
+    }
+
+    /**
+     * @param {string} binding
+     * @returns {number|undefined}
+     */
+    getSoftCode(binding)
+    {
+        return (this.modelKeys === 101 && KeyboardX86.SOFTNUM101[binding]) || KeyboardX86.SOFTCODES[binding];
     }
 
     /**
@@ -51754,13 +51957,14 @@ class KeyboardX86 extends Component {
                 simCode = KeyboardX86.SIMCODE.SYS_REQ;
             }
             for (let sBinding in KeyboardX86.SOFTCODES) {
-                if (KeyboardX86.SOFTCODES[sBinding] == simCode || KeyboardX86.SOFTCODES[sBinding] == this.toUpperKey(simCode)) {
+                let softCode = this.getSoftCode(sBinding);
+                if (softCode == simCode || softCode == this.toUpperKey(simCode)) {
                     let id = sType + '-' + sBinding;
                     control = this.bindings[id];
                     if (control && fDown !== undefined) {
                         this.setSoftKeyState(control, fDown);
                     }
-                    break;
+                    if (control) break;
                 }
             }
         }
@@ -51880,15 +52084,17 @@ class KeyboardX86 extends Component {
      * resetDevice()
      *
      * @this {KeyboardX86}
+     * @param {boolean} [fDefer] (leave the self-test byte queued until the reset ACK has been read)
      */
-    resetDevice()
+    resetDevice(fDefer)
     {
         /**
          * TODO: There's more to reset, like LED indicators, default type rate, and emptying the scan code buffer.
          */
         this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard reset\n");
         this.abBuffer = [];
-        this.setResponse(KeyboardX86.CMDRES.BAT_OK);
+        if (fDefer) this.abBuffer.push(KeyboardX86.CMDRES.BAT_OK);
+        else this.setResponse(KeyboardX86.CMDRES.BAT_OK);
     }
 
     /**
@@ -51976,7 +52182,16 @@ class KeyboardX86 extends Component {
 
         case KeyboardX86.CMD.RESET:              // 0xFF
             b = KeyboardX86.CMDRES.ACK;
-            this.resetDevice();
+            this.resetDevice(!!(this.chipset && this.chipset.f8042Aux));
+            break;
+
+        case KeyboardX86.CMD.READ_ID:            // 0xF2
+            if (this.chipset && this.modelKeys === 101) {
+                // The PS/2 controller translates the second MF2 ID byte from 83h to 41h in set 1.
+                let translated = !!(this.chipset.b8042CmdData & ChipSet.C8042.DATA.CMD.PC_COMPAT);
+                this.abBuffer.unshift(0xab, translated? 0x41 : 0x83);
+                b = KeyboardX86.CMDRES.ACK;
+            }
             break;
 
         case KeyboardX86.CMD.SET_RATE:           // 0xF3
@@ -52017,9 +52232,10 @@ class KeyboardX86 extends Component {
      * @this {KeyboardX86}
      * @param {boolean} fData is true if the keyboard simulated data line should be enabled
      * @param {boolean} fClock is true if the keyboard's simulated clock line should be enabled
+     * @param {boolean} [fResetOnClock] is false when a PS/2 controller uses the clock line only to inhibit transmission
      * @returns {boolean} true if keyboard was re-enabled, false if not (or no change)
      */
-    setEnabled(fData, fClock)
+    setEnabled(fData, fClock, fResetOnClock = true)
     {
         let fReset = false;
         if (this.fClock !== fClock) {
@@ -52028,7 +52244,8 @@ class KeyboardX86 extends Component {
              * Toggling the clock line low and then high signals a "reset", which we acknowledge once the
              * data line is high as well.
              */
-            this.fClock = this.fResetOnEnable = fClock;
+            this.fClock = fClock;
+            this.fResetOnEnable = fClock && fResetOnClock;
         }
         if (this.fData !== fData) {
             if (!COMPILED) this.printf(MESSAGE.KBD + MESSAGE.PORT, "keyboard data line changing to %b\n", fData);
@@ -52246,6 +52463,7 @@ class KeyboardX86 extends Component {
         this.msInjectDelay = data[i] || this.msInjectDefault;
 
         this.bCmdPending = 0;       // when non-zero, a command is pending (eg, SET_LED or SET_RATE)
+        this.aPrintScreenBreak = null;
 
         /**
          * The current (assumed) physical (and simulated) modifier/lock key states, along with a set
@@ -52453,13 +52671,13 @@ class KeyboardX86 extends Component {
                 for (let i = 0; i < this.softCodeKeys.length; i++) {
                     let name = this.softCodeKeys[i];
                     if (this.sInjectBuffer.indexOf(name) == 1) {
-                        simCode = KeyboardX86.SOFTCODES[name];
+                        simCode = this.getSoftCode(name);
                         this.sInjectBuffer = this.sInjectBuffer.substr(name.length + 1);
                         break;
                     }
                     let shortName = (name.indexOf('num-') == 0? name.substr(4) : "");
                     if (shortName && this.sInjectBuffer.indexOf(shortName) == 1) {
-                        simCode = KeyboardX86.SOFTCODES[name];
+                        simCode = this.getSoftCode(this.modelKeys === 101 && KeyboardX86.SOFTCODES[shortName]? shortName : name);
                         this.sInjectBuffer = this.sInjectBuffer.substr(shortName.length + 1);
                         break;
                     }
@@ -52765,15 +52983,18 @@ class KeyboardX86 extends Component {
     }
 
     /**
-     * addActiveKey(simCode, fPress)
+     * addActiveKey(simCode, fPress, fUnshift)
      *
      * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} [fPress]
+     * @param {boolean} [fUnshift] (true if any SHIFT must be lifted while the key goes down; see needsUnshift())
      * @returns {boolean} true if added, false if not (eg, not recognized, already added, etc)
      */
-    addActiveKey(simCode, fPress)
+    addActiveKey(simCode, fPress, fUnshift)
     {
+        if (this.modelKeys !== 101 && (simCode === KeyboardX86.SIMCODE.PAUSE || simCode === KeyboardX86.SIMCODE.NUM_ENTER ||
+            simCode === KeyboardX86.SIMCODE.NUM_DIV || simCode === KeyboardX86.SIMCODE.NUM_MUL)) return false;
         let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode += Keys.KEYCODE.ONDOWN];
 
         if (!wCode) {
@@ -52829,7 +53050,10 @@ class KeyboardX86 extends Component {
         }
 
         key.fDown = true;
-        key.nRepeat = (fPress? -1: (KeyboardX86.KEYSTATES[simCode]? 0 : 1));
+        key.fUnshift = !!fUnshift;
+        let noRepeat = KeyboardX86.KEYSTATES[simCode] || (this.modelKeys === 101 &&
+            (simCode === KeyboardX86.SIMCODE.PAUSE || simCode === KeyboardX86.SIMCODE.PRTSC));
+        key.nRepeat = fPress? -1 : (noRepeat? 0 : 1);
 
         this.updateActiveKey(key);
         return true;
@@ -52960,7 +53184,7 @@ class KeyboardX86 extends Component {
             key.fDown = false;
         }
 
-        if (!this.simulateKey(key.simCode, key.fDown) || !key.nRepeat) {
+        if (!this.simulateKey(key.simCode, key.fDown, key.fUnshift) || !key.nRepeat) {
             /**
              * Why isn't there a simple return here? In order to set breakpoints on two different return conditions, of course!
              */
@@ -53046,6 +53270,7 @@ class KeyboardX86 extends Component {
          */
         if (!fFocus) {
             this.bitsState &= ~KeyboardX86.STATE.ALL_MODIFIERS;
+            this.nDeadKey = 0;
             this.clearActiveKeys();
         }
     }
@@ -53064,6 +53289,13 @@ class KeyboardX86 extends Component {
         let fPress = false;
         let fIgnore = false;
         let keyCode = event.keyCode;
+
+        if (this.modelKeys === 101 && event.location === Keys.LOCATION.NUMPAD) {
+            let digit = /^Numpad([0-9])$/.exec(event.code || "");
+            if (digit) keyCode = Keys.KEYCODE.NUM_0 + +digit[1];
+            else if (event.code === "NumpadDecimal") keyCode = Keys.KEYCODE.NUM_DEL;
+            else if (keyCode === Keys.KEYCODE.CR || event.code === "NumpadEnter") keyCode = KeyboardX86.SIMCODE.NUM_ENTER - Keys.KEYCODE.ONDOWN;
+        }
 
         /**
          * HACK for the Apple Magic Keyboard connected to an iPad: iPadOS inexplicably generates CTRL-ENTER (or CTRL-J)
@@ -53113,7 +53345,8 @@ class KeyboardX86 extends Component {
          * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
          * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
          */
-        if (keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+        let altGrChar = this.getAltGrChar(event);
+        if (!altGrChar && keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
             if (fDown) this.cmp.toggleDiagnostics();
             event.preventDefault();
             return false;
@@ -53131,6 +53364,27 @@ class KeyboardX86 extends Component {
         Component.processScript(this.idMachine);        // and any script, too
 
         /**
+         * AltGr characters must be processed on the "down" event, using the character the browser says the key produces,
+         * because the code below would treat them as ALT (or CTRL-ALT) combinations and suppress their "press" event.
+         */
+        if (fDown && altGrChar) {
+            this.printf(MESSAGE.EVENT + MESSAGE.KEY, "onKeyActive(%d): AltGr character %d\n", keyCode, altGrChar);
+            event.preventDefault();
+            this.nDeadKey = 0;
+            this.releaseAltGr();
+            this.addActiveKey(altGrChar, true, this.needsUnshift(altGrChar));
+            return false;
+        }
+
+        /**
+         * Dead keys, and the keys that complete them, must be left to the browser.
+         */
+        if (fDown && this.checkDeadKey(event, keyCode)) {
+            this.printf(MESSAGE.EVENT + MESSAGE.KEY, "onKeyActive(%d): dead key state %d\n", keyCode, this.nDeadKey);
+            return true;
+        }
+
+        /**
          * Although it would be nice to pay attention ONLY to these "up" and "down" events, and ignore "press"
          * events, iOS devices force us to process "press" events, because they don't give us shift-key events,
          * so we have to infer the shift state from the character code in the "press" event.
@@ -53146,7 +53400,8 @@ class KeyboardX86 extends Component {
 
         if (KeyboardX86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN]) {
 
-            simCode += Keys.KEYCODE.ONDOWN;
+            // Function and keypad keyCodes overlap lower-case ASCII but are physical keys.
+            simCode = (this.modelKeys === 101? keyCode : simCode) + Keys.KEYCODE.ONDOWN;
             if (event.location == Keys.LOCATION.RIGHT) {
                 simCode += Keys.KEYCODE.ONRIGHT;
             }
@@ -53316,7 +53571,7 @@ class KeyboardX86 extends Component {
                  * we fake an ALT activation first.
                  */
                 if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
-                    let simCodeAlt = KeyboardX86.SIMCODE.ALT;
+                    let simCodeAlt = this.modelKeys === 101 && !(this.bitsState & KeyboardX86.STATE.ALT)? KeyboardX86.SIMCODE.RALT : KeyboardX86.SIMCODE.ALT;
                     this.printf(MESSAGE.EVENT, "onKeyActive(%d): simulating ALT down\n", simCodeAlt);
                     this.addActiveKey(simCodeAlt);
                 }
@@ -53351,6 +53606,11 @@ class KeyboardX86 extends Component {
         this.cKeysPressed++;
         this.sInjectBuffer = "";        // actual key PRESS events should stop any injection currently in progress
 
+        if (this.nDeadKey && keyCode >= Keys.ASCII[' ']) {
+            this.typeDeadChars(String.fromCharCode(keyCode));
+            return false;
+        }
+
         if (this.fAllDown) {
             let simCode = this.checkActiveKey();
             if (simCode && this.isAlphaKey(simCode) && this.isAlphaKey(keyCode) && simCode != keyCode) {
@@ -53371,14 +53631,149 @@ class KeyboardX86 extends Component {
              * we fake an ALT activation first.
              */
             if (this.fDelayALT && (this.bitsState & KeyboardX86.STATE.ALTS)) {
-                let simCodeAlt = KeyboardX86.SIMCODE.ALT;
+                let simCodeAlt = this.modelKeys === 101 && !(this.bitsState & KeyboardX86.STATE.ALT)? KeyboardX86.SIMCODE.RALT : KeyboardX86.SIMCODE.ALT;
                 this.printf(MESSAGE.EVENT, "onKeyPress(%d): simulating ALT down\n", simCodeAlt);
                 this.addActiveKey(simCodeAlt);
             }
-            this.addActiveKey(keyCode, true);
+            this.addActiveKey(keyCode, true, this.needsUnshift(keyCode));
         }
 
         return fPass;
+    }
+
+    /**
+     * getAltGrChar(event)
+     *
+     * On many international keyboards, characters like '\', '@', '[' and '{' require AltGr, which Windows browsers
+     * deliver as CTRL and ALT "down" events, followed by a key event with the "AltGraph" modifier.  On macOS, where any
+     * Option key can be used, there's no such modifier, but Option combinations on a US keyboard never produce any of
+     * the characters we're looking for, so the character alone is sufficient.
+     *
+     * Genuine ALT and CTRL-ALT combinations don't qualify, nor do letters (which would interfere with ALT-letter
+     * combinations), nor the numeric keypad (which is used with ALT to enter character codes).
+     *
+     * @this {KeyboardX86}
+     * @param {Object} event (from a "down" or "up" event)
+     * @returns {number} ASCII code of the AltGr character, 0 if none
+     */
+    getAltGrChar(event)
+    {
+        let key = event.key;
+        if (!key || key.length != 1 || event.location == Keys.LOCATION.NUMPAD) return 0;
+        let charCode = key.charCodeAt(0);
+        if (charCode <= Keys.ASCII[' '] || charCode >= Keys.ASCII.DEL || this.isAlphaKey(charCode)) return 0;
+        let fAltGr = !!event.getModifierState && event.getModifierState("AltGraph");
+        if (!fAltGr && this.fMacOS) {
+            fAltGr = event.altKey && !event.ctrlKey && !event.metaKey;
+        }
+        return fAltGr? charCode : 0;
+    }
+
+    /**
+     * releaseAltGr()
+     *
+     * Releases any ALT and CTRL keys that the machine thinks are down, so that it will see only the AltGr character.
+     * There's no need to press them again afterward, and since they're no longer active, their "up" events are ignored.
+     *
+     * ALT is always released while CTRL is down (even if we have to press CTRL ourselves), because releasing ALT by itself
+     * would look like an ALT "tap", which activates the menu bar in Windows and many DOS applications.
+     *
+     * @this {KeyboardX86}
+     */
+    releaseAltGr()
+    {
+        if (this.bitsStateSim & KeyboardX86.STATE.ALTS) {
+            if (!(this.bitsStateSim & KeyboardX86.STATE.CTRLS)) this.addActiveKey(KeyboardX86.SIMCODE.CTRL);
+            this.removeActiveKey(KeyboardX86.SIMCODE.ALT);
+            this.removeActiveKey(KeyboardX86.SIMCODE.RALT);
+        }
+        this.removeActiveKey(KeyboardX86.SIMCODE.CTRL);
+        this.removeActiveKey(KeyboardX86.SIMCODE.RCTRL);
+    }
+
+    /**
+     * checkDeadKey(event, keyCode)
+     *
+     * On many international keyboards, characters like '^', '~' and '`' are "dead": pressing one produces nothing until
+     * another key is pressed.  The browser identifies the first key only as "Dead", so we have to let it process both keys
+     * and wait for the result, which arrives as either "press" or "composition" events; see typeDeadChars().
+     *
+     * Dead keys typed with a genuine ALT don't qualify, because on macOS, that includes Option-E, Option-N, etc, on a US
+     * keyboard, which must continue to work as ALT-E, ALT-N, etc.
+     *
+     * @this {KeyboardX86}
+     * @param {Object} event (from a "down" event)
+     * @param {number} keyCode
+     * @returns {boolean} true if the browser must process the key, false if we should process it normally
+     */
+    checkDeadKey(event, keyCode)
+    {
+        if (event.key == "AltGraph" || KeyboardX86.KEYSTATES[keyCode + Keys.KEYCODE.ONDOWN]) return false;
+        let fAltGr = !!event.getModifierState && event.getModifierState("AltGraph");
+        let fModified = !fAltGr && !!(this.bitsState & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.ALTS | KeyboardX86.STATE.CMDS));
+        if (event.key == "Dead" && !fModified) {
+            if (fAltGr) this.releaseAltGr();
+            this.nDeadKey = 1;
+            return true;
+        }
+        /**
+         * Any printable key can complete a dead key, including SPACE (which normally we would process immediately);
+         * anything else (eg, ESC or an arrow key) cancels it.
+         */
+        if (this.nDeadKey == 1 && !fModified &&
+            (keyCode == Keys.KEYCODE.SPACE || keyCode != Keys.KEYCODE.CR && !KeyboardX86.SIMCODES[keyCode + Keys.KEYCODE.ONDOWN])) {
+            this.nDeadKey = 2;
+            return true;
+        }
+        this.nDeadKey = 0;
+        return false;
+    }
+
+    /**
+     * typeDeadChars(sChars)
+     *
+     * Types the character(s) produced by a dead key sequence.  Accented letters don't exist on a US keyboard, so we type
+     * both the accent and the letter (eg, '^' and 'a'), just as if the accent key had not been dead.
+     *
+     * Each key is released immediately, so that if we had to fake a SHIFT for one, it won't affect the next.
+     *
+     * @this {KeyboardX86}
+     * @param {string} sChars
+     */
+    typeDeadChars(sChars)
+    {
+        for (let ch of sChars) {
+            let s = ch.normalize("NFD");
+            let sKeys = (KeyboardX86.DEADCHARS[s.charAt(1)] || "") + (KeyboardX86.DEADCHARS[s.charAt(0)] || s.charAt(0));
+            for (let i = 0; i < sKeys.length; i++) {
+                let charCode = sKeys.charCodeAt(i);
+                if (charCode >= Keys.ASCII.DEL) continue;
+                let simCode = charCode == Keys.ASCII[' ']? KeyboardX86.SIMCODE.SPACE : charCode;
+                if (this.addActiveKey(simCode, true, this.needsUnshift(charCode))) this.removeActiveKey(simCode);
+            }
+        }
+    }
+
+    /**
+     * needsUnshift(charCode)
+     *
+     * On many international keyboards, some characters that are unshifted on a US keyboard require SHIFT (eg, SHIFT-7
+     * is '/' on German and Nordic keyboards).  The machine has already seen that SHIFT go down, so if we simply press
+     * the corresponding US key, it will see the wrong character (eg, '?' instead of '/').
+     *
+     * This never happens with a US keyboard, where SHIFT always produces a character that requires SHIFT.  Letters are
+     * excluded, because their case also depends on CAPS-LOCK, and we check bitsState (the physical keys) as well as
+     * bitsStateSim, so that a SHIFT that came from the soft keyboard still applies to the next key.
+     *
+     * @this {KeyboardX86}
+     * @param {number} charCode (from a "press" event)
+     * @returns {boolean} true if SHIFT is down but the character's US key must be unshifted
+     */
+    needsUnshift(charCode)
+    {
+        return charCode > Keys.ASCII[' '] && charCode < Keys.ASCII.DEL && !this.isAlphaKey(charCode) &&
+            !!(this.bitsState & KeyboardX86.STATE.SHIFTS) && !!(this.bitsStateSim & KeyboardX86.STATE.SHIFTS) &&
+            KeyboardX86.SIMCODES[charCode] <= 0xff;
     }
 
     /**
@@ -53477,18 +53872,60 @@ class KeyboardX86 extends Component {
     }
 
     /**
-     * simulateKey(simCode, fDown)
+     * Returns the translated set 1 byte sequence for enhanced keys that have a prefix or special make/break codes.
+     * @param {number} simCode
+     * @param {boolean} fDown
+     * @returns {Array.<number>|null}
+     */
+    getEnhancedScanCodes(simCode, fDown)
+    {
+        if (simCode === KeyboardX86.SIMCODE.PAUSE) {
+            if (!fDown) return [];
+            return this.bitsStateSim & KeyboardX86.STATE.CTRLS? [0xe0, 0x46, 0xe0, 0xc6] : [0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5];
+        }
+        if (simCode === KeyboardX86.SIMCODE.PRTSC) {
+            if (!fDown) {
+                let codes = this.aPrintScreenBreak || [];
+                this.aPrintScreenBreak = null;
+                return codes;
+            }
+            if (this.bitsStateSim & KeyboardX86.STATE.ALTS) {
+                this.aPrintScreenBreak = [0xd4];
+                return [0x54];
+            }
+            if (this.bitsStateSim & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.SHIFTS)) {
+                this.aPrintScreenBreak = [0xe0, 0xb7];
+                return [0xe0, 0x37];
+            }
+            this.aPrintScreenBreak = [0xe0, 0xb7, 0xe0, 0xaa];
+            return [0xe0, 0x2a, 0xe0, 0x37];
+        }
+        let scan = KeyboardX86.EXTENDED101[simCode];
+        return scan===undefined? null : [0xe0, scan | (fDown? 0 : KeyboardX86.SCANCODE.BREAK)];
+    }
+
+    /**
+     * simulateKey(simCode, fDown, fUnshift)
      *
      * @this {KeyboardX86}
      * @param {number} simCode
      * @param {boolean} fDown
+     * @param {boolean} [fUnshift] (true if any SHIFT must be lifted while the key goes down; see needsUnshift())
      * @returns {boolean} true if successfully simulated, false if unrecognized/unsupported key
      */
-    simulateKey(simCode, fDown)
+    simulateKey(simCode, fDown, fUnshift)
     {
         let fSimulated = false;
 
         this.updateShiftState(simCode, true, fDown);
+
+        if (this.modelKeys === 101) {
+            let codes = this.getEnhancedScanCodes(simCode, fDown);
+            if (codes) {
+                for (let code of codes) this.addScanCode(code);
+                return true;
+            }
+        }
 
         let wCode = KeyboardX86.SIMCODES[simCode] || KeyboardX86.SIMCODES[simCode + Keys.KEYCODE.ONDOWN];
 
@@ -53566,6 +54003,25 @@ class KeyboardX86 extends Component {
                     } else {
                         abScanCodes.push(bScan | KeyboardX86.SCANCODE.BREAK);
                     }
+                }
+            }
+
+            /**
+             * Surround the key's "make" code with "break" and "make" codes for any SHIFT keys that are down.  Doing it all
+             * at once means there's no lifted SHIFT to keep track of if other keys go up or down before this one goes up.
+             *
+             * The browser can repeat a key faster than we can transmit all those codes, so if the buffer is filling up, we
+             * drop the entire key, because dropping only some of the codes could leave the machine with the wrong SHIFT state.
+             */
+            if (fDown && fUnshift) {
+                if (this.abBuffer && this.abBuffer.length > KeyboardX86.LIMIT.MAX_SCANCODES - 8) return true;
+                if (this.bitsStateSim & KeyboardX86.STATE.SHIFT) {
+                    abScanCodes.unshift(KeyboardX86.SCANCODE.SHIFT | KeyboardX86.SCANCODE.BREAK);
+                    abScanCodes.push(KeyboardX86.SCANCODE.SHIFT);
+                }
+                if (this.bitsStateSim & KeyboardX86.STATE.RSHIFT) {
+                    abScanCodes.unshift(KeyboardX86.SCANCODE.RSHIFT | KeyboardX86.SCANCODE.BREAK);
+                    abScanCodes.push(KeyboardX86.SCANCODE.RSHIFT);
                 }
             }
 
@@ -69700,6 +70156,632 @@ class E100 extends Component {
 WebLib.onInit(E100.init);
 
 /**
+ * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/rtl8139.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * The RTL8139 component emulates a D-Link DFE-530TX+ adapter: a Realtek RTL8139 Ethernet controller with D-Link's
+ * PCI IDs (vendor 1186h, device 1300h) in a slot of the machine's PCI bus (see PCI), whose link is always up at
+ * 100Mb.  The RTL8139 is a bus master: it reads each frame that the PC sends from one of 4 transmit buffers, and
+ * stores the frames it receives, one after another, in a ring buffer (with physical addresses).  Its registers are
+ * 256 bytes of I/O ports (BAR 0, at port D000h unless the PC moves it), which can be read and written a byte, a
+ * word, or a dword at a time:
+ *
+ *      00h-05h     IDR (the Ethernet address)
+ *      08h-0Fh     MAR (the multicast filter)
+ *      10h-1Fh     TSD0-TSD3 (transmit status; a write sends a frame)
+ *      20h-2Fh     TSAD0-TSAD3 (transmit addresses)
+ *      30h-33h     RBSTART (receive buffer address)
+ *      37h         CR (reset, receiver enable, transmitter enable, and receive buffer empty)
+ *      38h-39h     CAPR (the PC's position in the receive buffer, less 16)
+ *      3Ah-3Bh     CBR (the RTL8139's position)
+ *      3Ch-3Dh     IMR (interrupt mask)
+ *      3Eh-3Fh     ISR (interrupt status; writing 1s clears them)
+ *      40h-43h     TCR (transmit configuration)
+ *      44h-47h     RCR (receive configuration)
+ *      4Ch-4Fh     MPC (missed frame count; any write clears it)
+ *      50h-5Bh     9346CR, CONFIG0, CONFIG1, MSR, and so on (stored, but otherwise without effect)
+ *      62h-6Dh     the PHY's basic mode registers (read-only)
+ *
+ * A frame is sent as soon as its TSD is written, so there are never any collisions or errors; there's no loopback,
+ * no early receive, no timer, and no access to the serial EEPROM (the IDR and PCI registers have its contents).  The
+ * connection is bound with the same exports as NE2000's ('bind', 'receiveFrame', and 'getMAC').
+ *
+ * @class RTL8139
+ * @unrestricted (allows the class to define properties, both dot and named, outside of the constructor)
+ */
+class RTL8139 extends Component {
+
+    static PORT_DEFAULT = 0xD000;
+    static IRQ_DEFAULT  = 10;
+    static MAC_DEFAULT  = [0x00, 0x50, 0xBA, 0x50, 0x43, 0x4A];     // a D-Link-style address ending in "PCJ"
+    static REG_SIZE     = 256;
+    static FRAME_MIN    = 60;
+    static FRAME_MAX    = 1514;
+
+    static REG = {
+        MAR:        0x08,
+        TSD:        0x10,
+        TSAD:       0x20,
+        RBSTART:    0x30,
+        CR:         0x37,
+        CAPR:       0x38,
+        CBR:        0x3A,
+        IMR:        0x3C,
+        ISR:        0x3E,
+        TCR:        0x40,
+        RCR:        0x44,
+        MPC:        0x4C,
+        CR9346:     0x50,
+        PHY:        0x62,
+        PHY_END:    0x6E
+    };
+
+    static CR = {
+        BUFE:       0x01,
+        TE:         0x04,
+        RE:         0x08,
+        RST:        0x10
+    };
+
+    static INT = {              // ISR and IMR bits
+        ROK:        0x0001,
+        TOK:        0x0004,
+        RXOVW:      0x0010
+    };
+
+    static TSD = {
+        SIZE:       0x00001FFF,
+        OWN:        0x00002000,
+        TOK:        0x00008000
+    };
+
+    static RCR = {
+        AAP:        0x01,       // accept every frame
+        APM:        0x02,       // accept frames for our address
+        AM:         0x04,       // accept multicasts (in the filter)
+        AB:         0x08,       // accept broadcasts
+        WRAP:       0x80        // a frame continues past the buffer's end
+    };
+
+    /**
+     * RTL8139(parms)
+     *
+     * The RTL8139 component has the following component-specific (parms) properties:
+     *
+     *      port: base I/O port (default 0xD000), as a PCI BIOS might have assigned it
+     *      irq: interrupt line (default 10)
+     *      mac: Ethernet address (eg, "00:50:BA:50:43:4A", which is the default)
+     *
+     * @this {RTL8139}
+     * @param {Object} parms
+     */
+    constructor(parms)
+    {
+        super("RTL8139", parms, MESSAGE.SERIAL);
+        this.portBase = +parms['port'] || RTL8139.PORT_DEFAULT;
+        this.nIRQ = +parms['irq'] || RTL8139.IRQ_DEFAULT;
+        this.abMAC = RTL8139.MAC_DEFAULT.slice();
+        let mac = parms['mac'];
+        if (mac) {
+            let bytes = mac.split(/[:-]/).map((s) => parseInt(s, 16));
+            if (bytes.length == 6 && bytes.every((b) => b >= 0 && b <= 255)) this.abMAC = bytes;
+        }
+        this.connection = this.sendFrame = null;
+        this.fIRQ = false;
+        this.pciDev = null;
+        this.aPortBases = [];
+        this['exports'] = {
+            'bind': this.bindConnection,
+            'receiveFrame': this.receiveFrame,
+            'getMAC': this.getMAC
+        };
+    }
+
+    /**
+     * initBus(cmp, bus, cpu, dbg)
+     *
+     * @this {RTL8139}
+     * @param {Computer} cmp
+     * @param {BusX86} bus
+     * @param {CPUX86} cpu
+     * @param {DebuggerX86} dbg
+     */
+    initBus(cmp, bus, cpu, dbg)
+    {
+        this.cmp = cmp;
+        this.bus = bus;
+        this.cpu = cpu;
+        this.dbg = dbg;
+        this.chipset = cmp.getMachineComponent("ChipSet");
+        let pci = cmp.getMachineComponent("PCI");
+        if (pci) {
+            this.pciDev = pci.addDevice({
+                'vendor': 0x1186, 'device': 0x1300, 'revision': 0x10, 'class': 0x020000, 'irq': this.nIRQ,
+                'bars': [{'size': RTL8139.REG_SIZE, 'io': true, 'base': this.portBase}, {'size': 0x100}],
+                'changed': (reg) => this.pciChanged(reg)
+            });
+        }
+        if (!this.pciDev) {
+            this.printf(MESSAGE.NONE, "RTL8139 has no PCI slot\n");
+            return;
+        }
+        this.addPorts(this.portBase);
+        this.printf(MESSAGE.NONE, "RTL8139 at port %#06x, IRQ %d, address %s\n", this.portBase, this.nIRQ, this.getMAC().map((b) => ("0" + b.toString(16).toUpperCase()).slice(-2)).join(":"));
+        this.setReady();
+    }
+
+    /**
+     * addPorts(base)
+     *
+     * Adds the adapter's ports at a base, unless they're already there (from an earlier BAR setting); the handlers
+     * ignore any port that isn't in the current BAR's range.
+     *
+     * @this {RTL8139}
+     * @param {number} base
+     */
+    addPorts(base)
+    {
+        if (this.aPortBases.indexOf(base) >= 0) return;
+        let aIn = {}, aOut = {};
+        for (let port = 0; port < RTL8139.REG_SIZE; port++) {
+            aIn[port] = RTL8139.prototype.inReg;
+            aOut[port] = RTL8139.prototype.outReg;
+        }
+        this.bus.addPortInputTable(this, aIn, base);
+        this.bus.addPortOutputTable(this, aOut, base);
+        this.aPortBases.push(base);
+    }
+
+    /**
+     * pciChanged(reg)
+     *
+     * Called by PCI after the PC changes a configuration register: when BAR 0 changes, the adapter's ports move.
+     *
+     * @this {RTL8139}
+     * @param {number} reg
+     */
+    pciChanged(reg)
+    {
+        if (reg >= 0x10 && reg < 0x14) {
+            let base = this.getIOBase();
+            if (base) this.addPorts(base);
+        }
+    }
+
+    /**
+     * getIOBase()
+     *
+     * @this {RTL8139}
+     * @returns {number} (0 if the adapter's ports aren't decoded)
+     */
+    getIOBase()
+    {
+        let config = this.pciDev['config'];
+        if (!(config[0x04] & PCI.CMD.IO)) return 0;
+        return PCI.getLong(config, 0x10) & 0xFFFC;
+    }
+
+    /**
+     * bindConnection(connection, sendFrame)
+     *
+     * Binds the "network": sendFrame(frame) is called (with this set to connection) for every frame (an Array of
+     * bytes, without CRC) that the PC transmits.
+     *
+     * @this {RTL8139}
+     * @param {Object} connection
+     * @param {function(Array.<number>)} sendFrame
+     * @returns {boolean}
+     */
+    bindConnection(connection, sendFrame)
+    {
+        if (this.connection) return false;
+        this.connection = connection;
+        this.sendFrame = sendFrame;
+        return true;
+    }
+
+    /**
+     * getMAC()
+     *
+     * @this {RTL8139}
+     * @returns {Array.<number>}
+     */
+    getMAC()
+    {
+        return this.abMAC.slice();
+    }
+
+    /**
+     * powerUp(data, fRepower)
+     *
+     * @this {RTL8139}
+     * @param {Object|null} data
+     * @param {boolean} [fRepower]
+     * @returns {boolean} true if successful, false if failure
+     */
+    powerUp(data, fRepower)
+    {
+        if (!fRepower && this.pciDev) {
+            if (!data || !this.restore) {
+                this.reset();
+            } else {
+                if (!this.restore(data)) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * powerDown(fSave, fShutdown)
+     *
+     * @this {RTL8139}
+     * @param {boolean} [fSave]
+     * @param {boolean} [fShutdown]
+     * @returns {Object|boolean} component state if fSave; otherwise, true if successful, false if failure
+     */
+    powerDown(fSave, fShutdown)
+    {
+        return fSave && this.pciDev? this.save() : true;
+    }
+
+    /**
+     * reset()
+     *
+     * @this {RTL8139}
+     */
+    reset()
+    {
+        this.pciDev['config'] = this.pciDev['initial'].slice();
+        this.initState();
+    }
+
+    /**
+     * save()
+     *
+     * @this {RTL8139}
+     * @returns {Object}
+     */
+    save()
+    {
+        let state = new State(this);
+        state.set(0, [this.abRegs, this.offRx, this.cMissed, this.pciDev['config'].slice()]);
+        return state.data();
+    }
+
+    /**
+     * restore(data)
+     *
+     * @this {RTL8139}
+     * @param {Object} data
+     * @returns {boolean} true if successful, false if failure
+     */
+    restore(data)
+    {
+        return this.initState(data[0]);
+    }
+
+    /**
+     * initState(data)
+     *
+     * Without data, this is the state after a reset: the address, every transmit buffer free, an empty receive buffer
+     * (CAPR is 16 less than the position, so it's FFF0h), and the PHY's registers for a 100Mb link.
+     *
+     * @this {RTL8139}
+     * @param {Array} [data]
+     * @returns {boolean}
+     */
+    initState(data)
+    {
+        if (data) {
+            this.abRegs = data[0];
+            this.offRx = data[1];
+            this.cMissed = data[2];
+            this.pciDev['config'] = data[3];
+            let base = this.getIOBase();
+            if (base) this.addPorts(base);
+        } else {
+            this.abRegs = new Array(RTL8139.REG_SIZE).fill(0);
+            this.offRx = this.cMissed = 0;
+            for (let i = 0; i < 6; i++) this.abRegs[i] = this.abMAC[i];
+            for (let i = 0; i < 4; i++) this.setReg(RTL8139.REG.TSD + i * 4, 4, RTL8139.TSD.OWN);
+            this.setReg(RTL8139.REG.CAPR, 2, 0xFFF0);
+            this.setReg(RTL8139.REG.TCR, 4, 0x74000000);        // (hardware version: an RTL8139C)
+            let awPHY = [0x3100, 0x782D, 0x01E1, 0x45E1, 0x0001, 0x0000];
+            for (let i = 0; i < awPHY.length; i++) this.setReg(RTL8139.REG.PHY + i * 2, 2, awPHY[i]);
+        }
+        this.updateIRQ();
+        return true;
+    }
+
+    /**
+     * getReg(off, size)
+     *
+     * @this {RTL8139}
+     * @param {number} off
+     * @param {number} size (in bytes)
+     * @returns {number}
+     */
+    getReg(off, size)
+    {
+        let n = 0;
+        for (let i = size - 1; i >= 0; i--) n = n * 256 + this.abRegs[off + i];
+        return n;
+    }
+
+    /**
+     * setReg(off, size, n)
+     *
+     * @this {RTL8139}
+     * @param {number} off
+     * @param {number} size (in bytes)
+     * @param {number} n
+     */
+    setReg(off, size, n)
+    {
+        for (let i = 0; i < size; i++) this.abRegs[off + i] = (n >>> (i << 3)) & 0xff;
+    }
+
+    /**
+     * inReg(port, addrFrom)
+     *
+     * @this {RTL8139}
+     * @param {number} port
+     * @param {number} [addrFrom]
+     * @returns {number}
+     */
+    inReg(port, addrFrom)
+    {
+        let base = this.getIOBase(), off = port - base;
+        if (!base || off < 0 || off >= RTL8139.REG_SIZE) return 0xff;
+        switch(off) {
+        case RTL8139.REG.CR:
+            return this.abRegs[off] | (this.getUsed()? 0 : RTL8139.CR.BUFE);
+        case RTL8139.REG.CBR:
+        case RTL8139.REG.CBR + 1:
+            return (this.offRx >> ((off - RTL8139.REG.CBR) << 3)) & 0xff;
+        case RTL8139.REG.MPC:
+        case RTL8139.REG.MPC + 1:
+        case RTL8139.REG.MPC + 2:
+            return (this.cMissed >> ((off - RTL8139.REG.MPC) << 3)) & 0xff;
+        default:
+            return this.abRegs[off];
+        }
+    }
+
+    /**
+     * outReg(port, bOut, addrFrom)
+     *
+     * A word or dword write arrives as byte writes, lowest first, so a register that does something when it's
+     * written (a TSD) acts on its last byte.
+     *
+     * @this {RTL8139}
+     * @param {number} port
+     * @param {number} bOut
+     * @param {number} [addrFrom]
+     */
+    outReg(port, bOut, addrFrom)
+    {
+        const REG = RTL8139.REG;
+        let base = this.getIOBase(), off = port - base;
+        if (!base || off < 0 || off >= RTL8139.REG_SIZE) return;
+        if (off == REG.CR) {
+            if (bOut & RTL8139.CR.RST) {
+                this.initState();
+                return;
+            }
+            let bPrev = this.abRegs[off];
+            this.abRegs[off] = bOut & (RTL8139.CR.TE | RTL8139.CR.RE);
+            if ((bOut & ~bPrev) & RTL8139.CR.RE) {              // enabling the receiver empties its buffer
+                this.offRx = 0;
+                this.setReg(REG.CAPR, 2, 0xFFF0);
+            }
+        } else if (off == REG.ISR || off == REG.ISR + 1) {
+            this.abRegs[off] &= ~bOut;
+            this.updateIRQ();
+        } else if (off == REG.IMR || off == REG.IMR + 1) {
+            this.abRegs[off] = bOut;
+            this.updateIRQ();
+        } else if (off >= REG.MPC && off < REG.MPC + 4) {
+            this.cMissed = 0;
+        } else if (off == REG.CBR || off == REG.CBR + 1 || off >= REG.PHY && off < REG.PHY_END) {
+            return;                                             // read-only
+        } else if (off >= REG.TCR && off < REG.RCR + 4 && !(this.abRegs[REG.CR] & (off < REG.RCR? RTL8139.CR.TE : RTL8139.CR.RE))) {
+            return;                                             // TCR and RCR can be changed only when enabled
+        } else if (off < 6 && (this.abRegs[REG.CR9346] & 0xC0) != 0xC0) {
+            return;                                             // the address is write-protected
+        } else {
+            this.abRegs[off] = bOut;
+            if (off >= REG.TSD && off < REG.TSAD && (off & 3) == 3) this.transmit((off - REG.TSD) >> 2);
+        }
+    }
+
+    /**
+     * transmit(i)
+     *
+     * Sends the frame in transmit buffer i, whose TSD was just written with its size (and the OWN bit clear).
+     *
+     * @this {RTL8139}
+     * @param {number} i
+     */
+    transmit(i)
+    {
+        const REG = RTL8139.REG;
+        let tsd = this.getReg(REG.TSD + i * 4, 4);
+        if ((tsd & RTL8139.TSD.OWN) || !(this.abRegs[REG.CR] & RTL8139.CR.TE) || !this.isMaster()) return;
+        let addr = this.getReg(REG.TSAD + i * 4, 4);
+        let count = Math.min(tsd & RTL8139.TSD.SIZE, RTL8139.FRAME_MAX);
+        let frame = [];
+        for (let j = 0; j < count; j++) frame.push(this.bus.getByte(addr + j));
+        this.setReg(REG.TSD + i * 4, 4, (tsd | RTL8139.TSD.OWN | RTL8139.TSD.TOK) >>> 0);
+        this.setISR(RTL8139.INT.TOK);
+        if (count < RTL8139.FRAME_MIN) {
+            this.printf(MESSAGE.SERIAL, "RTL8139 sent a short frame (%d bytes)\n", count);
+        }
+        if (this.sendFrame) this.sendFrame.call(this.connection, frame);
+    }
+
+    /**
+     * getSize()
+     *
+     * @this {RTL8139}
+     * @returns {number} size of the receive buffer (8K, 16K, 32K, or 64K), from RCR
+     */
+    getSize()
+    {
+        return 8192 << ((this.abRegs[RTL8139.REG.RCR + 1] >> 3) & 3);
+    }
+
+    /**
+     * getUsed()
+     *
+     * @this {RTL8139}
+     * @returns {number} bytes of the receive buffer that the PC hasn't read yet
+     */
+    getUsed()
+    {
+        let size = this.getSize();
+        return (this.offRx - (this.getReg(RTL8139.REG.CAPR, 2) + 16) + 0x20000) & (size - 1);
+    }
+
+    /**
+     * receiveFrame(frame)
+     *
+     * Stores a frame from the network in the receive buffer (padding it to the minimum length), after its status and
+     * its length (including a CRC, which is always zero), unless the receiver is disabled, the frame isn't for us, or
+     * there isn't room for it (in which case it's counted as missed).
+     *
+     * @this {RTL8139}
+     * @param {Array.<number>|Uint8Array} frame
+     * @returns {boolean} true if stored, false if not
+     */
+    receiveFrame(frame)
+    {
+        const REG = RTL8139.REG, RCR = RTL8139.RCR;
+        if (!this.pciDev || frame.length < 6 || frame.length > RTL8139.FRAME_MAX) return false;
+        if (!(this.abRegs[REG.CR] & RTL8139.CR.RE)) return false;
+        let rcr = this.abRegs[REG.RCR], status;
+        if (frame[0] == 0xff && frame[1] == 0xff && frame[2] == 0xff && frame[3] == 0xff && frame[4] == 0xff && frame[5] == 0xff) {
+            if (!(rcr & (RCR.AB | RCR.AAP))) return false;
+            status = 0x2001;                                    // a good broadcast
+        } else if (frame[0] & 0x01) {
+            if (!(rcr & RCR.AAP) && !((rcr & RCR.AM) && this.inFilter(frame))) return false;
+            status = 0x8001;                                    // a good multicast
+        } else {
+            let fMatch = true;
+            for (let i = 0; i < 6; i++) {
+                if (frame[i] != this.abRegs[i]) fMatch = false;
+            }
+            if (!(rcr & RCR.AAP) && !(fMatch && (rcr & RCR.APM))) return false;
+            status = fMatch? 0x4001 : 0x0001;                   // a good frame (for our address)
+        }
+        let size = this.getSize();
+        let count = Math.max(frame.length, RTL8139.FRAME_MIN) + 4;
+        let total = (count + 4 + 3) & ~3;
+        if (!this.isMaster() || this.getUsed() + total >= size) {
+            this.cMissed = (this.cMissed + 1) & 0xffffff;
+            this.setISR(RTL8139.INT.RXOVW);
+            return false;
+        }
+        let addr = this.getReg(REG.RBSTART, 4);
+        let off = this.offRx, fWrap = !!(rcr & RCR.WRAP) && size < 65536;
+        let ab = [status & 0xff, status >> 8, count & 0xff, count >> 8];
+        for (let i = 0; i < total; i++) {
+            let b = i < 4? ab[i] : (i - 4 < frame.length? frame[i - 4] : 0);
+            this.bus.setByte(addr + (fWrap? off + i : (off + i) & (size - 1)), b);
+        }
+        this.offRx = (off + total) & (size - 1);
+        this.setISR(RTL8139.INT.ROK);
+        return true;
+    }
+
+    /**
+     * inFilter(frame)
+     *
+     * @this {RTL8139}
+     * @param {Array.<number>|Uint8Array} frame
+     * @returns {boolean} true if the multicast filter has the frame's address (the top 6 bits of its CRC)
+     */
+    inFilter(frame)
+    {
+        let crc = -1;
+        for (let i = 0; i < 6; i++) {
+            for (let b = frame[i], j = 0; j < 8; j++, b >>= 1) {
+                crc = (crc << 1) ^ (((crc >>> 31) ^ (b & 1))? 0x04C11DB7 : 0);
+            }
+        }
+        let bit = crc >>> 26;
+        return !!(this.abRegs[RTL8139.REG.MAR + (bit >> 3)] & (1 << (bit & 7)));
+    }
+
+    /**
+     * isMaster()
+     *
+     * @this {RTL8139}
+     * @returns {boolean} true if the PC has enabled bus mastering (without it, the RTL8139 can't reach memory)
+     */
+    isMaster()
+    {
+        return !!(this.pciDev['config'][0x04] & PCI.CMD.MASTER);
+    }
+
+    /**
+     * setISR(bits)
+     *
+     * @this {RTL8139}
+     * @param {number} bits
+     */
+    setISR(bits)
+    {
+        this.setReg(RTL8139.REG.ISR, 2, this.getReg(RTL8139.REG.ISR, 2) | bits);
+        this.updateIRQ();
+    }
+
+    /**
+     * updateIRQ()
+     *
+     * The RTL8139 requests an interrupt while any ISR bit that IMR doesn't mask is set.  Like NE2000, it changes the
+     * IRQ line only when its own request changes.
+     *
+     * @this {RTL8139}
+     */
+    updateIRQ()
+    {
+        let fIRQ = !!(this.getReg(RTL8139.REG.ISR, 2) & this.getReg(RTL8139.REG.IMR, 2));
+        if (!this.chipset || fIRQ == this.fIRQ) return;
+        this.fIRQ = fIRQ;
+        if (fIRQ) {
+            this.chipset.setIRR(this.nIRQ);
+        } else {
+            this.chipset.clearIRR(this.nIRQ);
+        }
+    }
+
+    /**
+     * RTL8139.init()
+     *
+     * This function operates on every HTML element of class "rtl8139", extracting the JSON-encoded parameters
+     * for the RTL8139 constructor from the element's "data-value" attribute, invoking the constructor to create
+     * an RTL8139 component, and then binding any associated HTML controls to the new component.
+     */
+    static init()
+    {
+        let aeNIC = Component.getElementsByClass(APPCLASS, "rtl8139");
+        for (let iNIC = 0; iNIC < aeNIC.length; iNIC++) {
+            let eNIC = aeNIC[iNIC];
+            let parms = Component.getComponentParms(eNIC);
+            let nic = new RTL8139(parms);
+            Component.bindComponentControls(nic, eNIC, APPCLASS);
+        }
+    }
+}
+
+/**
+ * Initialize every RTL8139 module on the page.
+ */
+WebLib.onInit(RTL8139.init);
+
+/**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/testctl.js (C) 2012-2026 Jeff Parsons
  */
 
@@ -70479,6 +71561,7 @@ class Mouse extends Component {
     static INTERFACE = {
         BUS:    "bus",
         INPORT: "inport",
+        PS2:    "ps2",
         SERIAL: "serial"
     };
 
@@ -70670,7 +71753,7 @@ class Mouse extends Component {
      *
      *      serial: the ID of a corresponding serial component (used in lieu of type="serial" and binding="ID")
      *
-     *      type: one of "bus", "inport", or "serial"; the default is "serial" if serial or binding properties are set
+     *      type: one of "bus", "inport", "ps2", or "serial"; the default is "serial" if serial or binding properties are set
      *
      * The first version of this component supported ONLY emulation of the original Microsoft serial mouse,
      * so a valid SerialPort component ID using the 'serial' property was required.  Now, using the 'type' property,
@@ -70746,6 +71829,17 @@ class Mouse extends Component {
         if (this.sType == Mouse.INTERFACE.BUS) {
             bus.addPortInputTable(this, Mouse.aBusInput, Mouse.BUS.DATA.PORT);
             bus.addPortOutputTable(this, Mouse.aBusOutput, Mouse.BUS.DATA.PORT);
+        } else if (this.sType == Mouse.INTERFACE.PS2) {
+            let chipset = cmp.getMachineComponent("ChipSet");
+            if (chipset && chipset.bindPS2Mouse(this)) {
+                this.chipset = chipset;
+                for (let video of this.aVideo) {
+                    let screen = video.getScreen(this);
+                    if (screen) this.aScreens.push(screen);
+                }
+            } else {
+                Component.warning(this.id + ": PS/2 auxiliary port unavailable");
+            }
         }
         this.setReady();
     }
@@ -70872,6 +71966,10 @@ class Mouse extends Component {
     {
         let state = new State(this);
         state.set(0, this.saveState());
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            state.set(1, [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last]);
+        }
         return state.data();
     }
 
@@ -70886,7 +71984,12 @@ class Mouse extends Component {
      */
     restore(data)
     {
-        return this.initState(data[0]);
+        this.initState(data[0]);
+        if (this.sType == Mouse.INTERFACE.PS2 && data[1]) {
+            [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last] = data[1];
+        }
+        return true;
     }
 
     /**
@@ -70898,6 +72001,7 @@ class Mouse extends Component {
      */
     initState(data)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) this.resetPS2();
         let i = 0;
         if (data === undefined) data = [false, -1, -1, 0, 0, false, false, 0];
         this.setActive(data[i++]);
@@ -71169,8 +72273,9 @@ class Mouse extends Component {
              * non-zero value (thanks to Math.sign() again).  This ensures that the tiniest movement of the physical
              * mouse always results in at least the tiniest movement of the virtual mouse.
              */
-            let xScaled = (Math.round(Math.abs(xDelta) * this.scale) * Math.sign(xDelta)) || Math.sign(xDelta);
-            let yScaled = (Math.round(Math.abs(yDelta) * this.scale) * Math.sign(yDelta)) || Math.sign(yDelta);
+            let scale = this.sType == Mouse.INTERFACE.PS2? this.scale * (1 << this.bPS2Resolution) / 4 : this.scale;
+            let xScaled = (Math.round(Math.abs(xDelta) * scale) * Math.sign(xDelta)) || Math.sign(xDelta);
+            let yScaled = (Math.round(Math.abs(yDelta) * scale) * Math.sign(yDelta)) || Math.sign(yDelta);
             if (xScaled || yScaled) {
                 this.printf(MESSAGE.MOUSE, "moveMouse(%s,%s)\n", xScaled, yScaled);
                 /**
@@ -71178,7 +72283,8 @@ class Mouse extends Component {
                  */
                 this.xDelta += xScaled;
                 this.yDelta += yScaled;
-                this.sendMovement();
+                if (this.sType == Mouse.INTERFACE.PS2) this.schedulePS2Report();
+                else this.sendMovement();
             }
         }
     }
@@ -71195,6 +72301,13 @@ class Mouse extends Component {
      */
     sendMovement()
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap && this.hasPS2Movement()) {
+                if (this.chipset.canQueue8042Aux()) this.chipset.queue8042Aux(this.getPS2Packet());
+                else this.schedulePS2Report();
+            }
+            return;
+        }
         if (this.xDelta || this.yDelta) {
             if (this.componentDevice && this.componentDevice.getReceiveCount()) {
                 this.cpu.setTimer(this.timerMove, 5);
@@ -71223,6 +72336,10 @@ class Mouse extends Component {
      */
     sendPacket(sDiag, xDiag, yDiag)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            this.schedulePS2Report();
+            return;
+        }
         /**
          * Each packet can report movement of at most 127 in either direction (or -128), so any movement beyond
          * that remains in xDelta and yDelta for the next packet.
@@ -71237,6 +72354,116 @@ class Mouse extends Component {
         this.xDelta -= xDelta;
         this.yDelta -= yDelta;
         if (this.xDelta || this.yDelta) this.cpu.setTimer(this.timerMove, 5);
+    }
+
+    resetPS2()
+    {
+        this.fPS2Reporting = this.fPS2Remote = this.fPS2Scaling = this.fPS2Wrap = false;
+        this.bPS2Parameter = 0;
+        this.bPS2Resolution = 2;
+        this.bPS2Rate = 100;
+        this.bPS2Buttons = 0;
+        this.bPS2Last = 0xfe;
+        this.xDelta = this.yDelta = 0;
+    }
+
+    /** @returns {number} */
+    getPS2Buttons()
+    {
+        return (this.fButton1? 1 : 0) | (this.fButton2? 2 : 0);
+    }
+
+    /** @returns {boolean} */
+    hasPS2Movement()
+    {
+        return !!(this.xDelta || this.yDelta || this.bPS2Buttons !== this.getPS2Buttons());
+    }
+
+    schedulePS2Report()
+    {
+        if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap) {
+            this.cpu.setTimer(this.timerMove, 1000 / this.bPS2Rate);
+        }
+    }
+
+    /** @returns {!Array.<number>} */
+    getPS2Packet()
+    {
+        let x = this.xDelta, y = -this.yDelta;
+        if (this.fPS2Scaling) {
+            x = Mouse.scalePS2(x);
+            y = Mouse.scalePS2(y);
+        }
+        let status = 0x08 | (this.bPS2Buttons = this.getPS2Buttons());
+        if (x < 0) status |= 0x10;
+        if (y < 0) status |= 0x20;
+        if (x < -256 || x > 255) status |= 0x40;
+        if (y < -256 || y > 255) status |= 0x80;
+        this.xDelta = this.yDelta = 0;
+        return [status, Math.max(-256, Math.min(255, x)) & 0xff, Math.max(-256, Math.min(255, y)) & 0xff];
+    }
+
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    static scalePS2(n)
+    {
+        let magnitude = Math.abs(n);
+        return Math.sign(n) * (magnitude < 6? [0, 1, 1, 3, 6, 9][magnitude] : 2 * magnitude);
+    }
+
+    /** @param {number} b */
+    notePS2Byte(b)
+    {
+        this.bPS2Last = b;
+    }
+
+    /**
+     * @param {number} command
+     * @returns {!Array.<number>}
+     */
+    receivePS2Command(command)
+    {
+        const ack = 0xfa, resend = 0xfe;
+        let response = [ack];
+        if (command !== 0xff && command !== 0xec && this.fPS2Wrap) return [command];
+        if (command !== 0xff && this.bPS2Parameter) {
+            if (this.bPS2Parameter === 0xe8 && command <= 3) this.bPS2Resolution = command;
+            else if (this.bPS2Parameter === 0xf3 && [10, 20, 40, 60, 80, 100, 200].includes(command)) this.bPS2Rate = command;
+            else return [resend];
+            this.bPS2Parameter = 0;
+        } else {
+            switch (command) {
+            case 0xe6: this.fPS2Scaling = false; break;
+            case 0xe7: this.fPS2Scaling = true; break;
+            case 0xe8: case 0xf3: this.bPS2Parameter = command; break;
+            case 0xe9:
+                response.push((this.fPS2Remote? 0x40 : 0) | (this.fPS2Reporting? 0x20 : 0) |
+                    (this.fPS2Scaling? 0x10 : 0) | this.getPS2Buttons(), this.bPS2Resolution, this.bPS2Rate);
+                break;
+            case 0xea: this.fPS2Remote = false; break;
+            case 0xeb: response.push(...this.getPS2Packet()); break;
+            case 0xec: this.fPS2Wrap = false; break;
+            case 0xee: this.fPS2Wrap = true; break;
+            case 0xf0: this.fPS2Remote = true; break;
+            case 0xf2: response.push(0); break;       // standard three-byte mouse
+            case 0xf4: this.fPS2Reporting = true; break;
+            case 0xf5: this.fPS2Reporting = false; break;
+            case 0xf6: this.resetPS2(); break;
+            case 0xfe: return [this.bPS2Last];
+            case 0xff: this.resetPS2(); response.push(0xaa, 0); break;
+            default: return [resend];
+            }
+            if (command !== 0xeb) this.xDelta = this.yDelta = 0;
+        }
+        let active = (this.fPS2Reporting || this.fPS2Remote) && !this.fPS2Wrap;
+        if (active !== this.fActive) {
+            this.setActive(active);
+            if (active) this.captureAll();
+            else this.releaseAll();
+        }
+        return response;
     }
 
     /**
@@ -74816,6 +76043,7 @@ class DiskMenu {
             return;
         }
         entry = DiskMenu.lists[url] = {data: null, waiters: [done]};
+        component.printf(MESSAGE.DISK, "Loading %s...\n", url);
         WebLib.getResource(url, "json", true, function(sURL, sResponse, nErrorCode) {
             let privateURL = url.indexOf("private") >= 0;
             if (sResponse && !nErrorCode) {
@@ -74830,12 +76058,6 @@ class DiskMenu {
             let waiters = entry.waiters;
             entry.waiters = null;
             for (let i = 0; i < waiters.length; i++) waiters[i](entry.data);
-        }, component.cmp && !component.cmp.flags.powered? undefined : function(nState) {
-            /**
-             * Lists fetched before the machine is powered (ie, during startup) don't report their progress,
-             * so that they don't clutter the startup messages.
-             */
-            component.printf(MESSAGE.PROGRESS, "Loading %s...\n", url);
         });
     }
 }

@@ -1182,6 +1182,7 @@ export default class DiskMenu {
             return;
         }
         entry = DiskMenu.lists[url] = {data: null, waiters: [done]};
+        component.printf(MESSAGE.DISK, "Loading %s...\n", url);
         WebLib.getResource(url, "json", true, function(sURL, sResponse, nErrorCode) {
             let privateURL = url.indexOf("private") >= 0;
             if (sResponse && !nErrorCode) {
@@ -1196,12 +1197,6 @@ export default class DiskMenu {
             let waiters = entry.waiters;
             entry.waiters = null;
             for (let i = 0; i < waiters.length; i++) waiters[i](entry.data);
-        }, component.cmp && !component.cmp.flags.powered? undefined : function(nState) {
-            /**
-             * Lists fetched before the machine is powered (ie, during startup) don't report their progress,
-             * so that they don't clutter the startup messages.
-             */
-            component.printf(MESSAGE.PROGRESS, "Loading %s...\n", url);
         });
     }
 }

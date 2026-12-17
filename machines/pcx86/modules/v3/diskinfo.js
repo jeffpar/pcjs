@@ -270,7 +270,9 @@ export default class DiskInfo {
                 FAT12_PRIMARY:  0x01,   // DOS 2.0 and up (12-bit FAT)
                 FAT16_PRIMARY:  0x04,   // DOS 3.0 and up (16-bit FAT with less than 65536 sectors (< 32Mb))
                 EXTENDED:       0x05,   // DOS 3.3 and up (must reside within the first 8Gb)
-                FAT16_BIG:      0x06    // DOS 3.31 and up (16-bit FAT with 65536 or more sectors (>= 32Mb and < 8Gb))
+                FAT16_BIG:      0x06,   // DOS 3.31 and up (16-bit FAT with 65536 or more sectors (>= 32Mb and < 8Gb))
+                FAT32:          0x0B,   // DOS 7.10 and up (32-bit FAT)
+                FAT32_LBA:      0x0C    // DOS 7.10 and up (32-bit FAT that requires LBA-based I/O)
             }
         },
         SIG_OFFSET:     0x1FE,
@@ -345,6 +347,38 @@ export default class DiskInfo {
         LBAROOT:        0x27,       // 2 bytes: LBA of 1st root dir sector
         LBADATA:        0x29,       // 2 bytes: LBA of 1st data sector
         ENDEX:          0x2B        // end of extended BPB
+    };
+
+    /*
+     * Additional BPB offsets for FAT32 volumes (DOS 7.10 and up).  These begin at the end of the standard BPB, and
+     * therefore replace the extended (BASIC-DOS) BPB definitions above.  In a FAT32 BPB, DIRENTS, DISKSECS, and FATSECS
+     * are always zero.
+     */
+    static BPB32 = {
+        FATSECS:        0x024,      // 4 bytes: sectors per FAT
+        FLAGS:          0x028,      // 2 bytes: bits 0-3 are the active FAT, if bit 7 is set (otherwise, all FATs are mirrored)
+        VERSION:        0x02A,      // 2 bytes: version (0)
+        ROOTCLUS:       0x02C,      // 4 bytes: first cluster of the root directory (eg, 2)
+        FSINFO:         0x030,      // 2 bytes: sector number of the FSINFO sector (eg, 1)
+        BACKUP:         0x032,      // 2 bytes: sector number of the backup boot sector (eg, 6)
+        DRIVE:          0x040,      // 1 byte: drive # (eg, 0x80)
+        SIG:            0x042,      // 1 byte: 0x29 if the next three fields are valid
+        SERIAL:         0x043,      // 4 bytes: volume serial number
+        LABEL:          0x047,      // 11 bytes: volume label
+        FSTYPE:         0x052,      // 8 bytes: "FAT32   "
+        END:            0x05A       // end of FAT32 BPB
+    };
+
+    /*
+     * FSINFO sector offsets (and assorted constants) for FAT32 volumes
+     */
+    static FSINFO = {
+        SIG1:           0x000,      // 4 bytes
+        SIG2:           0x1E4,      // 4 bytes
+        FREE:           0x1E8,      // 4 bytes: number of free clusters (or -1 if unknown)
+        NEXT:           0x1EC,      // 4 bytes: most recently allocated cluster (or -1 if unknown)
+        SIG1_VALUE:     0x41615252, // "RRaA"
+        SIG2_VALUE:     0x61417272  // "rrAa"
     };
 
     /*
@@ -426,6 +460,21 @@ export default class DiskInfo {
     };
 
     /*
+     * Cluster constants for 32-bit FATs (CLUSNUM_FREE, CLUSNUM_RES and CLUSNUM_MIN are the same for all FATs)
+     *
+     * Only the low 28 bits of an entry are used.
+     */
+    static FAT32 = {
+        MAX_CLUSTERS:   0x0FFFFFF5,
+        CLUSNUM_FREE:   0,          // this should NEVER appear in cluster chain (except at the start of an empty chain)
+        CLUSNUM_RES:    1,          // reserved; this should NEVER appear in cluster chain
+        CLUSNUM_MIN:    2,          // smallest valid cluster number
+        CLUSNUM_MAX:    0x0FFFFFF6, // largest valid cluster number
+        CLUSNUM_BAD:    0x0FFFFFF7, // bad cluster; this should NEVER appear in cluster chain
+        CLUSNUM_EOC:    0x0FFFFFF8  // end of chain (actually, anything from 0x0FFFFFF8-0x0FFFFFFF indicates EOC)
+    };
+
+    /*
      * Directory Entry offsets (and assorted constants) in FAT disk images
      *
      * NOTE: Versions of DOS prior to 2.0 used INVALID exclusively to mark available directory entries; any entry marked
@@ -439,6 +488,7 @@ export default class DiskInfo {
         NAME:           0x00,       // 8 bytes
         EXT:            0x08,       // 3 bytes
         ATTR:           0x0B,       // 1 byte
+        CLUSTER_HI:     0x14,       // 2 bytes: high word of CLUSTER (FAT32 volumes only)
         MODTIME:        0x16,       // 2 bytes: bits 15-11 is hour (0-31), bits 10-5 is minute (0-63), bits 4-0 is second/2 (0-31)
         MODDATE:        0x18,       // 2 bytes: bits 15-9 is year (0 for 1980, 127 for 2107), bits 8-5 is month (1-12), bits 4-0 is day (1-31)
         CLUSTER:        0x1A,       // 2 bytes
@@ -1288,12 +1338,12 @@ export default class DiskInfo {
                         dbSector = dbTrack.slice(offSector, offSector + cbSectorThisTrack);
 
                         /*
-                         * NOTE: This code is broken if the disks's reserved sector count is anything other than 1, because
-                         * it assumes that the first FAT sector immediately follows the boot sector.  However, we never use
-                         * a value other than 1 anyway, because I've yet to find a version DOS (at least DOS 2.x or 3.x) that
-                         * actually honors the BPB's reserved sector count.  So there's ample brokenness to go around.
+                         * NOTE: This check assumes that the first FAT sector immediately follows the boot sector, so it's
+                         * skipped if the BPB's reserved sector count is anything other than 1.  Except on FAT32 volumes, we
+                         * never use a value other than 1, because I've yet to find a version DOS (at least DOS 2.x or 3.x)
+                         * that actually honors the BPB's reserved sector count.  So there's ample brokenness to go around.
                          */
-                        if (bMediaID && !iCylinder && !iHead && iSector == ((offBootSector/cbSector)|0) + 2) {
+                        if (bMediaID && !(fBPBExists && dbDisk.readUInt16LE(offBootSector + DiskInfo.BPB.RESSECS) > 1) && !iCylinder && !iHead && iSector == ((offBootSector/cbSector)|0) + 2) {
                             let bFATID = dbSector.readUInt8(0);
                             if (bMediaID != bFATID) {
                                 this.printf(MESSAGE.WARNING, "FAT ID (%#02bx) does not match physical media ID (%#02bx)\n", bFATID, bMediaID);
@@ -1365,7 +1415,7 @@ export default class DiskInfo {
      *
      *      driveCtrl: "XT", "AT", or "COMPAQ" (see DRIVE_CTRLS)
      *      driveType: drive type (see DRIVE_TYPES)
-     *      typeFAT: 12, 16, or 32 (advisory only; also, 32 is not supported yet)
+     *      typeFAT: 12, 16, or 32 (advisory only; 32 is used only if the volume has enough clusters)
      *      clusSecs: 1 to 64 (512-byte to 32Kb clusters; advisory only)
      *      rootEntries: 16 to 32768 entries (1 to 1024 sectors; advisory only)
      *      sectorIDs (sector ID edits that must be applied to the disk)
@@ -1487,6 +1537,7 @@ export default class DiskInfo {
         let iBPB = -1, cSectorsPerCluster, cbCluster, cFATSectors;
         let rootEntries = 0, cRootSectors;
         let cHiddenSectors = 0, cReservedSectors = 1, cDiagnosticSectors = 0;
+        let cRootClusters = 0;      // number of root directory clusters (FAT32 volumes only)
 
         if (this.driveType >= 0) {
             /*
@@ -1658,6 +1709,39 @@ export default class DiskInfo {
              * of IO.SYS/IBMBIO.COM may not end on a track boundary, but that's OK, because the boot sector is only
              * reading sectors, not clusters.  Any "overhang" is merely wasted cluster space and does not affect us here.
              */
+            /*
+             * A FAT32 volume must have more clusters than a FAT16 volume can, so if no cluster size was specified (or
+             * the specified size yields too few clusters), we use the same thresholds that Windows does, except that
+             * we also allow the smallest possible volume (about 33Mb) when the cluster size is one sector.
+             *
+             * A FAT32 root directory is an ordinary cluster chain, which always starts at the first cluster, and its
+             * size depends only on the number of files.  The first 32 sectors are reserved, the second contains FSINFO,
+             * and there are backup copies of the first two sectors at sectors 6 and 7.
+             */
+            if (driveInfo.typeFAT == 32) {
+                let calcFAT32 = function(secs) {
+                    let cClusters;
+                    cReservedSectors = 32;
+                    cFATSectors = Math.trunc((cTotalSectors - cReservedSectors) / (secs * cbSector / 4 + cFATs));
+                    do {
+                        cFATSectors++;
+                        cClusters = Math.trunc((cTotalSectors - cReservedSectors - cFATs * cFATSectors) / secs);
+                    } while ((cClusters + 2) * 4 > cFATSectors * cbSector);
+                    cSectorsPerCluster = secs;
+                    return cClusters > DiskInfo.FAT16.MAX_CLUSTERS;
+                };
+                let secs = driveInfo.clusterSize? cSectorsPerCluster : (cTotalSectors <= 532480? 1 : 8);
+                while (!calcFAT32(secs) && secs > 1) secs >>= 1;
+                if (calcFAT32(secs)) {
+                    typeFAT = 32;
+                    rootEntries = cRootSectors = 0;
+                    cRootClusters = Math.ceil(cTotalRootEntries * DiskInfo.DIRENT.LENGTH / (cSectorsPerCluster * cbSector)) || 1;
+                } else {
+                    this.printf(MESSAGE.DISK + MESSAGE.WARNING, "too few sectors (%d) for a 32-bit FAT\n", cTotalSectors);
+                    cReservedSectors = 1;
+                }
+            }
+
             let cFileSectors = aFileData[0]? Math.trunc(aFileData[0].size / cbSector) + 1 : 0;
             let adjustTotalSectors = function() {
                 let fAdjusted = false;
@@ -1722,7 +1806,7 @@ export default class DiskInfo {
              */
             let cRecalcs = 4;
             let grossClusters, minClusters, maxClusters, initSectors = cSectorsPerCluster;
-            do {
+            while (typeFAT != 32) {
                 minClusters = (typeFAT == 12)? 0 : DiskInfo.FAT12.MAX_CLUSTERS + 1;
                 maxClusters = (typeFAT == 12)? DiskInfo.FAT12.MAX_CLUSTERS : DiskInfo.FAT16.MAX_CLUSTERS;
                 grossClusters = Math.floor(cTotalSectors / cSectorsPerCluster);
@@ -1824,7 +1908,7 @@ export default class DiskInfo {
                     break;
                 }
                 cSectorsPerCluster *= 2;
-            } while (true);
+            }
 
             if (cRecalcs < 0) {
                 this.printf(MESSAGE.DISK + MESSAGE.ERROR, "unable to find suitable cluster size for %d sectors\n", cTotalSectors);
@@ -1860,11 +1944,11 @@ export default class DiskInfo {
             setBoot(DiskInfo.BPB.CLUSSECS, 1, cSectorsPerCluster);
             setBoot(DiskInfo.BPB.FATS, 1, cFATs);
             setBoot(DiskInfo.BPB.MEDIA, 1, bMediaID);
-            setBoot(DiskInfo.BPB.FATSECS, 2, cFATSectors);
+            setBoot(DiskInfo.BPB.FATSECS, 2, typeFAT == 32? 0 : cFATSectors);
             setBoot(DiskInfo.BPB.TRACKSECS, 2, cSectorsPerTrack);
             setBoot(DiskInfo.BPB.DRIVEHEADS, 2, cHeads);
 
-            if (cTotalSectors <= 0xffff) {
+            if (cTotalSectors <= 0xffff && typeFAT != 32) {
                 setBoot(DiskInfo.BPB.DISKSECS, 2, cTotalSectors);
             } else {
                 setBoot(DiskInfo.BPB.DISKSECS, 2, 0);
@@ -1874,7 +1958,21 @@ export default class DiskInfo {
             setBoot(DiskInfo.BPB.DIRENTS, 2, rootEntries);
             setBoot(DiskInfo.BPB.RESSECS, 2, cReservedSectors);
             setBoot(DiskInfo.BPB.HIDDENSECS, 2, cHiddenSectors);
-            if (driveInfo.verDOS >= 2.0 && driveInfo.verDOS < 3.2 && driveInfo.verDOS >= this.minDOSVersion) {
+            if (typeFAT == 32) {
+                this.minDOSVersion = 7.1;
+                for (let off = DiskInfo.BPB32.FATSECS; off < DiskInfo.BPB32.END; off++) abBoot[off] = 0;
+                setBoot(DiskInfo.BPB.HIDDENSECS + 2, 2, cHiddenSectors >>> 16);
+                setBoot(DiskInfo.BPB32.FATSECS, 4, cFATSectors);
+                setBoot(DiskInfo.BPB32.ROOTCLUS, 4, DiskInfo.FAT32.CLUSNUM_MIN);
+                setBoot(DiskInfo.BPB32.FSINFO, 2, 1);
+                setBoot(DiskInfo.BPB32.BACKUP, 2, 6);
+                setBoot(DiskInfo.BPB32.DRIVE, 1, 0x80);
+                setBoot(DiskInfo.BPB32.SIG, 1, 0x29);
+                let label = aFileData.find((file) => file.attr == DiskInfo.ATTR.VOLUME);
+                let idFields = (label? label.name.toUpperCase() : "NO NAME").substr(0, 11).padEnd(11) + "FAT32   ";
+                for (let i = 0; i < idFields.length; i++) abBoot[DiskInfo.BPB32.LABEL + i] = idFields.charCodeAt(i) & 0xff;
+            }
+            else if (driveInfo.verDOS >= 2.0 && driveInfo.verDOS < 3.2 && driveInfo.verDOS >= this.minDOSVersion) {
                 setBoot(DiskInfo.BPB.BOOTDRIVE, 1, driveInfo.partitioned === false? 0x00 : 0x80);
                 setBoot(DiskInfo.BPB.LARGESECS, 1, cFileSectors);       // TODO: only required for DOS 2.x?
             }
@@ -1981,12 +2079,12 @@ export default class DiskInfo {
          * including any LFN entries that may be required.
          */
         let cRootEntriesNeeded = this.getTotalDirEntries(aFileData);
-        if (cRootEntriesNeeded > rootEntries) {
+        if (cRootEntriesNeeded > rootEntries && !cRootClusters) {
             this.printf(MESSAGE.DISK + MESSAGE.ERROR, "%d directory entries in root exceeds supported maximum of %d\n", cRootEntriesNeeded, rootEntries);
             return false;
         }
 
-        if (cbTotal > cbAvail) {
+        if (cbTotal + cRootClusters * cbCluster > cbAvail) {
             this.printf(MESSAGE.DISK + MESSAGE.ERROR, "file(s) too large (%d bytes total, %d bytes available)\n", cbTotal, cbAvail);
             return false;
         }
@@ -2029,6 +2127,10 @@ export default class DiskInfo {
         abBoot[DiskInfo.BOOT.SIG_OFFSET] = DiskInfo.BOOT.SIGNATURE & 0xff;            // 0x55
         abBoot[DiskInfo.BOOT.SIG_OFFSET + 1] = (DiskInfo.BOOT.SIGNATURE >> 8) & 0xff; // 0xAA
         abSector = this.buildData(cbSector, abBoot);
+        if (cRootClusters) {
+            this.copyData(dbDisk, offDisk + 6 * cbSector, abSector);        // see BPB32.BACKUP
+        }
+        let offFSInfo = offDisk + cbSector;                                 // see BPB32.FSINFO
         offDisk += this.copyData(dbDisk, offDisk, abSector) * cReservedSectors;
 
         /*
@@ -2040,7 +2142,30 @@ export default class DiskInfo {
         let abFAT = [];
         this.buildFATEntry(abFAT, 0, abBoot[DiskInfo.BPB.MEDIA] | 0xFF00, typeFAT);
         this.buildFATEntry(abFAT, 1, 0xFFFF, typeFAT);
-        this.buildFAT(abFAT, aFileData, 2, cbCluster, typeFAT);
+        let iCluster = 2;
+        if (cRootClusters) {
+            this.buildFATEntry(abFAT, 0, abBoot[DiskInfo.BPB.MEDIA] | DiskInfo.FAT32.CLUSNUM_EOC, typeFAT);
+            this.buildFATEntry(abFAT, 1, -1, typeFAT);
+            for (let i = 1; i <= cRootClusters; i++) {
+                this.buildFATEntry(abFAT, iCluster, i < cRootClusters? iCluster + 1 : -1, typeFAT);
+                iCluster++;
+            }
+        }
+        iCluster = this.buildFAT(abFAT, aFileData, iCluster, cbCluster, typeFAT);
+        if (cRootClusters) {
+            abSector = this.buildData(cbSector);
+            let setInfo = function(off, val) {
+                for (let i = 0; i < 4; i++, val >>>= 8) abSector[off + i] = val & 0xff;
+            };
+            setInfo(DiskInfo.FSINFO.SIG1, DiskInfo.FSINFO.SIG1_VALUE);
+            setInfo(DiskInfo.FSINFO.SIG2, DiskInfo.FSINFO.SIG2_VALUE);
+            setInfo(DiskInfo.FSINFO.FREE, Math.trunc(cDataSectors / cSectorsPerCluster) - (iCluster - 2));
+            setInfo(DiskInfo.FSINFO.NEXT, iCluster - 1);
+            setInfo(DiskInfo.BOOT.SIG_OFFSET - 2, DiskInfo.BOOT.SIGNATURE << 16);
+            this.copyData(dbDisk, offFSInfo, abSector);
+            this.copyData(dbDisk, offFSInfo + 6 * cbSector, abSector);
+            cRootSectors = cRootClusters * cSectorsPerCluster;
+        }
 
         /*
          * Output the FAT sectors; we simplify the logic a bit by writing each FAT table as if it
@@ -2344,7 +2469,12 @@ export default class DiskInfo {
 
         /*
          * Skip 10 bytes, bringing us to offset 0x16: 2 bytes for modification time, plus 2 bytes for modification date.
+         * The only skipped bytes that we may need are those containing the high word of the starting cluster (FAT32 only).
          */
+        if (iCluster > 0xffff) {
+            ab[offDir + DiskInfo.DIRENT.CLUSTER_HI] = (iCluster >> 16) & 0xff;
+            ab[offDir + DiskInfo.DIRENT.CLUSTER_HI + 1] = (iCluster >> 24) & 0xff;
+        }
         off += 10;
         let modDateTime = this.buildDateTime(dateMod);
         ab[off++] = modDateTime & 0xff;
@@ -2406,7 +2536,7 @@ export default class DiskInfo {
                 aFileData[iFile].cluster = iCluster;
                 while (cFileClusters-- > 0) {
                     let iNextCluster = iCluster + 1;
-                    if (!cFileClusters) iNextCluster = (1 << typeFAT) - 1;
+                    if (!cFileClusters) iNextCluster = -1;
                     this.printf(MESSAGE.DEBUG + MESSAGE.DISK, "%s: setting cluster entry %d to %#0wx\n", aFileData[iFile].name, iCluster, iNextCluster);
                     this.buildFATEntry(abFAT, iCluster++, iNextCluster, typeFAT);
                 }
@@ -2434,6 +2564,11 @@ export default class DiskInfo {
      */
     buildFATEntry(abFAT, iFAT, v, typeFAT = 12)
     {
+        if (typeFAT == 32) {
+            v &= 0x0FFFFFFF;
+            for (let i = 0; i < 4; i++, v >>= 8) abFAT[iFAT * 4 + i] = v & 0xff;
+            return;
+        }
         let iBit = iFAT * typeFAT;
         let iByte = (iBit >> 3);
         v &= ((1 << typeFAT) - 1);
@@ -2491,7 +2626,7 @@ export default class DiskInfo {
         /*
          * Next 1 byte: partition ID
          */
-        let id = typeFAT == 12? DiskInfo.MBR.PARTITIONS.TYPE.FAT12_PRIMARY : (cTotalSectors <= 0xffff? DiskInfo.MBR.PARTITIONS.TYPE.FAT16_PRIMARY : DiskInfo.MBR.PARTITIONS.TYPE.FAT16_BIG);
+        let id = typeFAT == 32? DiskInfo.MBR.PARTITIONS.TYPE.FAT32 : typeFAT == 12? DiskInfo.MBR.PARTITIONS.TYPE.FAT12_PRIMARY : (cTotalSectors <= 0xffff? DiskInfo.MBR.PARTITIONS.TYPE.FAT16_PRIMARY : DiskInfo.MBR.PARTITIONS.TYPE.FAT16_BIG);
         abSector[offSector++] = id;             // partition ID
 
         /*
@@ -3378,7 +3513,8 @@ export default class DiskInfo {
                         let bType = this.getSectorData(sectorBoot, off + DiskInfo.MBR.PARTITIONS.ENTRY.TYPE, 1);
 
                         if (bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT12_PRIMARY ||
-                            bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT16_PRIMARY || bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT16_BIG) {
+                            bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT16_PRIMARY || bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT16_BIG ||
+                            bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT32 || bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT32_LBA) {
                             if (iPhase == 0 && iVolFound++ == iVolume) {
                                 lba = this.getSectorData(sectorBoot, off + DiskInfo.MBR.PARTITIONS.ENTRY.VBA_FIRST, 4);
                                 vol.lbaStart = lba + lbaPrimary;
@@ -3387,7 +3523,7 @@ export default class DiskInfo {
                                 if (this.getSectorData(sectorBoot, DiskInfo.BPB.SECBYTES, 2) != this.cbSector) {
                                     sectorBoot = null;      // sectorBoot should have contained a DOS boot sector with BPB, but apparently not
                                 }
-                                vol.nFATBits = (bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT12_PRIMARY)? 12 : 16;
+                                vol.nFATBits = (bType == DiskInfo.MBR.PARTITIONS.TYPE.FAT12_PRIMARY)? 12 : (bType >= DiskInfo.MBR.PARTITIONS.TYPE.FAT32? 32 : 16);
                                 break;
                             }
                         }
@@ -3418,12 +3554,18 @@ export default class DiskInfo {
 
         vol.iPartition = iVolFound - 1;
 
+        let clusRoot = 0;       // first cluster of the root directory (FAT32 volumes only)
         if (!vol.lbaTotal) {
             vol.idMedia = this.getSectorData(sectorBoot, DiskInfo.BPB.MEDIA, 1);
             vol.lbaTotal = this.getSectorData(sectorBoot, DiskInfo.BPB.DISKSECS, 2) || this.getSectorData(sectorBoot, DiskInfo.BPB.LARGESECS, 4);
             vol.vbaFAT = this.getSectorData(sectorBoot, DiskInfo.BPB.RESSECS, 2);
-            vol.vbaRoot = vol.vbaFAT + this.getSectorData(sectorBoot, DiskInfo.BPB.FATSECS, 2) * this.getSectorData(sectorBoot, DiskInfo.BPB.FATS, 1);
+            let nFATSecs = this.getSectorData(sectorBoot, DiskInfo.BPB.FATSECS, 2);
             vol.rootEntries = this.getSectorData(sectorBoot, DiskInfo.BPB.DIRENTS, 2);
+            if (!nFATSecs && !vol.rootEntries) {
+                nFATSecs = this.getSectorData(sectorBoot, DiskInfo.BPB32.FATSECS, 4);
+                clusRoot = this.getSectorData(sectorBoot, DiskInfo.BPB32.ROOTCLUS, 4);
+            }
+            vol.vbaRoot = vol.vbaFAT + nFATSecs * this.getSectorData(sectorBoot, DiskInfo.BPB.FATS, 1);
             vol.clusSecs = this.getSectorData(sectorBoot, DiskInfo.BPB.CLUSSECS, 1);
         }
 
@@ -3449,19 +3591,20 @@ export default class DiskInfo {
          * partition type, but only because I want to catch inconsistencies between partition records and volumes; we still
          * (re)set nFATBits below according to the number of clusters.
          *
-         * TODO: Eventually add support for FAT32.
+         * However, a 32-bit FAT is identified by its BPB (which has no 16-bit FAT size or root directory size), so clusRoot
+         * determines that FAT type.
          */
 
         if (vol.nFATBits) {
-            if (vol.nFATBits == 12 && vol.clusTotal > DiskInfo.FAT12.MAX_CLUSTERS || vol.nFATBits == 16 && vol.clusTotal <= DiskInfo.FAT12.MAX_CLUSTERS) {
+            if (vol.nFATBits == 12 && vol.clusTotal > DiskInfo.FAT12.MAX_CLUSTERS || vol.nFATBits == 16 && vol.clusTotal <= DiskInfo.FAT12.MAX_CLUSTERS || (vol.nFATBits == 32) != (clusRoot > 0)) {
                 this.printf(MESSAGE.DISK + MESSAGE.ERROR, "%s volume %d %d-bit FAT inconsistent with cluster total (%d)\n", this.diskName, iVolume, vol.nFATBits, vol.clusTotal);
             }
         }
 
-        vol.nFATBits = (vol.clusTotal <= DiskInfo.FAT12.MAX_CLUSTERS)? 12 : 16;
-        vol.clusMax = (vol.nFATBits == 12)? DiskInfo.FAT12.CLUSNUM_MAX : DiskInfo.FAT16.CLUSNUM_MAX;
+        vol.nFATBits = clusRoot? 32 : (vol.clusTotal <= DiskInfo.FAT12.MAX_CLUSTERS)? 12 : 16;
+        vol.clusMax = (vol.nFATBits == 12)? DiskInfo.FAT12.CLUSNUM_MAX : (vol.nFATBits == 16? DiskInfo.FAT16.CLUSNUM_MAX : DiskInfo.FAT32.CLUSNUM_MAX);
 
-        if (!idMedia) idMedia = this.getClusterEntry(vol, 0, 0);
+        if (!idMedia) idMedia = this.getClusterEntry(vol, 0, 0) & 0xff;
 
         if (idMedia != vol.idMedia) {
             this.printf(MESSAGE.DISK + MESSAGE.ERROR, "%s volume %d FAT ID (%#0bx) does not match media ID (%#0bx)\n", this.diskName, iVolume, idMedia, vol.idMedia);
@@ -3490,6 +3633,7 @@ export default class DiskInfo {
 
         let aLBA = [];
         for (let vba = vol.vbaRoot; vba < vol.vbaData; vba++) aLBA.push(vol.lbaStart + vba);
+        if (clusRoot) aLBA = this.convertClusterToSectors(vol, /** @type {DirInfo} */ ({name: "root", cluster: clusRoot}));
         this.getDir(vol, aLBA);
 
         /*
@@ -4124,6 +4268,9 @@ export default class DiskInfo {
                 dir.size = 0;
             }
             dir.cluster = this.getSectorData(vol.sectorDirCache, off + DiskInfo.DIRENT.CLUSTER, 2);
+            if (vol.nFATBits == 32) {
+                dir.cluster += this.getSectorData(vol.sectorDirCache, off + DiskInfo.DIRENT.CLUSTER_HI, 2) * 0x10000;
+            }
             dir.aLBA = this.convertClusterToSectors(vol, dir);
             return true;
         }
@@ -4167,11 +4314,12 @@ export default class DiskInfo {
      * @param {VolInfo} vol
      * @param {number} cluster
      * @param {number} iByte (0 for low byte of cluster entry, 1 for high byte)
-     * @returns {number}
+     * @returns {number} (for a 32-bit FAT, the entire entry is returned for iByte 0, and zero for iByte 1)
      */
     getClusterEntry(vol, cluster, iByte)
     {
         let w = 0;
+        if (vol.nFATBits == 32 && iByte) return w;
         let cbitsSector = vol.cbSector * 8;
         let offBits = vol.nFATBits * cluster + (iByte? 8 : 0);
         let iSector = (offBits / cbitsSector) | 0;
@@ -4182,6 +4330,9 @@ export default class DiskInfo {
         if (vol.sectorFATCache) {
             offBits = (offBits % cbitsSector) | 0;
             let off = (offBits >> 3);
+            if (vol.nFATBits == 32) {
+                return this.getSectorData(vol.sectorFATCache, off, 4) & 0x0FFFFFFF;
+            }
             w = this.getSectorData(vol.sectorFATCache, off, 1);
             if (!iByte) {
                 if (offBits & 0x7) w >>= 4;
@@ -5408,12 +5559,13 @@ export default class DiskInfo {
         let fSuccess = false;
         if (db && this.buildTables() >= 0) {
             let lbaBoot = -1;
-            let hasBPB = false;
+            let hasBPB = false, fFAT32 = false;
             if (iVolume < 0) {
                 lbaBoot = 0;
             } else if (iVolume >= 0 && iVolume < this.volTable.length) {
                 hasBPB = true;
                 lbaBoot = this.volTable[iVolume].lbaStart;
+                fFAT32 = (this.volTable[iVolume].nFATBits == 32);
             }
             if (lbaBoot >= 0) {
                 let sectorBoot = this.getSector(lbaBoot);
@@ -5461,6 +5613,7 @@ export default class DiskInfo {
                     for (let off = 0; off < cb && off < db.length; off++) {
                         let b = db.readUInt8(off);
                         if (hasBPB) {
+                            if (fFAT32 && off >= DiskInfo.BPB.BEGIN && off < DiskInfo.BPB32.END) continue;
                             switch(verBPB) {
                             case 0:
                                 if (off >= DiskInfo.BPB.BEGIN && off < DiskInfo.BPB.END) continue;

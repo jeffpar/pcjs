@@ -40,7 +40,7 @@ export default class DiskLib {
      * they have Unix-style line endings, and NMAKE makefiles, which actually seem to work fine with
      * with Unix-style line endings, but we may as well convert them anyway).
      *
-     * CONFIG.SYS is also treated as a text file (see isTextFile()), but ".SYS" is not in this list,
+     * CONFIG.SYS (and BASIC-DOS's CONFIG.BD) are also treated as text files (see isTextFile()), but ".SYS" is not in this list,
      * because other ".SYS" files are typically binary device drivers, which would be corrupted if they
      * were modified on a disk and then "normalized" when written back.
      */
@@ -546,7 +546,7 @@ export default class DiskLib {
     isTextFile(sFile)
     {
         let sFileUC = node.path.basename(sFile).toUpperCase();
-        if (sFileUC == "CONFIG.SYS") {
+        if (sFileUC == "CONFIG.SYS" || sFileUC == "CONFIG.BD") {
             return true;
         }
         if (sFileUC.indexOf('.') < 0) {
@@ -833,11 +833,33 @@ export default class DiskLib {
                         desc.date = diskLib.device.parseDate(desc[DiskInfo.FILEDESC.DATE], true);
                         delete desc[DiskInfo.FILEDESC.HASH];
                         delete desc[DiskInfo.FILEDESC.CONTENTS];
-                        let j = aFileData.findIndex((file) => (file.name === desc.name));
-                        if (j >= 0) {
-                            aFileData.splice(j, 1);
+                        /**
+                         * A file with a folder (eg, BASIC-DOS's COMMAND.COM, in "BD/BIN") goes first in that
+                         * folder, which is created if the directory doesn't have it, and which (below the root) goes
+                         * first in its parent, too, since buildClusters() writes a directory's files in the order of
+                         * its entries (so BD\BIN's files come before BD\BAS's, closer to the root directory).
+                         */
+                        let aFiles = aFileData;
+                        if (desc.folder) {
+                            let sPath = "";
+                            for (let name of desc.folder.split('/')) {
+                                sPath += '/' + name;
+                                let j = aFiles.findIndex((file) => (file.attr & DiskInfo.ATTR.SUBDIR) && file.name.toUpperCase() == name.toUpperCase());
+                                let dir = j >= 0? aFiles.splice(j, 1)[0] : {path: sPath, name, attr: DiskInfo.ATTR.SUBDIR, date: desc.date, size: -1, data: new DataBuffer(), files: []};
+                                if (aFiles == aFileData) {
+                                    aFiles.splice(j >= 0? j : aFiles.length, 0, dir);
+                                } else {
+                                    aFiles.unshift(dir);
+                                }
+                                aFiles = dir.files;
+                            }
+                            delete desc.folder;
                         }
-                        aFileData.unshift(desc);
+                        let j = aFiles.findIndex((file) => (file.name.toUpperCase() == desc.name.toUpperCase()));
+                        if (j >= 0) {
+                            aFiles.splice(j, 1);
+                        }
+                        aFiles.unshift(desc);
                     }
                 }
                 if (di.buildDiskFromFiles(db, diskName, aFileData, kbTarget, diskLib.getHash, driveInfo)) {
@@ -870,7 +892,7 @@ export default class DiskLib {
     }
 
     /**
-     * readDirFiles(sDir, label, dateLabel, fNormalize, iLevel, driveInfo, done)
+     * readDirFiles(sDir, label, dateLabel, fNormalize, iLevel, driveInfo, done, sRel)
      *
      * @this {DiskLib}
      * @param {string} sDir (slash-terminated directory name OR comma-delimited list of files)
@@ -880,9 +902,10 @@ export default class DiskLib {
      * @param {number} [iLevel] (current directory level, primarily for diagnostic purposes only; zero if unspecified)
      * @param {DriveInfo} [driveInfo] (custom drive parameters, if any)
      * @param {function(Array.<FileData>)} [done] (optional function to call on completion)
+     * @param {string} [sRel] (the directory's path within the disk, upper-case and slash-terminated; empty for the root)
      * @returns {Array.<FileData>}
      */
-    readDirFiles(sDir, label, dateLabel, fNormalize = false, iLevel = 0, driveInfo, done)
+    readDirFiles(sDir, label, dateLabel, fNormalize = false, iLevel = 0, driveInfo, done, sRel = "")
     {
         let asFiles;
         let aFiles = [];
@@ -895,12 +918,16 @@ export default class DiskLib {
              */
             asFiles.sort();
             /**
-             * If the drive lists the names of root entries that come first (eg, pc.js's --order), move them to
-             * the front, in that order.
+             * If the drive lists the names of entries that come first (eg, pc.js's --order), move them to the front
+             * of their directory, in that order; a name in a subdirectory includes its path (eg, "BD/BIN/COMMAND.COM").
              */
-            if (!iLevel && driveInfo && driveInfo.order) {
+            if (driveInfo && driveInfo.order) {
                 for (let i = driveInfo.order.length - 1; i >= 0; i--) {
-                    let j = asFiles.indexOf(driveInfo.order[i]);
+                    let name = driveInfo.order[i];
+                    if (!name.toUpperCase().startsWith(sRel)) continue;
+                    name = name.slice(sRel.length);
+                    if (name.indexOf('/') >= 0) continue;
+                    let j = asFiles.findIndex((file) => file.toUpperCase() == name.toUpperCase());
                     if (j > 0) asFiles.unshift(asFiles.splice(j, 1)[0]);
                 }
             }
@@ -940,6 +967,10 @@ export default class DiskLib {
             let sPath = asFiles[iFile];
             let sName = node.path.basename(sPath);
             if (sName.charAt(0) == '.') continue;
+            /**
+             * If the drive lists the names of entries to leave out (eg, pc.js's --exclude), skip them.
+             */
+            if (driveInfo && driveInfo.exclude && driveInfo.exclude.indexOf(sRel + sName.toUpperCase()) >= 0) continue;
             let file = {path: (sPath[0] != '/' && sPath[1] != ':'? '/' : '') + sPath, name: sName, nameEncoding: "utf8"};
             /**
              * When statSync() is being handled by PCFS, it may include an "attr" property if the file or directory
@@ -959,7 +990,7 @@ export default class DiskLib {
                 file.attr = DiskInfo.ATTR.SUBDIR | (stats.attr|0);
                 file.size = -1;
                 file.data = new DataBuffer();
-                file.files = this.readDirFiles(sPath + '/', null, null, fNormalize, iLevel + 1, driveInfo);
+                file.files = this.readDirFiles(sPath + '/', null, null, fNormalize, iLevel + 1, driveInfo, null, sRel + sName.toUpperCase() + '/');
             } else {
                 /**
                  * To properly deal with normalization of BASIC files, we first read the file into
@@ -1004,10 +1035,11 @@ export default class DiskLib {
                     }
                 }
                 /**
-                 * Attributes given for a file in the root (eg, with diskimage.js --attr) replace its attributes.
+                 * Attributes given for a file (eg, with diskimage.js --attr) replace its attributes; a file in a
+                 * subdirectory is named with its path (eg, "BD/BIN/COMMAND.COM").
                  */
-                if (!iLevel && driveInfo && driveInfo.attrs) {
-                    let attr = driveInfo.attrs[sName.toUpperCase()];
+                if (driveInfo && driveInfo.attrs) {
+                    let attr = driveInfo.attrs[sRel + sName.toUpperCase()];
                     if (attr !== undefined) file.attr = attr;
                 }
                 file.size = data.length;

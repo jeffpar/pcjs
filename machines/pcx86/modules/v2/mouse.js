@@ -23,6 +23,7 @@ export default class Mouse extends Component {
     static INTERFACE = {
         BUS:    "bus",
         INPORT: "inport",
+        PS2:    "ps2",
         SERIAL: "serial"
     };
 
@@ -214,7 +215,7 @@ export default class Mouse extends Component {
      *
      *      serial: the ID of a corresponding serial component (used in lieu of type="serial" and binding="ID")
      *
-     *      type: one of "bus", "inport", or "serial"; the default is "serial" if serial or binding properties are set
+     *      type: one of "bus", "inport", "ps2", or "serial"; the default is "serial" if serial or binding properties are set
      *
      * The first version of this component supported ONLY emulation of the original Microsoft serial mouse,
      * so a valid SerialPort component ID using the 'serial' property was required.  Now, using the 'type' property,
@@ -290,6 +291,17 @@ export default class Mouse extends Component {
         if (this.sType == Mouse.INTERFACE.BUS) {
             bus.addPortInputTable(this, Mouse.aBusInput, Mouse.BUS.DATA.PORT);
             bus.addPortOutputTable(this, Mouse.aBusOutput, Mouse.BUS.DATA.PORT);
+        } else if (this.sType == Mouse.INTERFACE.PS2) {
+            let chipset = cmp.getMachineComponent("ChipSet");
+            if (chipset && chipset.bindPS2Mouse(this)) {
+                this.chipset = chipset;
+                for (let video of this.aVideo) {
+                    let screen = video.getScreen(this);
+                    if (screen) this.aScreens.push(screen);
+                }
+            } else {
+                Component.warning(this.id + ": PS/2 auxiliary port unavailable");
+            }
         }
         this.setReady();
     }
@@ -416,6 +428,10 @@ export default class Mouse extends Component {
     {
         let state = new State(this);
         state.set(0, this.saveState());
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            state.set(1, [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last]);
+        }
         return state.data();
     }
 
@@ -430,7 +446,12 @@ export default class Mouse extends Component {
      */
     restore(data)
     {
-        return this.initState(data[0]);
+        this.initState(data[0]);
+        if (this.sType == Mouse.INTERFACE.PS2 && data[1]) {
+            [this.fPS2Reporting, this.fPS2Remote, this.fPS2Scaling, this.fPS2Wrap, this.bPS2Parameter,
+                this.bPS2Resolution, this.bPS2Rate, this.bPS2Buttons, this.bPS2Last] = data[1];
+        }
+        return true;
     }
 
     /**
@@ -442,6 +463,7 @@ export default class Mouse extends Component {
      */
     initState(data)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) this.resetPS2();
         let i = 0;
         if (data === undefined) data = [false, -1, -1, 0, 0, false, false, 0];
         this.setActive(data[i++]);
@@ -713,8 +735,9 @@ export default class Mouse extends Component {
              * non-zero value (thanks to Math.sign() again).  This ensures that the tiniest movement of the physical
              * mouse always results in at least the tiniest movement of the virtual mouse.
              */
-            let xScaled = (Math.round(Math.abs(xDelta) * this.scale) * Math.sign(xDelta)) || Math.sign(xDelta);
-            let yScaled = (Math.round(Math.abs(yDelta) * this.scale) * Math.sign(yDelta)) || Math.sign(yDelta);
+            let scale = this.sType == Mouse.INTERFACE.PS2? this.scale * (1 << this.bPS2Resolution) / 4 : this.scale;
+            let xScaled = (Math.round(Math.abs(xDelta) * scale) * Math.sign(xDelta)) || Math.sign(xDelta);
+            let yScaled = (Math.round(Math.abs(yDelta) * scale) * Math.sign(yDelta)) || Math.sign(yDelta);
             if (xScaled || yScaled) {
                 this.printf(MESSAGE.MOUSE, "moveMouse(%s,%s)\n", xScaled, yScaled);
                 /**
@@ -722,7 +745,8 @@ export default class Mouse extends Component {
                  */
                 this.xDelta += xScaled;
                 this.yDelta += yScaled;
-                this.sendMovement();
+                if (this.sType == Mouse.INTERFACE.PS2) this.schedulePS2Report();
+                else this.sendMovement();
             }
         }
     }
@@ -739,6 +763,13 @@ export default class Mouse extends Component {
      */
     sendMovement()
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap && this.hasPS2Movement()) {
+                if (this.chipset.canQueue8042Aux()) this.chipset.queue8042Aux(this.getPS2Packet());
+                else this.schedulePS2Report();
+            }
+            return;
+        }
         if (this.xDelta || this.yDelta) {
             if (this.componentDevice && this.componentDevice.getReceiveCount()) {
                 this.cpu.setTimer(this.timerMove, 5);
@@ -767,6 +798,10 @@ export default class Mouse extends Component {
      */
     sendPacket(sDiag, xDiag, yDiag)
     {
+        if (this.sType == Mouse.INTERFACE.PS2) {
+            this.schedulePS2Report();
+            return;
+        }
         /**
          * Each packet can report movement of at most 127 in either direction (or -128), so any movement beyond
          * that remains in xDelta and yDelta for the next packet.
@@ -781,6 +816,116 @@ export default class Mouse extends Component {
         this.xDelta -= xDelta;
         this.yDelta -= yDelta;
         if (this.xDelta || this.yDelta) this.cpu.setTimer(this.timerMove, 5);
+    }
+
+    resetPS2()
+    {
+        this.fPS2Reporting = this.fPS2Remote = this.fPS2Scaling = this.fPS2Wrap = false;
+        this.bPS2Parameter = 0;
+        this.bPS2Resolution = 2;
+        this.bPS2Rate = 100;
+        this.bPS2Buttons = 0;
+        this.bPS2Last = 0xfe;
+        this.xDelta = this.yDelta = 0;
+    }
+
+    /** @returns {number} */
+    getPS2Buttons()
+    {
+        return (this.fButton1? 1 : 0) | (this.fButton2? 2 : 0);
+    }
+
+    /** @returns {boolean} */
+    hasPS2Movement()
+    {
+        return !!(this.xDelta || this.yDelta || this.bPS2Buttons !== this.getPS2Buttons());
+    }
+
+    schedulePS2Report()
+    {
+        if (this.chipset && this.fPS2Reporting && !this.fPS2Remote && !this.fPS2Wrap) {
+            this.cpu.setTimer(this.timerMove, 1000 / this.bPS2Rate);
+        }
+    }
+
+    /** @returns {!Array.<number>} */
+    getPS2Packet()
+    {
+        let x = this.xDelta, y = -this.yDelta;
+        if (this.fPS2Scaling) {
+            x = Mouse.scalePS2(x);
+            y = Mouse.scalePS2(y);
+        }
+        let status = 0x08 | (this.bPS2Buttons = this.getPS2Buttons());
+        if (x < 0) status |= 0x10;
+        if (y < 0) status |= 0x20;
+        if (x < -256 || x > 255) status |= 0x40;
+        if (y < -256 || y > 255) status |= 0x80;
+        this.xDelta = this.yDelta = 0;
+        return [status, Math.max(-256, Math.min(255, x)) & 0xff, Math.max(-256, Math.min(255, y)) & 0xff];
+    }
+
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    static scalePS2(n)
+    {
+        let magnitude = Math.abs(n);
+        return Math.sign(n) * (magnitude < 6? [0, 1, 1, 3, 6, 9][magnitude] : 2 * magnitude);
+    }
+
+    /** @param {number} b */
+    notePS2Byte(b)
+    {
+        this.bPS2Last = b;
+    }
+
+    /**
+     * @param {number} command
+     * @returns {!Array.<number>}
+     */
+    receivePS2Command(command)
+    {
+        const ack = 0xfa, resend = 0xfe;
+        let response = [ack];
+        if (command !== 0xff && command !== 0xec && this.fPS2Wrap) return [command];
+        if (command !== 0xff && this.bPS2Parameter) {
+            if (this.bPS2Parameter === 0xe8 && command <= 3) this.bPS2Resolution = command;
+            else if (this.bPS2Parameter === 0xf3 && [10, 20, 40, 60, 80, 100, 200].includes(command)) this.bPS2Rate = command;
+            else return [resend];
+            this.bPS2Parameter = 0;
+        } else {
+            switch (command) {
+            case 0xe6: this.fPS2Scaling = false; break;
+            case 0xe7: this.fPS2Scaling = true; break;
+            case 0xe8: case 0xf3: this.bPS2Parameter = command; break;
+            case 0xe9:
+                response.push((this.fPS2Remote? 0x40 : 0) | (this.fPS2Reporting? 0x20 : 0) |
+                    (this.fPS2Scaling? 0x10 : 0) | this.getPS2Buttons(), this.bPS2Resolution, this.bPS2Rate);
+                break;
+            case 0xea: this.fPS2Remote = false; break;
+            case 0xeb: response.push(...this.getPS2Packet()); break;
+            case 0xec: this.fPS2Wrap = false; break;
+            case 0xee: this.fPS2Wrap = true; break;
+            case 0xf0: this.fPS2Remote = true; break;
+            case 0xf2: response.push(0); break;       // standard three-byte mouse
+            case 0xf4: this.fPS2Reporting = true; break;
+            case 0xf5: this.fPS2Reporting = false; break;
+            case 0xf6: this.resetPS2(); break;
+            case 0xfe: return [this.bPS2Last];
+            case 0xff: this.resetPS2(); response.push(0xaa, 0); break;
+            default: return [resend];
+            }
+            if (command !== 0xeb) this.xDelta = this.yDelta = 0;
+        }
+        let active = (this.fPS2Reporting || this.fPS2Remote) && !this.fPS2Wrap;
+        if (active !== this.fActive) {
+            this.setActive(active);
+            if (active) this.captureAll();
+            else this.releaseAll();
+        }
+        return response;
     }
 
     /**

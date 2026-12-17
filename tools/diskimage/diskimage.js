@@ -196,9 +196,9 @@ function createDriveInfo(argv, diskette)
     }
 
     /**
-     * --attr=FILE:ATTRS[,FILE:ATTRS...] sets the attributes of files in the root of a disk built from files,
-     * where ATTRS is any combination of R (read-only), H (hidden), S (system), and A (archive) (eg,
-     * "--attr=IO.SYS:RHS,COMMAND.COM:R"); see readDirFiles() in disklib.js.
+     * --attr=FILE:ATTRS[,FILE:ATTRS...] sets the attributes of files on a disk built from files, where ATTRS is
+     * any combination of R (read-only), H (hidden), S (system), and A (archive), and a file in a subdirectory
+     * includes its path (eg, "--attr=IO.SYS:RHS,BD/BIN/COMMAND.COM:R"); see readDirFiles() in disklib.js.
      */
     let attrs = argv['attr'];
     if (typeof attrs == "string") {
@@ -216,6 +216,16 @@ function createDriveInfo(argv, diskette)
             }
             driveInfo.attrs[name.toUpperCase()] = attr;
         }
+    }
+
+    /**
+     * --order=NAME[,NAME...] lists the entries that come first in their directories on a disk built from a
+     * directory (or in the subdirectories of a disk built from a list of files, whose root follows the list),
+     * where an entry in a subdirectory includes its path (eg, "--order=BD/BIN/COMMAND.COM").
+     */
+    let order = argv['order'];
+    if (typeof order == "string") {
+        driveInfo.order = order.split(',');
     }
 
     /**
@@ -1316,13 +1326,14 @@ function main(argc, argv)
             "--zip=[zipfile]\t":        "read all files in a ZIP archive"
         };
         let optionsOutput = {
-            "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of files in the root",
+            "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of files (eg, BD/BIN/COMMAND.COM:R)",
             "--drivetype=[value]":      "set drive type (eg, AT:1 or C:H:S or \"custom\")",
             "--dest=[directory]":       "write extracted files to destination directory",
             "--extract (-e)\t":         "extract all files in disks or archives",
             "--extract[=filename]":     "extract specified file in disks or archives",
             "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
             "--lfn\t\t":               "record long filenames (for Windows 95 and up)",
+            "--order=[name,...]":       "list entries that come first in their directories",
             "--output=[diskimage]":     "write disk image (.img or .json)",
             "--target=[nK|nM]":         "set target disk size (eg, \"360K\", \"10M\")",
             "--type[=filename]":        "extract text file(s) to console",

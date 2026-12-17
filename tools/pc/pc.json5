@@ -52,8 +52,8 @@
         "v2": {                         // BASIC-DOS 2.x (any 2.* version, eg, --version=2)
           "dir": "%basicdos/src",
           "boot": "os/boot/OBJ/BOOT1.COM",  // the boot sector, which WBOOT splits from BOOT.COM
-          "files": [                    // in the order they appear in the root (ahead of AUTOEXEC.BAT)
-            "configs/console/serial/fpe/CONFIG.SYS",    // NOTE: this CONFIG.SYS redirects all BASIC-DOS I/O to COM1
+          "files": [                    // in the order they appear in the root (ahead of AUTOEXEC.BAT), unless "folders" moves them
+            "configs/console/serial/fpe/CONFIG.BD",     // NOTE: this CONFIG.BD redirects all BASIC-DOS I/O to COM1
             "os/dev/OBJ/BASDEV.COM",
             "os/dos/OBJ/BASDOS.COM",
             "os/cmd/OBJ/COMMAND.COM"
@@ -63,6 +63,10 @@
             "BASDOS.COM": "HIDDEN | SYSTEM | READONLY",
             "COMMAND.COM": "READONLY"
           },
+          "folders": {                  // system files that go first in a folder instead of the root
+            "COMMAND.COM": "BD/BIN"
+          },
+          "helpers": "BD/BIN",          // the folder for pc.js's helper programs (eg, QUIT.COM), instead of the root
           "target": "BDV2"
         }
       }

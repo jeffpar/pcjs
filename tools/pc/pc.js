@@ -64,6 +64,7 @@ export default class PC extends PCJSLib {
     modem = null;               // phone book of the modem on COM2 (from --modem; "" for a modem without one)
     ne2000 = "";                // host program to connect to an NE2000 (from --ne2000)
     e100 = "";                  // host program to connect to an E100, on a PCI bus (from --e100)
+    rtl8139 = "";               // host program to connect to an RTL8139, on a PCI bus (from --rtl8139)
     cdrom = "";                 // CD-ROM image (ISO file, chunk folder, or URL) from --cdrom
     speed = 0;                  // CPU speed multiplier from --speed (0 to use the machine's own setting)
     fpu = false;                // true if --fpu specified (install an 8087)
@@ -86,9 +87,10 @@ export default class PC extends PCJSLib {
     localDir = ".";             // local directory used to build localDisk
     localDisk = "harddisk.json";
     localDiskette = "floppy.json";
-    configFile = "";            // file to use as the drive's CONFIG.SYS (from --config)
+    configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's CONFIG.BD (from --config)
     diskLabel = "default";
-    diskOrder = "";             // root entries that come first, from --order (eg, "EXT,DEMOS")
+    diskExclude = "";           // root entries to leave out, from --exclude (eg, "MSDOS")
+    diskOrder = "";             // root entries that come first, from --order (eg, "BD,DEMOS")
     machineDrive = "";          // current drive *inside* the machine
     machineDir = "";            // current directory *inside* the machine
     maxFiles = 1024;            // default disk file limit
@@ -575,6 +577,8 @@ export default class PC extends PCJSLib {
             }
             if (this.e100) {
                 this.connectNIC(Component, this.e100, "E100");
+            } else if (this.rtl8139) {
+                this.connectNIC(Component, this.rtl8139, "RTL8139");
             } else if (this.ne2000) {
                 this.connectNIC(Component, this.ne2000, "NE2000");
             }
@@ -1228,8 +1232,8 @@ export default class PC extends PCJSLib {
     /**
      * connectNIC(Component, command, type)
      *
-     * Connects the machine's NE2000 or E100 to a host program (eg, --ne2000="node tools/net/gateway.js --ethernet"): the
-     * frames the machine sends go to the program's standard input, and the program's standard output goes to the
+     * Connects the machine's NE2000, E100, or RTL8139 to a host program (eg, --ne2000="node tools/net/gateway.js
+     * --ethernet"): the frames the machine sends go to the program's standard input, and the program's standard output goes to the
      * machine, both SLIP-encoded (RFC 1055), since a pipe has no frames of its own.  Like --com2's program, the
      * program is started only once.
      *
@@ -1459,6 +1463,7 @@ export default class PC extends PCJSLib {
             trimFAT:        false,
             partitioned:    undefined,
             files:          [],
+            exclude:        null,   // names of the root entries to leave out (see --exclude)
             order:          null,   // names of the root entries that come first (see --order)
             disk:           null,   // cached DiskInfo object, for debugging purposes
             volume:         null,   // cached VolInfo object, for debugging purposes
@@ -1714,6 +1719,13 @@ export default class PC extends PCJSLib {
             if (pc.e100) {
                 if (!config['pci']) config['pci'] = {'id': "pci"};
                 if (!config['e100']) config['e100'] = {'id': "e100"};
+            }
+            /**
+             * --rtl8139 does the same with an RTL8139 (a D-Link DFE-530TX+), whose driver is RTL8139.SYS.
+             */
+            if (pc.rtl8139) {
+                if (!config['pci']) config['pci'] = {'id': "pci"};
+                if (!config['rtl8139']) config['rtl8139'] = {'id': "rtl8139"};
             }
             if (pc.fpu && config['chipset']) {
                 let sw1 = config['chipset']['sw1'];
@@ -2150,6 +2162,7 @@ export default class PC extends PCJSLib {
         let driveInfo = this.drives[this.driveBuild];
 
         driveInfo.files = [];
+        driveInfo.exclude = this.diskExclude? this.diskExclude.toUpperCase().split(',') : null;
         driveInfo.order = this.diskOrder? this.diskOrder.split(',') : null;
         driveInfo.disk = null;
         driveInfo.volume = null;
@@ -2216,6 +2229,10 @@ export default class PC extends PCJSLib {
          */
         let count = 0;
         let aSystemFiles = this.getSystemValue("files");
+        /**
+         * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's CONFIG.BD).
+         */
+        let configName = (aSystemFiles || []).map((name) => node.path.basename(name).toUpperCase()).find((name) => name.startsWith("CONFIG.")) || "CONFIG.SYS";
         let attrHidden = verDOSMajor > 2? DiskInfo.ATTR.HIDDEN : 0;
         /**
          * BASIC-DOS can run hidden and system files (it locates programs by opening them), so its "helper binaries"
@@ -2223,22 +2240,22 @@ export default class PC extends PCJSLib {
          */
         let attrHelper = this.systemType == "bd"? DiskInfo.ATTR.HIDDEN | DiskInfo.ATTR.SYSTEM : attrHidden;
         /**
-         * Text files from the system's list other than CONFIG.SYS (if any) are added to the root after AUTOEXEC.BAT,
-         * so that the root begins with the system files and CONFIG.SYS (in the order the system's list gives them;
-         * BASIC-DOS puts CONFIG.SYS first), followed by AUTOEXEC.BAT.
+         * Text files from the system's list other than its configuration file (if any) are added to the root after
+         * AUTOEXEC.BAT, so that the root begins with the system files and the configuration file (in the order the
+         * system's list gives them; BASIC-DOS puts CONFIG.BD first), followed by AUTOEXEC.BAT.
          */
         let aDeferred = [];
         for (let name of aSystemFiles) {
             let desc, attr;
             if (!diSystem) {
                 /**
-                 * If CONFIG.SYS or another text file from the system's list also exists in the directory we're
-                 * building, the directory's copy wins (taking the system file's place in the root), so that a directory
-                 * (eg, configs/console/serial/fpe) can provide its own CONFIG.SYS; a --config file takes precedence
-                 * over both.
+                 * If the configuration file or another text file from the system's list also exists in the directory
+                 * we're building, the directory's copy wins (taking the system file's place in the root), so that a
+                 * directory (eg, configs/console/serial/fpe) can provide its own CONFIG.BD; a --config file takes
+                 * precedence over both.
                  */
                 let baseName = node.path.basename(name);
-                let fConfig = baseName.toUpperCase() == "CONFIG.SYS";
+                let fConfig = baseName.toUpperCase() == configName;
                 let fText = fConfig || diskLib.isTextFile(name);
                 if (fConfig && this.configFile) {
                     name = this.configFile;
@@ -2250,7 +2267,7 @@ export default class PC extends PCJSLib {
                 let dbFile = await diskLib.readFileAsync(name, null, true);
                 if (dbFile && this.normalize && diskLib.isTextFile(name)) {
                     /**
-                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, CONFIG.SYS)
+                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, CONFIG.BD)
                      * to CR/LF.
                      */
                     let text = await diskLib.readFileAsync(name, "utf8", true);
@@ -2290,6 +2307,14 @@ export default class PC extends PCJSLib {
                     date = this.systemDate || node.fs.statSync(name).mtime;
                     desc = diskLib.makeFileDesc(node.path.dirname(name), node.path.basename(name), dbFile, attr, date);
                     desc[DiskInfo.FILEDESC.NAME] = baseName;    // in case a --config file has another name
+                    /*
+                     * A system's "folders" (if any) put system files in folders instead of the root (eg, BASIC-DOS's
+                     * COMMAND.COM goes first in BD/BIN; see readDirFiles() in disklib.js).
+                     */
+                    let folders = this.getSystemValue("folders");
+                    if (folders && folders[baseName.toUpperCase()]) {
+                        desc.folder = folders[baseName.toUpperCase()];
+                    }
                     if (fText && !fConfig) {
                         aDeferred.push(desc);
                     } else {
@@ -2316,25 +2341,37 @@ export default class PC extends PCJSLib {
         }
 
         /**
-         * In addition to the system files, we also create a hidden LOAD.COM "helper binary" in the root, which
+         * The "helper binaries" below go in the root, unless the system has a "helpers" folder (eg, BASIC-DOS's
+         * BD/BIN, which is in every PATH$, since its root has only the system files and CONFIG.BD); they follow any
+         * system files in that folder (see readDirFiles() in disklib.js).
+         */
+        let helperFolder = this.getSystemValue("helpers");
+        let addHelper = (name, contents) => {
+            let desc = diskLib.makeFileDesc(sDir, name, contents, attrHelper);
+            if (helperFolder) desc.folder = helperFolder;
+            driveInfo.files.push(desc);
+        };
+
+        /**
+         * In addition to the system files, we also create a hidden LOAD.COM "helper binary", which
          * immediately exits with an "INT 20h" instruction.  Our intLoad() interrupt handler should intercept it,
          * determine if the interrupt came from LOAD.COM, and if so, process it as an internal "load [drive]" command.
          */
         if (!this.bare) {
-            driveInfo.files.push(diskLib.makeFileDesc(sDir, "LOAD.COM", [0xCD, 0x20, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00], attrHelper));
+            addHelper("LOAD.COM", [0xCD, 0x20, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00]);
         }
 
         /**
-         * We also create a hidden QUIT.COM "helper binary" in the root, which executes an "INT 19h" to reboot the
+         * We also create a hidden QUIT.COM "helper binary", which executes an "INT 19h" to reboot the
          * machine. Our intReboot() interrupt handler should intercept it, allowing us to gracefully invoke saveDisk()
          * to look for any changes and then terminate the machine.
          */
         if (!this.bare) {
-            driveInfo.files.push(diskLib.makeFileDesc(sDir, "QUIT.COM", [0xCD, 0x19, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00], attrHelper));
+            addHelper("QUIT.COM", [0xCD, 0x19, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00]);
         }
 
         /**
-         * Finally, for any apps listed in configFile, create hidden "helper binaries" in the root, each of which will
+         * Finally, for any apps listed in configFile, create hidden "helper binaries", each of which will
          * execute an "INT 20h" that will trigger an exec of the corresponding local command.  Note that 'apps' is a
          * collection of objects, where the keys are the app names and object properties like 'exec' tell us
          * what local program to execute.
@@ -2392,30 +2429,30 @@ export default class PC extends PCJSLib {
                 for (let j = 0; j < len; j++) {
                     appContents.push(appName.charCodeAt(j));
                 }
-                driveInfo.files.push(diskLib.makeFileDesc(sDir, appFile, appContents, attrHelper));
+                addHelper(appFile, appContents);
             }
         }
 
         /**
-         * Create a CONFIG.SYS as needed.  A --config file that the system's list didn't already use (eg, for
-         * BASIC-DOS) takes the place of any CONFIG.SYS in the directory, and of the machine's default.
+         * Create a configuration file (configName) as needed.  A --config file that the system's list didn't already
+         * use takes the place of any configuration file in the directory, and of the machine's default.
          */
         let text;
         let configSYS = configJSON['defaults'] && configJSON['defaults']['config'];
         if (this.configFile) {
-            if (!driveInfo.files.some((desc) => desc[DiskInfo.FILEDESC.NAME].toUpperCase() == "CONFIG.SYS")) {
+            if (!driveInfo.files.some((desc) => desc[DiskInfo.FILEDESC.NAME].toUpperCase() == configName)) {
                 text = await diskLib.readFileAsync(this.configFile, "utf8", true);
                 if (!text) return "unable to read config file: " + this.configFile;
                 if (this.normalize) text = text.replace(/\r?\n/g, "\r\n");
                 let desc = diskLib.makeFileDesc(node.path.dirname(this.configFile), node.path.basename(this.configFile), text, DiskInfo.ATTR.ARCHIVE, node.fs.statSync(this.configFile).mtime);
-                desc[DiskInfo.FILEDESC.NAME] = "CONFIG.SYS";
+                desc[DiskInfo.FILEDESC.NAME] = configName;
                 driveInfo.files.push(desc);
             }
         } else if (configSYS && configSYS.length) {
-            text = await diskLib.readFileAsync(node.path.join(sDir, "CONFIG.SYS"), "utf8", true);
+            text = await diskLib.readFileAsync(node.path.join(sDir, configName), "utf8", true);
             if (!text) {
                 text = configSYS.join("\r\n") + "\r\n";
-                driveInfo.files.push(diskLib.makeFileDesc(sDir, "CONFIG.SYS", text, attrHidden));
+                driveInfo.files.push(diskLib.makeFileDesc(sDir, configName, text, attrHidden));
             }
         }
 
@@ -2472,7 +2509,7 @@ export default class PC extends PCJSLib {
         }
 
         /**
-         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in CONFIG.SYS gives a session's
+         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in CONFIG.BD gives a session's
          * startup commands, separated by colons.  So we append our commands to the first SHELL line, as long as its
          * command tail still fits in a PSP (126 characters) and no IF precedes the last command (since its THEN and
          * ELSE clauses would include the rest of the line).  Otherwise, we append them to AUTOEXEC.BAT, and if no
@@ -2481,7 +2518,7 @@ export default class PC extends PCJSLib {
          * as the switch's value, and the space after it is for symmetry.
          */
         if (this.systemType == "bd" && aCommands.length) {
-            let desc = driveInfo.files.find((desc) => desc[DiskInfo.FILEDESC.NAME].toUpperCase() == "CONFIG.SYS");
+            let desc = driveInfo.files.find((desc) => desc[DiskInfo.FILEDESC.NAME].toUpperCase() == configName);
             let config = desc && desc[DiskInfo.FILEDESC.CONTENTS].toString();
             let match = config && config.match(/^(SHELL\s*=\s*\S+)([^\r\n]*)/im);
             if (match) {
@@ -3932,6 +3969,7 @@ export default class PC extends PCJSLib {
             this.configFile = node.path.resolve(diskLib.getLocalPath(sConfig));
             if (!diskLib.existsFile(this.configFile, false)) return "invalid config file: " + sConfig;
         }
+        this.diskExclude = PC.removeArg(argv, 'exclude', defaults['exclude'] || this.diskExclude);
         this.diskOrder = PC.removeArg(argv, 'order', defaults['order'] || this.diskOrder);
         this.normalize = PC.removeFlag(argv, 'normalize', defaults['normalize'] || this.normalize);
         this.systemType = PC.removeArg(argv, ['system','sys'], defaults['sys'] || this.systemType).toLowerCase();
@@ -4044,6 +4082,7 @@ export default class PC extends PCJSLib {
         if (PC.removeFlag(argv, 'modem')) this.modem = "";
         this.ne2000 = PC.removeArg(argv, 'ne2000', defaults['ne2000'] || this.ne2000);
         this.e100 = PC.removeArg(argv, 'e100', defaults['e100'] || this.e100);
+        this.rtl8139 = PC.removeArg(argv, 'rtl8139', defaults['rtl8139'] || this.rtl8139);
         /**
          * --cdrom accepts an ISO file, a raw image (eg, a BIN file), or a folder of 32Kb chunk files (see
          * HDC.processPacket()), either local or an http(s) URL; a local path is relative to the current directory.
@@ -4487,6 +4526,7 @@ export default class PC extends PCJSLib {
                 "--modem[=n=command;...]":  "connect COM2 to a modem that runs a program for each number (and dials hosts)",
                 "--ne2000=[command]":       "add an NE2000 and connect it to a program (SLIP-framed)",
                 "--e100=[command]":         "add a PCI bus and an Intel PRO/100, connected like --ne2000",
+                "--rtl8139=[command]":      "add a PCI bus and a D-Link DFE-530TX+, connected like --ne2000",
                 "--cdrom=[image]":          "add an ATAPI CD-ROM drive with an ISO, BIN, or CUE file, chunk folder, or URL",
                 "--select=[machine]":       "select machine configuration file",
                 "--speed=[multiplier]":     "set CPU speed multiplier (eg, 4 for 4x)",
@@ -4496,14 +4536,15 @@ export default class PC extends PCJSLib {
                 "--dir=[directory]":        "use drive directory (default is " + this.localDir + ")",
                 "--disk=[filename]":        "use drive disk image (instead of directory)",
                 "--diskette=[filename]":    "load diskette image into drive A",
-                "--config=[filename]":      "use file as drive's CONFIG.SYS (instead of directory's)",
+                "--config=[filename]":      "use file as drive's CONFIG.SYS or CONFIG.BD (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
+                "--exclude=[names]":        "leave root entries out of drive (eg, MSDOS)",
                 "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
                 "--hidden=[number]":        "set hidden sectors (default is 1)",
                 "--label=[string]":         "set volume label of disk image",
                 "--maxfiles=[number]":      "set maximum local files (default is " + this.maxFiles + ")",
-                "--order=[names]":          "set root entries that come first (eg, EXT,DEMOS)",
+                "--order=[names]":          "set root entries that come first (eg, BD,DEMOS)",
                 "--save=[filename]":        "save drive disk image and exit",
                 "--sysdate=[date]":         "set date of system files and volume label (eg, 1982-10-02T02:10)",
                 "--system=[string]":        "set operating system type (default is " + this.systemType + ")",

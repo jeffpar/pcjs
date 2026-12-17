@@ -146,4 +146,4 @@ function pcjsExplorerInit()
     }
 }
 
-pcjsExplorerInit();
+document.addEventListener("DOMContentLoaded", pcjsExplorerInit, {once: true});

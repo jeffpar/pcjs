@@ -146,9 +146,11 @@ Reportedly intended to be an 80386-based machine, the Portable III was first rel
 
 [TBD]
 
-### COMPAQ 386/20e
+### COMPAQ DeskPro 386/20e
 
 Released in late 1988.  For use with MS-DOS 3.31.
+
+See the [DeskPro 386/20e Machine Configurations](/machines/pcx86/compaq/deskpro386/20e/vga/).
 
 ### COMPAQ SLT Series
 

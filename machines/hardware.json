@@ -176,6 +176,13 @@
           }
         ]
       },
+      "deskpro386-20e": {
+        "@title": "DeskPro 386/20e",
+        "vga": {
+          "@title": "VGA Display",
+          "@permalink": "/machines/pcx86/compaq/deskpro386/20e/vga/"
+        }
+      },
       "lte286": {
         "@title": "LTE/286",
         "@documents": [

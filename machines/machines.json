@@ -81,6 +81,7 @@
       "./machines/pcx86/modules/v2/ne2000.js",
       "./machines/pcx86/modules/v2/pci.js",
       "./machines/pcx86/modules/v2/e100.js",
+      "./machines/pcx86/modules/v2/rtl8139.js",
       "./machines/pcx86/modules/v2/testctl.js",
       "./machines/pcx86/modules/v2/testmon.js",
       "./machines/pcx86/modules/v2/mouse.js",
