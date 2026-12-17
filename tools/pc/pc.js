@@ -89,6 +89,7 @@ export default class PC extends PCJSLib {
     localDiskette = "floppy.json";
     configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's CONFIG.BD (from --config)
     diskLabel = "default";
+    diskExclude = "";           // root entries to leave out, from --exclude (eg, "MSDOS")
     diskOrder = "";             // root entries that come first, from --order (eg, "BD,DEMOS")
     machineDrive = "";          // current drive *inside* the machine
     machineDir = "";            // current directory *inside* the machine
@@ -1462,6 +1463,7 @@ export default class PC extends PCJSLib {
             trimFAT:        false,
             partitioned:    undefined,
             files:          [],
+            exclude:        null,   // names of the root entries to leave out (see --exclude)
             order:          null,   // names of the root entries that come first (see --order)
             disk:           null,   // cached DiskInfo object, for debugging purposes
             volume:         null,   // cached VolInfo object, for debugging purposes
@@ -2160,6 +2162,7 @@ export default class PC extends PCJSLib {
         let driveInfo = this.drives[this.driveBuild];
 
         driveInfo.files = [];
+        driveInfo.exclude = this.diskExclude? this.diskExclude.toUpperCase().split(',') : null;
         driveInfo.order = this.diskOrder? this.diskOrder.split(',') : null;
         driveInfo.disk = null;
         driveInfo.volume = null;
@@ -3966,6 +3969,7 @@ export default class PC extends PCJSLib {
             this.configFile = node.path.resolve(diskLib.getLocalPath(sConfig));
             if (!diskLib.existsFile(this.configFile, false)) return "invalid config file: " + sConfig;
         }
+        this.diskExclude = PC.removeArg(argv, 'exclude', defaults['exclude'] || this.diskExclude);
         this.diskOrder = PC.removeArg(argv, 'order', defaults['order'] || this.diskOrder);
         this.normalize = PC.removeFlag(argv, 'normalize', defaults['normalize'] || this.normalize);
         this.systemType = PC.removeArg(argv, ['system','sys'], defaults['sys'] || this.systemType).toLowerCase();
@@ -4535,6 +4539,7 @@ export default class PC extends PCJSLib {
                 "--config=[filename]":      "use file as drive's CONFIG.SYS or CONFIG.BD (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
+                "--exclude=[names]":        "leave root entries out of drive (eg, MSDOS)",
                 "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
                 "--hidden=[number]":        "set hidden sectors (default is 1)",
                 "--label=[string]":         "set volume label of disk image",

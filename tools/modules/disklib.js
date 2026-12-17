@@ -967,6 +967,10 @@ export default class DiskLib {
             let sPath = asFiles[iFile];
             let sName = node.path.basename(sPath);
             if (sName.charAt(0) == '.') continue;
+            /**
+             * If the drive lists the names of entries to leave out (eg, pc.js's --exclude), skip them.
+             */
+            if (driveInfo && driveInfo.exclude && driveInfo.exclude.indexOf(sRel + sName.toUpperCase()) >= 0) continue;
             let file = {path: (sPath[0] != '/' && sPath[1] != ':'? '/' : '') + sPath, name: sName, nameEncoding: "utf8"};
             /**
              * When statSync() is being handled by PCFS, it may include an "attr" property if the file or directory
