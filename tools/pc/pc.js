@@ -1455,7 +1455,7 @@ export default class PC extends PCJSLib {
             nSectors:       0,
             cbSector:       0,
             driveSize:      0,
-            typeFAT:        0,      // set this to 12 or 16 to request a specific FAT type
+            typeFAT:        0,      // set this to 12, 16, or 32 to request a specific FAT type
             clusterSize:    0,      // set this to a specific cluster size (in bytes) if desired
             rootEntries:    0,      // set this to a specific number of root directory entries if desired
             hiddenSectors:  0,      // set this to a specific number of hidden sectors if desired
@@ -2222,6 +2222,24 @@ export default class PC extends PCJSLib {
         if (dbBoot.length > 512) {
             dbBoot = dbBoot.slice(dbBoot.length - 512);
         }
+        /**
+         * A system with "boot32" code (eg, BASIC-DOS) can also boot a hard disk with a 32-bit FAT, which it uses
+         * for any hard disk over 32Mb (unless --fat says otherwise), and adds its "files32" (eg, BASDOS32.COM) to it.
+         * The first 512 bytes of that code are the boot sector, and the rest goes in reserved sector 3 (see done()).
+         */
+        let dbBoot32, aFiles32;
+        let sBoot32 = this.floppy || diSystem? "" : this.getSystemValue("boot32");
+        if (sBoot32) {
+            if (!driveInfo.typeFAT && kbCapacity > 32 * 1024) driveInfo.typeFAT = 32;
+            if (driveInfo.typeFAT == 32) {
+                sBoot32 = node.path.join(sSystemDisk, sBoot32);
+                dbBoot32 = await diskLib.readFileAsync(sBoot32, null);
+                if (!dbBoot32 || dbBoot32.length <= 512) {
+                    return "invalid system boot file: " + sBoot32;
+                }
+                aFiles32 = this.getSystemValue("files32");
+            }
+        }
 
         /**
          * Alas, DOS 2.x COMMAND.COM didn't support running hidden files, so attrHidden will be zero for any
@@ -2229,6 +2247,7 @@ export default class PC extends PCJSLib {
          */
         let count = 0;
         let aSystemFiles = this.getSystemValue("files");
+        if (aFiles32) aSystemFiles = aSystemFiles.concat(aFiles32);
         /**
          * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's CONFIG.BD).
          */
@@ -2686,7 +2705,22 @@ export default class PC extends PCJSLib {
                  * Now update the volume boot record (VBR) for the boot drive; for that, the volume number
                  * is always zero because pc.js only builds one volume per drive.
                  */
-                diskInfo.updateBootSector(dbBoot, 0, verBPB);
+                let volume = diskInfo.volTable[0];
+                let fFAT32 = !!(dbBoot32 && volume && volume.nFATBits == 32);
+                diskInfo.updateBootSector(fFAT32? dbBoot32.slice(0, 512) : dbBoot, 0, verBPB);
+                if (fFAT32) {
+                    /**
+                     * The rest of the FAT32 boot code goes in reserved sector 3, and the backup boot sector (6)
+                     * gets a copy of the new boot sector.
+                     */
+                    let lba = volume.lbaStart;
+                    let sectorBoot = diskInfo.getSector(lba);
+                    let sector3 = diskInfo.getSector(lba + 3), sector6 = diskInfo.getSector(lba + 6);
+                    for (let off = 0; off < 512; off++) {
+                        diskInfo.write(sector3, off, off < dbBoot32.length - 512? dbBoot32.readUInt8(512 + off) : 0, true);
+                        diskInfo.write(sector6, off, diskInfo.read(sectorBoot, off, true), true);
+                    }
+                }
                 /**
                  * Time to update the name of localDisk and then write the disk.  We must create a physical file
                  * (preferably JSON, since that tells us more about the disk, its layout, and its contents) because
@@ -2710,11 +2744,12 @@ export default class PC extends PCJSLib {
                      * use the drive image, I'd still like to be able to inspect it.
                      */
                     /**
-                     * BASIC-DOS 2.x supports FAT16 volumes (normally DOS 3.00 or later), but not 32-bit sector
-                     * counts (DOS 3.31 or later).
+                     * BASIC-DOS 2.x supports FAT16 volumes (normally DOS 3.00 or later), and with its "boot32" code,
+                     * FAT32 volumes (normally DOS 7.10 or later), but it can't boot a FAT16 volume with a 32-bit sector
+                     * count (DOS 3.31 or later).
                      */
                     let verMin = diskInfo.minDOSVersion;
-                    if (pc.systemType == "bd" && verMin == 3.0) verMin = 0;
+                    if (pc.systemType == "bd" && (verMin == 3.0 || fFAT32)) verMin = 0;
                     if (verMin && verMin > verDOS) {
                         printf("error: %s drive type %d (%.2fMb) requires DOS %s or later\n", driveInfo.driveCtrl, driveInfo.driveType, driveInfo.driveSize, diskInfo.minDOSVersion.toFixed(2));
                         return;
@@ -4540,7 +4575,7 @@ export default class PC extends PCJSLib {
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
                 "--exclude=[names]":        "leave root entries out of drive (eg, MSDOS)",
-                "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
+                "--fat=[value(s)]":         "set FAT type (12, 16, or 32) [:cluster size[:root size]]",
                 "--hidden=[number]":        "set hidden sectors (default is 1)",
                 "--label=[string]":         "set volume label of disk image",
                 "--maxfiles=[number]":      "set maximum local files (default is " + this.maxFiles + ")",

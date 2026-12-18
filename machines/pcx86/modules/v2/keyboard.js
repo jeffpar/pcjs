@@ -7,6 +7,7 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
+import CharSet from "./charset.js";
 import ChipSet from "./chipset.js";
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
@@ -999,6 +1000,15 @@ export default class KeyboardX86 extends Component {
     };
 
     /**
+     * Numeric keypad keys for the digits 0-9 (see typeChars()).
+     */
+    static KEYPAD_DIGITS = [
+        KeyboardX86.SIMCODE.NUM_INS,  KeyboardX86.SIMCODE.NUM_END,    KeyboardX86.SIMCODE.NUM_DOWN,  KeyboardX86.SIMCODE.NUM_PGDN,
+        KeyboardX86.SIMCODE.NUM_LEFT, KeyboardX86.SIMCODE.NUM_CENTER, KeyboardX86.SIMCODE.NUM_RIGHT, KeyboardX86.SIMCODE.NUM_HOME,
+        KeyboardX86.SIMCODE.NUM_UP,   KeyboardX86.SIMCODE.NUM_PGUP
+    ];
+
+    /**
      * KeyboardX86(parmsKbd)
      *
      * The Keyboard component can be configured with the following (parmsKbd) properties:
@@ -1287,7 +1297,7 @@ export default class KeyboardX86 extends Component {
                     this.controlTextKeyboard.addEventListener(
                         'compositionend',
                         function onKeyCompositionEnd(event) {
-                            if (kbd.nDeadKey && event.data) kbd.typeDeadChars(event.data);
+                            if (kbd.nDeadKey && event.data) kbd.typeChars(event.data);
                             setTimeout(function onKeyCompositionDone() {
                                 if (sTextSaved != null) {
                                     controlText.value = sTextSaved;
@@ -2907,9 +2917,14 @@ export default class KeyboardX86 extends Component {
         /**
          * CTRL-ALT-SLASH (think CTRL-ALT-?) shows or hides the machine's messages (see Computer.toggleDiagnostics());
          * the machine never sees the key, and preventDefault() ensures that no "press" event follows.
+         *
+         * AltGr looks like CTRL-ALT on Windows, and getAltGrChar() returns nothing for an AltGr key that's "dead" (eg, '^'
+         * on some international keyboards, where that key may also have the same keyCode as SLASH), so we must check the
+         * "AltGraph" modifier as well.
          */
         let altGrChar = this.getAltGrChar(event);
-        if (!altGrChar && keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
+        let fAltGr = !!altGrChar || !!event.getModifierState && event.getModifierState("AltGraph");
+        if (!fAltGr && keyCode == Keys.KEYCODE.SLASH && (this.bitsState & KeyboardX86.STATE.CTRLS) && (this.bitsState & KeyboardX86.STATE.ALTS)) {
             if (fDown) this.cmp.toggleDiagnostics();
             event.preventDefault();
             return false;
@@ -3170,7 +3185,16 @@ export default class KeyboardX86 extends Component {
         this.sInjectBuffer = "";        // actual key PRESS events should stop any injection currently in progress
 
         if (this.nDeadKey && keyCode >= Keys.ASCII[' ']) {
-            this.typeDeadChars(String.fromCharCode(keyCode));
+            this.typeChars(String.fromCharCode(keyCode));
+            return false;
+        }
+
+        /**
+         * Characters that don't exist on a US keyboard (eg, 'ä' on a German or Nordic keyboard) must be consumed as well;
+         * otherwise, the browser would type them into our (normally hidden) textarea, replacing all the text selected there.
+         */
+        if (keyCode > Keys.ASCII.DEL) {
+            if (!(this.bitsState & KeyboardX86.STATE.CMDS)) this.typeChars(String.fromCharCode(keyCode));
             return false;
         }
 
@@ -3295,8 +3319,9 @@ export default class KeyboardX86 extends Component {
     /**
      * typeDeadChars(sChars)
      *
-     * Types the character(s) produced by a dead key sequence.  Accented letters don't exist on a US keyboard, so we type
-     * both the accent and the letter (eg, '^' and 'a'), just as if the accent key had not been dead.
+     * Types the character(s) produced by a dead key sequence that typeChars() couldn't type as-is (ie, they don't exist
+     * in CP437).  Accented letters don't exist on a US keyboard, so we type both the accent and the letter (eg, '~' and
+     * 'o'), just as if the accent key had not been dead.
      *
      * Each key is released immediately, so that if we had to fake a SHIFT for one, it won't affect the next.
      *
@@ -3314,6 +3339,44 @@ export default class KeyboardX86 extends Component {
                 let simCode = charCode == Keys.ASCII[' ']? KeyboardX86.SIMCODE.SPACE : charCode;
                 if (this.addActiveKey(simCode, true, this.needsUnshift(charCode))) this.removeActiveKey(simCode);
             }
+        }
+    }
+
+    /**
+     * typeChars(sChars)
+     *
+     * Types characters that don't exist on a US keyboard.  If a character exists in CP437 (eg, 'ä' is 132), we type it
+     * the same way you would on a real US keyboard: by holding ALT and typing its character code on the numeric keypad,
+     * which the ROM BIOS (and most keyboard drivers) turn into that character when ALT is released.  Any SHIFT that's
+     * down (eg, for 'Ä') doesn't matter, because ALT takes precedence.
+     *
+     * Anything else is passed to typeDeadChars(), which types whatever ASCII characters it can (eg, '~' and 'o' for 'õ').
+     *
+     * The scan codes for each character are buffered all at once, so if there isn't room for all of them (or the machine
+     * thinks a CTRL or ALT key is already down), the character is dropped.
+     *
+     * @this {KeyboardX86}
+     * @param {string} sChars
+     */
+    typeChars(sChars)
+    {
+        for (let ch of sChars) {
+            let code = CharSet.CP437.indexOf(ch);
+            if (code < 0x80) {
+                this.typeDeadChars(ch);
+                continue;
+            }
+            if (!this.cpu || !this.cpu.isRunning() || !this.abBuffer) continue;
+            if (this.bitsStateSim & (KeyboardX86.STATE.CTRLS | KeyboardX86.STATE.ALTS)) continue;
+            if (this.abBuffer.length + 8 > KeyboardX86.LIMIT.MAX_SCANCODES) continue;
+            let sDigits = code.toString();
+            this.simulateKey(KeyboardX86.SIMCODE.ALT, true);
+            for (let i = 0; i < sDigits.length; i++) {
+                let simCode = KeyboardX86.KEYPAD_DIGITS[+sDigits.charAt(i)];
+                this.simulateKey(simCode, true);
+                this.simulateKey(simCode, false);
+            }
+            this.simulateKey(KeyboardX86.SIMCODE.ALT, false);
         }
     }
 
