@@ -52,15 +52,20 @@
         "v2": {                         // BASIC-DOS 2.x (any 2.* version, eg, --version=2)
           "dir": "%basicdos/src",
           "boot": "os/boot/OBJ/BOOT1.COM",  // the boot sector, which WBOOT splits from BOOT.COM
+          "boot32": "os/boot/OBJ/BOOT32.BIN",   // the boot code of a FAT32 hard disk (see buildDisk() in pc.js)
           "files": [                    // in the order they appear in the root (ahead of AUTOEXEC.BAT), unless "folders" moves them
             "configs/console/serial/fpe/CONFIG.BD",     // NOTE: this CONFIG.BD redirects all BASIC-DOS I/O to COM1
             "os/dev/OBJ/BASDEV.COM",
             "os/dos/OBJ/BASDOS.COM",
             "os/cmd/OBJ/COMMAND.COM"
           ],
+          "files32": [                  // additional system files for a FAT32 hard disk (which requires an 80386)
+            "os/dos32/OBJ/BASDOS32.COM"
+          ],
           "attrs": {                    // system file attributes (see DiskInfo.ATTR)
             "BASDEV.COM": "HIDDEN | SYSTEM | READONLY",
             "BASDOS.COM": "HIDDEN | SYSTEM | READONLY",
+            "BASDOS32.COM": "HIDDEN | SYSTEM | READONLY",
             "COMMAND.COM": "READONLY"
           },
           "folders": {                  // system files that go first in a folder instead of the root
