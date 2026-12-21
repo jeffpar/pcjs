@@ -35,6 +35,12 @@ export default class CPU extends Component {
 
     static YIELDS_PER_SECOND = 60;
 
+    /**
+     * After yieldIO(), the next IO_YIELDS runs are at most IO_YIELD_MS of machine time each (see yieldIO).
+     */
+    static IO_YIELDS = 8;
+    static IO_YIELD_MS = 1;
+
     static BUTTONS = ["power", "reset"];
 
     /**
@@ -99,6 +105,7 @@ export default class CPU extends Component {
          * We add a number of flags to those initialized by Component.
          */
         this.flags.starting = this.flags.running = this.flags.yield = false;
+        this.nIOYields = 0;
         this.flags.autoStart = parmsCPU['autoStart'];
 
         /**
@@ -270,6 +277,10 @@ export default class CPU extends Component {
         this.timerYield = cpu.addTimer(this.id, function yieldTimer() {
             cpu.flags.yield = true;
         }, this.msPerYield);
+
+        this.timerIO = cpu.addTimer(this.id + ".io", function ioTimer() {
+            cpu.flags.yield = true;
+        });
 
         this.setReady();
     }
@@ -1293,6 +1304,11 @@ export default class CPU extends Component {
          */
         this.calcStartTime();
 
+        if (this.nIOYields) {
+            this.nIOYields--;
+            this.setTimer(this.timerIO, CPU.IO_YIELD_MS, true);
+        }
+
         try {
             this.flags.yield = false;
             do {
@@ -1488,6 +1504,24 @@ export default class CPU extends Component {
     updateCPU(fForce)
     {
         if (this.cmp) this.cmp.updateStatus(fForce);
+    }
+
+    /**
+     * yieldIO()
+     *
+     * Called by a device that has just sent something (eg, a network frame) whose answer can only arrive
+     * between runs, since the browser (or Node) delivers it as an event.  We end the current burst and run,
+     * and keep the next few runs short, so that the answer arrives within a millisecond or so of machine time,
+     * instead of whenever the current run would have ended (up to 1/YIELDS_PER_SECOND of a second later).
+     * calcRemainingTime() scales each run's wait to the cycles it executed, so the machine's speed is unchanged.
+     *
+     * @this {CPU}
+     */
+    yieldIO()
+    {
+        this.nIOYields = CPU.IO_YIELDS;
+        this.flags.yield = true;
+        this.setBurstCycles(0);
     }
 
     /**

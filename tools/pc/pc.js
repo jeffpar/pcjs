@@ -816,6 +816,16 @@ export default class PC extends PCJSLib {
         if (cpu.getIP() == 0x102) {
             let sig = cpu.getSOWord(cpu.segCS, cpu.getIP()+2) + (cpu.getSOWord(cpu.segCS, cpu.getIP()+4) << 16);
             if (sig == 0x534A4350) {        // "PCJS"
+                /**
+                 * A machine whose console is our serial connection may still have output in its driver's
+                 * transmit buffer, which it sends as the UART interrupts (eg, BASIC-DOS's COM driver), so
+                 * shutting down now would lose the end of that output.  Until the port has been quiet for
+                 * a while, we run QUIT.COM's INT 19h again instead, which leaves interrupts enabled.
+                 */
+                if (this.timeSerial && Date.now() - this.timeSerial < 200) {
+                    cpu.setIP(0x100);
+                    return false;
+                }
                 let getString = function(seg, off, len) {
                     let s = "";
                     while (len--) {
@@ -1084,6 +1094,7 @@ export default class PC extends PCJSLib {
         }
         printf(s);
         this.useSerial = true;
+        this.timeSerial = Date.now();
     }
 
     /**

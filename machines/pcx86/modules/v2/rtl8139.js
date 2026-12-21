@@ -473,7 +473,10 @@ export default class RTL8139 extends Component {
         if (count < RTL8139.FRAME_MIN) {
             this.printf(MESSAGE.SERIAL, "RTL8139 sent a short frame (%d bytes)\n", count);
         }
-        if (this.sendFrame) this.sendFrame.call(this.connection, frame);
+        if (this.sendFrame) {
+            this.sendFrame.call(this.connection, frame);
+            this.cpu.yieldIO();     // (so that the answer can arrive soon)
+        }
     }
 
     /**

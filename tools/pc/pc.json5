@@ -57,7 +57,8 @@
             "configs/console/serial/fpe/CONFIG.BD",     // NOTE: this CONFIG.BD redirects all BASIC-DOS I/O to COM1
             "os/dev/OBJ/BASDEV.COM",
             "os/dos/OBJ/BASDOS.COM",
-            "os/cmd/OBJ/COMMAND.COM"
+            "os/cmd/OBJ/COMMAND.COM",
+            "os/cmd/OBJ/COMMAND.OVL"
           ],
           "files32": [                  // additional system files for a FAT32 hard disk (which requires an 80386)
             "os/dos32/OBJ/BASDOS32.COM"
@@ -69,7 +70,8 @@
             "COMMAND.COM": "READONLY"
           },
           "folders": {                  // system files that go first in a folder instead of the root
-            "COMMAND.COM": "BD/BIN"
+            "COMMAND.COM": "BD/BIN",
+            "COMMAND.OVL": "BD/BIN"
           },
           "helpers": "BD/BIN",          // the folder for pc.js's helper programs (eg, QUIT.COM), instead of the root
           "target": "BDV2"

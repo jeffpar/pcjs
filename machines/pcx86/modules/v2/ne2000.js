@@ -444,7 +444,10 @@ export default class NE2000 extends Component {
         this.bTSR = NE2000.TSR_PTX;
         this.bISR |= NE2000.ISR.PTX;
         this.printf(MESSAGE.SERIAL, "NE2000.transmit(%d bytes)\n", len);
-        if (this.sendFrame && len) this.sendFrame.call(this.connection, frame);
+        if (this.sendFrame && len) {
+            this.sendFrame.call(this.connection, frame);
+            this.cpu.yieldIO();     // (so that the answer can arrive soon)
+        }
     }
 
     /**
