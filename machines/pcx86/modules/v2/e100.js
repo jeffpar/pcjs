@@ -773,7 +773,10 @@ export default class E100 extends Component {
             while (frame.length < E100.FRAME_MIN) frame.push(0);
         }
         this.aCounters[0]++;                    // transmit good frames
-        if (this.sendFrame) this.sendFrame.call(this.connection, frame);
+        if (this.sendFrame) {
+            this.sendFrame.call(this.connection, frame);
+            this.cpu.yieldIO();     // (so that the answer can arrive soon)
+        }
     }
 
     /**
