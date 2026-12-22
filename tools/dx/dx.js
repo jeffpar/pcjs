@@ -551,7 +551,7 @@ function isTextFile(name)
 {
     const asTextFileExts = [
         ".md",  ".me",  ".bas", ".bat", ".rat", ".asm", ".inc", ".lrf", ".nfo", ".diz",
-        ".mak", ".txt", ".xml", ".mac", ".inf", ".skl", ".dat", ".c",   ".h"
+        ".mak", ".txt", ".xml", ".mac", ".inf", ".skl", ".dat", ".c",   ".h",   ".def"
     ];
     let ext = path.extname(name).toLowerCase();
     return (asTextFileExts.includes(ext)? 1 : 0) + (ext == ".bas"? 1 : 0);

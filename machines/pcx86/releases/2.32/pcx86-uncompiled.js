@@ -58915,12 +58915,16 @@ class VideoX86 extends Component {
      * If no 'fontColor' property override was specified, then this function simply returns the iColor entry
      * in aColors.
      *
-     * Otherwise, we convert iColor to a signed value, where zero represents fontColor, negative values represent
-     * darker shades, and positive values represent lighter shades.  Next, since rgbFont already contains the RGB
-     * values from 'fontColor', we find the smallest and largest values in rgbFont (NOTE: these min and max values
-     * should really be cached).  Those values tell us how many times we can decrement or increment all the RGB
-     * values in unison, changing the intensity of the color without changing the hue.  We then calculate an RGB
-     * value corresponding to iColor.
+     * Otherwise, iColor is a CGA color (0-15), and we return a shade of fontColor with that color's brightness:
+     * the usual weights for red, green, and blue (30%, 59%, and 11%) of 0xAA, plus 0x55 if the intensity bit is set.
+     * White (7) is fontColor itself, darker colors are proportionally darker, and lighter colors are proportionally
+     * closer to the lightest shade (15), which raises all the RGB values in unison until the largest is 0xFF.
+     *
+     * The color's number isn't a measure of its brightness: gray (8) is only half as bright as white (7), and the
+     * IBM "DONKEY" program, for example, uses gray as its background and white as its foreground.
+     *
+     * NOTE: This is an approximation; we have no measurements of the shades that a real monochrome display, such as
+     * the COMPAQ Portable's, produced.
      *
      * @this {VideoX86}
      * @param {Array} aColors
@@ -58932,30 +58936,15 @@ class VideoX86 extends Component {
         if (!this.colorFont) {
             return aColors[iColor];
         }
-        let nColors = aColors.length;
-        let nRange = (nColors >> 1);
-        /**
-         * When nColors is 16, nRange is 8, and iColor (originally 0-15) is now -7 to 8
-         */
-        iColor = (iColor + 1) - nRange;
-        if (!iColor) {
-            return this.rgbFont;
-        }
+        let nLevel = ((iColor & 0x4)? 51 : 0) + ((iColor & 0x2)? 100 : 0) + ((iColor & 0x1)? 19 : 0) + ((iColor & 0x8)? 85 : 0);
         let rgb = [0x00, 0x00, 0x00, 0xff];
-        let i, nDelta, nMin = 0xff, nMax = 0;
-        for (i = 0; i < 3; i++) {
-            if (nMin > this.rgbFont[i]) nMin = this.rgbFont[i];
-            if (nMax < this.rgbFont[i]) nMax = this.rgbFont[i];
-        }
-        if (iColor < 0) {
-            nDelta = nMax / (nRange - 1);       // NOTE: Since I now use nMax instead of nMin here, we could just drop nMin
-        } else {
-            nDelta = (0x100 - nMax) / nRange;
-        }
-        for (i = 0; i < 3; i++) {
-            rgb[i] = (this.rgbFont[i] + nDelta * iColor)|0;
-            if (rgb[i] < 0) rgb[i] = 0;
-            if (rgb[i] > 0xff) rgb[i] = 0xff;
+        let nMax = Math.max(this.rgbFont[0], this.rgbFont[1], this.rgbFont[2]);
+        for (let i = 0; i < 3; i++) {
+            if (nLevel <= 170) {
+                rgb[i] = Math.round(this.rgbFont[i] * nLevel / 170);
+            } else {
+                rgb[i] = Math.round(this.rgbFont[i] + (0xff - nMax) * (nLevel - 170) / 85);
+            }
         }
         return rgb;
     }

@@ -70,6 +70,9 @@ export default class PC extends PCJSLib {
     fpu = false;                // true if --fpu specified (install an 8087)
     kbRAM = 0;                  // RAM size (in Kb) from --ram (0 to use the machine's own setting)
     useSerial = false;
+    timeSerial = 0;             // host time of the last serial output (see receiveSerial)
+    serialOutput = null;        // serial output being saved for flushSerial() (null if none; see drainSerial)
+    timeDrain = 0;              // host time when we began saving it
     normalize = false;          // true if --normalize specified
     test = false;               // true if --test specified
     verbose = false;            // true if --verbose specified
@@ -823,9 +826,11 @@ export default class PC extends PCJSLib {
                  * a while, we run QUIT.COM's INT 19h again instead, which leaves interrupts enabled.
                  */
                 if (this.timeSerial && Date.now() - this.timeSerial < 200) {
+                    this.drainSerial();
                     cpu.setIP(0x100);
                     return false;
                 }
+                this.flushSerial();
                 let getString = function(seg, off, len) {
                     let s = "";
                     while (len--) {
@@ -857,6 +862,15 @@ export default class PC extends PCJSLib {
                     return false;           // for any unrecognized option, returning false will skip the INT 19h
                 }                           // otherwise, for "QUIT /R", we simply reboot
                 printf("rebooting...\n");
+                /**
+                 * INT 19h can't restart BASIC-DOS, whose drivers still own the interrupt vectors in real mode, and
+                 * whose protected mode never lets it reach the ROM (at ring 3, it's a fault), so on a BASIC-DOS disk,
+                 * the rest of QUIT.COM has BASIC-DOS restart the system instead (see addHelper()).
+                 */
+                if (!cpu.isV86Mode() && cpu.getSOWord(cpu.segCS, 0x109) == 0x21B4) {
+                    cpu.setIP(0x109);
+                    return false;
+                }
             }
         }
 
@@ -1092,9 +1106,51 @@ export default class PC extends PCJSLib {
             s = StrLib.ASCIICodeMap[b];
             s = s? '<' + s + '>' : String.fromCharCode(b);
         }
-        printf(s);
+        if (this.serialOutput != null) {
+            this.serialOutput += s;
+        } else {
+            printf(s);
+        }
         this.useSerial = true;
         this.timeSerial = Date.now();
+    }
+
+    /**
+     * drainSerial()
+     *
+     * Called repeatedly while QUIT.COM waits for the last of the serial output (see intReboot()).  Emulating its
+     * INT 19h loop is so slow that the output would appear at a fraction of the port's baud rate, so we save it for
+     * flushSerial() to display all at once, and have the port send each byte with almost no delay.  If the output
+     * doesn't end (eg, another session is still writing), we display what we have every second.
+     *
+     * @this {PC}
+     */
+    drainSerial()
+    {
+        if (this.serialOutput != null && Date.now() - this.timeDrain >= 1000) {
+            this.flushSerial();
+        }
+        if (this.serialOutput == null) {
+            this.serialOutput = "";
+            this.timeDrain = Date.now();
+            this.machine.serial.getBaudTimeout = () => 0.01;
+        }
+    }
+
+    /**
+     * flushSerial()
+     *
+     * Displays any output saved since drainSerial(), and restores the port's normal speed.
+     *
+     * @this {PC}
+     */
+    flushSerial()
+    {
+        if (this.serialOutput != null) {
+            printf("%s", this.serialOutput);
+            this.serialOutput = null;
+            delete this.machine.serial.getBaudTimeout;
+        }
     }
 
     /**
@@ -2394,10 +2450,14 @@ export default class PC extends PCJSLib {
         /**
          * We also create a hidden QUIT.COM "helper binary", which executes an "INT 19h" to reboot the
          * machine. Our intReboot() interrupt handler should intercept it, allowing us to gracefully invoke saveDisk()
-         * to look for any changes and then terminate the machine.
+         * to look for any changes and then terminate the machine.  On a BASIC-DOS disk, the signature is followed
+         * by a restart call (MOV AH,21h; INT 2Bh), which intReboot() uses for "QUIT /R", and in case another system is
+         * running it, an INT 19h.
          */
         if (!this.bare) {
-            addHelper("QUIT.COM", [0xCD, 0x19, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00]);
+            let quit = [0xCD, 0x19, 0xC3, 0x90, 0x50, 0x43, 0x4A, 0x53, 0x00];
+            if (this.systemType == "bd") quit.push(0xB4, 0x21, 0xCD, 0x2B, 0xCD, 0x19, 0xC3);
+            addHelper("QUIT.COM", quit);
         }
 
         /**
@@ -4542,6 +4602,7 @@ export default class PC extends PCJSLib {
             return;
         }
         this.shutdown = true;
+        this.flushSerial();
         if (code != 2) {
             this.saveDisk(this.localDir);
         } else if (this.drives[this.driveBuild].driveManifest) {

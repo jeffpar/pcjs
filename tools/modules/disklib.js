@@ -35,10 +35,10 @@ export default class DiskLib {
      * these file contents first.
      *
      * UPDATE: Added ".MAC", ".INF", ".SKL", ".DAT", ".C", ".H", "." to the list for the benefit of the
-     * MS-DOS repository at https://github.com/microsoft/MS-DOS.  The final entry (".") is a catch-all for
-     * extension-less files (eg, EXE2BIN response files like "LOCSCR", which fail to satisfy EXE2BIN when
-     * they have Unix-style line endings, and NMAKE makefiles, which actually seem to work fine with
-     * with Unix-style line endings, but we may as well convert them anyway).
+     * MS-DOS repository at https://github.com/microsoft/MS-DOS, and ".DEF" for LINK's module definition
+     * files.  The final entry (".") is a catch-all for extension-less files (eg, EXE2BIN response files like
+     * "LOCSCR", which fail to satisfy EXE2BIN when they have Unix-style line endings, and NMAKE makefiles,
+     * which actually seem to work fine with Unix-style line endings, but we may as well convert them anyway).
      *
      * CONFIG.SYS (and BASIC-DOS's CONFIG.BD) are also treated as text files (see isTextFile()), but ".SYS" is not in this list,
      * because other ".SYS" files are typically binary device drivers, which would be corrupted if they
@@ -46,7 +46,7 @@ export default class DiskLib {
      */
     static asTextFileExts = [
         ".MD",  ".ME",  ".BAS", ".BAT", ".RAT", ".ASM", ".INC", ".LRF", ".NFO", ".DIZ",
-        ".MAK", ".TXT", ".XML", ".MAC", ".INF", ".SKL", ".DAT", ".C",   ".H",   "."
+        ".MAK", ".TXT", ".XML", ".MAC", ".INF", ".SKL", ".DAT", ".C",   ".H",   ".DEF", "."
     ];
 
     /**
