@@ -6578,7 +6578,8 @@ const X86 = {
         ADDRSIZE:   0x0800,     // address size override
         FAULT:      0x1000,     // a fault occurred during the current instruction
         DBEXC:      0x2000,     // a DB_EXC exception occurred during the current instruction
-        IRET:       0x4000      // remembers if we arrived at the current instruction via IRET (used for 8086/8088 "feature" simulation)
+        IRET:       0x4000,     // remembers if we arrived at the current instruction via IRET (used for 8086/8088 "feature" simulation)
+        FETCH:      0x8000      // instruction bytes are being read (see getIPByteSlow() and checkMemoryException())
     },
     /**
      * Bit values for intFlags
@@ -6587,9 +6588,11 @@ const X86 = {
         NONE:       0x00,
         INTR:       0x01,       // h/w interrupt requested
         TRAP:       0x02,       // trap (INT 0x01) requested
+        DBREG:      0x20,       // the trap was requested by a Debug register match (see checkMemoryException())
         HALT:       0x04,       // halt (HLT) requested
         RESUME:     0x08,       // RF set; clear it before the next instruction executes (80386 and up)
-        DEBUGGER:   0x10        // debugger checks enabled
+        DEBUGGER:   0x10,       // debugger checks enabled
+        DBEXEC:     0x40        // DR7 enables an instruction breakpoint (see checkDebugRegisters() and checkExecException())
     },
     /**
      * Common opcodes (and/or any opcodes we need to refer to explicitly)
@@ -18831,6 +18834,9 @@ class CPUX86 extends CPU {
      * When blockPage is specified (by mapPageBlock()), only checks for addresses within that newly PAGED block
      * are added, and only to that block.
      *
+     * Instruction breakpoints (RW value 00) need no memory checks: we just set X86.INTFLAG.DBEXEC while any are
+     * enabled, so that stepCPU() calls checkExecException() before each instruction.
+     *
      * @this {CPUX86}
      * @param {boolean} fEnable
      * @param {MemoryX86} [blockPage]
@@ -18847,14 +18853,17 @@ class CPUX86 extends CPU {
          */
         let regDR7 = this.regDR[7];
         let bitsDR7 = regDR7 >> 16;
+        let fExec = false;
 
         for (let i = 0; i < 4; i++) {
             if (regDR7 & (X86.DR7.L0 | X86.DR7.G0)) {
                 /**
-                 * We look only to the low bit of the RW field to determine if we should be watching for a write.
-                 * FYI, if the low bit is clear but the high bit is set, that's "undefined"; we treat it as a read.
+                 * The RW field selects what we watch for: 01 is writes, and 11 is reads and writes, so the latter
+                 * needs both a write check and a read check.  00 is execution, which checkExecException() looks
+                 * for instead, and 10 is undefined (on later processors, it's I/O), so neither one adds any checks.
                  */
-                let fWrite = !!(bitsDR7 & 0x1);
+                let bitsRW = bitsDR7 & 0x3;
+                if (!bitsRW) fExec = true;
                 /**
                  * The address in regDR[i] should already be masked with ~0x1 for 2-byte accesses (LEN == 0x1) or
                  * with ~0x3 for 4-byte accesses (LEN == 0x3), but if the client forgets, the hardware supposedly
@@ -18866,18 +18875,63 @@ class CPUX86 extends CPU {
                 let addr = this.regDR[i];
                 let len = ((bitsDR7 >> 2) & 0x3);
                 addr &= ~len;       // NOTE: if LEN == 0x0, we don't need to mask, but ~0x0 is equivalent to no mask
-                if (blockPage) {
-                    if (!((addr ^ blockPage.addr) & ~this.nBlockLimit)) {
-                        blockPage.addBreakpoint(addr & this.nBlockLimit, fWrite, this);
+                for (let fWrite = true; bitsRW & 0x1; fWrite = false) {
+                    if (blockPage) {
+                        if (!((addr ^ blockPage.addr) & ~this.nBlockLimit)) {
+                            blockPage.addBreakpoint(addr & this.nBlockLimit, fWrite, this);
+                        }
+                    } else if (fEnable) {
+                        this.addMemCheck(addr, fWrite);
+                    } else {
+                        this.removeMemCheck(addr, fWrite);
                     }
-                } else if (fEnable) {
-                    this.addMemCheck(addr, fWrite);
-                } else {
-                    this.removeMemCheck(addr, fWrite);
+                    if (bitsRW != 0x3 || !fWrite) break;
                 }
             }
             regDR7 >>= 2; bitsDR7 >>= 4;
         }
+        if (!blockPage) {
+            if (fEnable && fExec) {
+                this.intFlags |= X86.INTFLAG.DBEXEC;
+            } else {
+                this.intFlags &= ~X86.INTFLAG.DBEXEC;
+            }
+        }
+    }
+
+    /**
+     * checkExecException()
+     *
+     * Called by stepCPU() before each instruction while DR7 enables any instruction breakpoints (RW value 00;
+     * see X86.INTFLAG.DBEXEC).  A breakpoint matches only the address of an instruction's first byte (its first
+     * prefix, if any), and its LEN must be 00 (other values are undefined, so we ignore LEN).  Unlike a data
+     * breakpoint, a match is a fault: the instruction hasn't executed, and the debug exception's return address
+     * is the instruction's own.  As for any fault, an 80386 sets RF in the flags it pushes, so that the handler's
+     * IRETD restarts the instruction without another match (RF is what stepCPU() checks before calling us); a
+     * handler that returns with a 16-bit IRET, which can't set RF, has to disable the breakpoint first.
+     *
+     * Every enabled breakpoint that matches sets its bit in DR6 (B0-B3), which the processor never clears.
+     *
+     * @this {CPUX86}
+     * @returns {boolean} true if a debug exception was dispatched, false if not
+     */
+    checkExecException()
+    {
+        let fMatch = false;
+        let regDR7 = this.regDR[7];
+        let bitsDR7 = regDR7 >> 16;
+        for (let i = 0; i < 4; i++) {
+            if ((regDR7 & (X86.DR7.L0 | X86.DR7.G0)) && !(bitsDR7 & 0x3) && this.regDR[i] == this.regLIP) {
+                this.regDR[6] |= (1 << i);
+                fMatch = true;
+            }
+            regDR7 >>= 2; bitsDR7 >>= 4;
+        }
+        if (fMatch) {
+            this.nFault = X86.EXCEPTION.DB_EXC;
+            X86.helpINT.call(this, X86.EXCEPTION.DB_EXC, null, 0, 11, true);
+        }
+        return fMatch;
     }
 
     /**
@@ -18886,9 +18940,9 @@ class CPUX86 extends CPU {
      * This "check" function is called by a Memory block to inform us that a memory read or write is occurring,
      * giving us the opportunity look for a matching "read" or "write" breakpoint enabled in one of the DRn registers.
      *
-     * TODO: This currently does not discriminate between data reads and execution reads.  When we switch to a true
-     * "prefetch" model, that would also be a good time to include a signal to this function indicating which "read"
-     * accesses are are actually "exec" accesses.
+     * Reads of instruction bytes aren't data reads, so they match nothing here: the functions that fetch them set
+     * X86.OPFLAG.FETCH around any "checked" read (see getIPByteSlow()), and instruction breakpoints have their own
+     * check (see checkExecException()).
      *
      * @this {CPUX86}
      * @param {number} addr
@@ -18917,26 +18971,33 @@ class CPUX86 extends CPU {
             let bitsDR7 = regDR7 >> 16;
 
             let bitsRWMask = X86.DR7.RW0 >> 16;
-            let bitsRWRequired = (fWrite? 0x1 : (fWrite == false? 0x3 : 0x0));
 
             for (let i = 0; i < 4; i++) {
-                if ((regDR7 & (X86.DR7.L0 | X86.DR7.G0)) && (bitsDR7 & bitsRWMask) == bitsRWRequired) {
+                /**
+                 * A write matches RW values 01 (writes) and 11 (reads and writes), and a read matches only 11,
+                 * unless it's an instruction fetch (see getIPByteSlow()), which only RW value 00 would match.
+                 */
+                let bitsRW = bitsDR7 & bitsRWMask;
+                if ((regDR7 & (X86.DR7.L0 | X86.DR7.G0)) && (fWrite? (bitsRW & 0x1) : (fWrite === false && bitsRW == 0x3 && !(this.opFlags & X86.OPFLAG.FETCH)))) {
                     /**
-                     * NOTE: We reduced nb from 1-4 to 0-3 above, so we don't need to add 1 to len either.
+                     * NOTE: We reduced nb from 1-4 to 0-3 above, so we don't need to add 1 to len either.  As in
+                     * checkDebugRegisters(), the address is masked by its length, as the hardware does.
                      */
-                    let len = (bitsDR7 >> 2);
+                    let len = (bitsDR7 >> 2) & 0x3;
+                    let addrDR = this.regDR[i] & ~len;
                     /**
-                     * Time to determine if addr through addr + nb overlaps regDR[i] through regDR[i] + len.
+                     * Time to determine if addr through addr + nb overlaps addrDR through addrDR + len.
                      */
-                    if (addr + nb >= this.regDR[i] && addr <= this.regDR[i] + len) {
+                    if (addr + nb >= addrDR && addr <= addrDR + len) {
                         this.regDR[6] |= (1 << i);
                         /**
                          * Data access breakpoints are not faults; they must generate a trap at the end of the
-                         * instruction, so we use the X86.INTFLAG.TRAP flag to generate the X86.EXCEPTION.DB_EXC trap.
+                         * instruction, so we use the X86.INTFLAG.TRAP flag to generate the X86.EXCEPTION.DB_EXC trap,
+                         * along with X86.INTFLAG.DBREG, so that checkINTR() doesn't report a single-step trap (BS).
                          *
                          *      X86.helpFault.call(this, X86.EXCEPTION.DB_EXC);
                          */
-                        this.intFlags |= X86.INTFLAG.TRAP;
+                        this.intFlags |= X86.INTFLAG.TRAP | X86.INTFLAG.DBREG;
                         return;
                     }
                 }
@@ -21450,7 +21511,14 @@ class CPUX86 extends CPU {
             b = block.ab[addr & this.nBlockLimit];
             this.setFetch(block, addr);
         } else {
+            /**
+             * This read may be "checked" (eg, a Debug register is watching this page), so the FETCH flag tells
+             * checkMemoryException() that it's an instruction fetch, which data breakpoints must ignore.  If the
+             * read faults instead, helpFault() clears the flag.
+             */
+            this.opFlags |= X86.OPFLAG.FETCH;
             b = (PREFETCH? this.getBytePrefetch() : this.getByte(addr));
+            this.opFlags &= ~X86.OPFLAG.FETCH;
             if (BACKTRACK) this.bus.updateBackTrackCode(addr, this.backTrack.btiMem0);
         }
         /**
@@ -21486,6 +21554,7 @@ class CPUX86 extends CPU {
             }
         }
         let newLIP = this.checkIP(2);
+        this.opFlags |= X86.OPFLAG.FETCH;       // see getIPByteSlow()
         if (PREFETCH) {
             w = this.getShortPrefetch();
         } else if (!(this.opFlags & X86.OPFLAG.WRAP)) {
@@ -21498,6 +21567,7 @@ class CPUX86 extends CPU {
             w = this.getByte(this.regLIP) | (this.getByte(newLIP - 1) << 8);
             this.opFlags &= ~X86.OPFLAG.WRAP;
         }
+        this.opFlags &= ~X86.OPFLAG.FETCH;
         if (BACKTRACK) {
             this.bus.updateBackTrackCode(this.regLIP, this.backTrack.btiMem0);
             this.bus.updateBackTrackCode(this.regLIP + 1, this.backTrack.btiMem1);
@@ -21546,6 +21616,7 @@ class CPUX86 extends CPU {
             this.regLIP = newLIP;
             return w;
         }
+        this.opFlags |= X86.OPFLAG.FETCH;       // see getIPByteSlow()
         if (PREFETCH) {
             w = this.getAddr();
         } else if (!(this.opFlags & X86.OPFLAG.WRAP)) {
@@ -21558,6 +21629,7 @@ class CPUX86 extends CPU {
             w = this.getByte(this.regLIP) | (this.getByte(newLIP - 1) << 8);
             this.opFlags &= ~X86.OPFLAG.WRAP;
         }
+        this.opFlags &= ~X86.OPFLAG.FETCH;
         if (BACKTRACK) {
             this.bus.updateBackTrackCode(this.regLIP, this.backTrack.btiMem0);
             this.bus.updateBackTrackCode(this.regLIP + 1, this.backTrack.btiMem1);
@@ -21606,6 +21678,7 @@ class CPUX86 extends CPU {
             this.regLIP = newLIP;
             return w;
         }
+        this.opFlags |= X86.OPFLAG.FETCH;       // see getIPByteSlow()
         if (PREFETCH) {
             w = this.getWordPrefetch();
         } else if (!(this.opFlags & X86.OPFLAG.WRAP)) {
@@ -21618,6 +21691,7 @@ class CPUX86 extends CPU {
             w = this.getByte(this.regLIP) | (this.getByte(newLIP - 1) << 8);
             this.opFlags &= ~X86.OPFLAG.WRAP;
         }
+        this.opFlags &= ~X86.OPFLAG.FETCH;
         if (BACKTRACK) {
             this.bus.updateBackTrackCode(this.regLIP, this.backTrack.btiMem0);
             this.bus.updateBackTrackCode(this.regLIP + 1, this.backTrack.btiMem1);
@@ -21877,8 +21951,13 @@ class CPUX86 extends CPU {
                     break;
                 case 1:
                     if ((this.intFlags & X86.INTFLAG.TRAP)) {
-                        this.intFlags &= ~X86.INTFLAG.TRAP;
-                        if (I386 && this.model >= X86.MODEL_80386) this.regDR[6] |= X86.DR6.BS;
+                        /**
+                         * DR6.BS reports a single-step trap, so a trap that only a Debug register match requested
+                         * doesn't set it (the match has already set one of DR6.B0-B3).
+                         */
+                        let fStep = !(this.intFlags & X86.INTFLAG.DBREG) || (this.regPS & X86.PS.TF);
+                        this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG);
+                        if (I386 && this.model >= X86.MODEL_80386 && fStep) this.regDR[6] |= X86.DR6.BS;
                         X86.helpInterrupt.call(this, X86.EXCEPTION.DB_EXC);
                         return true;
                     }
@@ -22153,6 +22232,21 @@ class CPUX86 extends CPU {
                                 this.opFlags = 0;
                                 break;
                             }
+                        }
+                    }
+                    /**
+                     * An instruction breakpoint is a fault that's reported before the instruction executes,
+                     * unless RF is set (ie, the instruction is being restarted).  It has lower priority than
+                     * a trap from the previous instruction, which checkINTR() has already dispatched, in which
+                     * case we're now checking the handler's first instruction instead (and when the handler
+                     * returns, the instruction it returns to).  A string instruction that's being repeated has
+                     * already begun, so it isn't checked again (regLIP is still opLIP unless checkINTR() has just
+                     * interrupted it).
+                     */
+                    if (I386 && (this.intFlags & X86.INTFLAG.DBEXEC) && !(this.regPS & X86.PS.RF) && !((this.opFlags & X86.OPFLAG.REPEAT) && this.regLIP == this.opLIP)) {
+                        if (this.checkExecException()) {
+                            this.opFlags = 0;
+                            continue;
                         }
                     }
                     /**
@@ -31470,6 +31564,12 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
 {
     let fDispatch = false;
 
+    /**
+     * If an instruction fetch faulted (see getIPByteSlow()), it's over, and the reads that dispatch the fault
+     * aren't fetches.
+     */
+    this.opFlags &= ~X86.OPFLAG.FETCH;
+
     if (!this.flags.complete) {
         /**
          * Prior to each new burst of instructions, stepCPU() sets fComplete to true, and the only (normal) way
@@ -31592,7 +31692,7 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
              * would stop at the handler's first instruction instead of seeing the fault).  The flags pushed for the
              * fault still have TF set, so if the handler restarts the instruction, it will be single-stepped again.
              */
-            this.intFlags &= ~X86.INTFLAG.TRAP;
+            this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG);
         }
 
         /**

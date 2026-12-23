@@ -37,10 +37,8 @@ in its configuration file.
     {%- assign machine_does_not_exist = false -%}
     {%- comment -%}Machines that explicitly include an HTML layout file do not need any additional layout work performed below.{%- endcomment -%}
   {%- elsif machine_config contains "/machines/" -%}
-    {%- assign machine_data = site.data -%}
-    {%- assign machine_paths = machine_config | replace: "/machines/", "" | replace: ".json", "" | split: "/" -%}
-    {%- for machine_path in machine_paths -%}{%- assign machine_data = machine_data[machine_path] -%}{%- endfor -%}
-    {%- assign machine = machine_data -%}
+    {%- include data.html file=machine_config -%}
+    {%- assign machine = data_file -%}
     {%- assign machine_data = machine.machine -%}
     {%- comment -%}Any JSON configuration file in the /machines folder should be accessible through site.data, driving layout generation below.{%- endcomment -%}
     {%- unless machine %}
@@ -101,10 +99,8 @@ in its configuration file.
     {%- comment -%}A machine_component with no "config" AND no "id" is assumed to simply be a string, containing the path to a config file.{%- endcomment -%}
     {%- if machine_component.config -%}{%- assign config = machine_component.config -%}{%- elsif machine_component.id == nil -%}{%- assign config = machine_component -%}{%- endif -%}
     {%- if config -%}
-      {%- assign config_data = site.data -%}
-      {%- assign config_paths = config | replace: "/machines/", "" | replace: ".json", "" | split: "/" -%}
-      {%- for config_path in config_paths -%}{%- assign config_data = config_data[config_path] -%}{%- endfor -%}
-      {%- assign component = config_data -%}
+      {%- include data.html file=config -%}
+      {%- assign component = data_file -%}
       {%- unless component and machine_component.class == nil or component.class == machine_component.class %}
         {%- capture machine_errors %}{{ machine_errors }}
 <p class="machine-error">Missing or invalid component configuration file: {{ config }}</p>
