@@ -77,7 +77,7 @@
     "size": 1605632,
     "width": 8,
     "bus": "busMemory",
-    "values": "/machines/palm/iiic/rom/palm3c.json",
+    "values": "/machines/palm/iiic/rom/palm3c.json5",
     "@doc": [
       "addr of 12582912 is 0x00c00000 (ie, 0x10c00000 masked to 25 bits), and size of 1605632 is 0x188000 (PalmOS 3.5)"
     ]

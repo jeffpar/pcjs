@@ -746,6 +746,12 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
 {
     let fDispatch = false;
 
+    /**
+     * If an instruction fetch faulted (see getIPByteSlow()), it's over, and the reads that dispatch the fault
+     * aren't fetches.
+     */
+    this.opFlags &= ~X86.OPFLAG.FETCH;
+
     if (!this.flags.complete) {
         /**
          * Prior to each new burst of instructions, stepCPU() sets fComplete to true, and the only (normal) way
@@ -868,7 +874,7 @@ X86.helpFault = function(nFault, nError, nCycles, fHalt, fReturn)
              * would stop at the handler's first instruction instead of seeing the fault).  The flags pushed for the
              * fault still have TF set, so if the handler restarts the instruction, it will be single-stepped again.
              */
-            this.intFlags &= ~X86.INTFLAG.TRAP;
+            this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG);
         }
 
         /**

@@ -68,7 +68,7 @@
     "size": 3997696,
     "width": 8,
     "bus": "busMemory",
-    "values": "/machines/palm/tungsten/rom/tungsten.json",
+    "values": "/machines/palm/tungsten/rom/tungsten.json5",
     "@doc": [
       "The flash ROM (PalmOS 5.2.1) is at address 0, which is where the CPU starts"
     ]

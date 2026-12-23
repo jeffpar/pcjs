@@ -1,0 +1,30 @@
+{%- comment -%}
+Sets data_file to the site.data entry for a JSON file in /machines (include.file, eg "/machines/pcx86/ibm/keyboard/us83.json"),
+or to nil if there's none.
+
+Liquid charges every "assign" for the size of the value assigned, by walking everything inside it, so assigning site.data
+(or one of its top folders, like pcx86) is slow, and walking down from site.data a folder at a time, as these lookups once
+did, walked all of the site's data several times per lookup, which took most of the time of a build.  So only strings and
+the data of the file itself (or of a folder at least 8 folders down) are assigned here.
+{%- endcomment -%}
+{%- assign data_keys = include.file | replace: "/machines/", "" | replace: ".json", "" | split: "/" -%}
+{%- assign data_k0 = data_keys[0] -%}
+{%- assign data_k1 = data_keys[1] -%}
+{%- assign data_k2 = data_keys[2] -%}
+{%- assign data_k3 = data_keys[3] -%}
+{%- assign data_k4 = data_keys[4] -%}
+{%- assign data_k5 = data_keys[5] -%}
+{%- assign data_k6 = data_keys[6] -%}
+{%- assign data_k7 = data_keys[7] -%}
+{%- case data_keys.size -%}
+  {%- when 1 -%}{%- assign data_file = site.data[data_k0] -%}
+  {%- when 2 -%}{%- assign data_file = site.data[data_k0][data_k1] -%}
+  {%- when 3 -%}{%- assign data_file = site.data[data_k0][data_k1][data_k2] -%}
+  {%- when 4 -%}{%- assign data_file = site.data[data_k0][data_k1][data_k2][data_k3] -%}
+  {%- when 5 -%}{%- assign data_file = site.data[data_k0][data_k1][data_k2][data_k3][data_k4] -%}
+  {%- when 6 -%}{%- assign data_file = site.data[data_k0][data_k1][data_k2][data_k3][data_k4][data_k5] -%}
+  {%- when 7 -%}{%- assign data_file = site.data[data_k0][data_k1][data_k2][data_k3][data_k4][data_k5][data_k6] -%}
+  {%- else -%}
+    {%- assign data_file = site.data[data_k0][data_k1][data_k2][data_k3][data_k4][data_k5][data_k6][data_k7] -%}
+    {%- for data_key in data_keys offset: 8 -%}{%- assign data_file = data_file[data_key] -%}{%- endfor -%}
+{%- endcase -%}

@@ -416,7 +416,8 @@ const X86 = {
         ADDRSIZE:   0x0800,     // address size override
         FAULT:      0x1000,     // a fault occurred during the current instruction
         DBEXC:      0x2000,     // a DB_EXC exception occurred during the current instruction
-        IRET:       0x4000      // remembers if we arrived at the current instruction via IRET (used for 8086/8088 "feature" simulation)
+        IRET:       0x4000,     // remembers if we arrived at the current instruction via IRET (used for 8086/8088 "feature" simulation)
+        FETCH:      0x8000      // instruction bytes are being read (see getIPByteSlow() and checkMemoryException())
     },
     /**
      * Bit values for intFlags
@@ -425,9 +426,11 @@ const X86 = {
         NONE:       0x00,
         INTR:       0x01,       // h/w interrupt requested
         TRAP:       0x02,       // trap (INT 0x01) requested
+        DBREG:      0x20,       // the trap was requested by a Debug register match (see checkMemoryException())
         HALT:       0x04,       // halt (HLT) requested
         RESUME:     0x08,       // RF set; clear it before the next instruction executes (80386 and up)
-        DEBUGGER:   0x10        // debugger checks enabled
+        DEBUGGER:   0x10,       // debugger checks enabled
+        DBEXEC:     0x40        // DR7 enables an instruction breakpoint (see checkDebugRegisters() and checkExecException())
     },
     /**
      * Common opcodes (and/or any opcodes we need to refer to explicitly)
