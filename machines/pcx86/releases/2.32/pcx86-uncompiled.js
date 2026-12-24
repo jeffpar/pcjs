@@ -25855,6 +25855,23 @@ class SegX86 {
     }
 
     /**
+     * isNull()
+     *
+     * A segment register is null only if a null selector was loaded in protected-mode.  A selector of zero that was
+     * loaded in real-mode (or is left over from a reset) is just segment zero, and like any other real-mode segment,
+     * its base and limit remain in effect after a switch to protected-mode, until the register is reloaded.
+     *
+     * We can tell the difference because addrDesc is valid only after a protected-mode load.
+     *
+     * @this {SegX86}
+     * @returns {boolean}
+     */
+    isNull()
+    {
+        return !(this.sel & ~X86.SEL.RPL) && this.addrDesc !== X86.ADDR_INVALID;
+    }
+
+    /**
      * loadCode(off, sel, fCall)
      *
      * A simple wrapper function that encapsulates setting offIP and fCall for segCS loads.
@@ -27223,11 +27240,12 @@ class SegX86 {
              * the null descriptor might contain uninitialized (or other) data?  I'm assuming the latter, hence the
              * following null selector test.  However, if we're not going to consult the descriptor, is there anything
              * else we should (or should not) be doing for null GDT selectors?
+             *
+             * NOTE: This must not affect a selector of zero that was loaded in real-mode (see isNull()).
              */
-            if (!(this.sel & ~X86.SEL.RPL)) {
+            if (this.isNull()) {
                 this.checkRead = this.checkReadProtDisallowed;
                 this.checkWrite = this.checkWriteProtDisallowed;
-
             }
             else if (this.type & X86.DESC.ACC.TYPE.SEG) {
                 /**
@@ -31875,13 +31893,16 @@ X86.helpCheckFault = function(nFault, nError, fHalt)
  *
  * Helper to zero a segment register whenever transitioning to a less privileged (numerically higher) level.
  *
+ * That includes a register that hasn't been reloaded since real-mode (ie, whose addrDesc is invalid), even if its
+ * selector is zero, because its base and limit are still usable (see SegX86.isNull()).
+ *
  * @this {CPUX86}
  * @param {SegX86} seg
  */
 X86.zeroSeg = function(seg)
 {
     let acc = seg.acc & X86.DESC.ACC.TYPE.CODE_OR_DATA;
-    if (seg.sel & X86.SEL.MASK) {
+    if ((seg.sel & X86.SEL.MASK) || seg.addrDesc === X86.ADDR_INVALID) {
         if (acc == X86.DESC.ACC.TYPE.CODE_EXECONLY ||           // non-readable code segment (not allowed)
             acc == X86.DESC.ACC.TYPE.CODE_CONFORMING ||         // non-readable code segment (not allowed)
             acc < X86.DESC.ACC.TYPE.CODE_CONFORMING && seg.dpl < this.nCPL) {
@@ -89976,6 +89997,8 @@ class DebuggerX86 extends DbgLib {
     /**
      * getSegOutput(seg, fProt)
      *
+     * A null segment register has no meaningful base or limit, so we display only its selector (see SegX86.isNull()).
+     *
      * @this {DebuggerX86}
      * @param {SegX86} seg
      * @param {boolean} [fProt]
@@ -89983,7 +90006,7 @@ class DebuggerX86 extends DbgLib {
      */
     getSegOutput(seg, fProt)
     {
-        return seg.sName + '=' + StrLib.toHex(seg.sel, 4) + (fProt? '[' + StrLib.toHex(seg.base, this.cchAddr) + ',' + this.getLimitString(seg.limit) + ']' : "");
+        return seg.sName + '=' + StrLib.toHex(seg.sel, 4) + (fProt && !seg.isNull()? '[' + StrLib.toHex(seg.base, this.cchAddr) + ',' + this.getLimitString(seg.limit) + ']' : "");
     }
 
     /**

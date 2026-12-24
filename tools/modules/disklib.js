@@ -680,6 +680,36 @@ export default class DiskLib {
     }
 
     /**
+     * parseAttrs(sAttrs)
+     *
+     * Parses a list of file attributes (eg, from diskimage.js's or pc.js's --attr), in the form FILE:ATTRS[,FILE:ATTRS...],
+     * where ATTRS is any combination of R (read-only), H (hidden), S (system), and A (archive); see readDirFiles() for
+     * how the files are named.
+     *
+     * @this {DiskLib}
+     * @param {string} sAttrs
+     * @returns {Object} (the attributes of each file, by its upper-case name)
+     */
+    parseAttrs(sAttrs)
+    {
+        let attrs = {};
+        let attrBits = {'R': DiskInfo.ATTR.READONLY, 'H': DiskInfo.ATTR.HIDDEN, 'S': DiskInfo.ATTR.SYSTEM, 'A': DiskInfo.ATTR.ARCHIVE};
+        for (let spec of sAttrs.split(',')) {
+            let [name, letters = ""] = spec.split(':');
+            let attr = 0;
+            for (let c of letters.toUpperCase()) {
+                if (attrBits[c] === undefined) {
+                    this.printf("unrecognized attribute for %s: %s\n", name, c);
+                    continue;
+                }
+                attr |= attrBits[c];
+            }
+            attrs[name.toUpperCase()] = attr;
+        }
+        return attrs;
+    }
+
+    /**
      * readDir(sDir, arcType, arcOffset, label, sPassword, fNormalize, kbTarget, nMax, listing, driveInfo, done)
      *
      * @this {DiskLib}
@@ -945,6 +975,25 @@ export default class DiskLib {
         }
 
         /**
+         * If the drive lists the names of entries that come last (eg, pc.js's --last), move them to the end of their
+         * directory, in that order; a name in a subdirectory includes its path, as it does for --order, and a name
+         * that starts with "*" is every entry, in any directory, whose name ends with the rest (eg, "*.SYM").
+         */
+        if (driveInfo && driveInfo.last) {
+            for (let name of driveInfo.last) {
+                let match;
+                name = name.toUpperCase();
+                if (name[0] == '*') {
+                    match = (file) => node.path.basename(file).toUpperCase().endsWith(name.slice(1));
+                } else {
+                    if (!name.startsWith(sRel) || name.indexOf('/', sRel.length) >= 0) continue;
+                    match = (file) => node.path.basename(file).toUpperCase() == name.slice(sRel.length);
+                }
+                asFiles = asFiles.filter((file) => !match(file)).concat(asFiles.filter(match));
+            }
+        }
+
+        /**
          * The label, if any, will always be first in the list; this shouldn't be a concern since there is currently
          * no support for building "bootable" disks from a set of files.
          *
@@ -1036,10 +1085,15 @@ export default class DiskLib {
                 }
                 /**
                  * Attributes given for a file (eg, with diskimage.js --attr) replace its attributes; a file in a
-                 * subdirectory is named with its path (eg, "BD/BIN/COMMAND.COM").
+                 * subdirectory is named with its path (eg, "BD/BIN/COMMAND.COM"), and a name that starts with "*" is
+                 * every other file, in any directory, whose name ends with the rest (eg, "*.SYM").
                  */
                 if (driveInfo && driveInfo.attrs) {
                     let attr = driveInfo.attrs[sRel + sName.toUpperCase()];
+                    if (attr === undefined) {
+                        let name = Object.keys(driveInfo.attrs).find((name) => name[0] == '*' && sName.toUpperCase().endsWith(name.slice(1)));
+                        if (name) attr = driveInfo.attrs[name];
+                    }
                     if (attr !== undefined) file.attr = attr;
                 }
                 file.size = data.length;

@@ -94,6 +94,8 @@ export default class PC extends PCJSLib {
     diskLabel = "default";
     diskExclude = "";           // root entries to leave out, from --exclude (eg, "MSDOS")
     diskOrder = "";             // root entries that come first, from --order (eg, "BD,DEMOS")
+    diskLast = "";              // entries that come last in their directories, from --last (eg, "*.SYM")
+    diskAttrs = "";             // attributes of the drive's files, from --attr (eg, "*.SYM:AH")
     machineDrive = "";          // current drive *inside* the machine
     machineDir = "";            // current directory *inside* the machine
     maxFiles = 1024;            // default disk file limit
@@ -1532,6 +1534,8 @@ export default class PC extends PCJSLib {
             files:          [],
             exclude:        null,   // names of the root entries to leave out (see --exclude)
             order:          null,   // names of the root entries that come first (see --order)
+            last:           null,   // names of the entries that come last in their directories (see --last)
+            attrs:          null,   // attributes of files, by name (see --attr)
             disk:           null,   // cached DiskInfo object, for debugging purposes
             volume:         null,   // cached VolInfo object, for debugging purposes
             driveManifest:  null,
@@ -2231,6 +2235,8 @@ export default class PC extends PCJSLib {
         driveInfo.files = [];
         driveInfo.exclude = this.diskExclude? this.diskExclude.toUpperCase().split(',') : null;
         driveInfo.order = this.diskOrder? this.diskOrder.split(',') : null;
+        driveInfo.last = this.diskLast? this.diskLast.split(',') : null;
+        driveInfo.attrs = this.diskAttrs? diskLib.parseAttrs(this.diskAttrs) : null;
         driveInfo.disk = null;
         driveInfo.volume = null;
         driveInfo.verDOS = verDOS;
@@ -4077,6 +4083,8 @@ export default class PC extends PCJSLib {
         }
         this.diskExclude = PC.removeArg(argv, 'exclude', defaults['exclude'] || this.diskExclude);
         this.diskOrder = PC.removeArg(argv, 'order', defaults['order'] || this.diskOrder);
+        this.diskLast = PC.removeArg(argv, 'last', defaults['last'] || this.diskLast);
+        this.diskAttrs = PC.removeArg(argv, 'attr', defaults['attr'] || this.diskAttrs);
         this.normalize = PC.removeFlag(argv, 'normalize', defaults['normalize'] || this.normalize);
         this.systemType = PC.removeArg(argv, ['system','sys'], defaults['sys'] || this.systemType).toLowerCase();
 
@@ -4645,11 +4653,13 @@ export default class PC extends PCJSLib {
                 "--diskette=[filename]":    "load diskette image into drive A",
                 "--config=[filename]":      "use file as drive's CONFIG.SYS or CONFIG.BD (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
+                "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of drive's files (eg, *.SYM:AH)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
                 "--exclude=[names]":        "leave root entries out of drive (eg, MSDOS)",
                 "--fat=[value(s)]":         "set FAT type (12, 16, or 32) [:cluster size[:root size]]",
                 "--hidden=[number]":        "set hidden sectors (default is 1)",
                 "--label=[string]":         "set volume label of disk image",
+                "--last=[names]":           "set entries that come last in their directories (eg, *.SYM)",
                 "--maxfiles=[number]":      "set maximum local files (default is " + this.maxFiles + ")",
                 "--order=[names]":          "set root entries that come first (eg, BD,DEMOS)",
                 "--save=[filename]":        "save drive disk image and exit",
