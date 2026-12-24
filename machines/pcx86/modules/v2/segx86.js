@@ -138,6 +138,23 @@ export default class SegX86 {
     }
 
     /**
+     * isNull()
+     *
+     * A segment register is null only if a null selector was loaded in protected-mode.  A selector of zero that was
+     * loaded in real-mode (or is left over from a reset) is just segment zero, and like any other real-mode segment,
+     * its base and limit remain in effect after a switch to protected-mode, until the register is reloaded.
+     *
+     * We can tell the difference because addrDesc is valid only after a protected-mode load.
+     *
+     * @this {SegX86}
+     * @returns {boolean}
+     */
+    isNull()
+    {
+        return !(this.sel & ~X86.SEL.RPL) && this.addrDesc !== X86.ADDR_INVALID;
+    }
+
+    /**
      * loadCode(off, sel, fCall)
      *
      * A simple wrapper function that encapsulates setting offIP and fCall for segCS loads.
@@ -1506,11 +1523,12 @@ export default class SegX86 {
              * the null descriptor might contain uninitialized (or other) data?  I'm assuming the latter, hence the
              * following null selector test.  However, if we're not going to consult the descriptor, is there anything
              * else we should (or should not) be doing for null GDT selectors?
+             *
+             * NOTE: This must not affect a selector of zero that was loaded in real-mode (see isNull()).
              */
-            if (!(this.sel & ~X86.SEL.RPL)) {
+            if (this.isNull()) {
                 this.checkRead = this.checkReadProtDisallowed;
                 this.checkWrite = this.checkWriteProtDisallowed;
-
             }
             else if (this.type & X86.DESC.ACC.TYPE.SEG) {
                 /**

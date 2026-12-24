@@ -4596,6 +4596,8 @@ export default class DebuggerX86 extends DbgLib {
     /**
      * getSegOutput(seg, fProt)
      *
+     * A null segment register has no meaningful base or limit, so we display only its selector (see SegX86.isNull()).
+     *
      * @this {DebuggerX86}
      * @param {SegX86} seg
      * @param {boolean} [fProt]
@@ -4603,7 +4605,7 @@ export default class DebuggerX86 extends DbgLib {
      */
     getSegOutput(seg, fProt)
     {
-        return seg.sName + '=' + StrLib.toHex(seg.sel, 4) + (fProt? '[' + StrLib.toHex(seg.base, this.cchAddr) + ',' + this.getLimitString(seg.limit) + ']' : "");
+        return seg.sName + '=' + StrLib.toHex(seg.sel, 4) + (fProt && !seg.isNull()? '[' + StrLib.toHex(seg.base, this.cchAddr) + ',' + this.getLimitString(seg.limit) + ']' : "");
     }
 
     /**

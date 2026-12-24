@@ -1057,13 +1057,16 @@ X86.helpCheckFault = function(nFault, nError, fHalt)
  *
  * Helper to zero a segment register whenever transitioning to a less privileged (numerically higher) level.
  *
+ * That includes a register that hasn't been reloaded since real-mode (ie, whose addrDesc is invalid), even if its
+ * selector is zero, because its base and limit are still usable (see SegX86.isNull()).
+ *
  * @this {CPUX86}
  * @param {SegX86} seg
  */
 X86.zeroSeg = function(seg)
 {
     let acc = seg.acc & X86.DESC.ACC.TYPE.CODE_OR_DATA;
-    if (seg.sel & X86.SEL.MASK) {
+    if ((seg.sel & X86.SEL.MASK) || seg.addrDesc === X86.ADDR_INVALID) {
         if (acc == X86.DESC.ACC.TYPE.CODE_EXECONLY ||           // non-readable code segment (not allowed)
             acc == X86.DESC.ACC.TYPE.CODE_CONFORMING ||         // non-readable code segment (not allowed)
             acc < X86.DESC.ACC.TYPE.CODE_CONFORMING && seg.dpl < this.nCPL) {

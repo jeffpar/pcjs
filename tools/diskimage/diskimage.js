@@ -197,25 +197,13 @@ function createDriveInfo(argv, diskette)
 
     /**
      * --attr=FILE:ATTRS[,FILE:ATTRS...] sets the attributes of files on a disk built from files, where ATTRS is
-     * any combination of R (read-only), H (hidden), S (system), and A (archive), and a file in a subdirectory
-     * includes its path (eg, "--attr=IO.SYS:RHS,BD/BIN/COMMAND.COM:R"); see readDirFiles() in disklib.js.
+     * any combination of R (read-only), H (hidden), S (system), and A (archive), a file in a subdirectory
+     * includes its path, and a name that starts with "*" is every other file whose name ends with the rest (eg,
+     * "--attr=IO.SYS:RHS,BD/BIN/COMMAND.COM:R,*.SYM:AH"); see parseAttrs() and readDirFiles() in disklib.js.
      */
     let attrs = argv['attr'];
     if (typeof attrs == "string") {
-        driveInfo.attrs = {};
-        let attrBits = {'R': DiskInfo.ATTR.READONLY, 'H': DiskInfo.ATTR.HIDDEN, 'S': DiskInfo.ATTR.SYSTEM, 'A': DiskInfo.ATTR.ARCHIVE};
-        for (let spec of attrs.split(',')) {
-            let [name, letters = ""] = spec.split(':');
-            let attr = 0;
-            for (let c of letters.toUpperCase()) {
-                if (attrBits[c] === undefined) {
-                    printf("unrecognized attribute for %s: %s\n", name, c);
-                    continue;
-                }
-                attr |= attrBits[c];
-            }
-            driveInfo.attrs[name.toUpperCase()] = attr;
-        }
+        driveInfo.attrs = diskLib.parseAttrs(attrs);
     }
 
     /**
@@ -226,6 +214,15 @@ function createDriveInfo(argv, diskette)
     let order = argv['order'];
     if (typeof order == "string") {
         driveInfo.order = order.split(',');
+    }
+
+    /**
+     * --last=NAME[,NAME...] lists the entries that come last in their directories, likewise, where a name that
+     * starts with "*" is every entry whose name ends with the rest (eg, "--last=*.SYM").
+     */
+    let last = argv['last'];
+    if (typeof last == "string") {
+        driveInfo.last = last.split(',');
     }
 
     /**
@@ -1326,13 +1323,14 @@ function main(argc, argv)
             "--zip=[zipfile]\t":        "read all files in a ZIP archive"
         };
         let optionsOutput = {
-            "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of files (eg, BD/BIN/COMMAND.COM:R)",
+            "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of files (eg, BD/BIN/COMMAND.COM:R,*.SYM:AH)",
             "--drivetype=[value]":      "set drive type (eg, AT:1 or C:H:S or \"custom\")",
             "--dest=[directory]":       "write extracted files to destination directory",
             "--extract (-e)\t":         "extract all files in disks or archives",
             "--extract[=filename]":     "extract specified file in disks or archives",
             "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
             "--lfn\t\t":               "record long filenames (for Windows 95 and up)",
+            "--last=[name,...]\t":      "list entries that come last in their directories (eg, *.SYM)",
             "--order=[name,...]":       "list entries that come first in their directories",
             "--output=[diskimage]":     "write disk image (.img or .json)",
             "--target=[nK|nM]":         "set target disk size (eg, \"360K\", \"10M\")",
