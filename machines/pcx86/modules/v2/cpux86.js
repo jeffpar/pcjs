@@ -4915,7 +4915,12 @@ export default class CPUX86 extends CPU {
                          * doesn't set it (the match has already set one of DR6.B0-B3).
                          */
                         let fStep = !(this.intFlags & X86.INTFLAG.DBREG) || (this.regPS & X86.PS.TF);
-                        this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG);
+                        /**
+                         * A trap ends a HLT, just as a hardware interrupt does (see case 0); otherwise, stepCPU()
+                         * would keep re-executing the HLT that was single-stepped, now with IF clear, which opHLT()
+                         * treats as a dead machine.
+                         */
+                        this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG | X86.INTFLAG.HALT);
                         if (I386 && this.model >= X86.MODEL_80386 && fStep) this.regDR[6] |= X86.DR6.BS;
                         X86.helpInterrupt.call(this, X86.EXCEPTION.DB_EXC);
                         return true;

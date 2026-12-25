@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <fdc id="fdcNEC" autoMount='{A:{name:"PC DOS 2.00 (Disk 1)"}, B:{name:"PC DOS 2.00 (Disk 2)"}}' diskettes="/machines/pcx86/diskettes.json,/disks/private/pcx86/diskettes.json" server="/disks/diskettes" sortBy="name" pos="left" padLeft="8px" padBottom="8px">
 	<control type="list" binding="listDrives"/>
+	<control type="rled" binding="ledDrive"/>
 	<control type="list" binding="listDisks">
 	</control>
 	<control type="button" binding="loadDisk">Load</control>

@@ -7,7 +7,7 @@
 			<control type="led" label="Num" binding="num-lock" padLeft="8px"/>
 			<control type="led" label="Scroll" binding="scroll-lock" padLeft="8px"/>
 			<control type="button" binding="lockPointer" padLeft="8px;line-height:1em">Lock Pointer</control>
-			<control type="button" binding="fullScreen" padLeft="8px;line-height:1em">Full Screen</control>
+			<control type="list" binding="screen" padLeft="8px"/>
 		</control>
 	</menu>
 </video>

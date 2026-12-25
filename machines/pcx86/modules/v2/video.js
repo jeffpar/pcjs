@@ -14,6 +14,7 @@ import MemoryX86 from "./memory.js";
 import MESSAGE from "./message.js";
 import Mouse from "./mouse.js";
 import CharSet from "./charset.js";
+import GIFLib from "./giflib.js";
 import Component from "../../../modules/v2/component.js";
 import DumpAPI from "../../../modules/v2/dumpapi.js";
 import State from "../../../modules/v2/state.js";
@@ -2826,6 +2827,27 @@ export default class VideoX86 extends Component {
     ];
 
     /**
+     * Actions for a "screen" list control (see setScreenActions()).  The first one is the list's title,
+     * which is selected again after every action.
+     */
+    static SCREEN_ACTIONS = {
+        "":                 "Screen",
+        "copyScreen":       "Copy",
+        "downloadScreen":   "Download",
+        "fullScreen":       "Enlarge"
+    };
+
+    /**
+     * Limits for downloadScreen(): how long to sample the screen, and how long to wait for a screen that
+     * hasn't changed (both in milliseconds), and how many distinct images to keep.
+     */
+    static CAPTURE = {
+        MS_MAX:     4000,
+        MS_IDLE:    1000,
+        IMAGES:     120
+    };
+
+    /**
      * VideoX86(parmsVideo, canvas, context, textarea, container, aDiagElements)
      *
      * The VideoX86 component can be configured with the following (parmsVideo) properties:
@@ -3001,6 +3023,28 @@ export default class VideoX86 extends Component {
         this.sSmoothing = WebLib.findProperty(this.contextScreen, 'imageSmoothingEnabled');
 
         /**
+         * A browser can discard the contents of every canvas on the page (see restoreCanvas()).  Browsers that
+         * fire "contextrestored" events tell us when a canvas is usable again (see watchCanvas()); for those that
+         * don't (eg, Safari), we keep one opaque pixel in a canvas of our own, which updateScreen() checks about
+         * once a second (see checkCanvas()).
+         */
+        this.onRestore = this.contextCheck = null;
+        if (canvas) {
+            if ("oncontextrestored" in canvas) {
+                let video = this;
+                this.onRestore = function onCanvasRestored() {
+                    video.restoreCanvas();
+                };
+                this.watchCanvas(canvas);
+            } else {
+                let canvasCheck = document.createElement("canvas");
+                canvasCheck.width = canvasCheck.height = 1;
+                this.contextCheck = canvasCheck.getContext("2d");
+                this.contextCheck.fillRect(0, 0, 1, 1);
+            }
+        }
+
+        /**
          * initBus() will determine touch-screen support; for now, just record values and set defaults.
          */
         this.sTouchScreen = parmsVideo['touchScreen'];
@@ -3061,6 +3105,7 @@ export default class VideoX86 extends Component {
          * to the screen to maintain my own focus state.
          */
         this.fHasFocus = false;
+        this.fCapturing = false;    // true while downloadScreen() is sampling the screen
 
         /**
          * Here's the gross code to handle full-screen support across all supported browsers.  The lack of standards
@@ -3347,16 +3392,8 @@ export default class VideoX86 extends Component {
 
             switch (sBinding) {
 
-            case "fullScreen":
-                if (this.container && this.container.doFullScreen) {
-                    control.onclick = function onClickFullScreen() {
-                        if (DEBUG) video.printf("fullScreen()\n");
-                        video.goFullScreen();
-                    };
-                } else {
-                    if (DEBUG) this.printf(MESSAGE.LOG, "FullScreen API not available\n");
-                    control.parentNode.removeChild(/** @type {Node} */ (control));
-                }
+            case "screen":
+                this.setScreenActions(control);
                 return true;
 
             case "lockPointer":
@@ -3578,6 +3615,167 @@ export default class VideoX86 extends Component {
         }
         if (DEBUG) this.printf("notifyFullScreen(%b)\n", fFullScreen);
         if (this.kbd) this.kbd.notifyEscape(fFullScreen == true);
+    }
+
+    /**
+     * setScreenActions(control)
+     *
+     * Binds a list of screen actions.  A list with no options gets all of VideoX86.SCREEN_ACTIONS, and the
+     * "fullScreen" action is removed if the browser doesn't support it.
+     *
+     * @this {VideoX86}
+     * @param {HTMLElement} control
+     */
+    setScreenActions(control)
+    {
+        let video = this;
+        let list = /** @type {HTMLSelectElement} */ (control);
+        if (!list.options.length) {
+            for (let sAction in VideoX86.SCREEN_ACTIONS) {
+                let option = document.createElement("option");
+                option.value = sAction;
+                option.text = VideoX86.SCREEN_ACTIONS[sAction];
+                list.appendChild(option);
+            }
+        }
+        if (!this.container || !this.container.doFullScreen) {
+            for (let i = list.options.length - 1; i >= 0; i--) {
+                if (list.options[i].value == "fullScreen") list.remove(i);
+            }
+        }
+        list.onchange = function onChangeScreen() {
+            let sAction = list.value;
+            list.selectedIndex = 0;
+            video.doScreenAction(sAction, list);
+        };
+    }
+
+    /**
+     * doScreenAction(sAction, control)
+     *
+     * @this {VideoX86}
+     * @param {string} sAction (eg, "fullScreen", "copyScreen", or "downloadScreen")
+     * @param {HTMLSelectElement} [control] (the list that the action came from, if any)
+     * @returns {boolean} true if the action was recognized, false if not
+     */
+    doScreenAction(sAction, control)
+    {
+        switch (sAction) {
+        case "fullScreen":
+            this.goFullScreen();
+            return true;
+        case "copyScreen":
+            this.copyScreen();
+            break;
+        case "downloadScreen":
+            this.downloadScreen(control);
+            break;
+        default:
+            return false;
+        }
+        this.setFocus();
+        return true;
+    }
+
+    /**
+     * copyScreen()
+     *
+     * Copies the screen to the clipboard: as text in a text mode (the same text that the Keyboard component's
+     * onCopy() provides), and as an image otherwise.
+     *
+     * @this {VideoX86}
+     * @returns {boolean} true if the copy was started, false if not (eg, not supported)
+     */
+    copyScreen()
+    {
+        let video = this;
+        let promise = null;
+        let clipboard = window.navigator && window.navigator['clipboard'];
+        if (clipboard) {
+            if (this.nCardFont) {
+                promise = clipboard['writeText'](this.getTextData());
+            }
+            else if (this.canvasScreen && window['ClipboardItem']) {
+                /**
+                 * The image is passed as a Promise, because some browsers (eg, Safari) only allow a clipboard
+                 * write that begins while the user's click is being handled, and toBlob() finishes later.
+                 */
+                let canvas = this.canvasScreen;
+                promise = clipboard['write']([new window['ClipboardItem']({
+                    "image/png": new Promise(function(resolve) {
+                        canvas.toBlob(resolve, "image/png");
+                    })
+                })]);
+            }
+        }
+        if (!promise) {
+            this.printf(MESSAGE.LOG, "Clipboard API not available\n");
+            return false;
+        }
+        promise.catch(function onCopyError(err) {
+            video.printf(MESSAGE.LOG, "Unable to copy screen (%s)\n", err.message);
+        });
+        return true;
+    }
+
+    /**
+     * downloadScreen(control)
+     *
+     * Downloads the screen as a GIF that replicates whatever is blinking (eg, the cursor, and characters with
+     * the blink attribute), by sampling the screen on every animation frame until the images have repeated in
+     * a cycle; see GIFLib for details.  Sampling also ends if the screen hasn't changed after MS_IDLE (so the
+     * GIF has one image), after MS_MAX, or after IMAGES distinct images (so the GIF has everything that was
+     * sampled, as when the screen is scrolling).
+     *
+     * @this {VideoX86}
+     * @param {HTMLSelectElement} [control] (a list to disable while sampling, with its first option as a status)
+     * @returns {boolean} true if the download was started, false if not
+     */
+    downloadScreen(control)
+    {
+        let video = this;
+        let canvas = this.canvasScreen, context = this.contextScreen;
+        if (!canvas || !context || this.fCapturing) return false;
+
+        let cx = canvas.width, cy = canvas.height;
+        let gif = new GIFLib(cx, cy);
+        let option = control && control.options[0], sTitle = "";
+        if (option) {
+            sTitle = option.text;
+            option.text = "Capturing...";
+            control.disabled = true;
+        }
+        this.fCapturing = true;
+
+        let msStart = -1, nSamples = 0;
+        let onAnimationFrame = function onCaptureFrame(msNow) {
+            if (msStart < 0) msStart = msNow;
+            let ms = msNow - msStart;
+            let fChanged = gif.addSample(new Uint32Array(context.getImageData(0, 0, cx, cy).data.buffer), ms);
+            nSamples++;
+            if (ms < VideoX86.CAPTURE.MS_MAX && gif.aImages.length < VideoX86.CAPTURE.IMAGES &&
+                (ms < VideoX86.CAPTURE.MS_IDLE || gif.aRuns.length > 1) && !(fChanged && gif.getCycle())) {
+                window.requestAnimationFrame(onAnimationFrame);
+                return;
+            }
+            video.fCapturing = false;
+            if (option) {
+                option.text = sTitle;
+                control.disabled = false;
+            }
+            let data = gif.encode(nSamples > 1? ms / (nSamples - 1) : undefined);
+            let link = document.createElement("a");
+            link.href = window.URL.createObjectURL(new Blob([data], {type: "image/gif"}));
+            link.download = video.idMachine + ".gif";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(function() {
+                window.URL.revokeObjectURL(link.href);
+            }, 1000);
+        };
+        window.requestAnimationFrame(onAnimationFrame);
+        return true;
     }
 
     /**
@@ -5205,6 +5403,7 @@ export default class VideoX86 extends Component {
             canvasFont = document.createElement("canvas");
             canvasFont.width = font.cxCell << 4;
             canvasFont.height = font.cyCell << 4;
+            this.watchCanvas(canvasFont);
         }
         let contextFont = canvasFont.getContext("2d");
         let imageChar = contextFont.createImageData(font.cxCell, font.cyCell);
@@ -5895,6 +6094,7 @@ export default class VideoX86 extends Component {
             this.canvasBuffer = document.createElement("canvas");
             this.canvasBuffer.width = this.cxBuffer;
             this.canvasBuffer.height = this.cyBuffer;
+            this.watchCanvas(this.canvasBuffer);
                 if (!this.imageCache[this.cxBuffer]) this.imageCache[this.cxBuffer] = {};
             this.imageCache[this.cxBuffer][this.cyBuffer] = this.imageBuffer;
             if (!this.canvasCache[this.cxBuffer]) this.canvasCache[this.cxBuffer] = {};
@@ -6594,6 +6794,63 @@ export default class VideoX86 extends Component {
     }
 
     /**
+     * watchCanvas(canvas)
+     *
+     * Called for every canvas we draw on (the screen, the off-screen buffers, and the font canvases), so that
+     * we're told when the browser has restored one whose contents it discarded.  Canvases can be restored at
+     * different times, so each one's event redraws everything; the last event finds them all usable.
+     *
+     * @this {VideoX86}
+     * @param {Element} canvas
+     */
+    watchCanvas(canvas)
+    {
+        if (this.onRestore) canvas.addEventListener("contextrestored", this.onRestore);
+    }
+
+    /**
+     * checkCanvas()
+     *
+     * Called by updateScreen() about once a second, in browsers that don't tell us when a canvas has been restored,
+     * to see if our own canvas has lost its pixel.  The pixel is redrawn last, so that if anything we redraw first
+     * is lost as well, the next check redraws it all again.
+     *
+     * @this {VideoX86}
+     */
+    checkCanvas()
+    {
+        let context = this.contextCheck;
+        if (!context.getImageData(0, 0, 1, 1).data[3]) {
+            this.restoreCanvas();
+            context.fillRect(0, 0, 1, 1);
+        }
+    }
+
+    /**
+     * restoreCanvas()
+     *
+     * Redraws everything after the browser has discarded the contents of our canvases, which Safari does when
+     * its GPU process ends (eg, while a machine sits idle overnight); the canvases can be drawn on again, but they
+     * all start out blank.  That includes the font canvases, and since createFont() rebuilds a font only when the
+     * font has changed, every character drawn from then on would be blank too, leaving a black screen with nothing
+     * but a cursor (which, like the cell backgrounds, is drawn with fillRect() instead).
+     *
+     * So we make every font look new to createFont(), including those that aren't in use at the moment, and then
+     * redraw the screen from the video buffer.
+     *
+     * @this {VideoX86}
+     */
+    restoreCanvas()
+    {
+        this.aFonts.forEach(function(font) {
+            if (font) font.aCSSColors = new Array(font.aCSSColors.length);
+        });
+        this.blankScreen();
+        this.buildFont(true);
+        this.updateScreen(true);
+    }
+
+    /**
      * clearRandomized()
      *
      * Blanks the screen if it still shows the random contents from reset(), on the first write to a mode register
@@ -6689,6 +6946,13 @@ export default class VideoX86 extends Component {
         if (!fForce && !(++this.cUpdates % 10) && this.cBlinks >= 0) {
             this.cBlinks++;
             fBlinkUpdate = true;
+        }
+
+        /**
+         * About once a second, make sure the browser hasn't discarded the contents of our canvases.
+         */
+        if (!fForce && this.contextCheck && !(this.cUpdates % VideoX86.UPDATES_PER_SECOND)) {
+            this.checkCanvas();
         }
 
         let iCell = 0;

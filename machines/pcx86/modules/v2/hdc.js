@@ -12,6 +12,7 @@ import Disk from "./disk.js";
 import DiskMenu from "./diskmenu.js";
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";
+import Panel from "./panel.js";
 import Component from "../../../modules/v2/component.js";
 import DiskAPI from "../../../modules/v2/diskapi.js";
 import State from "../../../modules/v2/state.js";
@@ -750,58 +751,41 @@ export default class HDC extends Component {
                 if (hdc.fdc) hdc.fdc.loadActiveDisk();
             };
             break;
-
-        case "saveHD0":
-        case "saveHD1":
-            /**
-             * Yes, technically, this feature does not require "Local disk support" (which is really a reference
-             * to FileReader support), but since fLocalDisks is also false for all mobile devices, and since there
-             * is an "orthogonality" to disabling both features in tandem, let's just let it slide, OK?
-             */
-            if (!this.fLocalDisks) {
-                if (DEBUG) this.printf(MESSAGE.LOG, "Local disk support not available\n");
-                /**
-                 * We could also simply remove the control; eg:
-                 *
-                 *      control.parentNode.removeChild(@type {Node} (control));
-                 *
-                 * but as long as the parentNode remains, with its accompanying style, the visual layout of the machine
-                 * could look odd.  So let's change the parent's style instead.
-                 */
-                control.parentNode.style.display = "none";
-                return false;
-            }
-            this.bindings[sBinding] = control;
-            control.onclick = function(iDrive) {
-                return function onClickSaveDrive(event) {
-                    let drive = hdc.aDrives && hdc.aDrives[iDrive];
-                    if (drive && drive.disk) {
-                        /**
-                         * Note the similarity (and hence factoring opportunity) between this code and the FDC's
-                         * "saveDisk" binding.
-                         *
-                         * One important difference between the FDC and the HDC is that an FDC may or may not contain
-                         * a disk, whereas an HDC always contains a disk.  However, the contents of an HDC's disk may
-                         * never have been initialized with the contents of an external disk image, and therefore the
-                         * disk's sDiskFile/sDiskPath properties may be undefined.  sDiskName should always be defined
-                         * though, defaulting to the name of the drive (e.g., "10Mb Hard Disk").
-                         */
-                        let disk = drive.disk;
-                        let sDiskName = disk.sDiskFile || disk.sDiskName;
-                        let i = sDiskName.lastIndexOf('.');
-                        if (i >= 0) sDiskName = sDiskName.substr(0, i);
-                        sDiskName += ".img";
-                        if (DEBUG) hdc.printf("saving disk %s...\n", sDiskName);
-                        let sAlert = WebLib.downloadFile(disk.encodeAsBinary(), "octet-stream", true, sDiskName);
-                        Component.alertUser(sAlert);
-                    } else {
-                        hdc.printf(MESSAGE.NOTICE, "Hard drive %d is not available.\n", iDrive);
-                    }
-                };
-            }(+sBinding.slice(-1));
-            return true;
         }
         return false;
+    }
+
+    /**
+     * saveDiskImage(iDrive)
+     *
+     * Downloads the image of the given drive's disk; this is what the FDC's "Save" button does when one of our hard disks
+     * is selected in its drive list (see FDC.addDrive()), which replaced our own "Save HD" buttons.
+     *
+     * Note the similarity (and hence factoring opportunity) between this code and the FDC's "saveDisk" binding.
+     *
+     * One important difference between the FDC and the HDC is that an FDC may or may not contain a disk, whereas an HDC
+     * always contains a disk.  However, the contents of an HDC's disk may never have been initialized with the contents
+     * of an external disk image, and therefore the disk's sDiskFile/sDiskPath properties may be undefined.  sDiskName
+     * should always be defined though, defaulting to the name of the drive (e.g., "10Mb Hard Disk").
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     */
+    saveDiskImage(iDrive)
+    {
+        let drive = this.aDrives && this.aDrives[iDrive];
+        if (drive && drive.disk) {
+            let disk = drive.disk;
+            let sDiskName = disk.sDiskFile || disk.sDiskName;
+            let i = sDiskName.lastIndexOf('.');
+            if (i >= 0) sDiskName = sDiskName.substr(0, i);
+            sDiskName += ".img";
+            if (DEBUG) this.printf("saving disk %s...\n", sDiskName);
+            let sAlert = WebLib.downloadFile(disk.encodeAsBinary(), "octet-stream", true, sDiskName);
+            Component.alertUser(sAlert);
+        } else {
+            this.printf(MESSAGE.NOTICE, "Hard drive %d is not available.\n", iDrive);
+        }
     }
 
     /**
@@ -917,11 +901,20 @@ export default class HDC extends Component {
             });
         }
 
+        /**
+         * All our drives are added to the FDC's drive list: hard disks (as "HD1", "HD2", etc), so that the FDC's controls
+         * can save their images and show their activity, and CD-ROM drives (as "CD1", etc), whose disc list replaces the
+         * FDC's diskette list whenever they're selected.
+         */
         this.fdc = cmp.getMachineComponent("FDC");
-        if (this.fdc && this.fATAPI && this.bindings["listDisks"]) {
+        if (this.fdc) {
             for (let iDrive = 0; iDrive < this.aDrives.length; iDrive++) {
                 let drive = this.aDrives[iDrive];
-                if (!drive.type) this.fdc.addDrive(drive, this, this.bindings["listDisks"], this.menu);
+                if (!this.fATAPI || drive.type) {
+                    this.fdc.addDrive("HD", drive, this);
+                } else if (this.bindings["listDisks"]) {
+                    this.fdc.addDrive("CD", drive, this, this.bindings["listDisks"], this.menu);
+                }
             }
         }
 
@@ -3149,6 +3142,7 @@ export default class HDC extends Component {
         if (done) {
             let hdc = this;
             if (drive.disk) {
+                if (this.fdc) this.fdc.pulseDriveLED(drive, Panel.STATE.READ);
                 drive.disk.seek(drive.wCylinder, drive.bHead, drive.bSector + drive.bSectorBias, null, false, function onReadDataSeek(sector, fAsync) {
                     if ((drive.sector = sector)) {
                         obj = sector;
@@ -3217,6 +3211,7 @@ export default class HDC extends Component {
              * but it seems preferable to keep the image format consistent and controller-independent.
              */
             if (drive.disk) {
+                if (this.fdc) this.fdc.pulseDriveLED(drive, Panel.STATE.WRITE);
                 drive.disk.seek(drive.wCylinder, drive.bHead, drive.bSector + drive.bSectorBias, null, true, function onWriteDataSeek(sector, fAsync) {
                     drive.sector = sector;
                 });
@@ -3487,6 +3482,10 @@ export default class HDC extends Component {
                 hdc.regStatus = HDC.ATC.STATUS.READY | HDC.ATC.STATUS.SEEK_OK | HDC.ATC.STATUS.DATA_REQ;
                 hdc.regSecCnt = HDC.ATC.SECCNT.PACKET_IO;
             }
+            /**
+             * Any READ has finished now, so the drive's activity LED, if any, can be turned off (see FDC.setDriveLED()).
+             */
+            if (hdc.fdc) hdc.fdc.setDriveLED(drive);
             hdc.setATCIRR(true);
         };
         /**
@@ -3590,6 +3589,10 @@ export default class HDC extends Component {
              * BUSY if READY is also set (see inATCStatus()).
              */
             this.regStatus = HDC.ATC.STATUS.BUSY;
+            /**
+             * If the FDC's drive list is showing this drive (see FDC.addDrive()), its activity LED shows the read, too.
+             */
+            if (this.fdc) this.fdc.setDriveLED(drive, Panel.STATE.READ);
             /**
              * If this read moves into the next chunk (ie, the disc is being read sequentially), then its last chunk
              * also fetches the READAHEAD chunks after it (see fetchChunk()), so that they'll probably have arrived by

@@ -20,6 +20,10 @@
       "type": "list"
     },
     {
+      "id": "ledDrive",
+      "type": "rled"
+    },
+    {
       "id": "listDisks",
       "type": "list"
     },

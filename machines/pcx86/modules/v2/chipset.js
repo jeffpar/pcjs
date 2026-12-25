@@ -6044,6 +6044,14 @@ export default class ChipSet extends Component {
         this.flush8042Aux();
     }
 
+    /**
+     * flush8042Aux()
+     *
+     * Delivers the next queued byte from the auxiliary (PS/2 mouse) device, provided the device is enabled
+     * and the output buffer is free.
+     *
+     * @this {ChipSet}
+     */
     flush8042Aux()
     {
         if (!(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) && this.ab8042Aux.length &&

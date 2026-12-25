@@ -7,7 +7,7 @@
 			<control type="led" label="Caps" binding="caps-lock" padLeft="8px"/>
 			<control type="led" label="Num" binding="num-lock" padLeft="8px"/>
 			<control type="led" label="Scroll" binding="scroll-lock" padLeft="8px"/>
-			<control type="button" binding="fullScreen" padLeft="8px;line-height:1em">Full Screen</control>
+			<control type="list" binding="screen" padLeft="8px"/>
 		</control>
 	</menu>
 	<rom id="romEGA" addr="0xc0000" size="0x4000" file="/machines/pcx86/ibm/video/ega/1984-09-13/IBM-EGA.json5" notify="videoEGA"/>
