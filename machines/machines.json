@@ -72,7 +72,7 @@
       "./machines/pcx86/modules/v2/rom.js",
       "./machines/pcx86/modules/v2/ram.js",
       "./machines/pcx86/modules/v2/keyboard.js",
-      "./machines/pcx86/modules/v2/giflib.js",
+      "./machines/modules/v2/giflib.js",
       "./machines/pcx86/modules/v2/video.js",
       "./machines/pcx86/modules/v2/parallel.js",
       "./machines/pcx86/modules/v2/modem.js",
@@ -542,6 +542,7 @@
       "./machines/dec/vt100/modules/v3/chips.js",
       "./machines/dec/vt100/modules/v3/keyboard.js",
       "./machines/dec/vt100/modules/v3/serial.js",
+      "./machines/modules/v2/giflib.js",
       "./machines/dec/vt100/modules/v3/video.js",
       "./machines/modules/v3/machine.js"
     ]

@@ -74,6 +74,7 @@
             "COMMAND.OVL": "BD/BIN"
           },
           "helpers": "BD/BIN",          // the folder for pc.js's helper programs (eg, QUIT.COM), instead of the root
+          "labelFirst": true,           // the volume label is the root's first entry, ahead of the system files
           "target": "BDV2"
         }
       }

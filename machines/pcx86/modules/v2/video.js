@@ -14,7 +14,7 @@ import MemoryX86 from "./memory.js";
 import MESSAGE from "./message.js";
 import Mouse from "./mouse.js";
 import CharSet from "./charset.js";
-import GIFLib from "./giflib.js";
+import GIFLib from "../../../modules/v2/giflib.js";
 import Component from "../../../modules/v2/component.js";
 import DumpAPI from "../../../modules/v2/dumpapi.js";
 import State from "../../../modules/v2/state.js";

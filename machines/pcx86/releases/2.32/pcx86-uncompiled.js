@@ -54305,7 +54305,7 @@ class KeyboardX86 extends Component {
 WebLib.onInit(KeyboardX86.init);
 
 /**
- * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
+ * @copyright https://www.pcjs.org/machines/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
  */
 
 /**

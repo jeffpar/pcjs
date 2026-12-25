@@ -960,7 +960,7 @@
       "monitor": "monitorVT100b",
       "overlay": "overlayVT100b",
       "surface": "surfaceVT100b",
-      "fullScreen": "zoomVT100b"
+      "screen": "screenVT100b"
     },
     "diagnostics": true,
     "touchType": true,
