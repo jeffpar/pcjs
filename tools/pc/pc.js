@@ -1536,6 +1536,7 @@ export default class PC extends PCJSLib {
             order:          null,   // names of the root entries that come first (see --order)
             last:           null,   // names of the entries that come last in their directories (see --last)
             attrs:          null,   // attributes of files, by name (see --attr)
+            labelFirst:     false,  // true if the volume label precedes the system files (see "labelFirst" in pc.json5)
             disk:           null,   // cached DiskInfo object, for debugging purposes
             volume:         null,   // cached VolInfo object, for debugging purposes
             driveManifest:  null,
@@ -2237,6 +2238,7 @@ export default class PC extends PCJSLib {
         driveInfo.order = this.diskOrder? this.diskOrder.split(',') : null;
         driveInfo.last = this.diskLast? this.diskLast.split(',') : null;
         driveInfo.attrs = this.diskAttrs? diskLib.parseAttrs(this.diskAttrs) : null;
+        driveInfo.labelFirst = !!this.getSystemValue("labelFirst");
         driveInfo.disk = null;
         driveInfo.volume = null;
         driveInfo.verDOS = verDOS;

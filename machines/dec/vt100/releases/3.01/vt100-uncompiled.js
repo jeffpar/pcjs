@@ -6779,6 +6779,10 @@ class Monitor extends Device {
      *      monitorRotate: the amount of counter-clockwise monitor rotation required (eg, -90 or 270)
      *      aspectRatio (eg, 1.33)
      *
+     * A "fullScreen" binding is a button that makes the monitor full-screen.  A "screen" binding prepares the
+     * monitor for full-screen use in the same way, but the control itself belongs to the device that extends us
+     * (eg, the VT100's list of screen actions).
+     *
      * NOTE: I originally wanted to call this the Screen device, but alas, the browser world has co-opted that
      * name, so I had to settle for Monitor instead (I had also considered Display, but that seemed too generic).
      *
@@ -6913,7 +6917,7 @@ class Monitor extends Device {
         this.machine.isFullScreen = false;
         this.fullScreen = this.fullScreenStyle = false;
         let button = this.bindings[Monitor.BINDING.FULLSCREEN];
-        if (button) {
+        if (button || this.bindings[Monitor.BINDING.SCREEN]) {
             sProp = this.findProperty(this.container, 'requestFullscreen');
             if (sProp) {
                 this.container.doFullScreen = this.container[sProp];
@@ -6934,7 +6938,7 @@ class Monitor extends Device {
                 }
             } else {
                 this.printf("Full-screen API not available\n");
-                button.parentNode.removeChild(/** @type {Node} */ (button));
+                if (button) button.parentNode.removeChild(/** @type {Node} */ (button));
             }
         }
 
@@ -7051,20 +7055,7 @@ class Monitor extends Device {
         switch(binding) {
         case Monitor.BINDING.FULLSCREEN:
             element.onclick = function onClickFullScreen() {
-                /**
-                 * I've encountered situations in Safari on iPadOS where full-screen mode was cancelled without
-                 * notification via onFullScreen() (eg, diagnostic printf() calls that used to inadvertently change
-                 * focus), so we'd mistakenly think we were still full-screen.
-                 *
-                 * print() attempts to avoid focus changes on "iOS" devices now, but the following sanity check
-                 * still seems worthwhile.
-                 */
-                monitor.machine.isFullScreen = (window.outerHeight - window.innerHeight <= 1);
-                if (!monitor.machine.isFullScreen) {
-                    monitor.doFullScreen();
-                } else {
-                    if (Monitor.DEBUG) monitor.printf(MESSAGE.MONITOR, "onClickFullScreen(): already full-screen?\n");
-                }
+                monitor.requestFullScreen();
             };
             break;
         }
@@ -7082,6 +7073,33 @@ class Monitor extends Device {
             this.contextMonitor.fillStyle = "black";
             this.contextMonitor.fillRect(0, 0, this.canvasMonitor.width, this.canvasMonitor.height);
         }
+    }
+
+    /**
+     * requestFullScreen()
+     *
+     * Called when the user asks for full-screen mode, with either a "fullScreen" button or a device's own
+     * control (eg, the VT100's "screen" list).
+     *
+     * @this {Monitor}
+     * @returns {boolean} true if request successful, false if not (eg, failed OR not supported)
+     */
+    requestFullScreen()
+    {
+        /**
+         * I've encountered situations in Safari on iPadOS where full-screen mode was cancelled without
+         * notification via onFullScreen() (eg, diagnostic printf() calls that used to inadvertently change
+         * focus), so we'd mistakenly think we were still full-screen.
+         *
+         * print() attempts to avoid focus changes on "iOS" devices now, but the following sanity check
+         * still seems worthwhile.
+         */
+        this.machine.isFullScreen = (window.outerHeight - window.innerHeight <= 1);
+        if (!this.machine.isFullScreen) {
+            return this.doFullScreen();
+        }
+        if (Monitor.DEBUG) this.printf(MESSAGE.MONITOR, "requestFullScreen(): already full-screen?\n");
+        return false;
     }
 
     /**
@@ -7211,6 +7229,7 @@ Monitor.BINDING = {
     MONITOR:    "monitor",
     OVERLAY:    "overlay",
     FULLSCREEN: "fullScreen",
+    SCREEN:     "screen"
 };
 
 Monitor.CLASSES["Monitor"] = Monitor;
@@ -20252,6 +20271,387 @@ VT100Serial.IOTABLE = {
 VT100Serial.CLASSES["VT100Serial"] = VT100Serial;
 
 /**
+ * @copyright https://www.pcjs.org/machines/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * This class records samples of a screen (eg, one for every animation frame) and encodes them as a GIF
+ * that replicates what the screen displayed, including anything that blinks (eg, a cursor, or characters
+ * with the blink attribute).
+ *
+ * Each distinct image is stored once, as palette indexes, along with the times that it appeared.  If the
+ * images repeat in a cycle (as blinking does), the GIF contains one cycle, with each image's delay averaged
+ * over all the cycles, so that it loops without a seam; otherwise, it contains everything that was sampled.
+ *
+ * @class GIFLib
+ * @property {number} cx
+ * @property {number} cy
+ * @property {Array.<number>} aColors (palette of 0xBBGGRR values)
+ * @property {Map} mapColors (maps masked colors to palette indexes)
+ * @property {number} maskColor (clears the low bits of each color byte when there are too many colors)
+ * @property {Array.<Uint8Array>} aImages (distinct images, as palette indexes)
+ * @property {Map} mapImages (maps image hashes to image indexes)
+ * @property {Array.<Array.<number>>} aRuns (image index and time for each change of image)
+ * @property {number} msEnd (time of the last sample)
+ */
+class GIFLib {
+    /**
+     * GIFLib(cx, cy)
+     *
+     * @this {GIFLib}
+     * @param {number} cx (width of every sample, in pixels)
+     * @param {number} cy (height of every sample, in pixels)
+     */
+    constructor(cx, cy)
+    {
+        this.cx = cx;
+        this.cy = cy;
+        this.aColors = [];
+        this.mapColors = new Map();
+        this.maskColor = 0xffffff;
+        this.aImages = [];
+        this.mapImages = new Map();
+        this.aRuns = [];
+        this.msEnd = 0;
+    }
+
+    /**
+     * addSample(pixels, ms)
+     *
+     * @this {GIFLib}
+     * @param {Uint32Array} pixels (RGBA pixels in memory order, as returned by getImageData(); alpha is ignored)
+     * @param {number} ms (time of the sample, in milliseconds)
+     * @returns {boolean} (true if the image differs from the previous sample's)
+     */
+    addSample(pixels, ms)
+    {
+        /**
+         * Two hashes of the pixels identify the image, so that only a new image has to be converted and stored.
+         */
+        let h1 = 0x811c9dc5;
+        let h2 = 0;
+        for (let i = 0, n = pixels.length; i < n; i++) {
+            let p = pixels[i];
+            h1 = Math.imul(h1 ^ p, 0x01000193);
+            h2 = (Math.imul(h2, 31) + p) | 0;
+        }
+        let key = h1 + "," + h2;
+        let iImage = this.mapImages.get(key);
+        if (iImage === undefined) {
+            iImage = this.aImages.length;
+            this.aImages.push(this.getIndexes(pixels));
+            this.mapImages.set(key, iImage);
+        }
+        this.msEnd = ms;
+        let nRuns = this.aRuns.length;
+        if (!nRuns || this.aRuns[nRuns - 1][0] != iImage) {
+            this.aRuns.push([iImage, ms]);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * getIndexes(pixels)
+     *
+     * @this {GIFLib}
+     * @param {Uint32Array} pixels
+     * @returns {Uint8Array} (the palette index of each pixel)
+     */
+    getIndexes(pixels)
+    {
+        let n = pixels.length;
+        let indexes = new Uint8Array(n);
+        let i = 0, pixelPrev = -1, index = 0;
+        while (i < n) {
+            let pixel = pixels[i] & 0xffffff;
+            if (pixel !== pixelPrev) {
+                let color = pixel & this.maskColor;
+                index = this.mapColors.get(color);
+                if (index === undefined) {
+                    if (this.aColors.length == 256) {
+                        /**
+                         * The palette is full, so merge similar colors, and then convert the image again.
+                         */
+                        this.reduceColors();
+                        i = 0;
+                        pixelPrev = -1;
+                        continue;
+                    }
+                    index = this.aColors.length;
+                    this.aColors.push(pixel);
+                    this.mapColors.set(color, index);
+                }
+                pixelPrev = pixel;
+            }
+            indexes[i++] = index;
+        }
+        return indexes;
+    }
+
+    /**
+     * reduceColors()
+     *
+     * Clears another low bit of every color byte, merges the palette entries that are now the same color,
+     * and updates the images to match.
+     *
+     * @this {GIFLib}
+     */
+    reduceColors()
+    {
+        this.maskColor = (this.maskColor << 1) & 0xfefefe;
+        let aColors = [], mapColors = new Map(), remap = new Uint8Array(256);
+        for (let i = 0; i < this.aColors.length; i++) {
+            let color = this.aColors[i] & this.maskColor;
+            let index = mapColors.get(color);
+            if (index === undefined) {
+                index = aColors.length;
+                aColors.push(this.aColors[i]);
+                mapColors.set(color, index);
+            }
+            remap[i] = index;
+        }
+        this.aColors = aColors;
+        this.mapColors = mapColors;
+        for (let indexes of this.aImages) {
+            for (let i = 0, n = indexes.length; i < n; i++) {
+                indexes[i] = remap[indexes[i]];
+            }
+        }
+    }
+
+    /**
+     * getCycle()
+     *
+     * Looks for the shortest cycle of images that every run fits, and that the complete runs repeat at
+     * least twice.  The first and last runs are incomplete: the first image was on the screen before
+     * sampling began, and the last one was still there when it ended.
+     *
+     * @this {GIFLib}
+     * @returns {number} (the number of runs in a cycle, or zero if none)
+     */
+    getCycle()
+    {
+        let aRuns = this.aRuns, nRuns = aRuns.length;
+        for (let nCycle = 2; nCycle * 2 <= nRuns - 2; nCycle++) {
+            let i = 0;
+            while (i + nCycle < nRuns && aRuns[i][0] == aRuns[i + nCycle][0]) i++;
+            if (i + nCycle == nRuns) return nCycle;
+        }
+        return 0;
+    }
+
+    /**
+     * getFrames(msFrame)
+     *
+     * @this {GIFLib}
+     * @param {number} msFrame (how long the last sample lasted)
+     * @returns {Array.<Array.<number>>} (image index and delay, in hundredths of a second, for each frame)
+     */
+    getFrames(msFrame)
+    {
+        let aRuns = this.aRuns, nRuns = aRuns.length;
+        let aFrames = [];
+        let nCycle = this.getCycle();
+        if (nCycle) {
+            for (let iRun = 1; iRun <= nCycle; iRun++) {
+                let msTotal = 0, nTotal = 0;
+                for (let i = iRun; i < nRuns - 1; i += nCycle) {
+                    msTotal += aRuns[i + 1][1] - aRuns[i][1];
+                    nTotal++;
+                }
+                aFrames.push([aRuns[iRun][0], msTotal / nTotal]);
+            }
+        } else {
+            for (let i = 0; i < nRuns; i++) {
+                aFrames.push([aRuns[i][0], (i + 1 < nRuns? aRuns[i + 1][1] : this.msEnd + msFrame) - aRuns[i][1]]);
+            }
+        }
+        /**
+         * GIF delays are in hundredths of a second, so round each one, and carry the error to the next,
+         * so that the total stays accurate.  Browsers slow down any delay shorter than GIFLib.MIN_DELAY.
+         */
+        let error = 0;
+        for (let frame of aFrames) {
+            let exact = frame[1] / 10 + error;
+            frame[1] = Math.max(Math.round(exact), GIFLib.MIN_DELAY);
+            error = exact - frame[1];
+        }
+        return aFrames;
+    }
+
+    /**
+     * encode(msFrame)
+     *
+     * @this {GIFLib}
+     * @param {number} [msFrame] (how long the last sample lasted; default is 1/60 of a second)
+     * @returns {Uint8Array} (the contents of a GIF file)
+     */
+    encode(msFrame = 1000 / 60)
+    {
+        let cx = this.cx, cy = this.cy;
+        let aFrames = this.getFrames(msFrame);
+        let ab = [];
+        let addWord = function(w) {
+            ab.push(w & 0xff, (w >> 8) & 0xff);
+        };
+        /**
+         * The header, the logical screen descriptor, and the global color table (which must contain a
+         * power of two colors).
+         */
+        let nBits = 1;
+        while ((1 << nBits) < this.aColors.length) nBits++;
+        ab.push(0x47, 0x49, 0x46, 0x38, 0x39, 0x61);           // "GIF89a"
+        addWord(cx);
+        addWord(cy);
+        ab.push(0x80 | ((nBits - 1) << 4) | (nBits - 1), 0, 0);
+        for (let i = 0; i < (1 << nBits); i++) {
+            let color = this.aColors[i] || 0;
+            ab.push(color & 0xff, (color >> 8) & 0xff, (color >> 16) & 0xff);
+        }
+        if (aFrames.length > 1) {
+            /**
+             * The application extension that makes the animation loop forever.
+             */
+            ab.push(0x21, 0xff, 0x0b);
+            ab.push(0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30);     // "NETSCAPE2.0"
+            ab.push(0x03, 0x01, 0, 0, 0);
+        }
+        let indexesPrev = null;
+        for (let iFrame = 0; iFrame < aFrames.length; iFrame++) {
+            let indexes = this.aImages[aFrames[iFrame][0]];
+            /**
+             * Every frame after the first contains only the rectangle that differs from the previous frame
+             * (the first frame is complete, so nothing is left over when the animation loops).
+             */
+            let xMin = 0;
+            let yMin = 0, xMax = cx - 1, yMax = cy - 1;
+            if (indexesPrev) {
+                xMin = cx; yMin = cy; xMax = yMax = -1;
+                for (let y = 0, i = 0; y < cy; y++) {
+                    for (let x = 0; x < cx; x++, i++) {
+                        if (indexes[i] != indexesPrev[i]) {
+                            if (x < xMin) xMin = x;
+                            if (x > xMax) xMax = x;
+                            if (y < yMin) yMin = y;
+                            yMax = y;
+                        }
+                    }
+                }
+                if (xMax < 0) xMin = yMin = xMax = yMax = 0;
+            }
+            let cxFrame = xMax - xMin + 1, cyFrame = yMax - yMin + 1;
+            /**
+             * The graphic control extension (which leaves the frame in place, and has its delay), and
+             * the image descriptor.
+             */
+            ab.push(0x21, 0xf9, 0x04, 0x04);
+            addWord(aFrames[iFrame][1]);
+            ab.push(0, 0, 0x2c);
+            addWord(xMin);
+            addWord(yMin);
+            addWord(cxFrame);
+            addWord(cyFrame);
+            ab.push(0);
+            GIFLib.compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, Math.max(nBits, 2), ab);
+            indexesPrev = indexes;
+        }
+        ab.push(0x3b);
+        return new Uint8Array(ab);
+    }
+
+    /**
+     * compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, nBits, ab)
+     *
+     * Appends the LZW-compressed pixels of a rectangle, as a series of data blocks.
+     *
+     * @param {Uint8Array} indexes (the palette index of every pixel in an image)
+     * @param {number} cx (width of the image)
+     * @param {number} xMin (left edge of the rectangle)
+     * @param {number} yMin (top edge of the rectangle)
+     * @param {number} cxFrame (width of the rectangle)
+     * @param {number} cyFrame (height of the rectangle)
+     * @param {number} nBits (bits in a palette index; at least 2)
+     * @param {Array.<number>} ab (the file's bytes)
+     */
+    static compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, nBits, ab)
+    {
+        let codeClear = 1 << nBits, codeEnd = codeClear + 1;
+        let codeNext = codeEnd + 1, nCodeBits = nBits + 1;
+        /**
+         * The codes are in a hash table that's never more than half full, where each key is a code
+         * and the palette index that follows it.
+         */
+        let keys = new Int32Array(GIFLib.HASH_SIZE).fill(-1);
+        let codes = new Uint16Array(GIFLib.HASH_SIZE);
+        let bits = 0, nBitsOut = 0, iBlock = -1;
+        let addByte = function(b) {
+            if (iBlock < 0 || ab[iBlock] == 255) {
+                iBlock = ab.length;
+                ab.push(0);
+            }
+            ab.push(b);
+            ab[iBlock]++;
+        };
+        let addCode = function(code) {
+            bits |= code << nBitsOut;
+            nBitsOut += nCodeBits;
+            while (nBitsOut >= 8) {
+                addByte(bits & 0xff);
+                bits >>>= 8;
+                nBitsOut -= 8;
+            }
+        };
+        ab.push(nBits);
+        addCode(codeClear);
+        let prefix = -1;
+        for (let y = yMin; y < yMin + cyFrame; y++) {
+            let i = y * cx + xMin;
+            for (let x = 0; x < cxFrame; x++) {
+                let index = indexes[i++];
+                if (prefix < 0) {
+                    prefix = index;
+                    continue;
+                }
+                let key = (prefix << 8) | index;
+                let iHash = Math.imul(key, 0x9e3779b1) >>> GIFLib.HASH_SHIFT;
+                while (keys[iHash] != key && keys[iHash] != -1) {
+                    iHash = (iHash + 1) & (GIFLib.HASH_SIZE - 1);
+                }
+                if (keys[iHash] == key) {
+                    prefix = codes[iHash];
+                    continue;
+                }
+                addCode(prefix);
+                if (codeNext < 4096) {
+                    /**
+                     * A decoder adds this code one step later, so codes get wider when the next code to
+                     * add no longer fits, not when a code that large is first written.
+                     */
+                    if (codeNext >= (1 << nCodeBits)) nCodeBits++;
+                    keys[iHash] = key;
+                    codes[iHash] = codeNext++;
+                } else {
+                    addCode(codeClear);
+                    keys.fill(-1);
+                    codeNext = codeEnd + 1;
+                    nCodeBits = nBits + 1;
+                }
+                prefix = index;
+            }
+        }
+        addCode(prefix);
+        addCode(codeEnd);
+        if (nBitsOut) addByte(bits & 0xff);
+        ab.push(0);
+    }
+}
+
+GIFLib.MIN_DELAY = 2;           // the shortest delay that browsers honor, in hundredths of a second
+GIFLib.HASH_SIZE = 8192;        // twice the number of LZW codes, and a power of two
+GIFLib.HASH_SHIFT = 19;         // 32 minus the number of bits in a hash table index
+
+/**
  * @copyright https://www.pcjs.org/machines/dec/vt100/modules/v3/video.js (C) 2012-2026 Jeff Parsons
  */
 
@@ -20295,6 +20695,9 @@ class VT100Video extends Monitor {
      * the screen with bold, underline, blink, and alternate character set attributes, in addition to the VT100's
      * base attribute (see getCell() for details).  We allocate all that additional RAM ourselves, so that 'avo'
      * is the only property required to enable the option.
+     *
+     * A "screen" binding is a list of screen actions (see setScreenActions()), which takes the place of the
+     * Monitor's "fullScreen" button.
      *
      * We record all the above values now, but we defer creation of the frame buffer until initBuffers()
      * is called.  At that point, we will also compute the extent of the frame buffer, determine the
@@ -20401,6 +20804,204 @@ class VT100Video extends Monitor {
 
         this.time.setTimer(this.timerUpdateNext, this.getRefreshTime());
         this.nUpdates = 0;
+
+        this.fCapturing = false;    // true while downloadScreen() is sampling the screen
+        let list = this.bindings[Monitor.BINDING.SCREEN];
+        if (list) this.setScreenActions(list);
+    }
+
+    /**
+     * setScreenActions(control)
+     *
+     * Binds a list of screen actions.  A list with no options gets all of VT100Video.SCREEN_ACTIONS, and the
+     * "fullScreen" action is removed if the browser doesn't support it.
+     *
+     * @this {VT100Video}
+     * @param {Element} control
+     */
+    setScreenActions(control)
+    {
+        let video = this;
+        let list = /** @type {HTMLSelectElement} */ (control);
+        if (!list.options.length) {
+            for (let sAction in VT100Video.SCREEN_ACTIONS) {
+                let option = document.createElement("option");
+                option.value = sAction;
+                option.text = VT100Video.SCREEN_ACTIONS[sAction];
+                list.appendChild(option);
+            }
+        }
+        if (!this.container || !this.container.doFullScreen) {
+            for (let i = list.options.length - 1; i >= 0; i--) {
+                if (list.options[i].value == "fullScreen") list.remove(i);
+            }
+        }
+        list.onchange = function onChangeScreen() {
+            let sAction = list.value;
+            list.selectedIndex = 0;
+            video.doScreenAction(sAction, list);
+        };
+    }
+
+    /**
+     * doScreenAction(sAction, control)
+     *
+     * Every action ends with the focus back on the terminal, rather than on the list.
+     *
+     * @this {VT100Video}
+     * @param {string} sAction (eg, "fullScreen", "copyScreen", or "downloadScreen")
+     * @param {HTMLSelectElement} [control] (the list that the action came from, if any)
+     * @returns {boolean} true if the action was recognized, false if not
+     */
+    doScreenAction(sAction, control)
+    {
+        switch (sAction) {
+        case "fullScreen":
+            this.requestFullScreen();
+            break;
+        case "copyScreen":
+            this.copyScreen();
+            break;
+        case "downloadScreen":
+            this.downloadScreen(control);
+            break;
+        default:
+            return false;
+        }
+        if (this.input) this.input.setFocus();
+        return true;
+    }
+
+    /**
+     * getTextData()
+     *
+     * Returns the text on the screen, one line per row, without trailing spaces.  We walk screen RAM just as
+     * updateScreen() does, so the text is current even if the screen hasn't been refreshed yet.
+     *
+     * The bottom half of a double-height line is skipped, since it repeats the top half's text.  While a smooth
+     * scroll is in progress, screen RAM contains one more line than the screen has rows, so we return whichever
+     * rows are mostly visible.
+     *
+     * @this {VT100Video}
+     * @returns {string}
+     */
+    getTextData()
+    {
+        let s = "";
+        let VT100 = VT100Video.VT100;
+        let nFill = (this.rateMonitor == 60? 2 : 5);
+        let nRows = (this.bScrollOffset * 2 >= this.cyCell? -1 : 0), nRowsMax = nRows + this.nRowsBuffer - 1;
+        let addrNext = this.addrBuffer, fontNext = -1;
+        while (nRows < nRowsMax) {
+            let line = "";
+            let addr = addrNext;
+            let font = fontNext;
+            let nColsVisible = this.nColsBuffer;
+            if (font != VT100.FONT.NORML) nColsVisible >>= 1;
+            while (true) {
+                let data = this.busMemory.readData(addr++);
+                if ((data & VT100.LINETERM) == VT100.LINETERM) {
+                    let b = this.busMemory.readData(addr++);
+                    fontNext = b & VT100.LINEATTR.FONTMASK;
+                    addrNext = ((b & VT100.LINEATTR.ADDRMASK) << 8) | this.busMemory.readData(addr);
+                    addrNext += (b & VT100.LINEATTR.ADDRBIAS)? VT100.ADDRBIAS_LO : VT100.ADDRBIAS_HI;
+                    break;
+                }
+                if (line.length >= nColsVisible) break;
+                data &= VT100.CELL.CHAR;
+                line += (data < 0x20? VT100.GRAPHICS[data] : String.fromCharCode(data));
+            }
+            if (nFill) {
+                nFill--;
+                continue;
+            }
+            if (nRows++ >= 0 && font != VT100.FONT.DHIGH_BOT) {
+                s += line.replace(/\s*$/, "\n");
+            }
+        }
+        return s;
+    }
+
+    /**
+     * copyScreen()
+     *
+     * Copies the screen to the clipboard as text (see getTextData()).
+     *
+     * @this {VT100Video}
+     * @returns {boolean} true if the copy was started, false if not (eg, not supported)
+     */
+    copyScreen()
+    {
+        let video = this;
+        let clipboard = window.navigator && window.navigator['clipboard'];
+        if (!clipboard) {
+            this.printf("Clipboard API not available\n");
+            return false;
+        }
+        clipboard['writeText'](this.getTextData()).catch(function onCopyError(err) {
+            video.printf("Unable to copy screen (%s)\n", err.message);
+        });
+        return true;
+    }
+
+    /**
+     * downloadScreen(control)
+     *
+     * Downloads the screen as a GIF that replicates whatever is blinking (eg, the cursor, and characters with
+     * the blink attribute), by sampling the screen on every animation frame until the images have repeated in
+     * a cycle; see GIFLib for details.  Sampling also ends if the screen hasn't changed after MS_IDLE (so the
+     * GIF has one image), after MS_MAX, or after IMAGES distinct images (so the GIF has everything that was
+     * sampled, as when the screen is scrolling).
+     *
+     * @this {VT100Video}
+     * @param {HTMLSelectElement} [control] (a list to disable while sampling, with its first option as a status)
+     * @returns {boolean} true if the download was started, false if not
+     */
+    downloadScreen(control)
+    {
+        let video = this;
+        let canvas = this.canvasMonitor, context = this.contextMonitor;
+        if (!canvas || !context || this.fCapturing) return false;
+
+        let cx = canvas.width, cy = canvas.height;
+        let gif = new GIFLib(cx, cy);
+        let option = control && control.options[0], sTitle = "";
+        if (option) {
+            sTitle = option.text;
+            option.text = "Capturing...";
+            control.disabled = true;
+        }
+        this.fCapturing = true;
+
+        let msStart = -1, nSamples = 0;
+        let onAnimationFrame = function onCaptureFrame(msNow) {
+            if (msStart < 0) msStart = msNow;
+            let ms = msNow - msStart;
+            let fChanged = gif.addSample(new Uint32Array(context.getImageData(0, 0, cx, cy).data.buffer), ms);
+            nSamples++;
+            if (ms < VT100Video.CAPTURE.MS_MAX && gif.aImages.length < VT100Video.CAPTURE.IMAGES &&
+                (ms < VT100Video.CAPTURE.MS_IDLE || gif.aRuns.length > 1) && !(fChanged && gif.getCycle())) {
+                window.requestAnimationFrame(onAnimationFrame);
+                return;
+            }
+            video.fCapturing = false;
+            if (option) {
+                option.text = sTitle;
+                control.disabled = false;
+            }
+            let data = gif.encode(nSamples > 1? ms / (nSamples - 1) : undefined);
+            let link = document.createElement("a");
+            link.href = window.URL.createObjectURL(new Blob([data], {type: "image/gif"}));
+            link.download = video.idMachine + ".gif";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(function() {
+                window.URL.revokeObjectURL(link.href);
+            }, 1000);
+        };
+        window.requestAnimationFrame(onAnimationFrame);
+        return true;
     }
 
     /**
@@ -20515,7 +21116,7 @@ class VT100Video extends Monitor {
          */
         this.initCache((this.nColsBuffer + 1) * this.nRowsBuffer);
 
-        this.canvasBuffer = document.createElement("canvas");
+        this.canvasBuffer = /** @type {HTMLCanvasElement} */ (document.createElement("canvas"));
         this.canvasBuffer.width = cxBuffer;
         this.canvasBuffer.height = cyBuffer;
         this.contextBuffer = this.canvasBuffer.getContext("2d");
@@ -20671,7 +21272,7 @@ class VT100Video extends Monitor {
         }
 
         let font = {cxCell: cxCell, cyCell: cyCell};
-        font.canvas = document.createElement("canvas");
+        font.canvas = /** @type {HTMLCanvasElement} */ (document.createElement("canvas"));
         font.canvas.width = cxCell * 16;
         font.canvas.height = cyCell * (nChars / 16);
         font.context = font.canvas.getContext("2d");
@@ -21408,7 +22009,34 @@ VT100Video.VT100 = {
         NORMAL:     2,
         BRIGHT:     3
     },
-    LEVELS: [0x00, 0x60, 0xC0, 0xFF]
+    LEVELS: [0x00, 0x60, 0xC0, 0xFF],
+    /*
+     * Unicode equivalents of character codes 0x00-0x1F, which are the special graphics characters that the
+     * firmware selects with codes 0x5F-0x7E of the Special Graphics character set (see getTextData()).
+     */
+    GRAPHICS: " \u25C6\u2592\u2409\u240C\u240D\u240A\u00B0\u00B1\u2424\u240B\u2518\u2510\u250C\u2514\u253C" +
+              "\u23BA\u23BB\u2500\u23BC\u23BD\u251C\u2524\u2534\u252C\u2502\u2264\u2265\u03C0\u2260\u00A3\u00B7"
+};
+
+/*
+ * Actions for a "screen" list control (see setScreenActions()).  The first one is the list's title,
+ * which is selected again after every action.  These match the PCx86 Video component's list.
+ */
+VT100Video.SCREEN_ACTIONS = {
+    "":                 "Screen",
+    "copyScreen":       "Copy",
+    "downloadScreen":   "Download",
+    "fullScreen":       "Enlarge"
+};
+
+/*
+ * Limits for downloadScreen(): how long to sample the screen, and how long to wait for a screen that
+ * hasn't changed (both in milliseconds), and how many distinct images to keep.
+ */
+VT100Video.CAPTURE = {
+    MS_MAX:     4000,
+    MS_IDLE:    1000,
+    IMAGES:     120
 };
 
 VT100Video.CLASSES["VT100Video"] = VT100Video;

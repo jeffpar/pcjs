@@ -891,6 +891,15 @@ export default class DiskLib {
                         }
                         aFiles.unshift(desc);
                     }
+                    /**
+                     * The system files now precede the volume label, as PC DOS requires (its boot sector expects
+                     * them in the first two entries); a system whose boot code finds its files by name can ask for
+                     * the label first instead (eg, BASIC-DOS, to match the diskettes that diskimage.js builds).
+                     */
+                    if (driveInfo.labelFirst) {
+                        let j = aFileData.findIndex((file) => (file.attr & DiskInfo.ATTR.VOLUME));
+                        if (j > 0) aFileData.unshift(aFileData.splice(j, 1)[0]);
+                    }
                 }
                 if (di.buildDiskFromFiles(db, diskName, aFileData, kbTarget, diskLib.getHash, driveInfo)) {
                     /**

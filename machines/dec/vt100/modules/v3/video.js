@@ -11,6 +11,7 @@ import LED     from "../../../../modules/v3/led.js";
 import Memory  from "../../../../modules/v3/memory.js";
 import Monitor from "../../../../modules/v3/monitor.js";
 import MESSAGE from "../../../../modules/v3/message.js";
+import GIFLib  from "../../../../modules/v2/giflib.js";
 
 /**
  * @typedef {MonitorConfig} VT100VideoConfig
@@ -61,6 +62,9 @@ export default class VT100Video extends Monitor {
      * the screen with bold, underline, blink, and alternate character set attributes, in addition to the VT100's
      * base attribute (see getCell() for details).  We allocate all that additional RAM ourselves, so that 'avo'
      * is the only property required to enable the option.
+     *
+     * A "screen" binding is a list of screen actions (see setScreenActions()), which takes the place of the
+     * Monitor's "fullScreen" button.
      *
      * We record all the above values now, but we defer creation of the frame buffer until initBuffers()
      * is called.  At that point, we will also compute the extent of the frame buffer, determine the
@@ -167,6 +171,204 @@ export default class VT100Video extends Monitor {
 
         this.time.setTimer(this.timerUpdateNext, this.getRefreshTime());
         this.nUpdates = 0;
+
+        this.fCapturing = false;    // true while downloadScreen() is sampling the screen
+        let list = this.bindings[Monitor.BINDING.SCREEN];
+        if (list) this.setScreenActions(list);
+    }
+
+    /**
+     * setScreenActions(control)
+     *
+     * Binds a list of screen actions.  A list with no options gets all of VT100Video.SCREEN_ACTIONS, and the
+     * "fullScreen" action is removed if the browser doesn't support it.
+     *
+     * @this {VT100Video}
+     * @param {Element} control
+     */
+    setScreenActions(control)
+    {
+        let video = this;
+        let list = /** @type {HTMLSelectElement} */ (control);
+        if (!list.options.length) {
+            for (let sAction in VT100Video.SCREEN_ACTIONS) {
+                let option = document.createElement("option");
+                option.value = sAction;
+                option.text = VT100Video.SCREEN_ACTIONS[sAction];
+                list.appendChild(option);
+            }
+        }
+        if (!this.container || !this.container.doFullScreen) {
+            for (let i = list.options.length - 1; i >= 0; i--) {
+                if (list.options[i].value == "fullScreen") list.remove(i);
+            }
+        }
+        list.onchange = function onChangeScreen() {
+            let sAction = list.value;
+            list.selectedIndex = 0;
+            video.doScreenAction(sAction, list);
+        };
+    }
+
+    /**
+     * doScreenAction(sAction, control)
+     *
+     * Every action ends with the focus back on the terminal, rather than on the list.
+     *
+     * @this {VT100Video}
+     * @param {string} sAction (eg, "fullScreen", "copyScreen", or "downloadScreen")
+     * @param {HTMLSelectElement} [control] (the list that the action came from, if any)
+     * @returns {boolean} true if the action was recognized, false if not
+     */
+    doScreenAction(sAction, control)
+    {
+        switch (sAction) {
+        case "fullScreen":
+            this.requestFullScreen();
+            break;
+        case "copyScreen":
+            this.copyScreen();
+            break;
+        case "downloadScreen":
+            this.downloadScreen(control);
+            break;
+        default:
+            return false;
+        }
+        if (this.input) this.input.setFocus();
+        return true;
+    }
+
+    /**
+     * getTextData()
+     *
+     * Returns the text on the screen, one line per row, without trailing spaces.  We walk screen RAM just as
+     * updateScreen() does, so the text is current even if the screen hasn't been refreshed yet.
+     *
+     * The bottom half of a double-height line is skipped, since it repeats the top half's text.  While a smooth
+     * scroll is in progress, screen RAM contains one more line than the screen has rows, so we return whichever
+     * rows are mostly visible.
+     *
+     * @this {VT100Video}
+     * @returns {string}
+     */
+    getTextData()
+    {
+        let s = "";
+        let VT100 = VT100Video.VT100;
+        let nFill = (this.rateMonitor == 60? 2 : 5);
+        let nRows = (this.bScrollOffset * 2 >= this.cyCell? -1 : 0), nRowsMax = nRows + this.nRowsBuffer - 1;
+        let addrNext = this.addrBuffer, fontNext = -1;
+        while (nRows < nRowsMax) {
+            let line = "";
+            let addr = addrNext;
+            let font = fontNext;
+            let nColsVisible = this.nColsBuffer;
+            if (font != VT100.FONT.NORML) nColsVisible >>= 1;
+            while (true) {
+                let data = this.busMemory.readData(addr++);
+                if ((data & VT100.LINETERM) == VT100.LINETERM) {
+                    let b = this.busMemory.readData(addr++);
+                    fontNext = b & VT100.LINEATTR.FONTMASK;
+                    addrNext = ((b & VT100.LINEATTR.ADDRMASK) << 8) | this.busMemory.readData(addr);
+                    addrNext += (b & VT100.LINEATTR.ADDRBIAS)? VT100.ADDRBIAS_LO : VT100.ADDRBIAS_HI;
+                    break;
+                }
+                if (line.length >= nColsVisible) break;
+                data &= VT100.CELL.CHAR;
+                line += (data < 0x20? VT100.GRAPHICS[data] : String.fromCharCode(data));
+            }
+            if (nFill) {
+                nFill--;
+                continue;
+            }
+            if (nRows++ >= 0 && font != VT100.FONT.DHIGH_BOT) {
+                s += line.replace(/\s*$/, "\n");
+            }
+        }
+        return s;
+    }
+
+    /**
+     * copyScreen()
+     *
+     * Copies the screen to the clipboard as text (see getTextData()).
+     *
+     * @this {VT100Video}
+     * @returns {boolean} true if the copy was started, false if not (eg, not supported)
+     */
+    copyScreen()
+    {
+        let video = this;
+        let clipboard = window.navigator && window.navigator['clipboard'];
+        if (!clipboard) {
+            this.printf("Clipboard API not available\n");
+            return false;
+        }
+        clipboard['writeText'](this.getTextData()).catch(function onCopyError(err) {
+            video.printf("Unable to copy screen (%s)\n", err.message);
+        });
+        return true;
+    }
+
+    /**
+     * downloadScreen(control)
+     *
+     * Downloads the screen as a GIF that replicates whatever is blinking (eg, the cursor, and characters with
+     * the blink attribute), by sampling the screen on every animation frame until the images have repeated in
+     * a cycle; see GIFLib for details.  Sampling also ends if the screen hasn't changed after MS_IDLE (so the
+     * GIF has one image), after MS_MAX, or after IMAGES distinct images (so the GIF has everything that was
+     * sampled, as when the screen is scrolling).
+     *
+     * @this {VT100Video}
+     * @param {HTMLSelectElement} [control] (a list to disable while sampling, with its first option as a status)
+     * @returns {boolean} true if the download was started, false if not
+     */
+    downloadScreen(control)
+    {
+        let video = this;
+        let canvas = this.canvasMonitor, context = this.contextMonitor;
+        if (!canvas || !context || this.fCapturing) return false;
+
+        let cx = canvas.width, cy = canvas.height;
+        let gif = new GIFLib(cx, cy);
+        let option = control && control.options[0], sTitle = "";
+        if (option) {
+            sTitle = option.text;
+            option.text = "Capturing...";
+            control.disabled = true;
+        }
+        this.fCapturing = true;
+
+        let msStart = -1, nSamples = 0;
+        let onAnimationFrame = function onCaptureFrame(msNow) {
+            if (msStart < 0) msStart = msNow;
+            let ms = msNow - msStart;
+            let fChanged = gif.addSample(new Uint32Array(context.getImageData(0, 0, cx, cy).data.buffer), ms);
+            nSamples++;
+            if (ms < VT100Video.CAPTURE.MS_MAX && gif.aImages.length < VT100Video.CAPTURE.IMAGES &&
+                (ms < VT100Video.CAPTURE.MS_IDLE || gif.aRuns.length > 1) && !(fChanged && gif.getCycle())) {
+                window.requestAnimationFrame(onAnimationFrame);
+                return;
+            }
+            video.fCapturing = false;
+            if (option) {
+                option.text = sTitle;
+                control.disabled = false;
+            }
+            let data = gif.encode(nSamples > 1? ms / (nSamples - 1) : undefined);
+            let link = document.createElement("a");
+            link.href = window.URL.createObjectURL(new Blob([data], {type: "image/gif"}));
+            link.download = video.idMachine + ".gif";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(function() {
+                window.URL.revokeObjectURL(link.href);
+            }, 1000);
+        };
+        window.requestAnimationFrame(onAnimationFrame);
+        return true;
     }
 
     /**
@@ -281,7 +483,7 @@ export default class VT100Video extends Monitor {
          */
         this.initCache((this.nColsBuffer + 1) * this.nRowsBuffer);
 
-        this.canvasBuffer = document.createElement("canvas");
+        this.canvasBuffer = /** @type {HTMLCanvasElement} */ (document.createElement("canvas"));
         this.canvasBuffer.width = cxBuffer;
         this.canvasBuffer.height = cyBuffer;
         this.contextBuffer = this.canvasBuffer.getContext("2d");
@@ -437,7 +639,7 @@ export default class VT100Video extends Monitor {
         }
 
         let font = {cxCell: cxCell, cyCell: cyCell};
-        font.canvas = document.createElement("canvas");
+        font.canvas = /** @type {HTMLCanvasElement} */ (document.createElement("canvas"));
         font.canvas.width = cxCell * 16;
         font.canvas.height = cyCell * (nChars / 16);
         font.context = font.canvas.getContext("2d");
@@ -1174,7 +1376,34 @@ VT100Video.VT100 = {
         NORMAL:     2,
         BRIGHT:     3
     },
-    LEVELS: [0x00, 0x60, 0xC0, 0xFF]
+    LEVELS: [0x00, 0x60, 0xC0, 0xFF],
+    /*
+     * Unicode equivalents of character codes 0x00-0x1F, which are the special graphics characters that the
+     * firmware selects with codes 0x5F-0x7E of the Special Graphics character set (see getTextData()).
+     */
+    GRAPHICS: " \u25C6\u2592\u2409\u240C\u240D\u240A\u00B0\u00B1\u2424\u240B\u2518\u2510\u250C\u2514\u253C" +
+              "\u23BA\u23BB\u2500\u23BC\u23BD\u251C\u2524\u2534\u252C\u2502\u2264\u2265\u03C0\u2260\u00A3\u00B7"
+};
+
+/*
+ * Actions for a "screen" list control (see setScreenActions()).  The first one is the list's title,
+ * which is selected again after every action.  These match the PCx86 Video component's list.
+ */
+VT100Video.SCREEN_ACTIONS = {
+    "":                 "Screen",
+    "copyScreen":       "Copy",
+    "downloadScreen":   "Download",
+    "fullScreen":       "Enlarge"
+};
+
+/*
+ * Limits for downloadScreen(): how long to sample the screen, and how long to wait for a screen that
+ * hasn't changed (both in milliseconds), and how many distinct images to keep.
+ */
+VT100Video.CAPTURE = {
+    MS_MAX:     4000,
+    MS_IDLE:    1000,
+    IMAGES:     120
 };
 
 VT100Video.CLASSES["VT100Video"] = VT100Video;

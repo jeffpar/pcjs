@@ -38,7 +38,7 @@
  https://www.pcjs.org/machines/pcx86/modules/v2/rom.js (C) 2012-2026 Jeff Parsons
  https://www.pcjs.org/machines/pcx86/modules/v2/ram.js (C) 2012-2026 Jeff Parsons
  https://www.pcjs.org/machines/pcx86/modules/v2/keyboard.js (C) 2012-2026 Jeff Parsons
- https://www.pcjs.org/machines/pcx86/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
+ https://www.pcjs.org/machines/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
  https://www.pcjs.org/machines/pcx86/modules/v2/video.js (C) 2012-2026 Jeff Parsons
  https://www.pcjs.org/machines/pcx86/modules/v2/parallel.js (C) 2012-2026 Jeff Parsons
  https://www.pcjs.org/machines/pcx86/modules/v2/modem.js (C) 2012-2026 Jeff Parsons

@@ -35,6 +35,10 @@ export default class Monitor extends Device {
      *      monitorRotate: the amount of counter-clockwise monitor rotation required (eg, -90 or 270)
      *      aspectRatio (eg, 1.33)
      *
+     * A "fullScreen" binding is a button that makes the monitor full-screen.  A "screen" binding prepares the
+     * monitor for full-screen use in the same way, but the control itself belongs to the device that extends us
+     * (eg, the VT100's list of screen actions).
+     *
      * NOTE: I originally wanted to call this the Screen device, but alas, the browser world has co-opted that
      * name, so I had to settle for Monitor instead (I had also considered Display, but that seemed too generic).
      *
@@ -169,7 +173,7 @@ export default class Monitor extends Device {
         this.machine.isFullScreen = false;
         this.fullScreen = this.fullScreenStyle = false;
         let button = this.bindings[Monitor.BINDING.FULLSCREEN];
-        if (button) {
+        if (button || this.bindings[Monitor.BINDING.SCREEN]) {
             sProp = this.findProperty(this.container, 'requestFullscreen');
             if (sProp) {
                 this.container.doFullScreen = this.container[sProp];
@@ -190,7 +194,7 @@ export default class Monitor extends Device {
                 }
             } else {
                 this.printf("Full-screen API not available\n");
-                button.parentNode.removeChild(/** @type {Node} */ (button));
+                if (button) button.parentNode.removeChild(/** @type {Node} */ (button));
             }
         }
 
@@ -307,20 +311,7 @@ export default class Monitor extends Device {
         switch(binding) {
         case Monitor.BINDING.FULLSCREEN:
             element.onclick = function onClickFullScreen() {
-                /**
-                 * I've encountered situations in Safari on iPadOS where full-screen mode was cancelled without
-                 * notification via onFullScreen() (eg, diagnostic printf() calls that used to inadvertently change
-                 * focus), so we'd mistakenly think we were still full-screen.
-                 *
-                 * print() attempts to avoid focus changes on "iOS" devices now, but the following sanity check
-                 * still seems worthwhile.
-                 */
-                monitor.machine.isFullScreen = (window.outerHeight - window.innerHeight <= 1);
-                if (!monitor.machine.isFullScreen) {
-                    monitor.doFullScreen();
-                } else {
-                    if (Monitor.DEBUG) monitor.printf(MESSAGE.MONITOR, "onClickFullScreen(): already full-screen?\n");
-                }
+                monitor.requestFullScreen();
             };
             break;
         }
@@ -338,6 +329,33 @@ export default class Monitor extends Device {
             this.contextMonitor.fillStyle = "black";
             this.contextMonitor.fillRect(0, 0, this.canvasMonitor.width, this.canvasMonitor.height);
         }
+    }
+
+    /**
+     * requestFullScreen()
+     *
+     * Called when the user asks for full-screen mode, with either a "fullScreen" button or a device's own
+     * control (eg, the VT100's "screen" list).
+     *
+     * @this {Monitor}
+     * @returns {boolean} true if request successful, false if not (eg, failed OR not supported)
+     */
+    requestFullScreen()
+    {
+        /**
+         * I've encountered situations in Safari on iPadOS where full-screen mode was cancelled without
+         * notification via onFullScreen() (eg, diagnostic printf() calls that used to inadvertently change
+         * focus), so we'd mistakenly think we were still full-screen.
+         *
+         * print() attempts to avoid focus changes on "iOS" devices now, but the following sanity check
+         * still seems worthwhile.
+         */
+        this.machine.isFullScreen = (window.outerHeight - window.innerHeight <= 1);
+        if (!this.machine.isFullScreen) {
+            return this.doFullScreen();
+        }
+        if (Monitor.DEBUG) this.printf(MESSAGE.MONITOR, "requestFullScreen(): already full-screen?\n");
+        return false;
     }
 
     /**
@@ -467,6 +485,7 @@ Monitor.BINDING = {
     MONITOR:    "monitor",
     OVERLAY:    "overlay",
     FULLSCREEN: "fullScreen",
+    SCREEN:     "screen"
 };
 
 Monitor.CLASSES["Monitor"] = Monitor;
