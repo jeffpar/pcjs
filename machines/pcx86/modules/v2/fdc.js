@@ -126,6 +126,8 @@ export default class FDC extends Component {
 
     static DEFAULT_DRIVE_NAME = "Floppy Drive";
 
+    static LED_MS = 100;        // minimum time (in milliseconds) the drive activity LED shows a color (see updateDriveLED())
+
     static TERMS = {
         C:   "C",       // Cylinder Number
         D:   "D",       // Data (eg, pattern to be written to a sector)
@@ -459,7 +461,7 @@ export default class FDC extends Component {
 
         /**
          * The diskette lists (see DiskMenu), which initBus() loads, and the lists of the drive that the "listDrives"
-         * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
+         * control shows (menuActive is the HDC's menu when that's a CD-ROM drive, like "CD1"; see getDiskList()).
          */
         this.menu = this.menuActive = null;
         this.requests = {};                     // requests from programs in the machine, by function and text (see intDOS())
@@ -485,13 +487,28 @@ export default class FDC extends Component {
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
 
         /**
-         * If the HDC component is configured for removable discs (ie, if it's configured as a CD-ROM drive),
-         * it may prefer to overload our drive control for easier disc selection, in which case this will contain
-         * drive name properties mapped to external disc lists.
+         * Every HDC component adds its drives to our drive control (see addDrive()): CD-ROM drives, for easier disc
+         * selection, and hard disks, so that their images can be saved and their activity shown.  externalDrives maps
+         * the label of each of those drives in the drive control (eg, "HD1", "HD2", "CD1") to its drive, controller,
+         * and disk list, externalActive is the label of the one that the drive control is showing (null if it's showing
+         * one of our own drives), and driveSelected is the drive that the drive control is showing, whoever owns it.
          */
         this.driveActive = null;
+        this.driveSelected = undefined;
         this.externalDrives = {};
         this.externalActive = null;
+        this.externalCounts = {};
+
+        /**
+         * The "ledDrive" control, if any, is a simulated activity LED for whichever drive the "listDrives" control
+         * shows (see setDriveLED()).  We track the drive that last lit it, the color that drive wants (null if none),
+         * the color the LED is actually showing, when it began showing that color, and any timer for a pending change.
+         */
+        this.ledDrive = null;
+        this.ledColor = null;
+        this.ledShown = Panel.COLOR.BLACK;
+        this.msLEDShown = 0;
+        this.timerLED = null;
 
         /**
          * The remainder of FDC initialization now takes place in our initBus() handler, largely because we
@@ -554,7 +571,22 @@ export default class FDC extends Component {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
                 if (iDrive != null) fdc.displayDiskette(iDrive, true);
                 fdc.updateMountFile(true);
+                /**
+                 * The LED only shows the activity of the selected drive, so a new selection starts with it off.
+                 */
+                if (sBinding == "listDrives") {
+                    fdc.updateSelectedDrive();
+                    fdc.setDriveLED();
+                }
             };
+            return true;
+
+        case "ledDrive":
+            /**
+             * This is the drive activity LED (see setDriveLED()); it's off (black) until there's some activity.
+             */
+            this.bindings[sBinding] = control;
+            control.style.backgroundColor = this.ledShown;
             return true;
 
         case "loadDisk":
@@ -586,13 +618,21 @@ export default class FDC extends Component {
             this.bindings[sBinding] = control;
             control.onclick = function onClickSaveDisk(event) {
                 let controlDrives = fdc.bindings["listDrives"];
+                /**
+                 * The image of another controller's drive (ie, a hard disk) is saved by that controller.
+                 */
+                let external = fdc.getSelectedExternal();
+                if (external) {
+                    if (external.fHard) external.controller.saveDiskImage(external.drive.iDrive);
+                    return;
+                }
                 if (controlDrives && controlDrives.options && fdc.aDrives) {
                     let iDriveSelected = StrLib.parseInt(controlDrives.value, 10) || 0;
                     let drive = fdc.aDrives[iDriveSelected];
                     if (drive) {
                         /**
                          * Note the similarity (and hence factoring opportunity) between this code and the HDC's
-                         * "saveHD*" binding.
+                         * saveDiskImage() function.
                          */
                         let disk = drive.disk;
                         if (disk) {
@@ -646,10 +686,13 @@ export default class FDC extends Component {
                 let file = event.currentTarget[1].files[0];
                 if (file && fdc.externalActive) {
                     /**
-                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file.
+                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file,
+                     * unless the drive is a hard disk, which can't be loaded.
                      */
                     let externalDrive = fdc.externalDrives[fdc.externalActive];
-                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                    if (!externalDrive.fHard) {
+                        externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                    }
                 } else if (file) {
                     fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
@@ -746,16 +789,169 @@ export default class FDC extends Component {
     }
 
     /**
-     * setLED(color)
+     * setLED(color, drive)
      *
      * @this {FDC}
-     * @param {string} [color]
+     * @param {string} [color] (omit to turn the LEDs off)
+     * @param {Object} [drive] (the drive that's being read or written, if any)
      */
-    setLED(color)
+    setLED(color, drive)
     {
         if (this.panel) {
             this.panel.setLED("fdcState", color);
         }
+        this.setDriveLED(drive, color);
+    }
+
+    /**
+     * getSelectedExternal()
+     *
+     * Returns the externalDrives entry of the drive that the "listDrives" control shows, if that drive belongs to
+     * another controller (eg, a hard disk or CD-ROM drive; see addDrive()).
+     *
+     * @this {FDC}
+     * @returns {Object|undefined} (undefined if there's no drive list, or it's showing one of our own drives)
+     */
+    getSelectedExternal()
+    {
+        let controlDrives = this.bindings["listDrives"];
+        if (controlDrives && controlDrives.options) {
+            let option = controlDrives.options[controlDrives.selectedIndex];
+            if (option) return this.externalDrives[option.textContent];
+        }
+        return undefined;
+    }
+
+    /**
+     * getSelectedDrive()
+     *
+     * Returns the drive that the "listDrives" control shows, which may be one of our own drives or one that another
+     * controller added to the list (eg, a hard disk or CD-ROM drive; see addDrive()).  Note that driveActive is NOT
+     * necessarily that drive, because displayDiskette() also sets it for drives that aren't selected.
+     *
+     * @this {FDC}
+     * @returns {Object|undefined} (undefined if there's no drive list, or nothing is selected)
+     */
+    getSelectedDrive()
+    {
+        let drive;
+        let controlDrives = this.bindings["listDrives"];
+        if (controlDrives && controlDrives.options) {
+            let option = controlDrives.options[controlDrives.selectedIndex];
+            if (option) {
+                let external = this.externalDrives[option.textContent];
+                drive = external? external.drive : this.aDrives[+option.value];
+            }
+        }
+        return drive;
+    }
+
+    /**
+     * updateSelectedDrive()
+     *
+     * Called whenever the "listDrives" control may be showing a different drive (ie, after the user has changed it,
+     * or displayDiskette() or resetDriveList() has), to record that drive (see driveSelected) and to enable only the
+     * controls that apply to it: a hard disk's image can be saved, but no other image can be loaded or mounted in its
+     * place, and a CD-ROM drive's disc can be loaded or mounted, but not saved.
+     *
+     * @this {FDC}
+     */
+    updateSelectedDrive()
+    {
+        this.driveSelected = this.getSelectedDrive();
+        let external = this.getSelectedExternal();
+        let fHard = !!(external && external.fHard);
+        let control = this.bindings["loadDisk"];
+        if (control) control.disabled = fHard;
+        control = this.bindings["saveDisk"];
+        if (control) control.disabled = !!(external && !fHard);
+        control = this.bindings["mountDisk"];
+        if (control) {
+            let controls = control.querySelectorAll("input[type=file],button");
+            for (let i = 0; i < controls.length; i++) controls[i].disabled = fHard;
+        }
+    }
+
+    /**
+     * setDriveLED(drive, color)
+     *
+     * Updates the "ledDrive" control, if any: a simulated activity LED for whichever drive the "listDrives" control
+     * shows, which is normally black, and turns green while that drive is being read (Panel.STATE.READ) and red while
+     * it's being written (Panel.STATE.WRITE).  If there's no drive list, then the LED shows the activity of every drive.
+     *
+     * The HDC calls this as well, for the drives that it has added to our drive list (ie, CD-ROM drives; see addDrive()),
+     * and it calls pulseDriveLED() for its hard disks.
+     *
+     * @this {FDC}
+     * @param {Object} [drive] (omit to turn the LED off, no matter which drive turned it on)
+     * @param {string} [color] (omit to turn the LED off)
+     */
+    setDriveLED(drive, color)
+    {
+        if (!this.bindings["ledDrive"]) return;
+        if (color) {
+            if (color != Panel.STATE.READ && color != Panel.STATE.WRITE) return;
+            if (this.driveSelected && drive != this.driveSelected) return;
+            this.ledDrive = drive;
+            this.ledColor = color;
+        } else {
+            if (drive && drive != this.ledDrive) return;
+            this.ledColor = null;
+        }
+        this.updateDriveLED();
+    }
+
+    /**
+     * pulseDriveLED(drive, color)
+     *
+     * Lights the "ledDrive" control, if any, for the minimum time (see updateDriveLED()), if the "listDrives" control
+     * is showing the given drive.  The HDC calls this for every sector that one of its hard disks reads or writes, so
+     * the check for the selected drive comes first, and uses the drive that updateSelectedDrive() recorded.
+     *
+     * @this {FDC}
+     * @param {Object} drive
+     * @param {string} color (Panel.STATE.READ or Panel.STATE.WRITE)
+     */
+    pulseDriveLED(drive, color)
+    {
+        if (drive !== this.driveSelected) return;
+        this.setDriveLED(drive, color);
+        this.setDriveLED(drive);
+    }
+
+    /**
+     * updateDriveLED()
+     *
+     * Makes the "ledDrive" control show the color that setDriveLED() last requested.  Most reads and writes finish long
+     * before the browser gets a chance to redraw the page, so every color other than black is shown for at least LED_MS
+     * milliseconds after it was last requested before another color replaces it (so steady activity keeps the LED lit),
+     * with one exception: a write's red replaces a read's green immediately, since writes are much less common than
+     * reads and shouldn't be hidden by them.
+     *
+     * @this {FDC}
+     */
+    updateDriveLED()
+    {
+        let msNow = Date.now();
+        let color = this.ledColor || Panel.COLOR.BLACK;
+        if (color == this.ledShown) {
+            if (this.ledColor) this.msLEDShown = msNow;
+            return;
+        }
+        let msRemaining = this.msLEDShown + FDC.LED_MS - msNow;
+        if (msRemaining > 0 && this.ledShown != Panel.COLOR.BLACK && color != Panel.STATE.WRITE) {
+            if (!this.timerLED) {
+                let fdc = this;
+                this.timerLED = setTimeout(function onDriveLEDTimeout() {
+                    fdc.timerLED = null;
+                    fdc.updateDriveLED();
+                }, msRemaining);
+            }
+            return;
+        }
+        this.ledShown = color;
+        this.msLEDShown = msNow;
+        this.bindings["ledDrive"].style.backgroundColor = color;
     }
 
     /**
@@ -861,6 +1057,7 @@ export default class FDC extends Component {
          * so think about whether we can skip powerUp initialization.
          */
         if (this.chipset) this.chipset.cancelDMA(ChipSet.DMA_FDC, this);
+        this.setLED();
         this.initController();
         /**
          * Don't bother resetting the drive list if we're being called by powerUp(), because powerUp() will.
@@ -869,21 +1066,39 @@ export default class FDC extends Component {
     }
 
     /**
-     * addDrive(drive, controller, controlDisks, menu)
+     * addDrive(sType, drive, controller, controlDisks, menu)
      *
      * The controller's disk menu, if any, is stored with a quoted key, because the compiler renames properties by
      * type, and it would rename the controller's own "menu" property (which isn't a Component property) differently
      * from a "menu" read through the Component type here, so the drive's list would show only "None".
      *
+     * Drives are labeled by type and number, in the order they're added (eg, "HD1", "HD2", "CD1").  A CD-ROM drive
+     * comes with a list of discs (controlDisks) that replaces our list of diskettes whenever the drive is selected
+     * (see getDiskList()); a hard disk has no list, so we create one for it that contains only the name of the drive,
+     * since its image can't be changed.
+     *
      * @this {FDC}
+     * @param {string} sType ("HD" or "CD")
      * @param {DriveInfo} drive
      * @param {Component} controller
-     * @param {HTMLSelectElement} controlDisks
+     * @param {HTMLSelectElement} [controlDisks]
      * @param {DiskMenu|null} [menu]
      */
-    addDrive(drive, controller, controlDisks, menu)
+    addDrive(sType, drive, controller, controlDisks, menu)
     {
-        this.externalDrives[drive.name] = {drive, controller, controlDisks, 'menu': menu || null};
+        let fHard = (sType == "HD");
+        let controlList = this.bindings["listDisks"];
+        if (!controlDisks && controlList) {
+            controlDisks = /** @type {HTMLSelectElement} */ (document.createElement("select"));
+            let controlOption = document.createElement("option");
+            controlOption.value = drive.sDiskPath || "";
+            controlOption.text = drive.name;
+            controlDisks.appendChild(controlOption);
+            controlDisks.style.display = "none";
+            controlList.parentNode.appendChild(controlDisks);
+        }
+        let n = this.externalCounts[sType] = (this.externalCounts[sType] || 0) + 1;
+        this.externalDrives[sType + n] = {drive, controller, controlDisks, fHard, 'menu': menu || null};
     }
 
     /**
@@ -929,6 +1144,7 @@ export default class FDC extends Component {
                 controlDrives.value = "0";
                 this.displayDiskette(0, false);
             }
+            this.updateSelectedDrive();
         }
     }
 
@@ -1559,6 +1775,7 @@ export default class FDC extends Component {
             this.loadSelectedDisk();
         } else {
             let externalDrive = this.externalDrives[this.externalActive];
+            if (externalDrive.fHard) return;
             externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
         }
         this.updateMountFile(true);
@@ -1855,7 +2072,7 @@ export default class FDC extends Component {
         } else {
             for (let name in this.externalDrives) {
                 let external = this.externalDrives[name], controller = external.controller, i = external.drive.iDrive;
-                if (controller.getDriveLetter(i) != sLetter) continue;
+                if (external.fHard || controller.getDriveLetter(i) != sLetter) continue;
                 target = {menu: external['menu'], name: controller.getDiscName(i), load: function(item, loaded) {
                     controller.mountNamedDisc(i, item['name'], item['path']);
                     loaded(0);
@@ -2158,22 +2375,23 @@ export default class FDC extends Component {
         if (controlDrives && controlDrives.options) {
             let option = controlDrives.options[controlDrives.selectedIndex];
             if (option) {
+                /**
+                 * controlDisks1 is the disk list that's currently visible (ours, unless an external drive was last
+                 * selected), and controlDisks2 is the disk list of the drive that's selected now, if it's different.
+                 */
                 let driveName = option.textContent;
-                controlDisks1 = this.bindings["listDisks"];
-                this.menuActive = this.menu;
-                if (this.externalDrives[driveName]) {
-                    this.menuActive = this.externalDrives[driveName]['menu'];
-                    if (!this.externalActive) {
-                        controlDisks2 = this.externalDrives[driveName].controlDisks;
-                        this.externalActive = driveName;
-                    }
-                    drive = this.externalDrives[driveName].drive;
+                let controlList = this.bindings["listDisks"];
+                let external = this.externalDrives[driveName];
+                controlDisks1 = this.externalActive? this.externalDrives[this.externalActive].controlDisks : controlList;
+                if (external) {
+                    this.menuActive = external['menu'];
+                    this.externalActive = driveName;
+                    if (external.controlDisks != controlDisks1) controlDisks2 = external.controlDisks;
+                    drive = external.drive;
                 } else {
-                    if (this.externalActive) {
-                        controlDisks2 = controlDisks1;
-                        controlDisks1 = this.externalDrives[this.externalActive].controlDisks;
-                        this.externalActive = null;
-                    }
+                    this.menuActive = this.menu;
+                    this.externalActive = null;
+                    if (controlList != controlDisks1) controlDisks2 = controlList;
                     drive = this.aDrives[iDrive];
                 }
             }
@@ -2283,6 +2501,7 @@ export default class FDC extends Component {
                 }
             }
         }
+        this.updateSelectedDrive();
     }
 
     /**
@@ -2823,7 +3042,7 @@ export default class FDC extends Component {
             drive.bSectorEnd = this.popCmd(FDC.TERMS.EOT);  // EOT (final sector number on a cylinder)
             this.popCmd(FDC.TERMS.GPL);                     // GPL (spacing between sectors, excluding VCO Sync Field; 3)
             this.popCmd(FDC.TERMS.DTL);                     // DTL (when N is 0, DTL stands for the data length to read out or write into the sector)
-            this.setLED(ledState);
+            this.setLED(ledState, drive);
             if (drive.disk && drive.disk.nSectors >= 15 && this.regControl != FDC.REG_CONTROL.RATE500K) {
                 /**
                  * Originally, I only set RES.INCOMPLETE (which is an ST0 result byte), because that's all that MINIX 1.1
@@ -2954,6 +3173,7 @@ export default class FDC extends Component {
             drive.bSectorEnd = this.popCmd(FDC.TERMS.SC);   // SC (sectors/track)
             this.popCmd(FDC.TERMS.GPL);                     // GPL (spacing between sectors, excluding VCO Sync Field; 3)
             drive.bFiller = this.popCmd(FDC.TERMS.D);       // D (filler byte)
+            this.setLED(Panel.STATE.WRITE, drive);
             this.beginExecution();
             this.doFormat(drive, function onFDCFormatDone() {
                 fdc.pushResults(drive, bCmd, bHead, c, h, r, n);

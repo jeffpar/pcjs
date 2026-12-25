@@ -164,7 +164,7 @@
   padding-bottom: 8px;
 }
 /*
- * Space between a display's title row (eg, "Color Display" through Full Screen) and its screen.
+ * Space between a display's title row (eg, "Color Display" through the screen menu) and its screen.
  */
 .pcjs-video > .pcjs-title {
   margin-bottom: 4px;
@@ -608,6 +608,19 @@
   background-color: #ff0000;
   max-width: 50%;
   max-height: 50%;
+}
+/*
+ * The diskette controls' drive activity LED is off (black) until the FDC colors it (see FDC.setDriveLED), and its
+ * control is as tall as the drop-downs and buttons beside it (see the 21px rule above), so the LED is centered on them.
+ */
+.pcx86-fdc .pcx86-control:has(> .pcjs-rled) {
+  height: 21px;
+}
+.pcx86-fdc .pcjs-rled {
+  margin: 5px 2px 0;
+  background-color: #000000;
+  max-width: none;
+  max-height: none;
 }
 .pcjs-swlbl {
   text-align: center;

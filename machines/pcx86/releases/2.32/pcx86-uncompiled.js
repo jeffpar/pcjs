@@ -21956,7 +21956,12 @@ class CPUX86 extends CPU {
                          * doesn't set it (the match has already set one of DR6.B0-B3).
                          */
                         let fStep = !(this.intFlags & X86.INTFLAG.DBREG) || (this.regPS & X86.PS.TF);
-                        this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG);
+                        /**
+                         * A trap ends a HLT, just as a hardware interrupt does (see case 0); otherwise, stepCPU()
+                         * would keep re-executing the HLT that was single-stepped, now with IF clear, which opHLT()
+                         * treats as a dead machine.
+                         */
+                        this.intFlags &= ~(X86.INTFLAG.TRAP | X86.INTFLAG.DBREG | X86.INTFLAG.HALT);
                         if (I386 && this.model >= X86.MODEL_80386 && fStep) this.regDR[6] |= X86.DR6.BS;
                         X86.helpInterrupt.call(this, X86.EXCEPTION.DB_EXC);
                         return true;
@@ -48355,6 +48360,14 @@ class ChipSet extends Component {
         this.flush8042Aux();
     }
 
+    /**
+     * flush8042Aux()
+     *
+     * Delivers the next queued byte from the auxiliary (PS/2 mouse) device, provided the device is enabled
+     * and the output buffer is free.
+     *
+     * @this {ChipSet}
+     */
     flush8042Aux()
     {
         if (!(this.b8042CmdData & ChipSet.C8042.DATA.CMD.AUX_OFF) && this.ab8042Aux.length &&
@@ -54292,6 +54305,387 @@ class KeyboardX86 extends Component {
 WebLib.onInit(KeyboardX86.init);
 
 /**
+ * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/giflib.js (C) 2012-2026 Jeff Parsons
+ */
+
+/**
+ * This class records samples of a screen (eg, one for every animation frame) and encodes them as a GIF
+ * that replicates what the screen displayed, including anything that blinks (eg, a cursor, or characters
+ * with the blink attribute).
+ *
+ * Each distinct image is stored once, as palette indexes, along with the times that it appeared.  If the
+ * images repeat in a cycle (as blinking does), the GIF contains one cycle, with each image's delay averaged
+ * over all the cycles, so that it loops without a seam; otherwise, it contains everything that was sampled.
+ *
+ * @class GIFLib
+ * @property {number} cx
+ * @property {number} cy
+ * @property {Array.<number>} aColors (palette of 0xBBGGRR values)
+ * @property {Map} mapColors (maps masked colors to palette indexes)
+ * @property {number} maskColor (clears the low bits of each color byte when there are too many colors)
+ * @property {Array.<Uint8Array>} aImages (distinct images, as palette indexes)
+ * @property {Map} mapImages (maps image hashes to image indexes)
+ * @property {Array.<Array.<number>>} aRuns (image index and time for each change of image)
+ * @property {number} msEnd (time of the last sample)
+ */
+class GIFLib {
+    /**
+     * GIFLib(cx, cy)
+     *
+     * @this {GIFLib}
+     * @param {number} cx (width of every sample, in pixels)
+     * @param {number} cy (height of every sample, in pixels)
+     */
+    constructor(cx, cy)
+    {
+        this.cx = cx;
+        this.cy = cy;
+        this.aColors = [];
+        this.mapColors = new Map();
+        this.maskColor = 0xffffff;
+        this.aImages = [];
+        this.mapImages = new Map();
+        this.aRuns = [];
+        this.msEnd = 0;
+    }
+
+    /**
+     * addSample(pixels, ms)
+     *
+     * @this {GIFLib}
+     * @param {Uint32Array} pixels (RGBA pixels in memory order, as returned by getImageData(); alpha is ignored)
+     * @param {number} ms (time of the sample, in milliseconds)
+     * @returns {boolean} (true if the image differs from the previous sample's)
+     */
+    addSample(pixels, ms)
+    {
+        /**
+         * Two hashes of the pixels identify the image, so that only a new image has to be converted and stored.
+         */
+        let h1 = 0x811c9dc5;
+        let h2 = 0;
+        for (let i = 0, n = pixels.length; i < n; i++) {
+            let p = pixels[i];
+            h1 = Math.imul(h1 ^ p, 0x01000193);
+            h2 = (Math.imul(h2, 31) + p) | 0;
+        }
+        let key = h1 + "," + h2;
+        let iImage = this.mapImages.get(key);
+        if (iImage === undefined) {
+            iImage = this.aImages.length;
+            this.aImages.push(this.getIndexes(pixels));
+            this.mapImages.set(key, iImage);
+        }
+        this.msEnd = ms;
+        let nRuns = this.aRuns.length;
+        if (!nRuns || this.aRuns[nRuns - 1][0] != iImage) {
+            this.aRuns.push([iImage, ms]);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * getIndexes(pixels)
+     *
+     * @this {GIFLib}
+     * @param {Uint32Array} pixels
+     * @returns {Uint8Array} (the palette index of each pixel)
+     */
+    getIndexes(pixels)
+    {
+        let n = pixels.length;
+        let indexes = new Uint8Array(n);
+        let i = 0, pixelPrev = -1, index = 0;
+        while (i < n) {
+            let pixel = pixels[i] & 0xffffff;
+            if (pixel !== pixelPrev) {
+                let color = pixel & this.maskColor;
+                index = this.mapColors.get(color);
+                if (index === undefined) {
+                    if (this.aColors.length == 256) {
+                        /**
+                         * The palette is full, so merge similar colors, and then convert the image again.
+                         */
+                        this.reduceColors();
+                        i = 0;
+                        pixelPrev = -1;
+                        continue;
+                    }
+                    index = this.aColors.length;
+                    this.aColors.push(pixel);
+                    this.mapColors.set(color, index);
+                }
+                pixelPrev = pixel;
+            }
+            indexes[i++] = index;
+        }
+        return indexes;
+    }
+
+    /**
+     * reduceColors()
+     *
+     * Clears another low bit of every color byte, merges the palette entries that are now the same color,
+     * and updates the images to match.
+     *
+     * @this {GIFLib}
+     */
+    reduceColors()
+    {
+        this.maskColor = (this.maskColor << 1) & 0xfefefe;
+        let aColors = [], mapColors = new Map(), remap = new Uint8Array(256);
+        for (let i = 0; i < this.aColors.length; i++) {
+            let color = this.aColors[i] & this.maskColor;
+            let index = mapColors.get(color);
+            if (index === undefined) {
+                index = aColors.length;
+                aColors.push(this.aColors[i]);
+                mapColors.set(color, index);
+            }
+            remap[i] = index;
+        }
+        this.aColors = aColors;
+        this.mapColors = mapColors;
+        for (let indexes of this.aImages) {
+            for (let i = 0, n = indexes.length; i < n; i++) {
+                indexes[i] = remap[indexes[i]];
+            }
+        }
+    }
+
+    /**
+     * getCycle()
+     *
+     * Looks for the shortest cycle of images that every run fits, and that the complete runs repeat at
+     * least twice.  The first and last runs are incomplete: the first image was on the screen before
+     * sampling began, and the last one was still there when it ended.
+     *
+     * @this {GIFLib}
+     * @returns {number} (the number of runs in a cycle, or zero if none)
+     */
+    getCycle()
+    {
+        let aRuns = this.aRuns, nRuns = aRuns.length;
+        for (let nCycle = 2; nCycle * 2 <= nRuns - 2; nCycle++) {
+            let i = 0;
+            while (i + nCycle < nRuns && aRuns[i][0] == aRuns[i + nCycle][0]) i++;
+            if (i + nCycle == nRuns) return nCycle;
+        }
+        return 0;
+    }
+
+    /**
+     * getFrames(msFrame)
+     *
+     * @this {GIFLib}
+     * @param {number} msFrame (how long the last sample lasted)
+     * @returns {Array.<Array.<number>>} (image index and delay, in hundredths of a second, for each frame)
+     */
+    getFrames(msFrame)
+    {
+        let aRuns = this.aRuns, nRuns = aRuns.length;
+        let aFrames = [];
+        let nCycle = this.getCycle();
+        if (nCycle) {
+            for (let iRun = 1; iRun <= nCycle; iRun++) {
+                let msTotal = 0, nTotal = 0;
+                for (let i = iRun; i < nRuns - 1; i += nCycle) {
+                    msTotal += aRuns[i + 1][1] - aRuns[i][1];
+                    nTotal++;
+                }
+                aFrames.push([aRuns[iRun][0], msTotal / nTotal]);
+            }
+        } else {
+            for (let i = 0; i < nRuns; i++) {
+                aFrames.push([aRuns[i][0], (i + 1 < nRuns? aRuns[i + 1][1] : this.msEnd + msFrame) - aRuns[i][1]]);
+            }
+        }
+        /**
+         * GIF delays are in hundredths of a second, so round each one, and carry the error to the next,
+         * so that the total stays accurate.  Browsers slow down any delay shorter than GIFLib.MIN_DELAY.
+         */
+        let error = 0;
+        for (let frame of aFrames) {
+            let exact = frame[1] / 10 + error;
+            frame[1] = Math.max(Math.round(exact), GIFLib.MIN_DELAY);
+            error = exact - frame[1];
+        }
+        return aFrames;
+    }
+
+    /**
+     * encode(msFrame)
+     *
+     * @this {GIFLib}
+     * @param {number} [msFrame] (how long the last sample lasted; default is 1/60 of a second)
+     * @returns {Uint8Array} (the contents of a GIF file)
+     */
+    encode(msFrame = 1000 / 60)
+    {
+        let cx = this.cx, cy = this.cy;
+        let aFrames = this.getFrames(msFrame);
+        let ab = [];
+        let addWord = function(w) {
+            ab.push(w & 0xff, (w >> 8) & 0xff);
+        };
+        /**
+         * The header, the logical screen descriptor, and the global color table (which must contain a
+         * power of two colors).
+         */
+        let nBits = 1;
+        while ((1 << nBits) < this.aColors.length) nBits++;
+        ab.push(0x47, 0x49, 0x46, 0x38, 0x39, 0x61);           // "GIF89a"
+        addWord(cx);
+        addWord(cy);
+        ab.push(0x80 | ((nBits - 1) << 4) | (nBits - 1), 0, 0);
+        for (let i = 0; i < (1 << nBits); i++) {
+            let color = this.aColors[i] || 0;
+            ab.push(color & 0xff, (color >> 8) & 0xff, (color >> 16) & 0xff);
+        }
+        if (aFrames.length > 1) {
+            /**
+             * The application extension that makes the animation loop forever.
+             */
+            ab.push(0x21, 0xff, 0x0b);
+            ab.push(0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30);     // "NETSCAPE2.0"
+            ab.push(0x03, 0x01, 0, 0, 0);
+        }
+        let indexesPrev = null;
+        for (let iFrame = 0; iFrame < aFrames.length; iFrame++) {
+            let indexes = this.aImages[aFrames[iFrame][0]];
+            /**
+             * Every frame after the first contains only the rectangle that differs from the previous frame
+             * (the first frame is complete, so nothing is left over when the animation loops).
+             */
+            let xMin = 0;
+            let yMin = 0, xMax = cx - 1, yMax = cy - 1;
+            if (indexesPrev) {
+                xMin = cx; yMin = cy; xMax = yMax = -1;
+                for (let y = 0, i = 0; y < cy; y++) {
+                    for (let x = 0; x < cx; x++, i++) {
+                        if (indexes[i] != indexesPrev[i]) {
+                            if (x < xMin) xMin = x;
+                            if (x > xMax) xMax = x;
+                            if (y < yMin) yMin = y;
+                            yMax = y;
+                        }
+                    }
+                }
+                if (xMax < 0) xMin = yMin = xMax = yMax = 0;
+            }
+            let cxFrame = xMax - xMin + 1, cyFrame = yMax - yMin + 1;
+            /**
+             * The graphic control extension (which leaves the frame in place, and has its delay), and
+             * the image descriptor.
+             */
+            ab.push(0x21, 0xf9, 0x04, 0x04);
+            addWord(aFrames[iFrame][1]);
+            ab.push(0, 0, 0x2c);
+            addWord(xMin);
+            addWord(yMin);
+            addWord(cxFrame);
+            addWord(cyFrame);
+            ab.push(0);
+            GIFLib.compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, Math.max(nBits, 2), ab);
+            indexesPrev = indexes;
+        }
+        ab.push(0x3b);
+        return new Uint8Array(ab);
+    }
+
+    /**
+     * compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, nBits, ab)
+     *
+     * Appends the LZW-compressed pixels of a rectangle, as a series of data blocks.
+     *
+     * @param {Uint8Array} indexes (the palette index of every pixel in an image)
+     * @param {number} cx (width of the image)
+     * @param {number} xMin (left edge of the rectangle)
+     * @param {number} yMin (top edge of the rectangle)
+     * @param {number} cxFrame (width of the rectangle)
+     * @param {number} cyFrame (height of the rectangle)
+     * @param {number} nBits (bits in a palette index; at least 2)
+     * @param {Array.<number>} ab (the file's bytes)
+     */
+    static compress(indexes, cx, xMin, yMin, cxFrame, cyFrame, nBits, ab)
+    {
+        let codeClear = 1 << nBits, codeEnd = codeClear + 1;
+        let codeNext = codeEnd + 1, nCodeBits = nBits + 1;
+        /**
+         * The codes are in a hash table that's never more than half full, where each key is a code
+         * and the palette index that follows it.
+         */
+        let keys = new Int32Array(GIFLib.HASH_SIZE).fill(-1);
+        let codes = new Uint16Array(GIFLib.HASH_SIZE);
+        let bits = 0, nBitsOut = 0, iBlock = -1;
+        let addByte = function(b) {
+            if (iBlock < 0 || ab[iBlock] == 255) {
+                iBlock = ab.length;
+                ab.push(0);
+            }
+            ab.push(b);
+            ab[iBlock]++;
+        };
+        let addCode = function(code) {
+            bits |= code << nBitsOut;
+            nBitsOut += nCodeBits;
+            while (nBitsOut >= 8) {
+                addByte(bits & 0xff);
+                bits >>>= 8;
+                nBitsOut -= 8;
+            }
+        };
+        ab.push(nBits);
+        addCode(codeClear);
+        let prefix = -1;
+        for (let y = yMin; y < yMin + cyFrame; y++) {
+            let i = y * cx + xMin;
+            for (let x = 0; x < cxFrame; x++) {
+                let index = indexes[i++];
+                if (prefix < 0) {
+                    prefix = index;
+                    continue;
+                }
+                let key = (prefix << 8) | index;
+                let iHash = Math.imul(key, 0x9e3779b1) >>> GIFLib.HASH_SHIFT;
+                while (keys[iHash] != key && keys[iHash] != -1) {
+                    iHash = (iHash + 1) & (GIFLib.HASH_SIZE - 1);
+                }
+                if (keys[iHash] == key) {
+                    prefix = codes[iHash];
+                    continue;
+                }
+                addCode(prefix);
+                if (codeNext < 4096) {
+                    /**
+                     * A decoder adds this code one step later, so codes get wider when the next code to
+                     * add no longer fits, not when a code that large is first written.
+                     */
+                    if (codeNext >= (1 << nCodeBits)) nCodeBits++;
+                    keys[iHash] = key;
+                    codes[iHash] = codeNext++;
+                } else {
+                    addCode(codeClear);
+                    keys.fill(-1);
+                    codeNext = codeEnd + 1;
+                    nCodeBits = nBits + 1;
+                }
+                prefix = index;
+            }
+        }
+        addCode(prefix);
+        addCode(codeEnd);
+        if (nBitsOut) addByte(bits & 0xff);
+        ab.push(0);
+    }
+}
+
+GIFLib.MIN_DELAY = 2;           // the shortest delay that browsers honor, in hundredths of a second
+GIFLib.HASH_SIZE = 8192;        // twice the number of LZW codes, and a power of two
+GIFLib.HASH_SHIFT = 19;         // 32 minus the number of bits in a hash table index
+
+/**
  * @copyright https://www.pcjs.org/machines/pcx86/modules/v2/video.js (C) 2012-2026 Jeff Parsons
  */
 
@@ -57086,6 +57480,27 @@ class VideoX86 extends Component {
     ];
 
     /**
+     * Actions for a "screen" list control (see setScreenActions()).  The first one is the list's title,
+     * which is selected again after every action.
+     */
+    static SCREEN_ACTIONS = {
+        "":                 "Screen",
+        "copyScreen":       "Copy",
+        "downloadScreen":   "Download",
+        "fullScreen":       "Enlarge"
+    };
+
+    /**
+     * Limits for downloadScreen(): how long to sample the screen, and how long to wait for a screen that
+     * hasn't changed (both in milliseconds), and how many distinct images to keep.
+     */
+    static CAPTURE = {
+        MS_MAX:     4000,
+        MS_IDLE:    1000,
+        IMAGES:     120
+    };
+
+    /**
      * VideoX86(parmsVideo, canvas, context, textarea, container, aDiagElements)
      *
      * The VideoX86 component can be configured with the following (parmsVideo) properties:
@@ -57261,6 +57676,28 @@ class VideoX86 extends Component {
         this.sSmoothing = WebLib.findProperty(this.contextScreen, 'imageSmoothingEnabled');
 
         /**
+         * A browser can discard the contents of every canvas on the page (see restoreCanvas()).  Browsers that
+         * fire "contextrestored" events tell us when a canvas is usable again (see watchCanvas()); for those that
+         * don't (eg, Safari), we keep one opaque pixel in a canvas of our own, which updateScreen() checks about
+         * once a second (see checkCanvas()).
+         */
+        this.onRestore = this.contextCheck = null;
+        if (canvas) {
+            if ("oncontextrestored" in canvas) {
+                let video = this;
+                this.onRestore = function onCanvasRestored() {
+                    video.restoreCanvas();
+                };
+                this.watchCanvas(canvas);
+            } else {
+                let canvasCheck = document.createElement("canvas");
+                canvasCheck.width = canvasCheck.height = 1;
+                this.contextCheck = canvasCheck.getContext("2d");
+                this.contextCheck.fillRect(0, 0, 1, 1);
+            }
+        }
+
+        /**
          * initBus() will determine touch-screen support; for now, just record values and set defaults.
          */
         this.sTouchScreen = parmsVideo['touchScreen'];
@@ -57321,6 +57758,7 @@ class VideoX86 extends Component {
          * to the screen to maintain my own focus state.
          */
         this.fHasFocus = false;
+        this.fCapturing = false;    // true while downloadScreen() is sampling the screen
 
         /**
          * Here's the gross code to handle full-screen support across all supported browsers.  The lack of standards
@@ -57607,16 +58045,8 @@ class VideoX86 extends Component {
 
             switch (sBinding) {
 
-            case "fullScreen":
-                if (this.container && this.container.doFullScreen) {
-                    control.onclick = function onClickFullScreen() {
-                        if (DEBUG) video.printf("fullScreen()\n");
-                        video.goFullScreen();
-                    };
-                } else {
-                    if (DEBUG) this.printf(MESSAGE.LOG, "FullScreen API not available\n");
-                    control.parentNode.removeChild(/** @type {Node} */ (control));
-                }
+            case "screen":
+                this.setScreenActions(control);
                 return true;
 
             case "lockPointer":
@@ -57838,6 +58268,167 @@ class VideoX86 extends Component {
         }
         if (DEBUG) this.printf("notifyFullScreen(%b)\n", fFullScreen);
         if (this.kbd) this.kbd.notifyEscape(fFullScreen == true);
+    }
+
+    /**
+     * setScreenActions(control)
+     *
+     * Binds a list of screen actions.  A list with no options gets all of VideoX86.SCREEN_ACTIONS, and the
+     * "fullScreen" action is removed if the browser doesn't support it.
+     *
+     * @this {VideoX86}
+     * @param {HTMLElement} control
+     */
+    setScreenActions(control)
+    {
+        let video = this;
+        let list = /** @type {HTMLSelectElement} */ (control);
+        if (!list.options.length) {
+            for (let sAction in VideoX86.SCREEN_ACTIONS) {
+                let option = document.createElement("option");
+                option.value = sAction;
+                option.text = VideoX86.SCREEN_ACTIONS[sAction];
+                list.appendChild(option);
+            }
+        }
+        if (!this.container || !this.container.doFullScreen) {
+            for (let i = list.options.length - 1; i >= 0; i--) {
+                if (list.options[i].value == "fullScreen") list.remove(i);
+            }
+        }
+        list.onchange = function onChangeScreen() {
+            let sAction = list.value;
+            list.selectedIndex = 0;
+            video.doScreenAction(sAction, list);
+        };
+    }
+
+    /**
+     * doScreenAction(sAction, control)
+     *
+     * @this {VideoX86}
+     * @param {string} sAction (eg, "fullScreen", "copyScreen", or "downloadScreen")
+     * @param {HTMLSelectElement} [control] (the list that the action came from, if any)
+     * @returns {boolean} true if the action was recognized, false if not
+     */
+    doScreenAction(sAction, control)
+    {
+        switch (sAction) {
+        case "fullScreen":
+            this.goFullScreen();
+            return true;
+        case "copyScreen":
+            this.copyScreen();
+            break;
+        case "downloadScreen":
+            this.downloadScreen(control);
+            break;
+        default:
+            return false;
+        }
+        this.setFocus();
+        return true;
+    }
+
+    /**
+     * copyScreen()
+     *
+     * Copies the screen to the clipboard: as text in a text mode (the same text that the Keyboard component's
+     * onCopy() provides), and as an image otherwise.
+     *
+     * @this {VideoX86}
+     * @returns {boolean} true if the copy was started, false if not (eg, not supported)
+     */
+    copyScreen()
+    {
+        let video = this;
+        let promise = null;
+        let clipboard = window.navigator && window.navigator['clipboard'];
+        if (clipboard) {
+            if (this.nCardFont) {
+                promise = clipboard['writeText'](this.getTextData());
+            }
+            else if (this.canvasScreen && window['ClipboardItem']) {
+                /**
+                 * The image is passed as a Promise, because some browsers (eg, Safari) only allow a clipboard
+                 * write that begins while the user's click is being handled, and toBlob() finishes later.
+                 */
+                let canvas = this.canvasScreen;
+                promise = clipboard['write']([new window['ClipboardItem']({
+                    "image/png": new Promise(function(resolve) {
+                        canvas.toBlob(resolve, "image/png");
+                    })
+                })]);
+            }
+        }
+        if (!promise) {
+            this.printf(MESSAGE.LOG, "Clipboard API not available\n");
+            return false;
+        }
+        promise.catch(function onCopyError(err) {
+            video.printf(MESSAGE.LOG, "Unable to copy screen (%s)\n", err.message);
+        });
+        return true;
+    }
+
+    /**
+     * downloadScreen(control)
+     *
+     * Downloads the screen as a GIF that replicates whatever is blinking (eg, the cursor, and characters with
+     * the blink attribute), by sampling the screen on every animation frame until the images have repeated in
+     * a cycle; see GIFLib for details.  Sampling also ends if the screen hasn't changed after MS_IDLE (so the
+     * GIF has one image), after MS_MAX, or after IMAGES distinct images (so the GIF has everything that was
+     * sampled, as when the screen is scrolling).
+     *
+     * @this {VideoX86}
+     * @param {HTMLSelectElement} [control] (a list to disable while sampling, with its first option as a status)
+     * @returns {boolean} true if the download was started, false if not
+     */
+    downloadScreen(control)
+    {
+        let video = this;
+        let canvas = this.canvasScreen, context = this.contextScreen;
+        if (!canvas || !context || this.fCapturing) return false;
+
+        let cx = canvas.width, cy = canvas.height;
+        let gif = new GIFLib(cx, cy);
+        let option = control && control.options[0], sTitle = "";
+        if (option) {
+            sTitle = option.text;
+            option.text = "Capturing...";
+            control.disabled = true;
+        }
+        this.fCapturing = true;
+
+        let msStart = -1, nSamples = 0;
+        let onAnimationFrame = function onCaptureFrame(msNow) {
+            if (msStart < 0) msStart = msNow;
+            let ms = msNow - msStart;
+            let fChanged = gif.addSample(new Uint32Array(context.getImageData(0, 0, cx, cy).data.buffer), ms);
+            nSamples++;
+            if (ms < VideoX86.CAPTURE.MS_MAX && gif.aImages.length < VideoX86.CAPTURE.IMAGES &&
+                (ms < VideoX86.CAPTURE.MS_IDLE || gif.aRuns.length > 1) && !(fChanged && gif.getCycle())) {
+                window.requestAnimationFrame(onAnimationFrame);
+                return;
+            }
+            video.fCapturing = false;
+            if (option) {
+                option.text = sTitle;
+                control.disabled = false;
+            }
+            let data = gif.encode(nSamples > 1? ms / (nSamples - 1) : undefined);
+            let link = document.createElement("a");
+            link.href = window.URL.createObjectURL(new Blob([data], {type: "image/gif"}));
+            link.download = video.idMachine + ".gif";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(function() {
+                window.URL.revokeObjectURL(link.href);
+            }, 1000);
+        };
+        window.requestAnimationFrame(onAnimationFrame);
+        return true;
     }
 
     /**
@@ -59465,6 +60056,7 @@ class VideoX86 extends Component {
             canvasFont = document.createElement("canvas");
             canvasFont.width = font.cxCell << 4;
             canvasFont.height = font.cyCell << 4;
+            this.watchCanvas(canvasFont);
         }
         let contextFont = canvasFont.getContext("2d");
         let imageChar = contextFont.createImageData(font.cxCell, font.cyCell);
@@ -60155,6 +60747,7 @@ class VideoX86 extends Component {
             this.canvasBuffer = document.createElement("canvas");
             this.canvasBuffer.width = this.cxBuffer;
             this.canvasBuffer.height = this.cyBuffer;
+            this.watchCanvas(this.canvasBuffer);
                 if (!this.imageCache[this.cxBuffer]) this.imageCache[this.cxBuffer] = {};
             this.imageCache[this.cxBuffer][this.cyBuffer] = this.imageBuffer;
             if (!this.canvasCache[this.cxBuffer]) this.canvasCache[this.cxBuffer] = {};
@@ -60854,6 +61447,63 @@ class VideoX86 extends Component {
     }
 
     /**
+     * watchCanvas(canvas)
+     *
+     * Called for every canvas we draw on (the screen, the off-screen buffers, and the font canvases), so that
+     * we're told when the browser has restored one whose contents it discarded.  Canvases can be restored at
+     * different times, so each one's event redraws everything; the last event finds them all usable.
+     *
+     * @this {VideoX86}
+     * @param {Element} canvas
+     */
+    watchCanvas(canvas)
+    {
+        if (this.onRestore) canvas.addEventListener("contextrestored", this.onRestore);
+    }
+
+    /**
+     * checkCanvas()
+     *
+     * Called by updateScreen() about once a second, in browsers that don't tell us when a canvas has been restored,
+     * to see if our own canvas has lost its pixel.  The pixel is redrawn last, so that if anything we redraw first
+     * is lost as well, the next check redraws it all again.
+     *
+     * @this {VideoX86}
+     */
+    checkCanvas()
+    {
+        let context = this.contextCheck;
+        if (!context.getImageData(0, 0, 1, 1).data[3]) {
+            this.restoreCanvas();
+            context.fillRect(0, 0, 1, 1);
+        }
+    }
+
+    /**
+     * restoreCanvas()
+     *
+     * Redraws everything after the browser has discarded the contents of our canvases, which Safari does when
+     * its GPU process ends (eg, while a machine sits idle overnight); the canvases can be drawn on again, but they
+     * all start out blank.  That includes the font canvases, and since createFont() rebuilds a font only when the
+     * font has changed, every character drawn from then on would be blank too, leaving a black screen with nothing
+     * but a cursor (which, like the cell backgrounds, is drawn with fillRect() instead).
+     *
+     * So we make every font look new to createFont(), including those that aren't in use at the moment, and then
+     * redraw the screen from the video buffer.
+     *
+     * @this {VideoX86}
+     */
+    restoreCanvas()
+    {
+        this.aFonts.forEach(function(font) {
+            if (font) font.aCSSColors = new Array(font.aCSSColors.length);
+        });
+        this.blankScreen();
+        this.buildFont(true);
+        this.updateScreen(true);
+    }
+
+    /**
      * clearRandomized()
      *
      * Blanks the screen if it still shows the random contents from reset(), on the first write to a mode register
@@ -60949,6 +61599,13 @@ class VideoX86 extends Component {
         if (!fForce && !(++this.cUpdates % 10) && this.cBlinks >= 0) {
             this.cBlinks++;
             fBlinkUpdate = true;
+        }
+
+        /**
+         * About once a second, make sure the browser hasn't discarded the contents of our canvases.
+         */
+        if (!fForce && this.contextCheck && !(this.cUpdates % VideoX86.UPDATES_PER_SECOND)) {
+            this.checkCanvas();
         }
 
         let iCell = 0;
@@ -76365,6 +77022,8 @@ class FDC extends Component {
 
     static DEFAULT_DRIVE_NAME = "Floppy Drive";
 
+    static LED_MS = 100;        // minimum time (in milliseconds) the drive activity LED shows a color (see updateDriveLED())
+
     static TERMS = {
         C:   "C",       // Cylinder Number
         D:   "D",       // Data (eg, pattern to be written to a sector)
@@ -76698,7 +77357,7 @@ class FDC extends Component {
 
         /**
          * The diskette lists (see DiskMenu), which initBus() loads, and the lists of the drive that the "listDrives"
-         * control shows (menuActive is the HDC's menu when that's an HDC drive, like "CD"; see getDiskList()).
+         * control shows (menuActive is the HDC's menu when that's a CD-ROM drive, like "CD1"; see getDiskList()).
          */
         this.menu = this.menuActive = null;
         this.requests = {};                     // requests from programs in the machine, by function and text (see intDOS())
@@ -76724,13 +77383,28 @@ class FDC extends Component {
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
 
         /**
-         * If the HDC component is configured for removable discs (ie, if it's configured as a CD-ROM drive),
-         * it may prefer to overload our drive control for easier disc selection, in which case this will contain
-         * drive name properties mapped to external disc lists.
+         * Every HDC component adds its drives to our drive control (see addDrive()): CD-ROM drives, for easier disc
+         * selection, and hard disks, so that their images can be saved and their activity shown.  externalDrives maps
+         * the label of each of those drives in the drive control (eg, "HD1", "HD2", "CD1") to its drive, controller,
+         * and disk list, externalActive is the label of the one that the drive control is showing (null if it's showing
+         * one of our own drives), and driveSelected is the drive that the drive control is showing, whoever owns it.
          */
         this.driveActive = null;
+        this.driveSelected = undefined;
         this.externalDrives = {};
         this.externalActive = null;
+        this.externalCounts = {};
+
+        /**
+         * The "ledDrive" control, if any, is a simulated activity LED for whichever drive the "listDrives" control
+         * shows (see setDriveLED()).  We track the drive that last lit it, the color that drive wants (null if none),
+         * the color the LED is actually showing, when it began showing that color, and any timer for a pending change.
+         */
+        this.ledDrive = null;
+        this.ledColor = null;
+        this.ledShown = Panel.COLOR.BLACK;
+        this.msLEDShown = 0;
+        this.timerLED = null;
 
         /**
          * The remainder of FDC initialization now takes place in our initBus() handler, largely because we
@@ -76793,7 +77467,22 @@ class FDC extends Component {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
                 if (iDrive != null) fdc.displayDiskette(iDrive, true);
                 fdc.updateMountFile(true);
+                /**
+                 * The LED only shows the activity of the selected drive, so a new selection starts with it off.
+                 */
+                if (sBinding == "listDrives") {
+                    fdc.updateSelectedDrive();
+                    fdc.setDriveLED();
+                }
             };
+            return true;
+
+        case "ledDrive":
+            /**
+             * This is the drive activity LED (see setDriveLED()); it's off (black) until there's some activity.
+             */
+            this.bindings[sBinding] = control;
+            control.style.backgroundColor = this.ledShown;
             return true;
 
         case "loadDisk":
@@ -76825,13 +77514,21 @@ class FDC extends Component {
             this.bindings[sBinding] = control;
             control.onclick = function onClickSaveDisk(event) {
                 let controlDrives = fdc.bindings["listDrives"];
+                /**
+                 * The image of another controller's drive (ie, a hard disk) is saved by that controller.
+                 */
+                let external = fdc.getSelectedExternal();
+                if (external) {
+                    if (external.fHard) external.controller.saveDiskImage(external.drive.iDrive);
+                    return;
+                }
                 if (controlDrives && controlDrives.options && fdc.aDrives) {
                     let iDriveSelected = StrLib.parseInt(controlDrives.value, 10) || 0;
                     let drive = fdc.aDrives[iDriveSelected];
                     if (drive) {
                         /**
                          * Note the similarity (and hence factoring opportunity) between this code and the HDC's
-                         * "saveHD*" binding.
+                         * saveDiskImage() function.
                          */
                         let disk = drive.disk;
                         if (disk) {
@@ -76885,10 +77582,13 @@ class FDC extends Component {
                 let file = event.currentTarget[1].files[0];
                 if (file && fdc.externalActive) {
                     /**
-                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file.
+                     * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file,
+                     * unless the drive is a hard disk, which can't be loaded.
                      */
                     let externalDrive = fdc.externalDrives[fdc.externalActive];
-                    externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                    if (!externalDrive.fHard) {
+                        externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
+                    }
                 } else if (file) {
                     fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
@@ -76985,16 +77685,169 @@ class FDC extends Component {
     }
 
     /**
-     * setLED(color)
+     * setLED(color, drive)
      *
      * @this {FDC}
-     * @param {string} [color]
+     * @param {string} [color] (omit to turn the LEDs off)
+     * @param {Object} [drive] (the drive that's being read or written, if any)
      */
-    setLED(color)
+    setLED(color, drive)
     {
         if (this.panel) {
             this.panel.setLED("fdcState", color);
         }
+        this.setDriveLED(drive, color);
+    }
+
+    /**
+     * getSelectedExternal()
+     *
+     * Returns the externalDrives entry of the drive that the "listDrives" control shows, if that drive belongs to
+     * another controller (eg, a hard disk or CD-ROM drive; see addDrive()).
+     *
+     * @this {FDC}
+     * @returns {Object|undefined} (undefined if there's no drive list, or it's showing one of our own drives)
+     */
+    getSelectedExternal()
+    {
+        let controlDrives = this.bindings["listDrives"];
+        if (controlDrives && controlDrives.options) {
+            let option = controlDrives.options[controlDrives.selectedIndex];
+            if (option) return this.externalDrives[option.textContent];
+        }
+        return undefined;
+    }
+
+    /**
+     * getSelectedDrive()
+     *
+     * Returns the drive that the "listDrives" control shows, which may be one of our own drives or one that another
+     * controller added to the list (eg, a hard disk or CD-ROM drive; see addDrive()).  Note that driveActive is NOT
+     * necessarily that drive, because displayDiskette() also sets it for drives that aren't selected.
+     *
+     * @this {FDC}
+     * @returns {Object|undefined} (undefined if there's no drive list, or nothing is selected)
+     */
+    getSelectedDrive()
+    {
+        let drive;
+        let controlDrives = this.bindings["listDrives"];
+        if (controlDrives && controlDrives.options) {
+            let option = controlDrives.options[controlDrives.selectedIndex];
+            if (option) {
+                let external = this.externalDrives[option.textContent];
+                drive = external? external.drive : this.aDrives[+option.value];
+            }
+        }
+        return drive;
+    }
+
+    /**
+     * updateSelectedDrive()
+     *
+     * Called whenever the "listDrives" control may be showing a different drive (ie, after the user has changed it,
+     * or displayDiskette() or resetDriveList() has), to record that drive (see driveSelected) and to enable only the
+     * controls that apply to it: a hard disk's image can be saved, but no other image can be loaded or mounted in its
+     * place, and a CD-ROM drive's disc can be loaded or mounted, but not saved.
+     *
+     * @this {FDC}
+     */
+    updateSelectedDrive()
+    {
+        this.driveSelected = this.getSelectedDrive();
+        let external = this.getSelectedExternal();
+        let fHard = !!(external && external.fHard);
+        let control = this.bindings["loadDisk"];
+        if (control) control.disabled = fHard;
+        control = this.bindings["saveDisk"];
+        if (control) control.disabled = !!(external && !fHard);
+        control = this.bindings["mountDisk"];
+        if (control) {
+            let controls = control.querySelectorAll("input[type=file],button");
+            for (let i = 0; i < controls.length; i++) controls[i].disabled = fHard;
+        }
+    }
+
+    /**
+     * setDriveLED(drive, color)
+     *
+     * Updates the "ledDrive" control, if any: a simulated activity LED for whichever drive the "listDrives" control
+     * shows, which is normally black, and turns green while that drive is being read (Panel.STATE.READ) and red while
+     * it's being written (Panel.STATE.WRITE).  If there's no drive list, then the LED shows the activity of every drive.
+     *
+     * The HDC calls this as well, for the drives that it has added to our drive list (ie, CD-ROM drives; see addDrive()),
+     * and it calls pulseDriveLED() for its hard disks.
+     *
+     * @this {FDC}
+     * @param {Object} [drive] (omit to turn the LED off, no matter which drive turned it on)
+     * @param {string} [color] (omit to turn the LED off)
+     */
+    setDriveLED(drive, color)
+    {
+        if (!this.bindings["ledDrive"]) return;
+        if (color) {
+            if (color != Panel.STATE.READ && color != Panel.STATE.WRITE) return;
+            if (this.driveSelected && drive != this.driveSelected) return;
+            this.ledDrive = drive;
+            this.ledColor = color;
+        } else {
+            if (drive && drive != this.ledDrive) return;
+            this.ledColor = null;
+        }
+        this.updateDriveLED();
+    }
+
+    /**
+     * pulseDriveLED(drive, color)
+     *
+     * Lights the "ledDrive" control, if any, for the minimum time (see updateDriveLED()), if the "listDrives" control
+     * is showing the given drive.  The HDC calls this for every sector that one of its hard disks reads or writes, so
+     * the check for the selected drive comes first, and uses the drive that updateSelectedDrive() recorded.
+     *
+     * @this {FDC}
+     * @param {Object} drive
+     * @param {string} color (Panel.STATE.READ or Panel.STATE.WRITE)
+     */
+    pulseDriveLED(drive, color)
+    {
+        if (drive !== this.driveSelected) return;
+        this.setDriveLED(drive, color);
+        this.setDriveLED(drive);
+    }
+
+    /**
+     * updateDriveLED()
+     *
+     * Makes the "ledDrive" control show the color that setDriveLED() last requested.  Most reads and writes finish long
+     * before the browser gets a chance to redraw the page, so every color other than black is shown for at least LED_MS
+     * milliseconds after it was last requested before another color replaces it (so steady activity keeps the LED lit),
+     * with one exception: a write's red replaces a read's green immediately, since writes are much less common than
+     * reads and shouldn't be hidden by them.
+     *
+     * @this {FDC}
+     */
+    updateDriveLED()
+    {
+        let msNow = Date.now();
+        let color = this.ledColor || Panel.COLOR.BLACK;
+        if (color == this.ledShown) {
+            if (this.ledColor) this.msLEDShown = msNow;
+            return;
+        }
+        let msRemaining = this.msLEDShown + FDC.LED_MS - msNow;
+        if (msRemaining > 0 && this.ledShown != Panel.COLOR.BLACK && color != Panel.STATE.WRITE) {
+            if (!this.timerLED) {
+                let fdc = this;
+                this.timerLED = setTimeout(function onDriveLEDTimeout() {
+                    fdc.timerLED = null;
+                    fdc.updateDriveLED();
+                }, msRemaining);
+            }
+            return;
+        }
+        this.ledShown = color;
+        this.msLEDShown = msNow;
+        this.bindings["ledDrive"].style.backgroundColor = color;
     }
 
     /**
@@ -77100,6 +77953,7 @@ class FDC extends Component {
          * so think about whether we can skip powerUp initialization.
          */
         if (this.chipset) this.chipset.cancelDMA(ChipSet.DMA_FDC, this);
+        this.setLED();
         this.initController();
         /**
          * Don't bother resetting the drive list if we're being called by powerUp(), because powerUp() will.
@@ -77108,21 +77962,39 @@ class FDC extends Component {
     }
 
     /**
-     * addDrive(drive, controller, controlDisks, menu)
+     * addDrive(sType, drive, controller, controlDisks, menu)
      *
      * The controller's disk menu, if any, is stored with a quoted key, because the compiler renames properties by
      * type, and it would rename the controller's own "menu" property (which isn't a Component property) differently
      * from a "menu" read through the Component type here, so the drive's list would show only "None".
      *
+     * Drives are labeled by type and number, in the order they're added (eg, "HD1", "HD2", "CD1").  A CD-ROM drive
+     * comes with a list of discs (controlDisks) that replaces our list of diskettes whenever the drive is selected
+     * (see getDiskList()); a hard disk has no list, so we create one for it that contains only the name of the drive,
+     * since its image can't be changed.
+     *
      * @this {FDC}
+     * @param {string} sType ("HD" or "CD")
      * @param {DriveInfo} drive
      * @param {Component} controller
-     * @param {HTMLSelectElement} controlDisks
+     * @param {HTMLSelectElement} [controlDisks]
      * @param {DiskMenu|null} [menu]
      */
-    addDrive(drive, controller, controlDisks, menu)
+    addDrive(sType, drive, controller, controlDisks, menu)
     {
-        this.externalDrives[drive.name] = {drive, controller, controlDisks, 'menu': menu || null};
+        let fHard = (sType == "HD");
+        let controlList = this.bindings["listDisks"];
+        if (!controlDisks && controlList) {
+            controlDisks = /** @type {HTMLSelectElement} */ (document.createElement("select"));
+            let controlOption = document.createElement("option");
+            controlOption.value = drive.sDiskPath || "";
+            controlOption.text = drive.name;
+            controlDisks.appendChild(controlOption);
+            controlDisks.style.display = "none";
+            controlList.parentNode.appendChild(controlDisks);
+        }
+        let n = this.externalCounts[sType] = (this.externalCounts[sType] || 0) + 1;
+        this.externalDrives[sType + n] = {drive, controller, controlDisks, fHard, 'menu': menu || null};
     }
 
     /**
@@ -77168,6 +78040,7 @@ class FDC extends Component {
                 controlDrives.value = "0";
                 this.displayDiskette(0, false);
             }
+            this.updateSelectedDrive();
         }
     }
 
@@ -77798,6 +78671,7 @@ class FDC extends Component {
             this.loadSelectedDisk();
         } else {
             let externalDrive = this.externalDrives[this.externalActive];
+            if (externalDrive.fHard) return;
             externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
         }
         this.updateMountFile(true);
@@ -78094,7 +78968,7 @@ class FDC extends Component {
         } else {
             for (let name in this.externalDrives) {
                 let external = this.externalDrives[name], controller = external.controller, i = external.drive.iDrive;
-                if (controller.getDriveLetter(i) != sLetter) continue;
+                if (external.fHard || controller.getDriveLetter(i) != sLetter) continue;
                 target = {menu: external['menu'], name: controller.getDiscName(i), load: function(item, loaded) {
                     controller.mountNamedDisc(i, item['name'], item['path']);
                     loaded(0);
@@ -78397,22 +79271,23 @@ class FDC extends Component {
         if (controlDrives && controlDrives.options) {
             let option = controlDrives.options[controlDrives.selectedIndex];
             if (option) {
+                /**
+                 * controlDisks1 is the disk list that's currently visible (ours, unless an external drive was last
+                 * selected), and controlDisks2 is the disk list of the drive that's selected now, if it's different.
+                 */
                 let driveName = option.textContent;
-                controlDisks1 = this.bindings["listDisks"];
-                this.menuActive = this.menu;
-                if (this.externalDrives[driveName]) {
-                    this.menuActive = this.externalDrives[driveName]['menu'];
-                    if (!this.externalActive) {
-                        controlDisks2 = this.externalDrives[driveName].controlDisks;
-                        this.externalActive = driveName;
-                    }
-                    drive = this.externalDrives[driveName].drive;
+                let controlList = this.bindings["listDisks"];
+                let external = this.externalDrives[driveName];
+                controlDisks1 = this.externalActive? this.externalDrives[this.externalActive].controlDisks : controlList;
+                if (external) {
+                    this.menuActive = external['menu'];
+                    this.externalActive = driveName;
+                    if (external.controlDisks != controlDisks1) controlDisks2 = external.controlDisks;
+                    drive = external.drive;
                 } else {
-                    if (this.externalActive) {
-                        controlDisks2 = controlDisks1;
-                        controlDisks1 = this.externalDrives[this.externalActive].controlDisks;
-                        this.externalActive = null;
-                    }
+                    this.menuActive = this.menu;
+                    this.externalActive = null;
+                    if (controlList != controlDisks1) controlDisks2 = controlList;
                     drive = this.aDrives[iDrive];
                 }
             }
@@ -78522,6 +79397,7 @@ class FDC extends Component {
                 }
             }
         }
+        this.updateSelectedDrive();
     }
 
     /**
@@ -79062,7 +79938,7 @@ class FDC extends Component {
             drive.bSectorEnd = this.popCmd(FDC.TERMS.EOT);  // EOT (final sector number on a cylinder)
             this.popCmd(FDC.TERMS.GPL);                     // GPL (spacing between sectors, excluding VCO Sync Field; 3)
             this.popCmd(FDC.TERMS.DTL);                     // DTL (when N is 0, DTL stands for the data length to read out or write into the sector)
-            this.setLED(ledState);
+            this.setLED(ledState, drive);
             if (drive.disk && drive.disk.nSectors >= 15 && this.regControl != FDC.REG_CONTROL.RATE500K) {
                 /**
                  * Originally, I only set RES.INCOMPLETE (which is an ST0 result byte), because that's all that MINIX 1.1
@@ -79193,6 +80069,7 @@ class FDC extends Component {
             drive.bSectorEnd = this.popCmd(FDC.TERMS.SC);   // SC (sectors/track)
             this.popCmd(FDC.TERMS.GPL);                     // GPL (spacing between sectors, excluding VCO Sync Field; 3)
             drive.bFiller = this.popCmd(FDC.TERMS.D);       // D (filler byte)
+            this.setLED(Panel.STATE.WRITE, drive);
             this.beginExecution();
             this.doFormat(drive, function onFDCFormatDone() {
                 fdc.pushResults(drive, bCmd, bHead, c, h, r, n);
@@ -80656,58 +81533,41 @@ class HDC extends Component {
                 if (hdc.fdc) hdc.fdc.loadActiveDisk();
             };
             break;
-
-        case "saveHD0":
-        case "saveHD1":
-            /**
-             * Yes, technically, this feature does not require "Local disk support" (which is really a reference
-             * to FileReader support), but since fLocalDisks is also false for all mobile devices, and since there
-             * is an "orthogonality" to disabling both features in tandem, let's just let it slide, OK?
-             */
-            if (!this.fLocalDisks) {
-                if (DEBUG) this.printf(MESSAGE.LOG, "Local disk support not available\n");
-                /**
-                 * We could also simply remove the control; eg:
-                 *
-                 *      control.parentNode.removeChild(@type {Node} (control));
-                 *
-                 * but as long as the parentNode remains, with its accompanying style, the visual layout of the machine
-                 * could look odd.  So let's change the parent's style instead.
-                 */
-                control.parentNode.style.display = "none";
-                return false;
-            }
-            this.bindings[sBinding] = control;
-            control.onclick = function(iDrive) {
-                return function onClickSaveDrive(event) {
-                    let drive = hdc.aDrives && hdc.aDrives[iDrive];
-                    if (drive && drive.disk) {
-                        /**
-                         * Note the similarity (and hence factoring opportunity) between this code and the FDC's
-                         * "saveDisk" binding.
-                         *
-                         * One important difference between the FDC and the HDC is that an FDC may or may not contain
-                         * a disk, whereas an HDC always contains a disk.  However, the contents of an HDC's disk may
-                         * never have been initialized with the contents of an external disk image, and therefore the
-                         * disk's sDiskFile/sDiskPath properties may be undefined.  sDiskName should always be defined
-                         * though, defaulting to the name of the drive (e.g., "10Mb Hard Disk").
-                         */
-                        let disk = drive.disk;
-                        let sDiskName = disk.sDiskFile || disk.sDiskName;
-                        let i = sDiskName.lastIndexOf('.');
-                        if (i >= 0) sDiskName = sDiskName.substr(0, i);
-                        sDiskName += ".img";
-                        if (DEBUG) hdc.printf("saving disk %s...\n", sDiskName);
-                        let sAlert = WebLib.downloadFile(disk.encodeAsBinary(), "octet-stream", true, sDiskName);
-                        Component.alertUser(sAlert);
-                    } else {
-                        hdc.printf(MESSAGE.NOTICE, "Hard drive %d is not available.\n", iDrive);
-                    }
-                };
-            }(+sBinding.slice(-1));
-            return true;
         }
         return false;
+    }
+
+    /**
+     * saveDiskImage(iDrive)
+     *
+     * Downloads the image of the given drive's disk; this is what the FDC's "Save" button does when one of our hard disks
+     * is selected in its drive list (see FDC.addDrive()), which replaced our own "Save HD" buttons.
+     *
+     * Note the similarity (and hence factoring opportunity) between this code and the FDC's "saveDisk" binding.
+     *
+     * One important difference between the FDC and the HDC is that an FDC may or may not contain a disk, whereas an HDC
+     * always contains a disk.  However, the contents of an HDC's disk may never have been initialized with the contents
+     * of an external disk image, and therefore the disk's sDiskFile/sDiskPath properties may be undefined.  sDiskName
+     * should always be defined though, defaulting to the name of the drive (e.g., "10Mb Hard Disk").
+     *
+     * @this {HDC}
+     * @param {number} iDrive
+     */
+    saveDiskImage(iDrive)
+    {
+        let drive = this.aDrives && this.aDrives[iDrive];
+        if (drive && drive.disk) {
+            let disk = drive.disk;
+            let sDiskName = disk.sDiskFile || disk.sDiskName;
+            let i = sDiskName.lastIndexOf('.');
+            if (i >= 0) sDiskName = sDiskName.substr(0, i);
+            sDiskName += ".img";
+            if (DEBUG) this.printf("saving disk %s...\n", sDiskName);
+            let sAlert = WebLib.downloadFile(disk.encodeAsBinary(), "octet-stream", true, sDiskName);
+            Component.alertUser(sAlert);
+        } else {
+            this.printf(MESSAGE.NOTICE, "Hard drive %d is not available.\n", iDrive);
+        }
     }
 
     /**
@@ -80823,11 +81683,20 @@ class HDC extends Component {
             });
         }
 
+        /**
+         * All our drives are added to the FDC's drive list: hard disks (as "HD1", "HD2", etc), so that the FDC's controls
+         * can save their images and show their activity, and CD-ROM drives (as "CD1", etc), whose disc list replaces the
+         * FDC's diskette list whenever they're selected.
+         */
         this.fdc = cmp.getMachineComponent("FDC");
-        if (this.fdc && this.fATAPI && this.bindings["listDisks"]) {
+        if (this.fdc) {
             for (let iDrive = 0; iDrive < this.aDrives.length; iDrive++) {
                 let drive = this.aDrives[iDrive];
-                if (!drive.type) this.fdc.addDrive(drive, this, this.bindings["listDisks"], this.menu);
+                if (!this.fATAPI || drive.type) {
+                    this.fdc.addDrive("HD", drive, this);
+                } else if (this.bindings["listDisks"]) {
+                    this.fdc.addDrive("CD", drive, this, this.bindings["listDisks"], this.menu);
+                }
             }
         }
 
@@ -83055,6 +83924,7 @@ class HDC extends Component {
         if (done) {
             let hdc = this;
             if (drive.disk) {
+                if (this.fdc) this.fdc.pulseDriveLED(drive, Panel.STATE.READ);
                 drive.disk.seek(drive.wCylinder, drive.bHead, drive.bSector + drive.bSectorBias, null, false, function onReadDataSeek(sector, fAsync) {
                     if ((drive.sector = sector)) {
                         obj = sector;
@@ -83123,6 +83993,7 @@ class HDC extends Component {
              * but it seems preferable to keep the image format consistent and controller-independent.
              */
             if (drive.disk) {
+                if (this.fdc) this.fdc.pulseDriveLED(drive, Panel.STATE.WRITE);
                 drive.disk.seek(drive.wCylinder, drive.bHead, drive.bSector + drive.bSectorBias, null, true, function onWriteDataSeek(sector, fAsync) {
                     drive.sector = sector;
                 });
@@ -83393,6 +84264,10 @@ class HDC extends Component {
                 hdc.regStatus = HDC.ATC.STATUS.READY | HDC.ATC.STATUS.SEEK_OK | HDC.ATC.STATUS.DATA_REQ;
                 hdc.regSecCnt = HDC.ATC.SECCNT.PACKET_IO;
             }
+            /**
+             * Any READ has finished now, so the drive's activity LED, if any, can be turned off (see FDC.setDriveLED()).
+             */
+            if (hdc.fdc) hdc.fdc.setDriveLED(drive);
             hdc.setATCIRR(true);
         };
         /**
@@ -83496,6 +84371,10 @@ class HDC extends Component {
              * BUSY if READY is also set (see inATCStatus()).
              */
             this.regStatus = HDC.ATC.STATUS.BUSY;
+            /**
+             * If the FDC's drive list is showing this drive (see FDC.addDrive()), its activity LED shows the read, too.
+             */
+            if (this.fdc) this.fdc.setDriveLED(drive, Panel.STATE.READ);
             /**
              * If this read moves into the next chunk (ie, the disc is being read sequentially), then its last chunk
              * also fetches the READAHEAD chunks after it (see fetchChunk()), so that they'll probably have arrived by

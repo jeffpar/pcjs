@@ -6,7 +6,7 @@
 			<control type="led" label="Caps" binding="caps-lock" padLeft="8px"/>
 			<control type="led" label="Num" binding="num-lock" padLeft="8px"/>
 			<control type="led" label="Scroll" binding="scroll-lock" padLeft="8px"/>
-			<control type="button" binding="fullScreen" padLeft="8px">Full Screen</control>
+			<control type="list" binding="screen" padLeft="8px"/>
 		</control>
 	</menu>
 	<rom id="romVGA" addr="0xc0000" size="0x8000" file="/machines/pcx86/compaq/video/vga/109360-001/COMPAQ-VGA-1987-10-27.json5" notify="videoVGA"/>

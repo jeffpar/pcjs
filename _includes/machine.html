@@ -249,6 +249,8 @@ in its configuration file.
             {%- elsif control.type == "led" %}
             <div class="{{ machine_type }}-binding pcjs-{{ control.type }}" data-value="{type:'{{ control.type }}',binding:'{{ control.id }}',value:''}"></div>
             <div style="clear:both"></div>
+            {%- elsif control.type == "rled" %}
+            <div class="{{ machine_type }}-binding pcjs-{{ control.type }}" data-value="{type:'{{ control.type }}',binding:'{{ control.id }}',value:''}"></div>
             {%- elsif control.type == "list" %}
             <select class="{{ machine_type }}-binding" data-value="{type:'{{ control.type }}',binding:'{{ control.id }}'}">
               {%- if control.options -%}

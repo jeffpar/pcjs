@@ -41,12 +41,10 @@
       }
     },
     {
-      "id": "fullScreen",
-      "type": "button",
-      "label": "Full Screen",
+      "id": "screen",
+      "type": "list",
       "style": {
-        "padding-left": "8px",
-        "line-height": "1em"
+        "padding-left": "8px"
       }
     }
   ]

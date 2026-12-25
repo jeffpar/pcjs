@@ -20361,6 +20361,23 @@ class VT100Video extends Monitor {
                 this.fAVO = false;
             }
         }
+
+        /*
+         * A browser can discard the contents of every canvas on the page (see restoreCanvas()).  Browsers that
+         * fire "contextrestored" events tell us when a canvas is usable again (see watchCanvas()); for those that
+         * don't (eg, Safari), we keep one opaque pixel in a canvas of our own, which updateMonitor() checks about
+         * once a second (see checkCanvas()).
+         */
+        this.onRestore = this.contextCheck = null;
+        if ("oncontextrestored" in this.canvasMonitor) {
+            this.onRestore = this.restoreCanvas.bind(this);
+            this.watchCanvas(this.canvasMonitor);
+        } else {
+            let canvasCheck = document.createElement("canvas");
+            canvasCheck.width = canvasCheck.height = 1;
+            this.contextCheck = canvasCheck.getContext("2d");
+            this.contextCheck.fillRect(0, 0, 1, 1);
+        }
         this.initBuffers();
 
         this.abFontData = this.config['fontROM'];
@@ -20502,6 +20519,7 @@ class VT100Video extends Monitor {
         this.canvasBuffer.width = cxBuffer;
         this.canvasBuffer.height = cyBuffer;
         this.contextBuffer = this.canvasBuffer.getContext("2d");
+        this.watchCanvas(this.canvasBuffer);
 
         this.aFonts = {};
         this.initColors();
@@ -20657,6 +20675,7 @@ class VT100Video extends Monitor {
         font.canvas.width = cxCell * 16;
         font.canvas.height = cyCell * (nChars / 16);
         font.context = font.canvas.getContext("2d");
+        this.watchCanvas(font.canvas);
 
         let imageChar = font.context.createImageData(cxCell, cyCell);
 
@@ -20695,6 +20714,70 @@ class VT100Video extends Monitor {
             font.context.putImageData(imageChar, (iChar & 0xf) * cxCell, (iChar >> 4) * cyCell);
         }
         return font;
+    }
+
+    /**
+     * watchCanvas(canvas)
+     *
+     * Called for every canvas we draw on (the monitor, the off-screen buffer, and the font canvases), so that
+     * we're told when the browser has restored one whose contents it discarded.  Canvases can be restored at
+     * different times, so each one's event redraws everything; the last event finds them all usable.
+     *
+     * @this {VT100Video}
+     * @param {HTMLCanvasElement} canvas
+     */
+    watchCanvas(canvas)
+    {
+        if (this.onRestore && canvas) canvas.addEventListener("contextrestored", this.onRestore);
+    }
+
+    /**
+     * checkCanvas()
+     *
+     * Called by updateMonitor() about once a second, in browsers that don't tell us when a canvas has been restored,
+     * to see if our own canvas has lost its pixel.  The pixel is redrawn last, so that if anything we redraw first
+     * is lost as well, the next check redraws it all again.
+     *
+     * @this {VT100Video}
+     */
+    checkCanvas()
+    {
+        let context = this.contextCheck;
+        if (!context.getImageData(0, 0, 1, 1).data[3]) {
+            this.restoreCanvas();
+            context.fillRect(0, 0, 1, 1);
+        }
+    }
+
+    /**
+     * restoreCanvas()
+     *
+     * Redraws everything after the browser has discarded the contents of our canvases, which Safari does when
+     * its GPU process ends (eg, while a machine sits idle overnight); the canvases can be drawn on again, but they
+     * all start out blank.  That includes the font canvases, which are created only once, so every character
+     * drawn from then on would be blank too.
+     *
+     * So we discard the fonts, which getFont() then creates again as they're needed, and redraw the screen from
+     * the video buffer.  The machine's LEDs have canvases of their own, which have no other reason to be redrawn
+     * until an LED changes, so we redraw them as well (and watch their canvases from now on, since they may be
+     * restored after ours).
+     *
+     * @this {VT100Video}
+     */
+    restoreCanvas()
+    {
+        this.aFonts = {};
+        this.fCacheValid = false;
+        this.updateScreen(true);
+        let video = this;
+        this.enumDevices(function(device) {
+            if (device instanceof LED) {
+                video.watchCanvas(device.canvasView);
+                video.watchCanvas(device.canvasGrid);
+                device.drawBuffer(true);
+            }
+            return true;
+        });
     }
 
     /**
@@ -21098,6 +21181,12 @@ class VT100Video extends Monitor {
         if (!fForced) {
             if (this.rateInterrupt) {
                 this.cpu.requestINTR(4);
+            }
+            /*
+             * About once a second, make sure the browser hasn't discarded the contents of our canvases.
+             */
+            if (this.contextCheck && !(this.nUpdates % this.rateRefresh)) {
+                this.checkCanvas();
             }
             /*
              * Since this is not a forced update, if our cell cache is valid AND we allocated our own buffer AND the buffer

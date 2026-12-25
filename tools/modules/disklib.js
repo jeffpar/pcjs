@@ -1066,11 +1066,14 @@ export default class DiskLib {
                         if (textNew != text) {
                             this.printf(MESSAGE.FILE + MESSAGE.INFO, "replaced line endings in %s (size changed from %d to %d bytes)\n", sName, text.length, textNew.length);
                         }
-                        text = textNew;
+                        data = new DataBuffer(textNew);
                     } else {
+                        /**
+                         * The file isn't text after all (eg, a ".DAT" file that's a BSAVE image), so its data stays
+                         * as it was read; the UTF-8 text made from it above doesn't have the same bytes.
+                         */
                         this.printf(MESSAGE.FILE + MESSAGE.INFO, "non-ASCII data in %s (line endings unchanged)\n", sName);
                     }
-                    data = new DataBuffer(text);
                 } else {
                     if (data.length != stats.size) {
                         this.printf("file data length (%d) does not match file size (%d)\n", data.length, stats.size);

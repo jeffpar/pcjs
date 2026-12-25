@@ -156,7 +156,7 @@ export default class PC extends PCJSLib {
     /**
      * When console I/O is routed through the machine's serial port (--serial), there's no keyboard to
      * generate scan codes, so we translate function keys to the control characters that BASIC-DOS treats
-     * as aliases (see the scan code table in condev.asm).  Keys are either names from functionKeys or raw
+     * as aliases (see the scan code table in vkddev.asm).  Keys are either names from functionKeys or raw
      * escape sequences for keys that functionKeys doesn't handle.
      */
     static serialKeys = {

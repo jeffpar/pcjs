@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <fdc id="fdcNEC" pos="left" padLeft="8px" padBottom="8px" diskettes="/machines/pcx86/diskettes.json,/disks/private/pcx86/diskettes.json">
 	<control type="list" binding="listDrives"/>
+	<control type="rled" binding="ledDrive"/>
 	<control type="list" binding="listDisks">
 	</control>
 	<control type="button" binding="loadDisk">Load</control>
