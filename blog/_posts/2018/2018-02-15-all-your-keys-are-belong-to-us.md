@@ -9,24 +9,19 @@ machines:
     config: /machines/pcx86/ibm/5150/mda/64kb/machine.xml
 ---
 
-There are a number of "key" challenges to emulating *all* the keys on IBM PC and PC AT keyboards, due to
-differences that have evolved over time between the early PC keyboards and keyboards people are using today.
+There are a number of "key" challenges to emulating *all* the keys on IBM PC and PC AT keyboards, due to differences that have evolved over time between the early PC keyboards and keyboards people are using today.
 
-Modern keyboards, like the keyboard on my MacBook Pro, have some extra keys (like "F11" and "F12"), which are easily
-ignored.  The bigger problem is missing keys.  The more obvious ones include:
+Modern keyboards, like the keyboard on my MacBook Pro, have some extra keys (like "F11" and "F12"), which are easily ignored.  The bigger problem is missing keys.  The more obvious ones include:
 
 - `Num-Lock`
 - `Scroll-Lock`
 
-which PCjs allows you to simulate by simply clicking on the "Num" and "Scroll" LED indicators in the top right corner of
-a PCjs machine.  Unfortunately, that doesn't help much when you need to type:
+which PCjs allows you to simulate by simply clicking on the "Num" and "Scroll" LED indicators in the top right corner of a PCjs machine.  Unfortunately, that doesn't help much when you need to type:
 
 - `Ctrl-Num-Lock` (also known as *Ctrl-Pause*, this spins inside the ROM BIOS keyboard interrupt handler)
 - `Ctrl-Scroll-Lock` (also known as *Ctrl-Break*, this is the only way to abort a BASIC `LIST` command, for example)
 
-Less obvious missing keys are all the "numeric keypad" keys.  Granted, you can type any of `0` through `9`, `.`, `+`,
-and `-` using other keys on your modern keyboard, but the PC had those other keys as well, so typing those "other" keys
-won't make your DOS application happy if it requires input from the PC's numeric keypad.
+Less obvious missing keys are all the "numeric keypad" keys.  Granted, you can type any of `0` through `9`, `.`, `+`, and `-` using other keys on your modern keyboard, but the PC had those other keys as well, so typing those "other" keys won't make your DOS application happy if it requires input from the PC's numeric keypad.
 
 Fortunately, your modern keyboard *does* contain many keys that map to the IBM PC's numeric keypad; those include:
 
@@ -40,9 +35,7 @@ Fortunately, your modern keyboard *does* contain many keys that map to the IBM P
 - Fn-Up, aka PgUp (`9`)
 - Fn-Down, aka PgDn (`3`)
 
-So if you press any of those keys, the corresponding IBM PC numeric keypad key will be pressed.  If the PC's "Num-Lock"
-is ON, you'll see the corresponding numbers, and if it's OFF, you'll see the corresponding cursor movement -- although
-that's dependent on what the underlying PC application does with the key.
+So if you press any of those keys, the corresponding IBM PC numeric keypad key will be pressed.  If the PC's "Num-Lock" is ON, you'll see the corresponding numbers, and if it's OFF, you'll see the corresponding cursor movement -- although that's dependent on what the underlying PC application does with the key.
 
 Unfortunately, that still leaves a number of keys on the PC's keypad that cannot be typed directly:
 
@@ -53,72 +46,46 @@ Unfortunately, that still leaves a number of keys on the PC's keypad that cannot
 - Print Screen (`PrtSc`)
 - Sys Req (`SysReq`) [PC AT keyboards only]
 
-When you connect a full-size keyboard to your computer, with a real numeric keypad, it becomes possible to type a few
-more of those keys.  For example, all browsers generate unique codes for the `+` and `-` keys on the numeric keypad.
-Sadly, [the results](#browser-key-code-results) were mixed for other keys, including all the numeric keypad digits.
-And since a lot of people aren't using full-size keyboards anymore, those results are largely moot.
+When you connect a full-size keyboard to your computer, with a real numeric keypad, it becomes possible to type a few more of those keys.  For example, all browsers generate unique codes for the `+` and `-` keys on the numeric keypad.  Sadly, [the results](#browser-key-code-results) were mixed for other keys, including all the numeric keypad digits.  And since a lot of people aren't using full-size keyboards anymore, those results are largely moot.
 
-And then there are keys that have simply evaporated over time, like `PrtSc` and `SysReq`.  The `SysReq` key never
-got much attention, in part because it didn't exist on the original 83-key keyboard, and even software that required a
-PC AT, like early versions of OS/2, chose to use key combinations like `Ctrl-Esc` instead of `SysReq`.  Go figure.
+And then there are keys that have simply evaporated over time, like `PrtSc` and `SysReq`.  The `SysReq` key never got much attention, in part because it didn't exist on the original 83-key keyboard, and even software that required a PC AT, like early versions of OS/2, chose to use key combinations like `Ctrl-Esc` instead of `SysReq`.  Go figure.
 
 However, the `PrtSc` key did have several useful functions:
 
 - `Shift-PrtSc` (prints the entire contents of the screen to LPT1)
 - `Ctrl-PrtSc` (enables echo of DOS output to LPT1)
 
-While `Shift-PrtSc` is handled entirely by the PC ROM BIOS, `Ctrl-PrtSc` is simply passed on to DOS, which converts
-the key internally to `Ctrl-P`.  PC DOS uses `Ctrl-P` to toggle printer echo, while other OEM versions of DOS
-use `Ctrl-P` to enable printer echo and `Ctrl-N` to disable it.
+While `Shift-PrtSc` is handled entirely by the PC ROM BIOS, `Ctrl-PrtSc` is simply passed on to DOS, which converts the key internally to `Ctrl-P`.  PC DOS uses `Ctrl-P` to toggle printer echo, while other OEM versions of DOS use `Ctrl-P` to enable printer echo and `Ctrl-N` to disable it.
 
-The problem of "untypeable" keys can be worsened by whatever operating system and browser combination you're using.  For
-example, if you're running Windows, then it intercepts a variety of Alt-key combinations, such as Alt-Tab, which means
-that if you're running an old version of Windows inside a PCjs machine, that machine won't be able to receive Alt-Tab.
+The problem of "untypeable" keys can be worsened by whatever operating system and browser combination you're using.  For example, if you're running Windows, then it intercepts a variety of Alt-key combinations, such as Alt-Tab, which means that if you're running an old version of Windows inside a PCjs machine, that machine won't be able to receive Alt-Tab.
 
-I've not fully addressed that problem yet, but I *have* started to define some alternative keyboard shortcuts in PCjs.
-Two of the most useful ones are:
+I've not fully addressed that problem yet, but I *have* started to define some alternative keyboard shortcuts in PCjs.  Two of the most useful ones are:
 
 - Ctrl-Delete (mapped to `Ctrl-Scroll-Lock`, aka *Ctrl-Break*)
 - Ctrl-Alt-Period (mapped to `Ctrl-Alt-Delete`)
 
 On some modern operating systems, like macOS, Ctrl-Alt-Delete is not intercepted, so you may be able to type it directly.
 
-But first, you need to understand which key is your *Delete* key.  On a MacBook Pro, you might think it's the key labeled
-"delete", but you'd be wrong.  That key is actually your *Backspace* key.  To type a *Delete* key, you must hold your
-"fn" key and *then* press "delete".  So, putting that all together, if you want to reboot a PCjs machine with `Ctrl-Alt-Delete`,
-press "fn", "ctrl", "alt", and "delete".
+But first, you need to understand which key is your *Delete* key.  On a MacBook Pro, you might think it's the key labeled "delete", but you'd be wrong.  That key is actually your *Backspace* key.  To type a *Delete* key, you must hold your "fn" key and *then* press "delete".  So, putting that all together, if you want to reboot a PCjs machine with `Ctrl-Alt-Delete`, press "fn", "ctrl", "alt", and "delete".
 
-Now, if you forget to hold the "fn" key, you might notice that your machine still reboots.  But that's not because you
-actually typed the correct sequence; it's because of another handy shortcut that PCjs defined for you: Ctrl-Alt-Backspace,
-like Ctrl-Alt-Period, is mapped to `Ctrl-Alt-Delete`.
+Now, if you forget to hold the "fn" key, you might notice that your machine still reboots.  But that's not because you actually typed the correct sequence; it's because of another handy shortcut that PCjs defined for you: Ctrl-Alt-Backspace, like Ctrl-Alt-Period, is mapped to `Ctrl-Alt-Delete`.
 
 ### Soft Keyboards
 
-When all else fails (or when you're running on a touchscreen device with no physical keyboard at all), PCjs now offers
-the ultimate solution: soft keyboards.  Most PCjs machines now sport a `Keys` button that will show/hide a full-size
-virtual keyboard.  PC and PC XT-class machines use IBM's original 83-key layout, while PC AT-class machines use IBM's
-84-key layout.
+When all else fails (or when you're running on a touchscreen device with no physical keyboard at all), PCjs now offers the ultimate solution: soft keyboards.  Most PCjs machines now sport a `Keys` button that will show/hide a full-size virtual keyboard.  PC and PC XT-class machines use IBM's original 83-key layout, while PC AT-class machines use IBM's 84-key layout.
 
-These new "soft keyboards" should make PCjs machines more usable on iOS and other touch-based devices.  PCjs did (and still
-does) work with the built-in iOS soft keyboard, but iOS has lots of annoying quirks and limitations, including:
+These new "soft keyboards" should make PCjs machines more usable on iOS and other touch-based devices.  PCjs did (and still does) work with the built-in iOS soft keyboard, but iOS has lots of annoying quirks and limitations, including:
 
 - Shift keys don't generate *any* events
 - All other keys generate *fake* events
 - Lots of keys are missing (eg, no `Ctrl` or `Alt` keys)
 - Keyboard layouts cannot be customized by web applications
 
-By *fake* events, I mean that 1) no events are generated until a key is released (ie, when you lift your finger off the key),
-and 2) all the generated events (the *down*, the *press*, and the *up*) arrive back-to-back, as if the key was pressed
-and released instantly -- which is not how a real keyboard behaves.  Android soft keyboards are generally even worse, because
-in most cases, no key events are generated until an entire line of input is "entered".
+By *fake* events, I mean that 1) no events are generated until a key is released (ie, when you lift your finger off the key), and 2) all the generated events (the *down*, the *press*, and the *up*) arrive back-to-back, as if the key was pressed and released instantly -- which is not how a real keyboard behaves.  Android soft keyboards are generally even worse, because in most cases, no key events are generated until an entire line of input is "entered".
 
-PCjs soft keyboards operate much more like the original IBM PC keyboards.  Keys not only *press* when you press them and
-*release* when you release them, but they also *auto-repeat* when you *hold* them.  What a concept!  And they support multi-touch,
-so you can type `Ctrl-C` or `Ctrl-Alt-Delete` exactly as you would on a real keyboard.
+PCjs soft keyboards operate much more like the original IBM PC keyboards.  Keys not only *press* when you press them and *release* when you release them, but they also *auto-repeat* when you *hold* them.  What a concept!  And they support multi-touch, so you can type `Ctrl-C` or `Ctrl-Alt-Delete` exactly as you would on a real keyboard.
 
-For users who only have a mouse or trackpad, you can still type any of those multi-key sequences by first double-clicking
-any of the `Ctrl`, `Alt`, or `Shift` modifier keys; they will remain "locked" in the down position while you click other keys.
-To "unlock" them, simply click them once more.
+For users who only have a mouse or trackpad, you can still type any of those multi-key sequences by first double-clicking any of the `Ctrl`, `Alt`, or `Shift` modifier keys; they will remain "locked" in the down position while you click other keys.  To "unlock" them, simply click them once more.
 
 Check out the new and improved soft keyboard support in the machine below, or in any of the other PCx86 Machines.
 
@@ -126,9 +93,7 @@ Check out the new and improved soft keyboard support in the machine below, or in
 
 ### Browser Key Code Results
 
-The following table summarizes the key codes generated by various browsers running on macOS, using an Apple full-size
-(109-key) wireless keyboard.  The data illustrates how access to more physical keys isn't really all that helpful, in part
-because of inconsistent results across browsers.
+The following table summarizes the key codes generated by various browsers running on macOS, using an Apple full-size (109-key) wireless keyboard.  The data illustrates how access to more physical keys isn't really all that helpful, in part because of inconsistent results across browsers.
 
 |Browser |      |      |      |      |      |      |      |      |      |      |      |      |      |        |      |      |       |      |      |      |       |
 |:-------|:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:---- |:------ |:---- |:---- |:------|:---- |:---- |:---- |:----- |

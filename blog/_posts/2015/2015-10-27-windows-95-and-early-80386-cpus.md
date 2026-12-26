@@ -54,16 +54,13 @@ Every time Windows 95 starts up, its real-mode loader performs the following CPU
 	&0654:126E 33C0            XOR      AX,AX           ; return ZF set to indicate 80286 or older
 	&0654:1270 C3              RET
 	     
-If the above function returns ZF set, then the processor is an 80286 or older, so Windows 95 displays the
-following message and exits:
+If the above function returns ZF set, then the processor is an 80286 or older, so Windows 95 displays the following message and exits:
 
 	You need an 80386 processor to run Windows.
 
-If the above function returns CF set, then the processor is an 80386, and if CF is clear, the processor is an
-80486 or newer.
+If the above function returns CF set, then the processor is an 80386, and if CF is clear, the processor is an 80486 or newer.
 
-When CF is set, Windows 95 proceeds to the following 80386 stepping check, which attempts to execute an
-XBTS (Extract Bit String) instruction -- an instruction that existed only on B0 and earlier 80386 steppings.
+When CF is set, Windows 95 proceeds to the following 80386 stepping check, which attempts to execute an XBTS (Extract Bit String) instruction -- an instruction that existed only on B0 and earlier 80386 steppings.
 
 	&0654:1299 53              PUSH     BX
 	&0654:129A 51              PUSH     CX
@@ -108,14 +105,12 @@ XBTS (Extract Bit String) instruction -- an instruction that existed only on B0 
 	&0654:12E7 5D              POP      BP
 	&0654:12E8 CF              IRET    
 
-If the above function returns 0xB0, then the 80386 is a B0 or earlier stepping, so Windows 95 displays the
-following message and aborts:
+If the above function returns 0xB0, then the 80386 is a B0 or earlier stepping, so Windows 95 displays the following message and aborts:
 
 	Windows may not run correctly with the 80386 processor that is installed in this computer.
 	Upgrade your 80386 processor.
 
-Otherwise, the 80386 is a B1 or later stepping, so Windows 95 next performs a multiplication test (a simplified
-version of the multiplication tests discussed in "[Early 80386 CPUs](/blog/2015/02/23/)"):
+Otherwise, the 80386 is a B1 or later stepping, so Windows 95 next performs a multiplication test (a simplified version of the multiplication tests discussed in "[Early 80386 CPUs](/blog/2015/02/23/)"):
 
 	&0654:12E9 33C9            XOR      CX,CX
 	&0654:12EB 66BB81000000    MOV      EBX,00000081
@@ -128,8 +123,7 @@ version of the multiplication tests discussed in "[Early 80386 CPUs](/blog/2015/
 	&0654:1308 E2E1            LOOP     12EB
 	&0654:130A C3              RET     
 
-If any of the 65,536 identical multiplications return an incorrect result, Windows 95 displays the following
-message:
+If any of the 65,536 identical multiplications return an incorrect result, Windows 95 displays the following message:
 
 	WARNING: The 80386 processor in this computer may not reliably execute 32-bit
 	multiplication.	Windows may occasionally fail on this computer.
@@ -139,9 +133,7 @@ message:
 
 A multiplication failure implies that the 80386 stepping is B1, because later steppings resolved the problem.
 
-You may have heard that Windows 95 [pulled support for the 80386 B1 stepping](http://blogs.msdn.com/b/oldnewthing/archive/2011/01/12/10114521.aspx),
-and that's true, but only insofar as Windows 95 SETUP is concerned.  The following code is executed by WINSETUP.BIN,
-a 16-bit Windows component that manages the Windows 95 installation process:
+You may have heard that Windows 95 [pulled support for the 80386 B1 stepping](http://blogs.msdn.com/b/oldnewthing/archive/2011/01/12/10114521.aspx), and that's true, but only insofar as Windows 95 SETUP is concerned.  The following code is executed by WINSETUP.BIN, a 16-bit Windows component that manages the Windows 95 installation process:
 
 	#05C7:69E8 1E              PUSH     DS
 	#05C7:69E9 07              POP      ES
@@ -158,9 +150,7 @@ a 16-bit Windows component that manages the Windows 95 installation process:
 	#05C7:6A05 665F            POP      EDI
 	#05C7:6A07 C3              RET
 
-The above code checks for B1 stepping [Errata #7](/documents/manuals/intel/80386/#b1-errata): "Wrong Register Size for
-String Instructions in Mixed 16/32-bit Addressing Systems."  It returns AX == 0 if the STOSB instruction updated EDI
-correctly (0xFFFFFFFF) or AX == 1 if EDI is incorrect (0x0000FFFF).
+The above code checks for B1 stepping [Errata #7](/documents/manuals/intel/80386/#b1-errata): "Wrong Register Size for String Instructions in Mixed 16/32-bit Addressing Systems."  It returns AX == 0 if the STOSB instruction updated EDI correctly (0xFFFFFFFF) or AX == 1 if EDI is incorrect (0x0000FFFF).
 
 If Errata #7 is detected, then Windows 95 SETUP displays the following message and aborts:
 
@@ -168,15 +158,11 @@ If Errata #7 is detected, then Windows 95 SETUP displays the following message a
 	Before you can run this version of Windows, you need to upgrade your processor.
 	Contact your computer manufacturer for more information.
 
-However, if you can get through SETUP, Windows 95 will still run on a B1 stepping.  For example, if you installed
-Windows 95 using a newer 80386, and then later "downgraded" the CPU to a B1, Windows 95 would still run.  If your B1
-suffered from the multiplication flaw, you would see the 32-bit multiplication warning on start-up, but you could
-still continue to run, and if there was no multiplication problem, you would not see any message at all.
+However, if you can get through SETUP, Windows 95 will still run on a B1 stepping.  For example, if you installed Windows 95 using a newer 80386, and then later "downgraded" the CPU to a B1, Windows 95 would still run.  If your B1 suffered from the multiplication flaw, you would see the 32-bit multiplication warning on start-up, but you could still continue to run, and if there was no multiplication problem, you would not see any message at all.
 
 ---
 
-PCjs v1.20.0 now supports a "stepping" attribute on the &lt;cpu&gt; element, which you can use to simulate specific
-stepping behavior.  For example, a *machine.xml* file with the following CPU definition: 
+PCjs v1.20.0 now supports a "stepping" attribute on the &lt;cpu&gt; element, which you can use to simulate specific stepping behavior.  For example, a *machine.xml* file with the following CPU definition:
 
 ```xml
 <cpu id="cpu386" model="80386" stepping="b0"/>
@@ -188,8 +174,7 @@ will cause Windows 95 to abort exactly as described above.  Similarly, selecting
 <cpu id="cpu386" model="80386" stepping="b1"/>
 ```
 
-will cause Windows 95 to display the 32-bit multiplication warning shown above (PCjs deliberately fails the exact
-multiplication test that Windows 95 performs).
+will cause Windows 95 to display the 32-bit multiplication warning shown above (PCjs deliberately fails the exact multiplication test that Windows 95 performs).
 
 If you want to simulate a B1 stepping that does *not* have the 32-bit multiplication flaw, set the stepping to B2:
 
@@ -197,11 +182,9 @@ If you want to simulate a B1 stepping that does *not* have the 32-bit multiplica
 <cpu id="cpu386" model="80386" stepping="b2"/>
 ```
 
-B2 was not an actual 80386 stepping; it is a *pseudo-stepping* that provides a simple way of specifying a B1 80386 that
-passes all 32-bit multiplication tests.
+B2 was not an actual 80386 stepping; it is a *pseudo-stepping* that provides a simple way of specifying a B1 80386 that passes all 32-bit multiplication tests.
 
-As previously discussed, Windows 95 SETUP will refuse to install on any "A" or "B" stepping, but if it's already been
-installed, it *will* start up on a B1 stepping.
+As previously discussed, Windows 95 SETUP will refuse to install on any "A" or "B" stepping, but if it's already been installed, it *will* start up on a B1 stepping.
 
 PCjs stepping support is extremely limited at this point.  Here's a summary:
 

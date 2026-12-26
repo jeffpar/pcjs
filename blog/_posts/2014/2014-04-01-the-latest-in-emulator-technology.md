@@ -6,8 +6,7 @@ category: JavaScript
 permalink: /blog/2014/04/01/
 ---
 
-Announcing **InternetJS: The Internet Emulator**, the world's smallest JavaScript application capable of emulating the entire Internet.
-And like all PCjs applications, there's nothing to install.  It runs safely and securely from any web browser.
+Announcing **InternetJS: The Internet Emulator**, the world's smallest JavaScript application capable of emulating the entire Internet.  And like all PCjs applications, there's nothing to install.  It runs safely and securely from any web browser.
 
 Check out the ALPHA release demo below. 
 

@@ -11,10 +11,7 @@ machines:
     commands: a 30724 /software/dec/pdp10/diag/ka10/dakaa/DAKAA.MAC
 ---
 
-Now that the PDPjs MACRO-10 Mini-Assembler is [limping along](/blog/2017/03/21/), it's time to start assembling some
-of DEC's PDP-10 "Basic Instruction" diagnostics and loading them into a test machine.  The first diagnostic I tried was
-[KA10 Basic Instruction Diagnostic #1 (MAINDEC-10-DAKAA)](/software/dec/pdp10/diag/ka10/dakaa/), which has been loaded into
-the machine below.
+Now that the PDPjs MACRO-10 Mini-Assembler is [limping along](/blog/2017/03/21/), it's time to start assembling some of DEC's PDP-10 "Basic Instruction" diagnostics and loading them into a test machine.  The first diagnostic I tried was [KA10 Basic Instruction Diagnostic #1 (MAINDEC-10-DAKAA)](/software/dec/pdp10/diag/ka10/dakaa/), which has been loaded into the machine below.
 
 {% include machine.html id="testka10" %}
 
@@ -53,8 +50,7 @@ Here were the results of my first run attempt:
 	035056: 324000 035057  JUMPA   0,35057          ;history=2
 	035057: 000000 000000  UUO     0,0              ;history=1
 
-Happily, this was a good outcome, because 035057 is the end of the test.  If you look at the diagnostic's
-[listing file](/software/dec/pdp10/diag/ka10/dakaa/DAKAA.LST.txt), this is what you would normally see at address 035057:
+Happily, this was a good outcome, because 035057 is the end of the test.  If you look at the diagnostic's [listing file](/software/dec/pdp10/diag/ka10/dakaa/DAKAA.LST.txt), this is what you would normally see at address 035057:
 
 	035057	254 00 0 00 030057 	ENDXX:	JRST	BEGEND		;LOOP PROGRAM
 
@@ -64,9 +60,7 @@ Problems started to crop up in [Diagnostic #3 (MAINDEC-10-DAKAC)](/software/dec/
 
 	        CAME    [0,-1]          ;PASS TEST IF C(AC)=0,,-1
 
-Based on the comment, it's clear what they really meant was either "[0,,-1]" or "[XWD 0,-1]".  However, they still got the
-desired result, which means that even when the assembler parses a mnemonic-less instruction like "0,-1", it must still truncate
-the second (address) operand.  Once I generated the appropriate value (000000,777777), the test passed.
+Based on the comment, it's clear what they really meant was either "[0,,-1]" or "[XWD 0,-1]".  However, they still got the desired result, which means that even when the assembler parses a mnemonic-less instruction like "0,-1", it must still truncate the second (address) operand.  Once I generated the appropriate value (000000,777777), the test passed.
 
 And I had several failures running [Diagnostic #4 (MAINDEC-10-DAKAD)](/software/dec/pdp10/diag/ka10/dakad/):
 
@@ -101,8 +95,7 @@ And I had several failures running [Diagnostic #4 (MAINDEC-10-DAKAD)](/software/
 	032005: 312140 034462  CAME    3,34462          ;history=2
 	032006: 254200 032007  HALT    32007            ;history=1
 
-In this case, both AC3 and memory location 34462 contained 400000000000, so the CAME ("Compare AC with Memory
-and Skip if Equal") instruction should have "skipped" the HALT, but it didn't.
+In this case, both AC3 and memory location 34462 contained 400000000000, so the CAME ("Compare AC with Memory and Skip if Equal") instruction should have "skipped" the HALT, but it didn't.
 
 This was due to a bug in the [cpuops.js](/machines/dec/pdp10/modules/v2/cpuops.js) *CMP()* function:
 
@@ -151,9 +144,7 @@ After fixing that and trying again, the diagnostic got a bit farther:
 	033444: 312000 034574  CAME    0,34574          ;history=2
 	033445: 254200 033446  HALT    33446            ;history=1
 
-The problem here was that after `SETO 0,0`, AC0 contained 777777,777777, so when the AOBJN ("Add One to Both Halves
-of AC and Jump if Negative") instruction added 000001,000001 to it, the result should have been 000001,000000, but
-because of another typo, this time in the *opAOBJN()* function:
+The problem here was that after `SETO 0,0`, AC0 contained 777777,777777, so when the AOBJN ("Add One to Both Halves of AC and Jump if Negative") instruction added 000001,000001 to it, the result should have been 000001,000000, but because of another typo, this time in the *opAOBJN()* function:
 
 ```javascript
 /**
@@ -180,22 +171,16 @@ PDP10.opAOBJN = function(op, acc)
     if (dst >= PDP10.INT_LIMIT) this.setPC(this.regEA);
 };
 ```
-when `dst` became 0o1000001000000 and exceeded WORD_MASK (0o777777777777), it needed to be mod'ed with WORD_LIMIT (0o1000000000000),
-not WORD_MASK, to truncate the value to 36 bits.  Here's the corrected line:
+when `dst` became 0o1000001000000 and exceeded WORD_MASK (0o777777777777), it needed to be mod'ed with WORD_LIMIT (0o1000000000000), not WORD_MASK, to truncate the value to 36 bits.  Here's the corrected line:
 
 ```javascript
     var dst = (this.readWord(acc) + 0o000001000001) % PDP10.WORD_LIMIT;
 ```
 
-The last few problems involved the `SOJ` and `SOS` instructions, which expected the carry and overflow flags to be set
-consistently with an *addition* of negative 1 (777777,777777) rather than a *subtraction* of positive 1.  That was an easy fix,
-but I'm not convinced that all flag-related issues are resolved, so more arithmetic operation testing is required.
+The last few problems involved the `SOJ` and `SOS` instructions, which expected the carry and overflow flags to be set consistently with an *addition* of negative 1 (777777,777777) rather than a *subtraction* of positive 1.  That was an easy fix, but I'm not convinced that all flag-related issues are resolved, so more arithmetic operation testing is required.
 
 Finally, when the "DAKAD" diagnostic generated an indirect word reference:
 
 	E217:   E217A(3)
 
-my MACRO-10 Mini-Assembler passed the reference to the Debugger's assembler function first, because that function already knows
-how to parse address expressions that use indirection and/or indexing, including expressions (eg, "E217A") that require a fix-up.
-Unfortunately, the Debugger failed to pass the fix-up information back to the MACRO-10 Mini-Assembler, because evaluation of the
-indexing expression was overwriting fix-up information, if any, from the preceding expression.
+my MACRO-10 Mini-Assembler passed the reference to the Debugger's assembler function first, because that function already knows how to parse address expressions that use indirection and/or indexing, including expressions (eg, "E217A") that require a fix-up.  Unfortunately, the Debugger failed to pass the fix-up information back to the MACRO-10 Mini-Assembler, because evaluation of the indexing expression was overwriting fix-up information, if any, from the preceding expression.

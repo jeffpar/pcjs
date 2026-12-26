@@ -6,18 +6,13 @@ category: Browsers
 permalink: /blog/2014/04/14/
 ---
 
-There's something very odd going on between Node+Express and Safari, resulting in blank web pages.
-Don't believe me?  Just ask [Google](https://www.google.com/#q=node+express+safari+blank+page).
+There's something very odd going on between Node+Express and Safari, resulting in blank web pages.  Don't believe me?  Just ask [Google](https://www.google.com/#q=node+express+safari+blank+page).
 
-[{{ site.domain }}]({{ site.url }}/) contains a lot of XML files that are rendered as web pages using XML
-stylesheets.  And occasionally Safari -- and ONLY Safari -- will render those XML files as blank pages.
+[{{ site.domain }}]({{ site.url }}/) contains a lot of XML files that are rendered as web pages using XML stylesheets.  And occasionally Safari -- and ONLY Safari -- will render those XML files as blank pages.
 
-For example, here's the
-[machine.xml](/machines/pcx86/ibm/5150/mda/64kb/machine.xml) file that's also embedded on the
-[{{ site.domain }}]({{ site.url }}/) home page.
+For example, here's the [machine.xml](/machines/pcx86/ibm/5150/mda/64kb/machine.xml) file that's also embedded on the [{{ site.domain }}]({{ site.url }}/) home page.
 
-When Safari fetched that XML file from an Apache web server (what I used before switching to Node),
-the request would look like:
+When Safari fetched that XML file from an Apache web server (what I used before switching to Node), the request would look like:
 
 	Accept:         text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
 	Cache-Control:  max-age=0
@@ -54,8 +49,7 @@ with a response of:
 	Accept-Ranges:  bytes
 	Content-Length: 1170
 	
-HOWEVER, as soon as I used Safari's Back button to return to the home page, and then pressed the Forward button to return to
-the XML file, the XML request changed to:
+HOWEVER, as soon as I used Safari's Back button to return to the home page, and then pressed the Forward button to return to the XML file, the XML request changed to:
 
 	Accept:         text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
 	Cache-Control:  max-age=0
@@ -73,8 +67,7 @@ with a response of 304 ("Not Modified") and the following response headers:
 	Accept-Ranges:  bytes
 	X-Powered-By:   Express
 	
-And here's where the "blank page" problem occurs: pressing Safari's Reload button.  Again, the request looks the same as before,
-and the response is still 304 ("Not Modified"), but the page is blank, and the response now looks like:
+And here's where the "blank page" problem occurs: pressing Safari's Reload button.  Again, the request looks the same as before, and the response is still 304 ("Not Modified"), but the page is blank, and the response now looks like:
 
 	Date:           Mon, 14 Apr 2014 22:21:15 GMT
 	Cache-Control:  public, max-age=0
@@ -131,23 +124,12 @@ So, here's the kludge I've added to my Express server code, to prevent Safari fr
     }
 {% endhighlight %}
     
-I should add that this problem wasn't limited to XML files.  It's a problem for the first resource requested by
-Safari for any URL on the site (eg, URLs that default to "index.html" files).
+I should add that this problem wasn't limited to XML files.  It's a problem for the first resource requested by Safari for any URL on the site (eg, URLs that default to "index.html" files).
 
-I'm also rather surprised that no one yet seems to have figured out exactly what's going on here between Node+Express
-and Safari. Or maybe they have, and I haven't been keeping my Node.js config up-to-date.  I've tried to avoid changing
-too many variables.
+I'm also rather surprised that no one yet seems to have figured out exactly what's going on here between Node+Express and Safari. Or maybe they have, and I haven't been keeping my Node.js config up-to-date.  I've tried to avoid changing too many variables.
 
-Lots of people have run into this problem.  For example, on
-[StackOverflow](http://stackoverflow.com/questions/18811286/nodejs-express-cache-and-304-status-code), someone
-concluded that the [node-fresh](https://github.com/visionmedia/node-fresh) module should be changed.  And for a while,
-it was changed, until the change was [reverted](https://github.com/visionmedia/node-fresh/issues/8) -- along with a
-lengthy discussion about why the change was wrong and that this was really a bug in Safari.
+Lots of people have run into this problem.  For example, on [StackOverflow](http://stackoverflow.com/questions/18811286/nodejs-express-cache-and-304-status-code), someone concluded that the [node-fresh](https://github.com/visionmedia/node-fresh) module should be changed.  And for a while, it was changed, until the change was [reverted](https://github.com/visionmedia/node-fresh/issues/8) -- along with a lengthy discussion about why the change was wrong and that this was really a bug in Safari.
 
-This "blank page" behavior may well be a bug in Safari, but that doesn't mean Express server components can't
-or shouldn't provide a work-around for that behavior in the meantime.  It also seems that some people who decided
-this was a bug in Safari did not actually reproduce the bug themselves.
+This "blank page" behavior may well be a bug in Safari, but that doesn't mean Express server components can't or shouldn't provide a work-around for that behavior in the meantime.  It also seems that some people who decided this was a bug in Safari did not actually reproduce the bug themselves.
 
-I don't know the right answer, but I do know that the current situation adversely affects users of other Node-powered
-websites, who will probably get blank pages when they shouldn't, and other developers, who must all discover/debug/work-around
-this problem on their own.
+I don't know the right answer, but I do know that the current situation adversely affects users of other Node-powered websites, who will probably get blank pages when they shouldn't, and other developers, who must all discover/debug/work-around this problem on their own.
