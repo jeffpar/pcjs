@@ -2172,14 +2172,16 @@ export default class ChipSet extends Component {
      * continued that tradition with the addition of the ChipSet 'floppies' parameter, which allows both the number *and*
      * capacity of drives to be specified with a simple array (eg, [360, 360] for two 360Kb drives).
      *
+     * The CMOS has types for only two drives, so any others (eg, a CD-ROM drive on the secondary interface) are ignored.
+     *
      * @this {ChipSet}
-     * @param {number} iDrive (0 or 1)
+     * @param {number} iDrive (0 or 1; any other drive is ignored)
      * @param {number} bType (0 for none, 1-14 for original drive type, 16-255 for extended drive type; 15 reserved)
      * @returns {boolean} true if successful, false if not (eg, CMOS not initialized yet, or no CMOS on this machine)
      */
     setCMOSDriveType(iDrive, bType)
     {
-        if (this.abCMOSData) {
+        if (this.abCMOSData && iDrive < 2) {
             let bExt = null, iExt;
             let bOrig = this.abCMOSData[ChipSet.CMOS.ADDR.HDRIVE];
             if (bType > 15) {
