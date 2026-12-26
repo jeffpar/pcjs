@@ -5,7 +5,7 @@ permalink: /software/dec/pdp11/disks/rl02k/xxdp/ekbee1/
 redirect_from: /disks/dec/rl02k/xxdp/ekbee1/
 ---
 
-From the [PDP-11 Diagnostic Handbook (1988)](/documents/manuals/dec/#pdp11_diagnostichandbook_1988), p. 1-10:
+From the [PDP-11 Diagnostic Handbook (1988)](/documents/manuals/dec/#pdp11-diagnostichandbook-1988), p. 1-10:
 
 	11/70 MEMORY MANAGEMENT TEST
 	
@@ -40,7 +40,7 @@ From the [PDP-11 Diagnostic Handbook (1988)](/documents/manuals/dec/#pdp11_diagn
 	    ...
 
 The closest we have to a source code listing of the EKBEE1 diagnostic comes from some
-[scanned microfiche](/documents/manuals/dec/#ac-7975e-mc_cekbee0_1170_mem_mgmt_may80)
+[scanned microfiche](/documents/manuals/dec/#ac-7975e-mc-cekbee0-1170-mem-mgmt-may80)
 on [bitsavers.org](http://bitsavers.org/pdf/dec/pdp11/microfiche/ftp.j-hoppe.de/bw/gh/) for:
 
 	PRODUCT CODE: AC-7975E-MC

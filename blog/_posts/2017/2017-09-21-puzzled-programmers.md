@@ -16,24 +16,15 @@ machines:
         name: None
 ---
 
-A book I used to have a copy of (and perhaps still do, in the bowels of my storage unit) was "Puzzled Programmers"
-by Michael Wiesenberg.  It was published by Microsoft Press in 1987, and I recently rediscovered an online copy in the
-[Internet Archive's](https://archive.org) [Open Library](https://openlibrary.org):
+A book I used to have a copy of (and perhaps still do, in the bowels of my storage unit) was "Puzzled Programmers" by Michael Wiesenberg.  It was published by Microsoft Press in 1987, and I recently rediscovered an online copy in the [Internet Archive's](https://archive.org) [Open Library](https://openlibrary.org):
 
 > [Puzzled Programmers: 15 mind-boggling story puzzles to test your programming prowess, solutions in BASIC, Pascal, and C](https://openlibrary.org/books/OL2379315M/Puzzled_programmers)
 
-Someone else was currently "borrowing" it, so I added myself to the wait-list, and a few days ago, the Internet Archive
-notified me that it was available for reading.  I started skimming it, and noticed that for each of the puzzles, it
-included complete solutions in all the aforementioned languages: BASIC, Pascal, and C.  I also noticed this portion of
-the Introduction:
+Someone else was currently "borrowing" it, so I added myself to the wait-list, and a few days ago, the Internet Archive notified me that it was available for reading.  I started skimming it, and noticed that for each of the puzzles, it included complete solutions in all the aforementioned languages: BASIC, Pascal, and C.  I also noticed this portion of the Introduction:
 
 > **Timing the Programs on Your Computer**
 
-> Run times are specified for each puzzle, but you should look at these times only as guidelines or, in the vernacular,
-as ballpark figures. The figures given are for a Hewlett-Packard Vectra (IBM PC AT compatible) running at a clock speed
-of 8 MHz. Obviously, the times will differ with other interpreters and on other computers. The following table gives you
-some idea of how long a program ought to take on your particular system. This table shows timings on various systems
-of the programs presented in the solution to Puzzle 5.
+> Run times are specified for each puzzle, but you should look at these times only as guidelines or, in the vernacular, as ballpark figures. The figures given are for a Hewlett-Packard Vectra (IBM PC AT compatible) running at a clock speed of 8 MHz. Obviously, the times will differ with other interpreters and on other computers. The following table gives you some idea of how long a program ought to take on your particular system. This table shows timings on various systems of the programs presented in the solution to Puzzle 5.
 
 	Computer                    BASIC                   Turbo Pascal    Microsoft C
 	-------------------------------------------------------------------------------
@@ -50,9 +41,7 @@ This almost seemed like an invitation to try my hand at Puzzle #5 and see how a 
 
 ### A Pleasant Fourthsum
 
-I skipped ahead to page 27, "Puzzle 5: A Pleasant Fourthsum", and started reading.  I have to admit that the story
-completely failed to interest me.  There were lots of irrelevant details about a delicious breakfast that this imaginary
-bunch of successful twenty-somethings was enjoying, when suddenly one of them says:
+I skipped ahead to page 27, "Puzzle 5: A Pleasant Fourthsum", and started reading.  I have to admit that the story completely failed to interest me.  There were lots of irrelevant details about a delicious breakfast that this imaginary bunch of successful twenty-somethings was enjoying, when suddenly one of them says:
 
 	"Before we get into the future of languages at I-Q, I've got a great computer puzzle for everyone."
 
@@ -60,12 +49,9 @@ which he then states in one sentence:
 
 	"Find a four-digit number that is the sum of the fourth powers of its digits."
 
-and then the conversation returns to other random topics, like whether anyone should be worried that FORTRAN might
-become a weapons guidance language, and whether they need to make lunch reservations -- when they've barely finished
-breakfast!
+and then the conversation returns to other random topics, like whether anyone should be worried that FORTRAN might become a weapons guidance language, and whether they need to make lunch reservations -- when they've barely finished breakfast!
 
-Skipping ahead to the "Solutions" section, it turned out that the challenge was to actually find *all* four-digit
-numbers, not just *a* number.  Also, only numbers 1000 through 9999 are considered (no numbers with leading zeros).
+Skipping ahead to the "Solutions" section, it turned out that the challenge was to actually find *all* four-digit numbers, not just *a* number.  Also, only numbers 1000 through 9999 are considered (no numbers with leading zeros).
 
 Just for fun, I created my own solution in JavaScript first:
 
@@ -254,8 +240,7 @@ begin
 end.
 ```
 
-You can play with all these solutions in the 4.77Mhz IBM PC XT machine below.  Use `CD \PUZZLED\PUZZLE5` to switch
-to the directory for Puzzle #5.
+You can play with all these solutions in the 4.77Mhz IBM PC XT machine below.  Use `CD \PUZZLED\PUZZLE5` to switch to the directory for Puzzle #5.
 
 To run the BASIC version, use `GWBASIC`, since the machine boots MS-DOS 3.20:
 
@@ -281,8 +266,7 @@ To compile and run the C version, you can use the pre-installed copy of Microsof
 	8208 = 8^4 + 2^4 + 0^4 + 8^4
 	9474 = 9^4 + 4^4 + 7^4 + 4^4
 
-To compile and run the Pascal version, load diskette "IBM Pascal 1.00 (Combined)" in drive A, and then type the
-commands shown below:
+To compile and run the Pascal version, load diskette "IBM Pascal 1.00 (Combined)" in drive A, and then type the commands shown below:
 
 	C:\PUZZLED\PUZZLE5>a:pas1
 	IBM Personal Computer Pascal Compiler 
@@ -319,9 +303,7 @@ commands shown below:
 	    8208 =        8^4 +        2^4 +        0^4 +        8^4
 	    9474 =        9^4 +        4^4 +        7^4 +        4^4
 
-It appears that PCjs is somewhat faster than a real machine.  For example, the author's BASIC solution ran
-for almost two minutes on a PC XT clone, but it finishes in about one and a half minutes on the 4.77Mhz PC XT
-configuration below.
+It appears that PCjs is somewhat faster than a real machine.  For example, the author's BASIC solution ran for almost two minutes on a PC XT clone, but it finishes in about one and a half minutes on the 4.77Mhz PC XT configuration below.
 
 Clearly, I still have some work to do if I want PCjs to faithfully simulate how *slow* these systems used to be. 
 

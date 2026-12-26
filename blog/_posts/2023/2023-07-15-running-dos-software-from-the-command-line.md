@@ -109,7 +109,7 @@ Now let's dive into a much more interesting example.  Imagine we have a small co
        655360 bytes total memory
        586256 bytes free
 
-To run a program from the `disks/msdos` folder, such as the DOS `CHKDSK` utility, just run `pc.js` with name of the program, including any arguments it might need:
+To run a program from the `disks/msdos` folder, such as the DOS `CHKDSK` utility, just run `pc.js` with the name of the program, including any arguments it might need:
 
     $ pc.js disks/msdos chkdsk
     [Press CTRL-D to enter command mode]
@@ -238,7 +238,7 @@ This collection of files also includes a Microsoft C Compiler, so we can try com
 
 That last command, `quit`, runs a special program that `pc.js` automatically includes with the machine, to gracefully return to your own operating system.
 
-And, if you take a peek inside the folder that corresponds to `C:\TOOLS\C4DEMO`, you'll see that all the files created by the Microsoft C Compiler, such as `DEMO.EXE` and `SIEVE.EXE` have been preserved:
+And, if you take a peek inside the folder that corresponds to `C:\TOOLS\C4DEMO`, you'll see that all the files created by the Microsoft C Compiler, such as `DEMO.EXE` and `SIEVE.EXE`, have been preserved:
 
     $ ls -l TOOLS/C4DEMO
     total 40
@@ -249,7 +249,7 @@ And, if you take a peek inside the folder that corresponds to `C:\TOOLS\C4DEMO`,
     -rw-rw-r-- 1  14662 Jul 15 09:50 SIEVE.EXE
     -rw-rw-r-- 1    494 Jul 15 09:50 SIEVE.OBJ
 
-Whenever you run `pc.js` with a DOS command or program name, it automatically builds a 10Mb hard disk image containing all the files and folder from your current directory, and runs that command or program.  And whenever you terminate `pc.js`, it automatically creates/deletes/updates any files in your current directory that were modified on the 10Mb hard disk.
+Whenever you run `pc.js` with a DOS command or program name, it automatically builds a 10Mb hard disk image containing all the files and folders from your current directory, and runs that command or program.  And whenever you terminate `pc.js`, it automatically creates/deletes/updates any files in your current directory that were modified on the 10Mb hard disk.
 
 ### Loading Diskettes
 
@@ -293,7 +293,7 @@ Let's say we want to load "PC-SIG Library Disk #1234" into the machine's A: driv
     VERSION          2246   9-16-89  11:15p
         19 File(s)     48128 bytes free
 
-If your search criteria matches more than one diskette in the library, a numbered list of matches is displayed, and then you can load the desired diskette by number:
+If your search criteria match more than one diskette in the library, a numbered list of matches is displayed, and then you can load the desired diskette by number:
 
     C:\>load a: pc-sig #123
     1: PC-SIG Library Disk #1230

@@ -16,9 +16,7 @@ machines:
         name: None
 ---
 
-I was playing with different video modes using an [IBM PC AT w/EGA](/machines/pcx86/ibm/5170/ega/640kb/rev1/machine.xml)
-and I discovered an odd problem.  NOTE: In the machine below, you can also switch control to the TestMonitor window using
-the "CTTY COM2" DOS command and then type the TestMonitor's "mode0e" command to replicate the SYMDEB sequence described below.
+I was playing with different video modes using an [IBM PC AT w/EGA](/machines/pcx86/ibm/5170/ega/640kb/rev1/machine.xml) and I discovered an odd problem.  NOTE: In the machine below, you can also switch control to the TestMonitor window using the "CTTY COM2" DOS command and then type the TestMonitor's "mode0e" command to replicate the SYMDEB sequence described below.
 
 {% include machine.html id="ibm5170" %}
 
@@ -41,11 +39,9 @@ the following "text" correctly appeared at the top of the screen, in 640x200 16-
 
 And when I typed "q", then "cls" and finally "dir", the screen filled with DOS directory contents.
 
-But as soon as the screen started to scroll, the screen contents became garbled.  Other EGA graphics modes,
-like 640x350 16-color mode 0x10, didn't have this problem.
+But as soon as the screen started to scroll, the screen contents became garbled.  Other EGA graphics modes, like 640x350 16-color mode 0x10, didn't have this problem.
 
-To investigate, I set a breakpoint in the IBM EGA ROM where the scrolling starts, at 0xC000:12EA (see p.130 of the
-"IBM Enhanced Graphics Adapter" Technical Reference document):
+To investigate, I set a breakpoint in the IBM EGA ROM where the scrolling starts, at 0xC000:12EA (see p.130 of the "IBM Enhanced Graphics Adapter" Technical Reference document):
 
 	CRANK_A:
 		PUSH    CX
@@ -61,11 +57,9 @@ To investigate, I set a breakpoint in the IBM EGA ROM where the scrolling starts
 		POP     CX
 		LOOP    CRANK_A
 
-CX contains 0xC0 (192), which is the number of scan-lines to move up, and BX contains 0x50 (80), the number
-of bytes per scan-line.
+CX contains 0xC0 (192), which is the number of scan-lines to move up, and BX contains 0x50 (80), the number of bytes per scan-line.
 
-When the breakpoint was hit, I dumped the video hardware state, using the Debugger's "*d video*" command.
-For comparison purposes, I've pasted the corresponding video state for mode 0x10 on the right-hand side.
+When the breakpoint was hit, I dumped the video hardware state, using the Debugger's "*d video*" command.  For comparison purposes, I've pasted the corresponding video state for mode 0x10 on the right-hand side.
 
 	breakpoint hit: C000:12EA (exec)
 	stopped (175707689 ops, 800060264 cycles, 133470 ms, 5994308 hz)
@@ -141,9 +135,7 @@ For comparison purposes, I've pasted the corresponding video state for mode 0x10
 	   LATCHES: 0x00000000                     LATCHES: 0x00000000
 		ACCESS: 0x1411                          ACCESS: 0x0400
 
-One of the apparent oddities is that, for mode 0x0E, the GRC Mode Register was programmed with 0x11, whereas
-for mode 0x10, it was programmed with 0x00.  Why would mode 0x0E want to set the ODDEVEN bit during the scroll,
-when it hadn't been set during any other writes to the screen?
+One of the apparent oddities is that, for mode 0x0E, the GRC Mode Register was programmed with 0x11, whereas for mode 0x10, it was programmed with 0x00.  Why would mode 0x0E want to set the ODDEVEN bit during the scroll, when it hadn't been set during any other writes to the screen?
 
 At this point, I dumped the instruction history buffer a bit ("*dh 100*"), and noticed this GRC write:
 
@@ -175,22 +167,12 @@ Here's the complete function:
 		MOV     BP,0501
 		RET     
 
-OK, so any (EGA) graphics mode below 0x0F is going to the trigger the use of Write Mode 1 with the ODDEVEN bit set.
-And sure enough, the scrolling bug also occurs when using 320x200 16-color mode 0x0D.
+OK, so any (EGA) graphics mode below 0x0F is going to trigger the use of Write Mode 1 with the ODDEVEN bit set.  And sure enough, the scrolling bug also occurs when using 320x200 16-color mode 0x0D.
 
-It's also worth noting that, whenever the ODDEVEN bit of the GRC Mode Register is set, the SEQUENTIAL bit in the Sequencer
-Memory Mode Register is supposed to be clear (and vice versa -- those two bits are supposed to always be oppositely set).
-But here, the IBM EGA BIOS hasn't done that.  One wonders if that was a mistake....
+It's also worth noting that, whenever the ODDEVEN bit of the GRC Mode Register is set, the SEQUENTIAL bit in the Sequencer Memory Mode Register is supposed to be clear (and vice versa -- those two bits are supposed to always be oppositely set).  But here, the IBM EGA BIOS hasn't done that.  One wonders if that was a mistake....
 
-Another bit of trivia: while dumping the frame buffer in a VGA text mode in a different emulator, I discovered that
-when I turned off the ODDEVEN bit in the GRC Mode Register, odd bytes would still appear from plane 1; it wasn't until I
-*also* turned off the CHAIN bit in the GRC Miscellaneous Register that the odd bytes would no longer appear.  But,
-that could have just been an idiosyncrasy of that particular emulator.
+Another bit of trivia: while dumping the frame buffer in a VGA text mode in a different emulator, I discovered that when I turned off the ODDEVEN bit in the GRC Mode Register, odd bytes would still appear from plane 1; it wasn't until I *also* turned off the CHAIN bit in the GRC Miscellaneous Register that the odd bytes would no longer appear.  But, that could have just been an idiosyncrasy of that particular emulator.
 
-As a result of all these observations, and more importantly, to make EGA scrolling work properly in modes 0x0D and 0x0E,
-I've changed the Video component to use odd/even memory functions *only* when the SEQUENTIAL bit (bit 2) of the
-Sequencer's Memory Mode Register is clear, instead of relying on the ODDEVEN bit (bit 4) of the Graphics Controller's Mode
-Register.
+As a result of all these observations, and more importantly, to make EGA scrolling work properly in modes 0x0D and 0x0E, I've changed the Video component to use odd/even memory functions *only* when the SEQUENTIAL bit (bit 2) of the Sequencer's Memory Mode Register is clear, instead of relying on the ODDEVEN bit (bit 4) of the Graphics Controller's Mode Register.
 
-To be continued....  because I've barely scratched the surface of all the side-effects of EGA/VGA odd/even addressing,
-and I hope to do some testing on real hardware in the near future.
+To be continued....  because I've barely scratched the surface of all the side-effects of EGA/VGA odd/even addressing, and I hope to do some testing on real hardware in the near future.

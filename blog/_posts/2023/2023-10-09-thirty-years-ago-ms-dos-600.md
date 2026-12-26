@@ -7,21 +7,13 @@ preview: /blog/images/msdos600-dblspace.png
 description: "A retrospective on MS-DOS 6.00 and my small contributions to the product."
 ---
 
-Over 30 years ago, in March 1993, Microsoft released [MS-DOS 6.00](/software/pcx86/sys/dos/microsoft/6.00/compressed),
-the next major release of MS-DOS after 5.00 shipped in June 1991.
+Over 30 years ago, in March 1993, Microsoft released [MS-DOS 6.00](/software/pcx86/sys/dos/microsoft/6.00/compressed), the next major release of MS-DOS after 5.00 shipped in June 1991.
 
-In addition to several new full-screen utilities, like `DEFRAG` to defragment your hard disk (licensed from Symantec),
-`MSBACKUP` to efficiently backup your hard disk (also licensed from Symantec), and `MSAV` to check for viruses (licensed
-from Central Point Software), there were a number of new command-line programs, such as `CHOICE`, `DELTREE`, `MOVE`,
-`MSCDEX`, and `SMARTDRV`.
+In addition to several new full-screen utilities, like `DEFRAG` to defragment your hard disk (licensed from Symantec), `MSBACKUP` to efficiently back up your hard disk (also licensed from Symantec), and `MSAV` to check for viruses (licensed from Central Point Software), there were a number of new command-line programs, such as `CHOICE`, `DELTREE`, `MOVE`, `MSCDEX`, and `SMARTDRV`.
 
-But the biggest addition to MS-DOS 6.00 was a new feature called **DoubleSpace** (dubbed "MagicDrive" internally) that
-automatically compressed everything on your hard disk, providing up to "double" the amount of effective disk space -- or more,
-or less, depending on how compressible your files were overall.
+But the biggest addition to MS-DOS 6.00 was a new feature called **DoubleSpace** (dubbed "MagicDrive" internally) that automatically compressed everything on your hard disk, providing up to "double" the amount of effective disk space -- or more, or less, depending on how compressible your files were overall.
 
-DoubleSpace was a significant feature that required changes across the entire system.  Most of the action, however,
-took place inside a new device driver, `DBLSPACE.BIN`, that stored all your data in a Compressed Volume File (CVF) generally
-named `DBLSPACE.000`.  In fact, if you booted an older version of MS-DOS (like 5.00), you wouldn't see much more than that:
+DoubleSpace was a significant feature that required changes across the entire system.  Most of the action, however, took place inside a new device driver, `DBLSPACE.BIN`, that stored all your data in a Compressed Volume File (CVF) generally named `DBLSPACE.000`.  In fact, if you booted an older version of MS-DOS (like 5.00), you wouldn't see much more than that:
 
     A>DIR C: /A
 
@@ -64,9 +56,7 @@ and tells the operating system to mount the *real* drive C: as drive H: instead,
 
 So our original hard disk, a 128Mb drive, now appears to be almost twice as large -- thanks to DoubleSpace.
 
-Aside from the new `DBLSPACE.BIN` driver, the other main piece of DoubleSpace functionality resided in `DBLSPACE.EXE`, which
-operated as both a setup and a maintenance program.  It provided a friendly full-screen interface, making it easy to create
-additional CVFs, as well as resize, defragment, reformat, unmount, remount, and more.
+Aside from the new `DBLSPACE.BIN` driver, the other main piece of DoubleSpace functionality resided in `DBLSPACE.EXE`, which operated as both a setup and a maintenance program.  It provided a friendly full-screen interface, making it easy to create additional CVFs, as well as resize, defragment, reformat, unmount, remount, and more.
 
 ![MS-DOS 6.00 DoubleSpace](/blog/images/msdos600-dblspace.png)
 
@@ -77,17 +67,11 @@ Feel free to tinker with MS-DOS 6.00 on the website:
 
 ## Legal Woes
 
-Microsoft bootstrapped its compression efforts by licensing code from Vertisoft, makers of DoubleDisk, a disk compression
-product first released in 1989.  Starting with Verisoft's code, Microsoft created `DBLSPACE.BIN`, along with operating system
-changes that allowed it to be loaded *before* CONFIG.SYS was processed -- so that CONFIG.SYS and any system files loaded
-from that point forward could be *inside* the compressed volume instead of *outside* it.
+Microsoft bootstrapped its compression efforts by licensing code from Vertisoft, makers of DoubleDisk, a disk compression product first released in 1989.  Starting with Vertisoft's code, Microsoft created `DBLSPACE.BIN`, along with operating system changes that allowed it to be loaded *before* CONFIG.SYS was processed -- so that CONFIG.SYS and any system files loaded from that point forward could be *inside* the compressed volume instead of *outside* it.
 
-Vertisoft was not directly involved with any of that work, but they did help produce other pieces of functionality, such
-as code to convert Stacker and SuperStor compressed disks to DoubleSpace -- although apparently Stacker conversion was pulled
-at the last minute, in February 1993, just as MS-DOS 6.00 was being finalized.
+Vertisoft was not directly involved with any of that work, but they did help produce other pieces of functionality, such as code to convert Stacker and SuperStor compressed disks to DoubleSpace -- although apparently Stacker conversion was pulled at the last minute, in February 1993, just as MS-DOS 6.00 was being finalized.
 
-Or rather, February 1993 would have been "last minute", until the lawsuit filed by Stac in January 1993 forced Microsoft
-to re-evaluate.  Stac claimed that the DoubleSpace infringed two of Stac's patents: [5,016,009](https://patents.google.com/patent/US5016009A/en) and [4,701,745](https://patents.google.com/patent/US4701745A/en?oq=US4701745).
+Or rather, February 1993 would have been "last minute", until the lawsuit filed by Stac in January 1993 forced Microsoft to re-evaluate.  Stac claimed that DoubleSpace infringed two of Stac's patents: [5,016,009](https://patents.google.com/patent/US5016009A/en) and [4,701,745](https://patents.google.com/patent/US4701745A/en?oq=US4701745).
 
 For me, life quickly changed on February 13, 1993, when I received this email:
 
@@ -113,26 +97,15 @@ For me, life quickly changed on February 13, 1993, when I received this email:
     Could you both meet with Rick Rashid as early as possible on Monday to get this
     effort under way as soon as is possible. Thanks.
 
-The next several weeks were probably some of the most stressful that I'd experienced at Microsoft.  Looking back, it's amazing
-to me that with all the critical-path code that was being rewritten at that late date, MS-DOS 6.00 still shipped the following
-month, in March 1993.
+The next several weeks were probably some of the most stressful that I'd experienced at Microsoft.  Looking back, it's amazing to me that with all the critical-path code that was being rewritten at that late date, MS-DOS 6.00 still shipped the following month, in March 1993.
 
-I don't recall all the details of the alleged patent infringement, and I'm not sure I ever knew all the details, because frankly,
-it wasn't necessary for me to know the details.  A number of other people had already been working on the problem and had come up
-with several solutions, and it simply fell to me and MarkZ to implement them in x86 assembly -- preferably very fast, bug-free
-assembly, of course.
+I don't recall all the details of the alleged patent infringement, and I'm not sure I ever knew all the details, because frankly, it wasn't necessary for me to know the details.  A number of other people had already been working on the problem and had come up with several solutions, and it simply fell to me and MarkZ to implement them in x86 assembly -- preferably very fast, bug-free assembly, of course.
 
-As far as I can tell now, Stac patent 5,016,009 was the crux of the problem.  It combined LZ77 compression with hashing, and
-while LZ77 compression was fine, and hashing was fine, apparently the *combination* of the two became a patentable innovation.
+As far as I can tell now, Stac patent 5,016,009 was the crux of the problem.  It combined LZ77 compression with hashing, and while LZ77 compression was fine, and hashing was fine, apparently the *combination* of the two became a patentable innovation.
 
-So we were initially tasked with writing a compressor based on **Miller-Wegman**, an algorithm that was either not patented or
-that Microsoft owned or licensed.  When that turned out to be too slow, we instead built a compressor (internally known as XCFR or
-the "Rashid Search Algorithm") that avoided hashing by using a 256x8 look-up table along with a 256-entry LRU table, and also
-incorporated a new Microsoft Realtime Compression Format (MRCF) for outputting the raw bytes and offset-length pairs.  That,
-of course, meant that the decompressor had to be rewritten as well.
+So we were initially tasked with writing a compressor based on **Miller-Wegman**, an algorithm that was either not patented or that Microsoft owned or licensed.  When that turned out to be too slow, we instead built a compressor (internally known as XCFR or the "Rashid Search Algorithm") that avoided hashing by using a 256x8 look-up table along with a 256-entry LRU table, and also incorporated a new Microsoft Realtime Compression Format (MRCF) for outputting the raw bytes and offset-length pairs.  That, of course, meant that the decompressor had to be rewritten as well.
 
-With hindsight, it's probably safe to say that Microsoft should *not* have shipped MS-DOS 6.00 quite so quickly after that
-rewrite, because unfortunately, our code (well, in the case below, *my* code) was not, um, bug-free:
+With hindsight, it's probably safe to say that Microsoft should *not* have shipped MS-DOS 6.00 quite so quickly after that rewrite, because unfortunately, our code (well, in the case below, *my* code) was not, um, bug-free:
 
     From: Chuck Strouss
     To: SYS Astro Team Development Group; Peter Stewart; Jeff Parsons
@@ -152,7 +125,7 @@ to which I replied:
 
     well... shit!
 
-That bug was only in the 80386 code path, so it could be avoided by adding an undocumented "ENABLE386=0" to `DBLSPACE.INI`, but that wasn't much consolation.  And it was one of at least a half-dozen or so DoubleSpace bugs that Microsoft was aware by June of 1993.  Other bugs included:
+That bug was only in the 80386 code path, so it could be avoided by adding an undocumented "ENABLE386=0" to `DBLSPACE.INI`, but that wasn't much consolation.  And it was one of at least a half-dozen or so DoubleSpace bugs that Microsoft was aware of by June of 1993.  Other bugs included:
 
   - A particular series of reads, writes, and undeletes may cause an undelete to fail (FAT is marked USED, but MDFAT is left marked FREE; note that MDFAT refers to the "MagicDrive" FAT internal to the CVF)
   - A particular series of operations followed by undelete may cause a cross link (not taking into account data that may be in buffers)
@@ -168,32 +141,19 @@ But I'm not aware of any problems that involved "bypassing" the driver.  Any gam
 
 ## Introducing MultiConfig
 
-On a happier, or at least less contentious note, MS-DOS 6.00 also introduced a feature known as **MultiConfig**, which I
-have some fondness for, because it was something I personally championed and implemented.  And -- good news -- I don't think
-it had any serious bugs.
+On a happier, or at least less contentious note, MS-DOS 6.00 also introduced a feature known as **MultiConfig**, which I have some fondness for, because it was something I personally championed and implemented.  And -- good news -- I don't think it had any serious bugs.
 
-I don't recall precisely where the idea came from.  I think it started as something that I and Naveen Jain, a Program Manager
-on the team, discussed in early 1992.  He created a preliminary spec in February 1992, and then I implemented the feature
-in March 1992 and updated the spec to match what I had implemented.
+I don't recall precisely where the idea came from.  I think it started as something that I and Naveen Jain, a Program Manager on the team, discussed in early 1992.  He created a preliminary spec in February 1992, and then I implemented the feature in March 1992 and updated the spec to match what I had implemented.
 
-The code was originally added to **Jaguar**, which was planned to be the next major update to MS-DOS after 5.00.
-But at some point, **Astro** -- originally intended as a smaller interim MS-DOS update -- grew to the point where it was
-clearly going to be the next major update, thanks in large part to the addition of DoubleSpace disk compression.
+The code was originally added to **Jaguar**, which was planned to be the next major update to MS-DOS after 5.00.  But at some point, **Astro** -- originally intended as a smaller interim MS-DOS update -- grew to the point where it was clearly going to be the next major update, thanks in large part to the addition of DoubleSpace disk compression.
 
-When it was clear that **Astro** would become MS-DOS 6.00, I think management went looking for other low-hanging fruit,
-such as any new **Jaguar** features that could be incorporated into **Astro** relatively easily with minimal risk.
-MultiConfig fit the bill.
+When it was clear that **Astro** would become MS-DOS 6.00, I think management went looking for other low-hanging fruit, such as any new **Jaguar** features that could be incorporated into **Astro** relatively easily with minimal risk.  MultiConfig fit the bill.
 
-However, it wasn't a slam dunk.  I had to push for it, because there were a few risk-averse people in management that felt
-the risk/reward ratio was too high.  They claimed that most users would not use this feature (which was true), but that point
-also worked in my favor: most of the new code would not be executed until and unless someone actually added one or more of the
-new commands to their CONFIG.SYS.  So any risks largely affected only "power users".
+However, it wasn't a slam dunk.  I had to push for it, because there were a few risk-averse people in management that felt the risk/reward ratio was too high.  They claimed that most users would not use this feature (which was true), but that point also worked in my favor: most of the new code would not be executed until and unless someone actually added one or more of the new commands to their CONFIG.SYS.  So any risks largely affected only "power users".
 
 ## What is MultiConfig?
 
-MultiConfig was a collection of features added to the processing of CONFIG.SYS, to make it easier to start your PC
-in a particular way without having to boot from a special floppy or edit/copy a new CONFIG.SYS each time.  It added some new
-commands to CONFIG.SYS:
+MultiConfig was a collection of features added to the processing of CONFIG.SYS, to make it easier to start your PC in a particular way without having to boot from a special floppy or edit/copy a new CONFIG.SYS each time.  It added some new commands to CONFIG.SYS:
 
   - INCLUDE
   - MENUCOLOR
@@ -203,18 +163,14 @@ commands to CONFIG.SYS:
   - SET
   - SUBMENU
 
-and it included some new ways to interact with CONFIG.SYS.  The message "Starting MS-DOS..." was added as an indirect means
-of alerting you that you now had two seconds to press one of several new start-up keys:
+and it included some new ways to interact with CONFIG.SYS.  The message "Starting MS-DOS..." was added as an indirect means of alerting you that you now had two seconds to press one of several new start-up keys:
 
   - F5: Bypass CONFIG.SYS and AUTOEXEC.BAT
   - F8: Interactively step through CONFIG.SYS
 
-You could also tap a Shift key -- that was equivalent to pressing F5.  Apparently there was an Astro "press tour" in August
-1992, and someone in that tour suggested adding the Shift key, so we did.  They claimed that holding the Shift key while
-starting Windows also bypassed certain files and/or functions, but I don't recall to what extent that was true.
+You could also tap a Shift key -- that was equivalent to pressing F5.  Apparently there was an Astro "press tour" in August 1992, and someone in that tour suggested adding the Shift key, so we did.  They claimed that holding the Shift key while starting Windows also bypassed certain files and/or functions, but I don't recall to what extent that was true.
 
-Additionally, if you didn't want anyone using your machine to bypass or alter CONFIG.SYS, you could add
-these lines to the file:
+Additionally, if you didn't want anyone using your machine to bypass or alter CONFIG.SYS, you could add these lines to the file:
 
   - SWITCHES=/N: disable all start-up keys
   - SWITCHES=/F: eliminate the two-second pause
@@ -227,22 +183,15 @@ Note that SWITCHES was not a new command; other older "switches" included:
   - /T: Indicates the BIOS time rollover byte is a flag instead of a counter (DOS 5.0+)
   - /W: Specifies that the WINA20.386 file has been moved to a directory other than the root directory (DOS 5.0+)
 
-Finally, while we're on the subject of the keyboard-related features, I should add that NUMLOCK wasn't really a MultiConfig
-feature; it was just something I thought would be handy.  Recall that early PCs had no BIOS setup screens, and MS-DOS was
-still an operating system designed to run on any PC, including the original IBM PC.  So this CONFIG.SYS command:
+Finally, while we're on the subject of the keyboard-related features, I should add that NUMLOCK wasn't really a MultiConfig feature; it was just something I thought would be handy.  Recall that early PCs had no BIOS setup screens, and MS-DOS was still an operating system designed to run on any PC, including the original IBM PC.  So this CONFIG.SYS command:
 
   - NUMLOCK=[ON\|OFF]
 
-could be used to set your keyboard's initial Num-Lock state.  A case could be made for this being a legitimate
-MultiConfig feature though, since you could select menu items with arrow keys *or* by pressing the number of a menu item.
-So if you wanted to use your numeric keypad, then you would want to ensure that Num-Lock matched your preferred selection
-method.
+could be used to set your keyboard's initial Num-Lock state.  A case could be made for this being a legitimate MultiConfig feature though, since you could select menu items with arrow keys *or* by pressing the number of a menu item.  So if you wanted to use your numeric keypad, then you would want to ensure that Num-Lock matched your preferred selection method.
 
 ## With Great Power Comes... Menus
 
-The real power of MultiConfig was the ability to create user-friendly boot menus and let you organize sets of CONFIG.SYS
-commands into either named or `[common]` blocks.  Blocks began with a bracketed block name (eg, `[menu]`, `[common]`, `[doslow]`)
-and ended at the next bracketed block name (or end of file).
+The real power of MultiConfig was the ability to create user-friendly boot menus and organize sets of CONFIG.SYS commands into either named or `[common]` blocks.  Blocks began with a bracketed block name (eg, `[menu]`, `[common]`, `[doslow]`) and ended at the next bracketed block name (or end of file).
 
 Here's a simple example:
 
@@ -269,17 +218,11 @@ And the screen that would appear when booting:
 
 ![MS-DOS 6.00 MultiConfig](/blog/images/msdos600-multiconfig.png)
 
-Each `menuitem` in the `[menu]` block describes a menu item; the first argument is a block name (eg, `doslow`, `doshigh`),
-and the second argument is a description.  Other `[menu]` block keywords included `menudefault`, which specifies the
-default menu item (and optional timeout value in seconds), and `menucolor`, which selects foreground and background colors
-for the menu.
+Each `menuitem` in the `[menu]` block describes a menu item; the first argument is a block name (eg, `doslow`, `doshigh`), and the second argument is a description.  Other `[menu]` block keywords included `menudefault`, which specifies the default menu item (and optional timeout value in seconds), and `menucolor`, which selects foreground and background colors for the menu.
 
-In the above example, no matter which menu item you selected, HIMEM.SYS would always be loaded first, because it was in a
-`[common]` block that appeared before the other blocks.  Then all commands in the selected block (`[doslow]` or
-`[doshigh]`) would be processed next, then all the commands in the next `[common]` block -- and so on.
+In the above example, no matter which menu item you selected, HIMEM.SYS would always be loaded first, because it was in a `[common]` block that appeared before the other blocks.  Then all commands in the selected block (`[doslow]` or `[doshigh]`) would be processed next, then all the commands in the next `[common]` block -- and so on.
 
-Another feature was "forced prompting".  If you included a `?` after the `DEVICE` keyword, you would receive an unconditional
-prompt for that particular driver.  For example:
+Another feature was "forced prompting".  If you included a `?` after the `DEVICE` keyword, you would receive an unconditional prompt for that particular driver.  For example:
 
     device?=c:\dos\setver.exe
 
@@ -299,21 +242,11 @@ would also generate a prompt:
 
 Below is a more complex example, extracted from an email I wrote back on July 1, 1992 (at 2:34am apparently).
 
-This example illustrates how you could use `submenu` (as opposed to `menuitem`) to define menu items that
-referred to other menu blocks, in order to create multi-level menus.  Originally, the keyword for that feature was
-simply `menu`, but the **Astro** team (specifically, Betsy Tinney, who helped refine the MultiConfig UI for **Astro**)
-suggested a keyword that was clearer.
+This example illustrates how you could use `submenu` (as opposed to `menuitem`) to define menu items that referred to other menu blocks, in order to create multi-level menus.  Originally, the keyword for that feature was simply `menu`, but the **Astro** team (specifically, Betsy Tinney, who helped refine the MultiConfig UI for **Astro**) suggested a keyword that was clearer.
 
-It also shows how you could `include` named blocks from other blocks.  For example, a number of the blocks, like `[dosumb]`,
-include another block, `[dos]`, that contains commands common to the other blocks.  Every block *could* duplicate those
-commands itself, but factoring out common sets of commands made for a more maintainable CONFIG.SYS.  Blocks named `[common]`
-were *always* processed in the order they appeared, whereas blocks with any other name would be processed whenever
-(and *only* whenever) they were explicitly included.
+It also shows how you could `include` named blocks from other blocks.  For example, a number of the blocks, like `[dosumb]`, include another block, `[dos]`, that contains commands common to the other blocks.  Every block *could* duplicate those commands itself, but factoring out common sets of commands made for a more maintainable CONFIG.SYS.  Blocks named `[common]` were *always* processed in the order they appeared, whereas blocks with any other name would be processed whenever (and *only* whenever) they were explicitly included.
 
-Finally, this example also uses the `SET` command, which defines environment variables to be passed to `COMMAND.COM`.
-In addition, a special `CONFIG` environment variable is automatically set to the name of the block from the final selected
-`menuitem` (eg, `dosumb`).  This was useful for batch files like AUTOEXEC.BAT, if they needed to customize their actions
-according to the selected CONFIG.SYS configuration.
+Finally, this example also uses the `SET` command, which defines environment variables to be passed to `COMMAND.COM`.  In addition, a special `CONFIG` environment variable is automatically set to the name of the block from the final selected `menuitem` (eg, `dosumb`).  This was useful for batch files like AUTOEXEC.BAT, if they needed to customize their actions according to the selected CONFIG.SYS configuration.
 
     [menu]
     numlock=off

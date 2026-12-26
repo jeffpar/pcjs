@@ -6,26 +6,15 @@ category: Video
 permalink: /blog/2015/06/01/
 ---
 
-The IBM VGA ("Video Graphics Array") standard was introduced as part of the IBM PS/2 line of computers;
-it was not a feature you could purchase or install in older PC, XT or AT-compatible machines.  In fact, full VGA
-support was not even available in all PS/2 models.
+The IBM VGA ("Video Graphics Array") standard was introduced as part of the IBM PS/2 line of computers; it was not a feature you could purchase or install in older PC, XT or AT-compatible machines.  In fact, full VGA support was not even available in all PS/2 models.
 
-Of the first four PS/2 models -- the 8086-based Model 30, the 80286-based Model 50 and Model 60, and the 80386-based
-Model 80 -- VGA support was available only in the three higher-end models.  The Model 30 came with MCGA ("Multicolor
-Graphics Array") video hardware that supported a subset of VGA modes (eg, 640x480 2-color and 320x200 256-color graphics).
+Of the first four PS/2 models -- the 8086-based Model 30, the 80286-based Model 50 and Model 60, and the 80386-based Model 80 -- VGA support was available only in the three higher-end models.  The Model 30 came with MCGA ("Multicolor Graphics Array") video hardware that supported a subset of VGA modes (eg, 640x480 2-color and 320x200 256-color graphics).
 
-It wasn't until October 1987 that IBM finally introduced an 8-bit ISA card that brought VGA capability to older PCs.
-The card was called the **IBM PS/2 Display Adapter**.  However, I think the name is a bit confusing, since the card
-could only be used in PC, XT, and AT-compatible systems.  I'll refer to it here simply as the IBM VGA.  
+It wasn't until October 1987 that IBM finally introduced an 8-bit ISA card that brought VGA capability to older PCs.  The card was called the **IBM PS/2 Display Adapter**.  However, I think the name is a bit confusing, since the card could only be used in PC, XT, and AT-compatible systems.  I'll refer to it here simply as the IBM VGA.
 
-The VGA ROM used here is assumed to have come from an original IBM VGA.  It's unknown if IBM ever made any
-revisions to the VGA ROM.  With the introduction of the PS/2 family and the VGA, IBM decided to no longer publish
-the source code for its ROMs, so I've created some assemblable source code from the IBM VGA ROM
-[here](/machines/pcx86/ibm/video/vga/).
+The VGA ROM used here is assumed to have come from an original IBM VGA.  It's unknown if IBM ever made any revisions to the VGA ROM.  With the introduction of the PS/2 family and the VGA, IBM decided to no longer publish the source code for its ROMs, so I've created some assemblable source code from the IBM VGA ROM [here](/machines/pcx86/ibm/video/vga/).
 
-I've finally started debugging a machine configuration that uses the IBM VGA ROM.  Since the VGA and the 80386 are
-contemporaries, I'm using an [80386 machine configuration](/machines/pcx86/compaq/deskpro386/vga/2048kb/debugger/machine.xml).
-However, I don't expect the IBM VGA ROM to require any 80386 support or PS/2-specific features.  
+I've finally started debugging a machine configuration that uses the IBM VGA ROM.  Since the VGA and the 80386 are contemporaries, I'm using an [80386 machine configuration](/machines/pcx86/compaq/deskpro386/vga/2048kb/debugger/machine.xml).  However, I don't expect the IBM VGA ROM to require any 80386 support or PS/2-specific features.
 
 The first problem I ran into was here:
 
@@ -41,11 +30,7 @@ The first problem I ran into was here:
 	;
 	call	x100			; 00000092
 
-The Video component installs I/O port handlers for all possible I/O ranges; when a range isn't being used, the
-associated I/O operations are redirected to a dummy Card, so that the active Card isn't affected.  Here,
-however, that was insufficient.  If the VGA is the only installed video card, the VGA ROM expects *NO RESPONSE*
-on inactive CRTC ports.  So I've changed the CRTC I/O handlers to check the Card's fActive flag.  This seems
-like a safe and logical change, but I still have to check for backward-compatibility issues with older ROMs.
+The Video component installs I/O port handlers for all possible I/O ranges; when a range isn't being used, the associated I/O operations are redirected to a dummy Card, so that the active Card isn't affected.  Here, however, that was insufficient.  If the VGA is the only installed video card, the VGA ROM expects *NO RESPONSE* on inactive CRTC ports.  So I've changed the CRTC I/O handlers to check the Card's fActive flag.  This seems like a safe and logical change, but I still have to check for backward-compatibility issues with older ROMs.
 
 Other problems included:
 
@@ -53,24 +38,19 @@ Other problems included:
  * Horizontal and vertical retrace timing issues (the ROM requires a specific number of intervals per second)
  * Differences between the EGA and VGA in the SWSENSE bit (bit 4) of Input Status Register 0 
 
-The last problem was the most puzzling, because the ROM programs a series of values into the first DAC register,
-and expects the SWSENSE bit of Input Status Register 0 to change in very specific ways, depending on the kind
-of monitor attached.
+The last problem was the most puzzling, because the ROM programs a series of values into the first DAC register, and expects the SWSENSE bit of Input Status Register 0 to change in very specific ways, depending on the kind of monitor attached.
 
-I've not found any hardware documentation that explains exactly how this should work.  IBM's own Technical Reference
-material is extremely vague:
+I've not found any hardware documentation that explains exactly how this should work.  IBM's own Technical Reference material is extremely vague:
 
 	"Bit 4: Switch Sense Bit - This bit allows the system microprocessor to read the switch sense line.
 	This bit allows the power-on self-test to determine if a monochrome or color display is connected to
 	the system."
 
-I've hard-coded a solution that assumes a color monitor.  Support for using a monochrome monitor with an EGA was
-never completed, and this is another related issue that will have to be resolved for the VGA as well.
+I've hard-coded a solution that assumes a color monitor.  Support for using a monochrome monitor with an EGA was never completed, and this is another related issue that will have to be resolved for the VGA as well.
 
 ---
 
-While debugging and fixing assorted IBM VGA issues, I made a table of all the register values for the video
-modes commonly used on the IBM VGA.  Here's that table:
+While debugging and fixing assorted IBM VGA issues, I made a table of all the register values for the video modes commonly used on the IBM VGA.  Here's that table:
 
     INT 0x10 Mode Requested:    0x00 0x01 0x02 0x03 0x04 0x05 0x06 0x0D 0x0E 0x10 0x12 0x13
     
@@ -135,5 +115,4 @@ modes commonly used on the IBM VGA.  Here's that table:
 	 ATC[0x12]: PLANES          0x0F 0x0F 0x0F 0x0F 0x03 0x03 0x01 0x0F 0x0F 0x0F 0x0F 0x0F
 	 ATC[0x13]: HPAN            0x08 0x08 0x08 0x08 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
 
-In addition, I've created a [VGA Tests](/software/pcx86/test/vga/blackbook/) directory to hold VGA test and sample code that PCjs can 
-now successfully run (for the most part).  See that directory for more details.
+In addition, I've created a [VGA Tests](/software/pcx86/test/vga/blackbook/) directory to hold VGA test and sample code that PCjs can now successfully run (for the most part).  See that directory for more details.

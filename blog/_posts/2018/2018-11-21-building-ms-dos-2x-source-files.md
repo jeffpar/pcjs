@@ -17,50 +17,30 @@ machines:
     autoType: $date\r$time\rD:\r
 ---
 
-The PCjs Disk Library now includes a snapshot of the [MS-DOS 1.x/2.x Source Files](/software/pcx86/sys/dos/microsoft/2.00/)
-from Microsoft's [September 28, 2018 re-release](https://blogs.msdn.microsoft.com/commandline/2018/09/28/re-open-sourcing-ms-dos-1-25-and-2-0/)
-of MS-DOS source files on [GitHub](https://github.com/microsoft/ms-dos), along with a
-[pre-configured machine](/software/pcx86/sys/dos/microsoft/2.00/#ms-dos-source-build-machine) ready to build the MS-DOS 2.x sources.
-A similar machine is provided [below](#ms-dos-source-build-machine).
+The PCjs Disk Library now includes a snapshot of the [MS-DOS 1.x/2.x Source Files](/software/pcx86/sys/dos/microsoft/2.00/) from Microsoft's [September 28, 2018 re-release](https://blogs.msdn.microsoft.com/commandline/2018/09/28/re-open-sourcing-ms-dos-1-25-and-2-0/) of MS-DOS source files on [GitHub](https://github.com/microsoft/ms-dos), along with a [pre-configured machine](/software/pcx86/sys/dos/microsoft/2.00/#ms-dos-source-build-machine) ready to build the MS-DOS 2.x sources.  A similar machine is provided [below](#ms-dos-source-build-machine).
 
 Attempting to build the sources raises several questions, including:
 
   - What version of MASM was used to build them?
   - Are they a work-in-progress or a final distribution?
 
-If you look at the pictures that the [Computer History Museum](http://www.computerhistory.org/) originally
-[posted](http://www.computerhistory.org/atchm/microsoft-ms-dos-early-source-code/) when these files were first shared,
-you'd get the impression that one of those questions had already been answered: DOS 2.00, final distribution.
+If you look at the pictures that the [Computer History Museum](http://www.computerhistory.org/) originally [posted](http://www.computerhistory.org/atchm/microsoft-ms-dos-early-source-code/) when these files were first shared, you'd get the impression that one of those questions had already been answered: DOS 2.00, final distribution.
 
 ![MS-DOS 2.00]({{ site.software.diskettes.server }}/pcx86/sys/dos/microsoft/2.00/MSDOS200-DISKS.jpg)
 
 Not so fast.
 
-For reasons unknown, the Computer History Museum decided not to share the precise contents of the diskettes in its possession.
-Instead, they released a ZIP archive that aggregated the contents of the MS-DOS 2.00 diskettes (pictured above) into two
-folders, `v20object` and `v20source`, with no clear indication which files came from which disk, why some files were renamed,
-what the original file names and timestamps were, and what (if anything) was omitted.
+For reasons unknown, the Computer History Museum decided not to share the precise contents of the diskettes in its possession.  Instead, they released a ZIP archive that aggregated the contents of the MS-DOS 2.00 diskettes (pictured above) into two folders, `v20object` and `v20source`, with no clear indication which files came from which disk, why some files were renamed, what the original file names and timestamps were, and what (if anything) was omitted.
 
-And it isn't entirely correct to describe those files as the source code for "MS-DOS 2.00".  The 2.00 files from the
-OEM diskettes pictured above are primarily *binary* files, not source code.  The rest of the source files are actually
-from a much later snapshot of source code, used to build MS-DOS 2.11, so at best, the collection should be referred to as
-"MS-DOS 2.x".
+And it isn't entirely correct to describe those files as the source code for "MS-DOS 2.00".  The 2.00 files from the OEM diskettes pictured above are primarily *binary* files, not source code.  The rest of the source files are actually from a much later snapshot of source code, used to build MS-DOS 2.11, so at best, the collection should be referred to as "MS-DOS 2.x".
 
-To add to the confusion, some [WordStar 3.20](/software/pcx86/app/other/wordstar/3.20/) binary files were included in the
-`v20source` folder, completely unrelated to MS-DOS--and also completely useless, since the main executable, `WS.COM`, was not
-included.
+To add to the confusion, some [WordStar 3.20](/software/pcx86/app/other/wordstar/3.20/) binary files were included in the `v20source` folder, completely unrelated to MS-DOS--and also completely useless, since the main executable, `WS.COM`, was not included.
 
-And Microsoft's re-release on [GitHub](https://github.com/microsoft/ms-dos) changed nothing and clarified nothing -- except
-that all the files can now be used according to a more relaxed [MIT License](https://en.wikipedia.org/wiki/MIT_License).
+And Microsoft's re-release on [GitHub](https://github.com/microsoft/ms-dos) changed nothing and clarified nothing -- except that all the files can now be used according to a more relaxed [MIT License](https://en.wikipedia.org/wiki/MIT_License).
 
-And when was this snapshot made?  Was work on MS-DOS 2.11 substantially finished, or was it still a work-in-progress?
-Why, for example, do the CHKDSK *sources* contain the string "Ver 2.30", while the CHKDSK *binary* distributed with the source
-code contains the string "Ver 2.10"?  Were these sources modified *after* work on 2.11 was complete?
+And when was this snapshot made?  Was work on MS-DOS 2.11 substantially finished, or was it still a work-in-progress?  Why, for example, do the CHKDSK *sources* contain the string "Ver 2.30", while the CHKDSK *binary* distributed with the source code contains the string "Ver 2.10"?  Were these sources modified *after* work on 2.11 was complete?
 
-On the other hand, an inspection of CHKDSK.COM in the [COMPAQ MS-DOS 2.11](/software/pcx86/sys/dos/compaq/2.11/) distribution ALSO
-shows the string "Ver 2.30", and in fact, the CHKDSK.COM from COMPAQ MS-DOS 2.11 matches the
-[CHKDSK.COM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/bin/CHKDSK)
-built from the MS-DOS 2.x sources *perfectly*.
+On the other hand, an inspection of CHKDSK.COM in the [COMPAQ MS-DOS 2.11](/software/pcx86/sys/dos/compaq/2.11/) distribution ALSO shows the string "Ver 2.30", and in fact, the CHKDSK.COM from COMPAQ MS-DOS 2.11 matches the [CHKDSK.COM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/bin/CHKDSK) built from the MS-DOS 2.x sources *perfectly*.
 
 Go figure.
 
@@ -71,12 +51,9 @@ The release contained some build tools as well, including MASM.EXE from Feb 1, 1
     The Microsoft MACRO Assembler
     Version 1.10, Copyright (C) Microsoft Inc. 1981,82
 
-but it's hard to believe this particular MASM.EXE was used to build much of anything, considering how buggy it was.
-I first tried running it under PC DOS 1.10, on the assumption that that's what Microsoft would have used -- at least
-when the files were originally being edited and assembled to create MS-DOS 2.00.
+but it's hard to believe this particular MASM.EXE was used to build much of anything, considering how buggy it was.  I first tried running it under PC DOS 1.10, on the assumption that that's what Microsoft would have used -- at least when the files were originally being edited and assembled to create MS-DOS 2.00.
 
-MASM 1.10 uses FCBs when running on DOS 1.x, and every time it encounters an include file, it allocates a DTA and an
-FCB, reads the include file, and then frees the DTA and FCB.  Here's the MASM 1.10 code that frees them:
+MASM 1.10 uses FCBs when running on DOS 1.x, and every time it encounters an include file, it allocates a DTA and an FCB, reads the include file, and then frees the DTA and FCB.  Here's the MASM 1.10 code that frees them:
 
     >> u &1048:01dd
     MASM.EXE+0xE0ED:
@@ -101,8 +78,7 @@ Disaster strikes at this instruction:
 
     &1048:0203 C707FFFF         MOV      [BX],FFFF
 
-because whereas the first free (of the DTA) preserves the BX register, the second free (of the FCB) does not, so a
-critical memory location is overwritten with 0xFFFF.  However, even after I patched the EXE:
+because whereas the first free (of the DTA) preserves the BX register, the second free (of the FCB) does not, so a critical memory location is overwritten with 0xFFFF.  However, even after I patched the EXE:
 
     &1048:01F5 8B3F             MOV      DI,[BX]
     &1048:01F7 47               INC      DI
@@ -112,19 +88,11 @@ critical memory location is overwritten with 0xFFFF.  However, even after I patc
     &1048:01FC 9AEF01B90F       CALL     &0FB9:01EF (MASM.EXE+0xD80F)
     &1048:0201 5B               POP      BX
 
-MASM still didn't work; usually it would simply hang.  I also tried running MASM 1.10 on PC DOS 2.00, where MASM
-uses file handles instead of FCBs, but once again, no luck.  At that point, I decided to use my favorite version of
-MASM from that era, [MASM 4.00](/software/pcx86/lang/microsoft/masm/4.00/), since it was more important to me to get
-something built, and since MASM 4.00 included some other handy tools, like MAKE.
+MASM still didn't work; usually it would simply hang.  I also tried running MASM 1.10 on PC DOS 2.00, where MASM uses file handles instead of FCBs, but once again, no luck.  At that point, I decided to use my favorite version of MASM from that era, [MASM 4.00](/software/pcx86/lang/microsoft/masm/4.00/), since it was more important to me to get something built, and since MASM 4.00 included some other handy tools, like MAKE.
 
 ### Organizing and Building the Files
 
-As I explained on the [Microsoft MS-DOS 2.00](/software/pcx86/sys/dos/microsoft/2.00/) page, I decided to organize all
-the source files into folders that corresponded to their respective binaries, along with makefiles where appropriate
-(eg, [MSDOS.MAK]({{ site.github.repository_url }}/blob/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/MSDOS.MAK)).
-Also, in the [INC]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC) folder,
-`DOSMAC_v211.ASM` was copied to `DOSMAC.ASM`, and `DOSSYM_v211.ASM` was copied to `DOSSYM.ASM`, since the rest of the sources
-are for MS-DOS 2.11 as well.
+As I explained on the [Microsoft MS-DOS 2.00](/software/pcx86/sys/dos/microsoft/2.00/) page, I decided to organize all the source files into folders that corresponded to their respective binaries, along with makefiles where appropriate (eg, [MSDOS.MAK]({{ site.github.repository_url }}/blob/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/MSDOS.MAK)).  Also, in the [INC]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC) folder, `DOSMAC_v211.ASM` was copied to `DOSMAC.ASM`, and `DOSSYM_v211.ASM` was copied to `DOSSYM.ASM`, since the rest of the sources are for MS-DOS 2.11 as well.
 
   - [CHKDSK]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/CHKDSK)
   - [COMMAND]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/COMMAND)
@@ -144,26 +112,15 @@ are for MS-DOS 2.11 as well.
   - [SORT]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/SORT)
   - [SYS]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/SYS)
 
-Then the [MSDOS]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS)
-folder was supplemented with reconstructed
-[IO.ASM](https://diskettes.pcjs.org/pcx86/sys/dos/microsoft/2.11/src/MSDOS/IO.ASM) and
-[IO2.ASM](https://diskettes.pcjs.org/pcx86/sys/dos/microsoft/2.11/src/MSDOS/IO2.ASM) files from
-[John Elliott](http://www.seasip.info/DOS/).
+Then the [MSDOS]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS) folder was supplemented with reconstructed [IO.ASM](https://diskettes.pcjs.org/pcx86/sys/dos/microsoft/2.11/src/MSDOS/IO.ASM) and [IO2.ASM](https://diskettes.pcjs.org/pcx86/sys/dos/microsoft/2.11/src/MSDOS/IO2.ASM) files from [John Elliott](http://www.seasip.info/DOS/).
 
-The resulting files, along with a [MK.BAT]({{ site.github.repository_url }}/blob/master/software/pcx86/sys/dos/microsoft/2.11/src/MK.BAT)
-batch file, were installed in the machine below on drive D.  Drive C contains a bootable copy of PC DOS 2.00, along with
-Microsoft MASM 4.00 and other assorted tools.
+The resulting files, along with a [MK.BAT]({{ site.github.repository_url }}/blob/master/software/pcx86/sys/dos/microsoft/2.11/src/MK.BAT) batch file, were installed in the machine below on drive D.  Drive C contains a bootable copy of PC DOS 2.00, along with Microsoft MASM 4.00 and other assorted tools.
 
-If `MK.BAT` is invoked with the name of one of the folders (eg, `MK COMMAND`), it will run `MAKE` in that
-folder; to build all the folders, use `MK ALL`.
+If `MK.BAT` is invoked with the name of one of the folders (eg, `MK COMMAND`), it will run `MAKE` in that folder; to build all the folders, use `MK ALL`.
 
-`MK.BAT` also accepts optional "OEM" and "VER" parameters.  For example, `MK MSDOS IBM 200` will build the **MSDOS**
-folder with symbols **OEMIBM** and **VER200** defined.  Over time, I would like to use those symbols to
-tweak the generated code, in order to produce binaries that match a particular original release.
+`MK.BAT` also accepts optional "OEM" and "VER" parameters.  For example, `MK MSDOS IBM 200` will build the **MSDOS** folder with symbols **OEMIBM** and **VER200** defined.  Over time, I would like to use those symbols to tweak the generated code, in order to produce binaries that match a particular original release.
 
-[DOSSYM.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC/DOSSYM.ASM) has been
-modified to check for "OEM" and "VER" symbols, and to display messages indicating the current build selection, alerting
-you that the resulting binaries may differ from those produced by the original source code snapshot.
+[DOSSYM.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC/DOSSYM.ASM) has been modified to check for "OEM" and "VER" symbols, and to display messages indicating the current build selection, alerting you that the resulting binaries may differ from those produced by the original source code snapshot.
 
 For example, files built using `MK ALL IBM 200` should display these messages:
 
@@ -175,28 +132,14 @@ However, you will sometimes see these messages:
     IBM release pre-selected 
     VERSION 2.00 selected 
 
-which means that another file, such as
-[COMSW.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/COMMAND/COMSW.ASM) or
-[STDSW.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/STDSW.ASM),
-defined **IBM** before including
-[DOSSYM.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC/DOSSYM.ASM).
-And sometimes a file will set **IBM** itself, such as
-[GETSET.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/GETSET.ASM).
-The "pre-selected" messages help you catch any build discrepancies due to these oddities.
+which means that another file, such as [COMSW.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/COMMAND/COMSW.ASM) or [STDSW.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/STDSW.ASM), defined **IBM** before including [DOSSYM.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/INC/DOSSYM.ASM).  And sometimes a file will set **IBM** itself, such as [GETSET.ASM]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/src/MSDOS/GETSET.ASM).  The "pre-selected" messages help you catch any build discrepancies due to these oddities.
 
-Other files have been modified as well, but only to eliminate extraneous characters (eg, multiple EOF characters)
-that caused warnings or errors during the build process.
+Other files have been modified as well, but only to eliminate extraneous characters (eg, multiple EOF characters) that caused warnings or errors during the build process.
 
 ### MS-DOS Source Build Machine
 
-A quick note about speed: the typical PC in the early 1980s was still a 4.77Mhz 8088-based machine, so it took
-a considerable amount of time to assemble all the MS-DOS 2.x sources.  If you're impatient, you can load the machine
-on this page with a higher speed multiplier (eg, [multiplier=8](?multiplier=8))
-or click the *Speed* button below until it's running at speed that you prefer (and that your browser supports).
+A quick note about speed: the typical PC in the early 1980s was still a 4.77Mhz 8088-based machine, so it took a considerable amount of time to assemble all the MS-DOS 2.x sources.  If you're impatient, you can load the machine on this page with a higher speed multiplier (eg, [multiplier=8](?multiplier=8)) or click the *Speed* button below until it's running at a speed that you prefer (and that your browser supports).
 
-In addition, all the build products (**OBJ**, **EXE**, **COM**, **LST**, and **MAP** files) from a successful
-`MK ALL` command have already been saved in the [PCjs repository]({{ site.github.repository_url }}), in the
-[/software/pcx86/sys/dos/microsoft/2.11/bin]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/bin)
-folder.
+In addition, all the build products (**OBJ**, **EXE**, **COM**, **LST**, and **MAP** files) from a successful `MK ALL` command have already been saved in the [PCjs repository]({{ site.github.repository_url }}), in the [/software/pcx86/sys/dos/microsoft/2.11/bin]({{ site.github.repository_url }}/tree/master/software/pcx86/sys/dos/microsoft/2.11/bin) folder.
 
 {% include machine.html id="ibm5160" %}

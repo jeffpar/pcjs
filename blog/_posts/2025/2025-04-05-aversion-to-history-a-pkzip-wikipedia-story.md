@@ -7,89 +7,53 @@ preview: /blog/images/aversion-to-history.png
 description: "Some observations about Wikipedia guidelines and PKZIP version history"
 ---
 
-A couple of years ago, while sifting through lots of ZIP archives from old [Shareware CD-ROMs](https://www.pcjs.org/blog/2023/04/06/),
-I found quite a few that couldn't be unzipped, either because they were corrupted, encrypted, or used compression methods that were
-no longer supported by modern ZIP utilities.  That took me on a journey of ZIP (and ARC) decompression, and I created some new PCjs
-decompression tools in the process, including the ability to [create disk images directly from ZIP files](https://www.pcjs.org/blog/2023/04/06/#creating-disk-images-from-zip-files).
+A couple of years ago, while sifting through lots of ZIP archives from old [Shareware CD-ROMs](https://www.pcjs.org/blog/2023/04/06/), I found quite a few that couldn't be unzipped, either because they were corrupted, encrypted, or used compression methods that were no longer supported by modern ZIP utilities.  That took me on a journey of ZIP (and ARC) decompression, and I created some new PCjs decompression tools in the process, including the ability to [create disk images directly from ZIP files](https://www.pcjs.org/blog/2023/04/06/#creating-disk-images-from-zip-files).
 
-Of course, you can't go down that rabbit hole without digging into the history of the [ZIP file format](https://en.wikipedia.org/wiki/ZIP_(file_format)),
-or the person who developed it, [Phil Katz](https://en.wikipedia.org/wiki/Phil_Katz), or the first program to create ZIP files: [PKZIP](https://en.wikipedia.org/wiki/PKZIP).
-There's a lot of history there, and many other rabbit holes you can go down, but this post is going to focus on one "hole" in particular.
+Of course, you can't go down that rabbit hole without digging into the history of the [ZIP file format](https://en.wikipedia.org/wiki/ZIP_(file_format)), or the person who developed it, [Phil Katz](https://en.wikipedia.org/wiki/Phil_Katz), or the first program to create ZIP files: [PKZIP](https://en.wikipedia.org/wiki/PKZIP).  There's a lot of history there, and many other rabbit holes you can go down, but this post is going to focus on one "hole" in particular.
 
 ### PKZIP Version History
 
-Specifically, I'm talking about the [PKZIP Wikipedia Page](https://en.wikipedia.org/wiki/PKZIP) and the history of its
-version history.
+Specifically, I'm talking about the [PKZIP Wikipedia Page](https://en.wikipedia.org/wiki/PKZIP) and the history of its version history.
 
-I remembered visiting that Wikipedia page several years ago and seeing a fairly detailed history of PKZIP and all
-its versions.  But when I visited the page earlier *this* year, the version history was gone.
+I remembered visiting that Wikipedia page several years ago and seeing a fairly detailed history of PKZIP and all its versions.  But when I visited the page earlier *this* year, the version history was gone.
 
-At first, I thought perhaps I misremembered where I'd seen that version history, so I searched the web, and one of the top results
-was "[Survey of PKZIP versions for MS-DOS](https://entropymine.wordpress.com/2019/08/09/survey-of-pkzip-versions-for-ms-dos/)"" from Jason Summer's [Entropymine blog](https://entropymine.wordpress.com/),
-which, coincidentally, mentioned the same Wikipedia page:
+At first, I thought perhaps I misremembered where I'd seen that version history, so I searched the web, and one of the top results was "[Survey of PKZIP versions for MS-DOS](https://entropymine.wordpress.com/2019/08/09/survey-of-pkzip-versions-for-ms-dos/)" from Jason Summers' [Entropymine blog](https://entropymine.wordpress.com/), which, coincidentally, mentioned the same Wikipedia page:
 
-> "I wanted to know exactly what versions of the old PKZIP compression software were publicly released for MS-DOS,
-> and some basic characteristics about them, particularly what compression methods they used when compressing files.
-> Sure, [Wikipedia](https://en.wikipedia.org/wiki/PKZIP) has a list, but it wasn’t quite what I wanted, and it omitted
-> at least one version I was pretty sure existed."
+> "I wanted to know exactly what versions of the old PKZIP compression software were publicly released for MS-DOS, and some basic characteristics about them, particularly what compression methods they used when compressing files. Sure, [Wikipedia](https://en.wikipedia.org/wiki/PKZIP) has a list, but it wasn’t quite what I wanted, and it omitted at least one version I was pretty sure existed."
 
 So I wasn't wrong.  In 2019, Wikipedia had a list, and I was pretty sure I'd seen the same list back in 2022.  But now it was gone.
 
-It's not hard to find the old list -- once you know it existed -- by browsing the page's [history](https://en.wikipedia.org/w/index.php?title=PKZIP&action=history)
-and choosing, for example, [this page from January 2018](https://en.wikipedia.org/w/index.php?title=PKZIP&oldid=823135028)
-(that revision caught my eye only because someone had added information about PKZIP versions 1.93a and 2.04c).
+It's not hard to find the old list -- once you know it existed -- by browsing the page's [history](https://en.wikipedia.org/w/index.php?title=PKZIP&action=history) and choosing, for example, [this page from January 2018](https://en.wikipedia.org/w/index.php?title=PKZIP&oldid=823135028) (that revision caught my eye only because someone had added information about PKZIP versions 1.93a and 2.04c).
 
 ### The Great Deletion
 
-On December 3, 2022, Wikipedia user [Pppery](https://en.wikipedia.org/wiki/User:Pppery) (someone who never before and never
-again contributed anything substantive to the page) decided to delete the entire "Version history" section, using the
-citation **WP:NOTCHANGELOG**.
+On December 3, 2022, Wikipedia user [Pppery](https://en.wikipedia.org/wiki/User:Pppery) (someone who never before and never again contributed anything substantive to the page) decided to delete the entire "Version history" section, using the citation **WP:NOTCHANGELOG**.
 
 Here's what that citation refers to:
 
 > [Wikipedia is not an indiscriminate collection of information](https://en.wikipedia.org/wiki/Wikipedia:What_Wikipedia_is_not#Wikipedia_is_not_an_indiscriminate_collection_of_information)
 >
-> To provide encyclopedic value, data should be put in context with explanations referenced to independent sources.
-> As explained in § Encyclopedic content above, merely being true, or even verifiable, does not automatically make
-> something suitable for inclusion in the encyclopedia. Wikipedia articles should not be:
+> To provide encyclopedic value, data should be put in context with explanations referenced to independent sources. As explained in § Encyclopedic content above, merely being true, or even verifiable, does not automatically make something suitable for inclusion in the encyclopedia. Wikipedia articles should not be:
 >
 > ...
 >
-> **Exhaustive logs of software updates**. Use reliable third-party (not self-published or official) sources in articles
-> dealing with software updates to describe the versions listed or discussed in the article. Common sense must be applied
-> regarding the level of detail to include. A list of every version/beta/patch is inappropriate. Consider a summary of
-> development instead.
+> **Exhaustive logs of software updates**. Use reliable third-party (not self-published or official) sources in articles dealing with software updates to describe the versions listed or discussed in the article. Common sense must be applied regarding the level of detail to include. A list of every version/beta/patch is inappropriate. Consider a summary of development instead.
 
-That all sounds reasonable to me, and even if it didn't, I'm not an authority on "encyclopedic values", so my opinion is
-pretty irrelevant.  Besides, I agree that anyone creating new content should make an effort to abide by Wikipedia's
-guidelines.  However, guidelines evolve over time, so it's not always clear whether a contributor simply ignored guidelines
-or their content later fell victim to evolving standards.
+That all sounds reasonable to me, and even if it didn't, I'm not an authority on "encyclopedic values", so my opinion is pretty irrelevant.  Besides, I agree that anyone creating new content should make an effort to abide by Wikipedia's guidelines.  However, guidelines evolve over time, so it's not always clear whether a contributor simply ignored guidelines or their content later fell victim to evolving standards.
 
-And speaking of standards, there seems to be a "double-standard", because it's not hard to find other Wikipedia pages
-on other popular or significant software packages that have their own detailed version history, such as
-[Microsoft Windows](https://en.wikipedia.org/wiki/Microsoft_Windows) or [Adobe Photoshop](https://en.wikipedia.org/wiki/Adobe_Photoshop).
-In fact, the version histories of DOS and Windows are *so* important that they have their own dedicated pages
-(see [Timeline of DOS operating systems](https://en.wikipedia.org/wiki/Timeline_of_DOS_operating_systems)
-and [List of Microsoft Windows versions](https://en.wikipedia.org/wiki/List_of_Microsoft_Windows_versions)).
+And speaking of standards, there seems to be a "double-standard", because it's not hard to find other Wikipedia pages on other popular or significant software packages that have their own detailed version history, such as [Microsoft Windows](https://en.wikipedia.org/wiki/Microsoft_Windows) or [Adobe Photoshop](https://en.wikipedia.org/wiki/Adobe_Photoshop).  In fact, the version histories of DOS and Windows are *so* important that they have their own dedicated pages (see [Timeline of DOS operating systems](https://en.wikipedia.org/wiki/Timeline_of_DOS_operating_systems) and [List of Microsoft Windows versions](https://en.wikipedia.org/wiki/List_of_Microsoft_Windows_versions)).
 
-However, my real quibble is not with the guidelines or how loosely they're followed.  What bothers me is the wholesale
-act of *deleting* a large amount of information *after* it has already been created, without making any effort to first
-summarize that information (as the guidelines specifically suggest) *or* even alerting the Wikipedia community that
-there are issues with it.
+However, my real quibble is not with the guidelines or how loosely they're followed.  What bothers me is the wholesale act of *deleting* a large amount of information *after* it has already been created, without making any effort to first summarize that information (as the guidelines specifically suggest) *or* even alerting the Wikipedia community that there are issues with it.
 
-I'm always seeing notices on Wikipedia pages about the need to improve content, from small "[citation needed]" notations to
-large banners, like this very notice on the PKZIP page:
+I'm always seeing notices on Wikipedia pages about the need to improve content, from small "[citation needed]" notations to large banners, like this very notice on the PKZIP page:
 
-> "This article relies excessively on references to primary sources. Please improve this article by adding secondary or
-> tertiary sources."
+> "This article relies excessively on references to primary sources. Please improve this article by adding secondary or tertiary sources."
 
-Those notices are great ways to engage people to help improve the content.  What is *not* a great way is simply deleting
-the content.
+Those notices are great ways to engage people to help improve the content.  What is *not* a great way is simply deleting the content.
 
 ### PKZIP Version History (2007-2022)
 
-PKZIP version history was first added to Wikipedia in October 2007 by [Jacob Poon](https://en.wikipedia.org/wiki/User:Jacob_Poon)
-and regularly updated by him through 2009.  Here's what it looked like right before it was deleted in late 2022.
+PKZIP version history was first added to Wikipedia in October 2007 by [Jacob Poon](https://en.wikipedia.org/wiki/User:Jacob_Poon) and regularly updated by him through 2009.  Here's what it looked like right before it was deleted in late 2022.
 
   - PKZIP 0.8 (released on January 1, 1989) initial version
   - PKZIP 0.9 (released on February 10, 1989) supported reducing algorithm (from SCRNCH by Graeme McRae)[1] with four compression settings and shrinking. In addition to PKZIP and PKUNZIP, it also included ZIP2EXE, a utility for creating a self-extracting archive which required an external self-extracting executable header created by MAKESFX from the PKZIP executable package.
@@ -112,26 +76,19 @@ and regularly updated by him through 2009.  Here's what it looked like right bef
   - PKZIP 9.0 was the first version to unofficially support Windows Vista (as administrator).[11] Creation of RC2, DES-encrypted ZIP archives are dropped.
   - PKZIP 10 Enterprise Edition and SecureZIP 10 were released on i5/OS. It offered the ability to create ZIP64 archives for the target platform.[12] Desktop PKZIP version was no longer developed beyond version 9.
 
-And yes, I'm well aware that instead of wasting my time on this "rant", I could create a Wikipedia account, become a contributor,
-and fix the PKZIP page myself -- or at least try to.
+And yes, I'm well aware that instead of wasting my time on this "rant", I could create a Wikipedia account, become a contributor, and fix the PKZIP page myself -- or at least try to.
 
-And in fact, I did recently create an account on Wikipedia with that thought in mind, but that was just the first step in a long process.
-After signing up, Wikipedia wanted me to spend a certain amount of time editing other articles first, learning the ropes, reading the
-guidelines, etc.  Perhaps I could have immediately jumped to the PKZIP page and clicked "undo" on the "Version history" deletion,
-but even if that had been allowed, that seemed a little too passive-aggressive.
+And in fact, I did recently create an account on Wikipedia with that thought in mind, but that was just the first step in a long process.  After signing up, Wikipedia wanted me to spend a certain amount of time editing other articles first, learning the ropes, reading the guidelines, etc.  Perhaps I could have immediately jumped to the PKZIP page and clicked "undo" on the "Version history" deletion, but even if that had been allowed, that seemed a little too passive-aggressive.
 
 It's much easier for me to just write whatever I want on my own website -- adhering at all times to the strictest of guidelines, of course. ;-)
 
 ### My Own Limited Survey of PKZIP Versions (1989-1993)
 
-On a tangential note, here's a summary of what I recently learned about PKZIP versions while working through the [ibm-wgam-wbiz-collection](https://archive.org/details/ibm-wgam-wbiz-collection),
-which has now been ingested by [DiscMaster](https://discmaster.textfiles.com/).
+On a tangential note, here's a summary of what I recently learned about PKZIP versions while working through the [ibm-wgam-wbiz-collection](https://archive.org/details/ibm-wgam-wbiz-collection), which has now been ingested by [DiscMaster](https://discmaster.textfiles.com/).
 
 A few versions were missing from Wikipedia's list, and even a couple were missing from Jason Summers' list (1.00ß and 2.01).
 
-In all cases, I tried to find downloads that appeared to be close to, if not actual, distribution copies.
-I have not tried to enumerate all the differences between the versions, although I have included the various `WHATSNEW` documents
-that shipped alongside each `PKZIP.EXE` below.
+In all cases, I tried to find downloads that appeared to be close to, if not actual, distribution copies.  I have not tried to enumerate all the differences between the versions, although I have included the various `WHATSNEW` documents that shipped alongside each `PKZIP.EXE` below.
 
 
 | Version          | Dated       | Timestamp           | Size  | Download       | MD5 Hash                           | Contents                          |

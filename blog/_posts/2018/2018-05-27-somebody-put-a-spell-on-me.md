@@ -19,8 +19,7 @@ machines:
     autoType: $date\r$time\rB:\rSPELL\r
 ---
 
-Last week, I was sifting through some old email, looking for any interesting references to `HIMEM` and `A20`,
-and I almost overlooked this short note I had written 30+ years ago:
+Last week, I was sifting through some old email, looking for any interesting references to `HIMEM` and `A20`, and I almost overlooked this short note I had written 30+ years ago:
 
     From jeffpar Tue Dec  1 10:26:36 1987
     To: scottsc
@@ -62,17 +61,11 @@ I barely noticed the last sentence:
     which includes apps that use the old "call 5" interface to make DOS calls, but
     the only one I've run across so far is Word's SPELL utility.
 
-Recently, a handful of people, like Michal over at the
-[OS/2 Museum](http://www.os2museum.com/wp/a-word-on-the-call-5-spell/), and myself, had been looking
-for examples of old software that used the CP/M-style "CALL 5" interface to DOS, instead of (or in addition to)
-the "INT 21h" interface.
+Recently, a handful of people, like Michal over at the [OS/2 Museum](http://www.os2museum.com/wp/a-word-on-the-call-5-spell/), and myself, had been looking for examples of old software that used the CP/M-style "CALL 5" interface to DOS, instead of (or in addition to) the "INT 21h" interface.
 
-Here was a prime example, [SPELL.COM](#break-the-spell), that I had found 30 years ago and completely forgotten
-about.
+Here was a prime example, [SPELL.COM](#break-the-spell), that I had found 30 years ago and completely forgotten about.
 
-And what about that `A20` program, you ask?  I found a copy of that, too.  The `PRO386` was probably the cheap
-80386-based PC clone I had bought in 1987, which had a few issues running OS/2.  Hence this utility, which apparently
-I later adapted to help resolve an issue with OS/2 compatibility testing.
+And what about that `A20` program, you ask?  I found a copy of that, too.  The `PRO386` was probably the cheap 80386-based PC clone I had bought in 1987, which had a few issues running OS/2.  Hence this utility, which apparently I later adapted to help resolve an issue with OS/2 compatibility testing.
 
 {% raw %}
 
@@ -273,8 +266,7 @@ I later adapted to help resolve an issue with OS/2 compatibility testing.
 
 ### Break The SPELL
 
-So, for your debugging pleasure, I've set up an IBM PC (Model 5160)
-to demonstrate Microsoft's `SPELL.COM` use of "CALL 5".  It's configured as follows:
+So, for your debugging pleasure, I've set up an IBM PC (Model 5160) to demonstrate Microsoft's `SPELL.COM` use of "CALL 5".  It's configured as follows:
 
     id: ibm5160
     type: pcx86
@@ -289,17 +281,12 @@ to demonstrate Microsoft's `SPELL.COM` use of "CALL 5".  It's configured as foll
         name: MS Word 3.00 (Disk 2)
     autoType: $date\r$time\rB:\rSPELL\r
 
-This establishes a breakpoint on the "CALL 5" entry point inside the application's Program Segment Prefix (PSP);
-the breakpoint dumps the previous 10 instructions and then halts.  The "uncompiled" version of PCx86 is being used
-so that [BackTrack]({{ site.github.pages }}/machines/pcx86/#backtrack-support)&trade; information is available to the PCjs Debugger.
-You can use the command `BC *` to clear all predefined breakpoints and allow the program to run normally.
+This establishes a breakpoint on the "CALL 5" entry point inside the application's Program Segment Prefix (PSP); the breakpoint dumps the previous 10 instructions and then halts.  The "uncompiled" version of PCx86 is being used so that [BackTrack]({{ site.github.pages }}/machines/pcx86/#backtrack-support)&trade; information is available to the PCjs Debugger.  You can use the command `BC *` to clear all predefined breakpoints and allow the program to run normally.
 
 To start the machine, click "Run" or use the Debugger's `G` command.
 
 {% include machine.html id="ibm5160" %}
 
-And if all this seems like much ado about nothing, well, then put your feet up for a few and enjoy Nina Simone's
-"[I Put a Spell on You](https://en.wikipedia.org/wiki/I_Put_a_Spell_on_You)", which hit #23 on the
-U.S. Billboard R&B chart in 1965.  That way, your time here won't be *completely* wasted.
+And if all this seems like much ado about nothing, well, then put your feet up for a few and enjoy Nina Simone's "[I Put a Spell on You](https://en.wikipedia.org/wiki/I_Put_a_Spell_on_You)", which hit #23 on the U.S. Billboard R&B chart in 1965.  That way, your time here won't be *completely* wasted.
 
 <iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/ua2k52n_Bvw?rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>

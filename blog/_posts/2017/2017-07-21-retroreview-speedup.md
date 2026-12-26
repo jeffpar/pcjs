@@ -15,18 +15,11 @@ machines:
     autoType: $date\r
 ---
 
-While browsing the June/July 1982 issue of PC Magazine (Vol. 1, No. 3), I found the following
-[User-To-User](https://books.google.com/books?id=w_OhaFDePS4C&lpg=RA3-PA151&ots=cXovjlDNc8&pg=RA3-PA151#v=onepage&q&f=false)
-article about an intriguing little program called `SPEEDUP`.  Unfortunately, the first time I tried it,
-it immediately hung my test machine.  Here's the original article, followed by my analysis of the program
-and why it hung.
+While browsing the June/July 1982 issue of PC Magazine (Vol. 1, No. 3), I found the following [User-To-User](https://books.google.com/books?id=w_OhaFDePS4C&lpg=RA3-PA151&ots=cXovjlDNc8&pg=RA3-PA151#v=onepage&q&f=false) article about an intriguing little program called `SPEEDUP`.  Unfortunately, the first time I tried it, it immediately hung my test machine.  Here's the original article, followed by my analysis of the program and why it hung.
 
 > ### Disk Speedup
 
-> The undisputed celebrity of this month’s user tips is SPEEDUP--14 lines of BASIC program code that will make your
-disk drives perform their chores in half the time.  The program popped up on Wes Merchant's Annandale, Virginia IBM
-Bulletin Board Service (see Club News).  It was sent there by Chris Carson of Aurora, Colorado, who found the program
-circulating in the Denver area.  Good news travels fast.  Here it is:
+> The undisputed celebrity of this month’s user tips is SPEEDUP--14 lines of BASIC program code that will make your disk drives perform their chores in half the time.  The program popped up on Wes Merchant's Annandale, Virginia IBM Bulletin Board Service (see Club News).  It was sent there by Chris Carson of Aurora, Colorado, who found the program circulating in the Denver area.  Good news travels fast.  Here it is:
 
 	05 REM SPEEDUP DISK-ZAP
 	10 FOR I=1 TO 37:READ N:C=C+N
@@ -43,34 +36,19 @@ circulating in the Denver area.  Good news travels fast.  Here it is:
 	65 DATA 3866
 	70 END
 
-> Even if you've never touched BASIC, the gem is too good to pass up.  To create the program, place the PC-DOS
-disk into your A: drive and load BASIC by typing *BASIC* and hitting *Enter*.  Then type each of the lines above,
-exactly as written.  Hit *Enter* after each line.  When you've *Enter* following line 70, hit the *F2* key to run
-this short program.
+> Even if you've never touched BASIC, the gem is too good to pass up.  To create the program, place the PC-DOS disk into your A: drive and load BASIC by typing *BASIC* and hitting *Enter*.  Then type each of the lines above, exactly as written.  Hit *Enter* after each line.  When you've *Enter* following line 70, hit the *F2* key to run this short program.
 
-> If you get a message saying "\*\* ERROR - Verify Data \*\*" then you've made a mistake copying the numbers in line
-45 through 60.  Otherwise, you will have created a new file on your PC-DOS disk called SPEEDUP.COM.
+> If you get a message saying "\*\* ERROR - Verify Data \*\*" then you've made a mistake copying the numbers in line 45 through 60.  Otherwise, you will have created a new file on your PC-DOS disk called SPEEDUP.COM.
 
-> Go back into PC-DOS by typing *system* and *Enter* and run the new program by typing *speedup* and *Enter*.  Now
-load and run any program or PC-DOS utility and be amazed.  Your disk drives will miraculously zip along at almost
-double speed, singing instead of groaning.
+> Go back into PC-DOS by typing *system* and *Enter* and run the new program by typing *speedup* and *Enter*.  Now load and run any program or PC-DOS utility and be amazed.  Your disk drives will miraculously zip along at almost double speed, singing instead of groaning.
 
-> Exactly how much faster? Well, for example, to format a new disk with the /S option: 25 seconds instead of 45
-seconds.  To copy the PC-DOS disk via the "DISKCOPY" command: 42 seconds instead of 83. To copy the entire PC-DOS
-disk with "COPY \*.\*": 139 seconds instead of 206.  If you're a speed and performance fanatic (who isn't), you've
-just made up to a 100 percent improvement in your disk operations.
+> Exactly how much faster? Well, for example, to format a new disk with the /S option: 25 seconds instead of 45 seconds.  To copy the PC-DOS disk via the "DISKCOPY" command: 42 seconds instead of 83. To copy the entire PC-DOS disk with "COPY \*.\*": 139 seconds instead of 206.  If you're a speed and performance fanatic (who isn't), you've just made up to a 100 percent improvement in your disk operations.
 
-> According to Chris Carson, the program works its magic by reloading the diskette parameters table in PC-DOS.
-IBM programmed the step rate for the machine's Tandon disk drives at eight milliseconds; SPEEDUP shortens this to
-six, still within the Tandon-rated minimum of five milliseconds.  The program also sets the head settle rate to
-zero milliseconds, which is the Tandon minimum rating (IBM's conservative default setting is 25).
+> According to Chris Carson, the program works its magic by reloading the diskette parameters table in PC-DOS.  IBM programmed the step rate for the machine's Tandon disk drives at eight milliseconds; SPEEDUP shortens this to six, still within the Tandon-rated minimum of five milliseconds.  The program also sets the head settle rate to zero milliseconds, which is the Tandon minimum rating (IBM's conservative default setting is 25).
 
-Fortunately, we don't have to type the program in.  If you browse our
-[PC-SIG Diskette Library](/software/pcx86/sw/misc/pcsig/) and search for `SPEEDUP.BAS`,
-you'll find it on [Disk #11](/software/pcx86/sw/misc/pcsig/?autoMount=%7BA:%22PC%20DOS%201.00%22,B:%22PC-SIG%20Library%20Disk%20%230011%22%7D&autoStart=true&autoType=$date%5CrDIR B:%5Cr&debugger=true).
+Fortunately, we don't have to type the program in.  If you browse our [PC-SIG Diskette Library](/software/pcx86/sw/misc/pcsig/) and search for `SPEEDUP.BAS`, you'll find it on [Disk #11](/software/pcx86/sw/misc/pcsig/?autoMount=%7BA:%22PC%20DOS%201.00%22,B:%22PC-SIG%20Library%20Disk%20%230011%22%7D&autoStart=true&autoType=$date%5CrDIR B:%5Cr&debugger=true).
 
-Alternatively, the machine below has conveniently pre-loaded "PC DOS 1.00" in drive A and "PC-SIG Library Disk #0011"
-in drive B.  At the DOS prompt, run `BASIC` and type `LOAD "B:SPEEDUP.BAS"`.
+Alternatively, the machine below has conveniently pre-loaded "PC DOS 1.00" in drive A and "PC-SIG Library Disk #0011" in drive B.  At the DOS prompt, run `BASIC` and type `LOAD "B:SPEEDUP.BAS"`.
 
 {% include machine.html id="pcsig" %}
 
@@ -105,17 +83,13 @@ you'll see that the program is virtually identical to the PC Magazine listing:
 	60 DATA 223,2,37,2,8,42,255,80,246,0,4
 	65 DATA 3866
 
-If you `RUN` it, it should report "created".  Type `SYSTEM` to exit BASIC and then type `DIR SPEEDUP.COM`
-to verify that the program was created:
+If you `RUN` it, it should report "created".  Type `SYSTEM` to exit BASIC and then type `DIR SPEEDUP.COM` to verify that the program was created:
 
 	SPEEDUP   COM        128  07-21-17
 
-You'll notice that BASIC created a 128-byte file, even though it wrote only 37 bytes.  This is an
-artifact of PC DOS 1.00 and BASIC Version D1.00, which were limited to File Control Block (FCB) DOS
-functions that operated on files using 128-byte "records".
+You'll notice that BASIC created a 128-byte file, even though it wrote only 37 bytes.  This is an artifact of PC DOS 1.00 and BASIC Version D1.00, which were limited to File Control Block (FCB) DOS functions that operated on files using 128-byte "records".
 
-Alternatively, if we boot from "PC DOS 2.00 (Disk 1)" and run BASIC Version D2.00, loading and running
-`SPEEDUP.BAS` will produce the following `SPEEDUP.COM`:
+Alternatively, if we boot from "PC DOS 2.00 (Disk 1)" and run BASIC Version D2.00, loading and running `SPEEDUP.BAS` will produce the following `SPEEDUP.COM`:
 
 	 Volume in drive A has no label
 	 Directory of  A:\
@@ -142,14 +116,9 @@ Let's take a closer look at this 37-byte program, using the `DEBUG` program on "
 	-d 11a lb
 	0913:011A  DF 02 25 02 08 2A FF 50 F6 00 04
 
-The program uses the DOS Set Vector function (INT 21h, AH=25h) to modify interrupt vector 1Eh (the Diskette
-Parameter Table vector) to point DS:0012, inside the program's Program Segment Prefix (PSP).  It then copies
-0Bh bytes from offset 011Ah into the PSP at offset 0012h, issues a BIOS Disk Reset (INT 13h, AH=00h), and
-then executes a Terminate and Stay Resident (TSR) request (INT 27h) with DX set to 1Dh, retaining the first 12h
-bytes of the PSP plus an additional 0Bh bytes containing the new diskette parameter values.
+The program uses the DOS Set Vector function (INT 21h, AH=25h) to modify interrupt vector 1Eh (the Diskette Parameter Table vector) to point DS:0012, inside the program's Program Segment Prefix (PSP).  It then copies 0Bh bytes from offset 011Ah into the PSP at offset 0012h, issues a BIOS Disk Reset (INT 13h, AH=00h), and then executes a Terminate and Stay Resident (TSR) request (INT 27h) with DX set to 1Dh, retaining the first 12h bytes of the PSP plus an additional 0Bh bytes containing the new diskette parameter values.
 
-Note that this TSR program doesn't actually want to retain the first 12h bytes of the PSP, but it must leave
-those bytes in place so that the program will exit correctly.
+Note that this TSR program doesn't actually want to retain the first 12h bytes of the PSP, but it must leave those bytes in place so that the program will exit correctly.
 
 In PC DOS 1.00 (August 1981), the first 12h bytes of the PSP were used as follows:
 
@@ -185,66 +154,34 @@ And in August 1984, PC DOS 3.00 added:
 	32h-33h     2 bytes             JFT size (internal)
 	34h-37h     4 bytes             Pointer to JFT (internal)
 
-This explains why, when I first ran `SPEEDUP` on PC DOS 2.00, it crashed.  In fact, the *only* version
-of DOS that supports `SPEEDUP` is version 1.00.  It crashes on all other versions of DOS because it "trashes"
-critical PSP bytes (eg, the Parent's PSP segment at offset 16h).  The author of `SPEEDUP` ignored IBM's
-warning that PSP bytes at offset 12h and higher were "reserved" and used them anyway.
+This explains why, when I first ran `SPEEDUP` on PC DOS 2.00, it crashed.  In fact, the *only* version of DOS that supports `SPEEDUP` is version 1.00.  It crashes on all other versions of DOS because it "trashes" critical PSP bytes (eg, the Parent's PSP segment at offset 16h).  The author of `SPEEDUP` ignored IBM's warning that PSP bytes at offset 12h and higher were "reserved" and used them anyway.
 
-Sadly, the history of the IBM PC and DOS is littered with examples of programmers ignoring the "reserved"
-admonitions of others -- even IBM, when they designed the IBM PC to use interrupt vectors that Intel had "reserved"
-for future use.  This is apparently normal human thinking: "If something isn't a problem today, then let's punt 
-any foreseeable problems to future generations, because we've got more important things to do."
+Sadly, the history of the IBM PC and DOS is littered with examples of programmers ignoring the "reserved" admonitions of others -- even IBM, when they designed the IBM PC to use interrupt vectors that Intel had "reserved" for future use.  This is apparently normal human thinking: "If something isn't a problem today, then let's punt any foreseeable problems to future generations, because we've got more important things to do."
 
-And on PC DOS 1.00, does `SPEEDUP` actually speed things up?  In the real world, it presumably did, but in
-the world of emulation, there isn't any measurable difference, because hardware features like stepping rates and
-head settling times are rarely simulated.  As I suggested in my [last blog post](/blog/2017/07/15/), this is a
-degree of authenticity that all emulators should strive for, and PCjs emulators are no exception to that rule -- I
-just haven't gotten around to it yet.
+And on PC DOS 1.00, does `SPEEDUP` actually speed things up?  In the real world, it presumably did, but in the world of emulation, there isn't any measurable difference, because hardware features like stepping rates and head settling times are rarely simulated.  As I suggested in my [last blog post](/blog/2017/07/15/), this is a degree of authenticity that all emulators should strive for, and PCjs emulators are no exception to that rule -- I just haven't gotten around to it yet.
 
 ### "IBM Updates DOS to 1.10"
 
-In the very next issue of PC Magazine (August 1982), there's an article titled
-"[IBM Updates DOS to 1.10](https://books.google.com/books?id=WYnHD9WSWdAC&lpg=PA110&ots=QlUklzAI8s&dq=pc%20magazine%20%22IBM%20Updates%20DOS%20To%201.10%22&pg=PA111#v=onepage&q&f=false)"
-which includes a section on disk I/O performance and the fate of `SPEEDUP`:
+In the very next issue of PC Magazine (August 1982), there's an article titled "[IBM Updates DOS to 1.10](https://books.google.com/books?id=WYnHD9WSWdAC&lpg=PA110&ots=QlUklzAI8s&dq=pc%20magazine%20%22IBM%20Updates%20DOS%20To%201.10%22&pg=PA111#v=onepage&q&f=false)" which includes a section on disk I/O performance and the fate of `SPEEDUP`:
 
-> The speed of the disk I/O has been increased.  Although IBM has not published any specific figures,
-improvement in disk access appears to be 100 percent. Using the format command as a baseline, DOS version 1.0
-formatted a single-sided diskette in 34 seconds, while DOS 1.10 formatted a single-sided diskette in 19 seconds,
-including the time necessary to provide improved specification printout upon completion of the format process.
+> The speed of the disk I/O has been increased.  Although IBM has not published any specific figures, improvement in disk access appears to be 100 percent. Using the format command as a baseline, DOS version 1.0 formatted a single-sided diskette in 34 seconds, while DOS 1.10 formatted a single-sided diskette in 19 seconds, including the time necessary to provide improved specification printout upon completion of the format process.
 
-> SPEEDUP.COM, a patch to DOS 1.0 that performed the same function, is no longer needed in DOS 1.10, and any
-attempt to use it in the new DOS will result in program errors or unpredictable results.
+> SPEEDUP.COM, a patch to DOS 1.0 that performed the same function, is no longer needed in DOS 1.10, and any attempt to use it in the new DOS will result in program errors or unpredictable results.
 
 ### Epilogue
 
 There were some nice side benefits to debugging the problems uncovered by `SPEEDUP`.
 
-First, when attempting to `LIST` a BASIC program to a serial port, I discovered that BASIC depends on the port
-generating a "Transmitter Holding Register Empty" interrupt after outputting each byte, and that I had never actually
-implemented that interrupt.  Only the "Received Data Available" and "Modem Status" interrupts had been implemented,
-largely for serial mouse support.  That has since been fixed, although "Line Status" interrupts still need to be
-implemented, along with the proper queuing of all *four* possible types of serial port interrupts.
+First, when attempting to `LIST` a BASIC program to a serial port, I discovered that BASIC depends on the port generating a "Transmitter Holding Register Empty" interrupt after outputting each byte, and that I had never actually implemented that interrupt.  Only the "Received Data Available" and "Modem Status" interrupts had been implemented, largely for serial mouse support.  That has since been fixed, although "Line Status" interrupts still need to be implemented, along with the proper queuing of all *four* possible types of serial port interrupts.
 
-NOTE: Serial I/O from DOS (ie, redirection to or from a COM port) already worked because DOS performs polled I/O
-rather than interrupt-driven I/O.  Additionally, when DOS terminates a line, it outputs both CR (0Dh) and LF (0Ah)
-bytes, whereas BASIC outputs only CR; so, when a machine uses a &lt;textarea&gt; control for serial I/O, PCx86
-automatically adds an LF after any stand-alone CR. 
+NOTE: Serial I/O from DOS (ie, redirection to or from a COM port) already worked because DOS performs polled I/O rather than interrupt-driven I/O.  Additionally, when DOS terminates a line, it outputs both CR (0Dh) and LF (0Ah) bytes, whereas BASIC outputs only CR; so, when a machine uses a &lt;textarea&gt; control for serial I/O, PCx86 automatically adds an LF after any stand-alone CR.
 
-Second, when `SPEEDUP` crashed on newer versions of DOS, an invalid stack pointer would be loaded, and I noticed
-that I had neglected to fully implement stack wrap-around on 8086/8088 processors; specifically, in the case where the
-stack pointer is *odd*.
+Second, when `SPEEDUP` crashed on newer versions of DOS, an invalid stack pointer would be loaded, and I noticed that I had neglected to fully implement stack wrap-around on 8086/8088 processors; specifically, in the case where the stack pointer is *odd*.
 
-Normally, when the stack pointer is *even*, it will cross the stack segment's 64Kb boundary without incident, smoothly
-auto-decrementing from 0000h to FFFEh or auto-incrementing from FFFEh to 0000h.  However, when the stack pointer is
-*odd* and it reaches 0001h, the next PUSH on an 8088 must automatically store the high byte at 0000h and the low
-byte at FFFFh; similarly, when the stack pointer is FFFFh, the next POP must fetch the low byte from FFFFh and the high
-byte from 0000h.
+Normally, when the stack pointer is *even*, it will cross the stack segment's 64Kb boundary without incident, smoothly auto-decrementing from 0000h to FFFEh or auto-incrementing from FFFEh to 0000h.  However, when the stack pointer is *odd* and it reaches 0001h, the next PUSH on an 8088 must automatically store the high byte at 0000h and the low byte at FFFFh; similarly, when the stack pointer is FFFFh, the next POP must fetch the low byte from FFFFh and the high byte from 0000h.
 
-Most emulators simulating an 8086/8088 (aka real-mode) actually use V86-mode, which doesn't support stack operands that
-straddle the top of the stack segment; V86-mode will throw an exception, and the machine is toast.
+Most emulators simulating an 8086/8088 (aka real-mode) actually use V86-mode, which doesn't support stack operands that straddle the top of the stack segment; V86-mode will throw an exception, and the machine is toast.
 
-PCx86 makes more of an effort simulate real-mode, so any PUSH or POP should work properly, regardless whether the stack
-pointer is even or odd.  In fact, the same is true for any real-mode 16-bit access across a 64Kb boundary, stack-based
-or otherwise.  PCx86 will even execute real-mode instructions that wrap around a 64Kb boundary.
+PCx86 makes more of an effort to simulate real-mode, so any PUSH or POP should work properly, regardless of whether the stack pointer is even or odd.  In fact, the same is true for any real-mode 16-bit access across a 64Kb boundary, stack-based or otherwise.  PCx86 will even execute real-mode instructions that wrap around a 64Kb boundary.
 
 PCx86 does it all (except when it doesn't)!

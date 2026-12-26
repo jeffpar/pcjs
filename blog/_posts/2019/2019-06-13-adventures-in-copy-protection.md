@@ -14,20 +14,13 @@ machines:
         name: Microsoft Adventure (Unmodified)
 ---
 
-Thanks to a contribution from a PCjs user, I was able to examine a KryoFlux dump of an original
-[Microsoft Adventure](/software/pcx86/game/microsoft/adventure/) diskette:
+Thanks to a contribution from a PCjs user, I was able to examine a KryoFlux dump of an original [Microsoft Adventure](/software/pcx86/game/microsoft/adventure/) diskette:
 
 ![Microsoft Adventure Diskette]({{ site.software.gamedisks.server }}/pcx86/game/microsoft/adventure/Adventure_Diskette-HxC.png)
 
-You can see that the first sector on the (outermost) track is a normal 512-byte sector -- which it must
-be in order to function as a boot disk -- but the rest of the disk is primarily 256-byte sectors, along
-with bad sectors and unusual sector IDs.  Since this isn't a DOS-compatible diskette, it can (and does)
-break all the rules.
+You can see that the first sector on the (outermost) track is a normal 512-byte sector -- which it must be in order to function as a boot disk -- but the rest of the disk is primarily 256-byte sectors, along with bad sectors and unusual sector IDs.  Since this isn't a DOS-compatible diskette, it can (and does) break all the rules.
 
-Interestingly, this dump wasn't created with the KryoFlux software.  Instead, starting with a TransCopy dump,
-along with some advice on using the image conversion tools that come with [PCE](http://www.hampa.ch/pce/),
-I was able to convert the TransCopy `.tc` file into a set of KryoFlux `.raw` track files and successfully
-load them into [HxC](http://hxc2001.free.fr/).
+Interestingly, this dump wasn't created with the KryoFlux software.  Instead, starting with a TransCopy dump, along with some advice on using the image conversion tools that come with [PCE](http://www.hampa.ch/pce/), I was able to convert the TransCopy `.tc` file into a set of KryoFlux `.raw` track files and successfully load them into [HxC](http://hxc2001.free.fr/).
 
 The basic steps:
 
@@ -41,25 +34,18 @@ For example:
     pfi -p encode pri MSADVENT.pri MSADVENT.pfi
     pfi MSADVENT.pfi track00.0.raw
 
-In the process, I also learned a bit about `.psi` (PCE Sector Image) files, which can be created
-from `.pri` (PCE Raw Image) files; eg:
+In the process, I also learned a bit about `.psi` (PCE Sector Image) files, which can be created from `.pri` (PCE Raw Image) files; eg:
 
     pri MSADVENT.pri -p decode mfm MSADVENT.psi -f -v
 
-The nice thing about a `.psi` file is that the format is fairly straightforward, and with the help of
-a little [documentation](https://github.com/jeffpar/pce/blob/master/doc/psi-format.txt), I was able to
-update my [DiskImage]({{ site.github.pages }}/tools/) utility to read `.psi` files directly
-and create JSON-encoded PCjs disk images that replicate the structure of the original diskettes.
+The nice thing about a `.psi` file is that the format is fairly straightforward, and with the help of a little [documentation](https://github.com/jeffpar/pce/blob/master/doc/psi-format.txt), I was able to update my [DiskImage]({{ site.github.pages }}/tools/) utility to read `.psi` files directly and create JSON-encoded PCjs disk images that replicate the structure of the original diskettes.
 
 There are now *two* Microsoft Adventure disk images in the PCjs Disk Library:
 
 - "Microsoft Adventure", which contains patched code on a standard diskette
 - "Microsoft Adventure (Unmodified)", which contains the original copy-protected code
 
-The first diskette is what I originally had to use before PCjs supported copy-protected disks.  In theory, I
-could have simply replaced the first diskette with the copy-protected version, but that would have broken
-the saved machine state of anyone who had already started playing the game with the first diskette.  Besides,
-there may be some historical or diagnostic value in keeping both versions.
+The first diskette is what I originally had to use before PCjs supported copy-protected disks.  In theory, I could have simply replaced the first diskette with the copy-protected version, but that would have broken the saved machine state of anyone who had already started playing the game with the first diskette.  Besides, there may be some historical or diagnostic value in keeping both versions.
 
 OK, enough with the boring blog post.  Time to play!
 

@@ -149,7 +149,7 @@ Finally, while testing `pc.js` with COMPAQ DOS 3.31, I discovered yet another pr
 
     pc.js --fat:16:16384 --sys=compaq:3.31g --halt
 
-and discovered that COMPAQ DOS 3.31 crashes in a manner reminiscent of the earlier boot sector bug.  In this case, after the boot sector carefully reads `IBMBIO.COM` one sector at a time (instead of one track a time), `IBMBIO.COM` then reads the entire FAT into memory (starting at 0:8000h), and then for reasons unknown, *re-reads* the final clusters of itself into memory again.
+and discovered that COMPAQ DOS 3.31 crashes in a manner reminiscent of the earlier boot sector bug.  In this case, after the boot sector carefully reads `IBMBIO.COM` one sector at a time (instead of one track at a time), `IBMBIO.COM` then reads the entire FAT into memory (starting at 0:8000h), and then for reasons unknown, *re-reads* the final clusters of itself into memory again.
 
 Note that `IBMBIO.COM` must fit completely between 0:0700h (its starting address) and 0:7B00h (where the system stack resides at this point).  This is a 29K region, and `IBMBIO.COM` fits comfortably within that region.  However, because the code that is *re-reading* `IBMBIO.COM` is reading whole clusters, when it reads the final cluster, it reads many more sectors than `IBMBIO.COM` actually uses, overrunning the region and trashing the stack.
 
