@@ -9,14 +9,14 @@ permalink: /blog/2014/12/05/
 From the beginning of the [JavaScript Machines](/about/) Project, I've always used an HTML5
 [Canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) object for both machine output
 and input.  It's the obvious choice for output, because the Canvas provides a 2D drawing API that's
-essential both for drawing bitmappped graphics and for faithfully rendering individual characters
+essential both for drawing bitmapped graphics and for faithfully rendering individual characters
 using the machine's original bitmapped fonts.
 
 The Canvas is perhaps a less obvious choice for input, but the theory was that by adding a
 "[contenteditable](https://developer.mozilla.org/en-US/docs/Web/Guide/HTML/Content_Editable)" attribute
 to the Canvas object, the user could simply click (or tap) the Canvas to give it focus, and then all the
 usual *onkeydown*, *onkeyup*, and *onkeypress* event handlers would work as expected.  The advantage of
-this approach is that it eliminated the need for another on-screen control that would no serve no visual
+this approach is that it eliminated the need for another on-screen control that would serve no visual
 purpose.
 
 The "contenteditable" attribute had some issues, but mainly only on mobile devices, so I left those
@@ -57,9 +57,9 @@ the full height of the Canvas.
 
 At this point, it seemed clear that iOS was trying to display the cursor based on what it believed the
 line height to be (ie, the full height of the Canvas).  So I switched back to the transparent &lt;textarea&gt;
-again, set its "line-height" attribute to zero, and viola: no more blinking cursor.
+again, set its "line-height" attribute to zero, and voila: no more blinking cursor.
 
-So that, in a nutshell, is why v1.16.2 of PCjs comes one day after v1.16.1: because I happened to noticed
+So that, in a nutshell, is why v1.16.2 of PCjs comes one day after v1.16.1: because I happened to notice
 that drawing performance in desktop Safari was suffering, and that there was a fairly straightforward solution.
 
 Safari's behavior should probably be considered a bug, as it's probably doing something it shouldn't,

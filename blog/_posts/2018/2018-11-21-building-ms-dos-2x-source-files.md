@@ -192,7 +192,7 @@ that caused warnings or errors during the build process.
 A quick note about speed: the typical PC in the early 1980s was still a 4.77Mhz 8088-based machine, so it took
 a considerable amount of time to assemble all the MS-DOS 2.x sources.  If you're impatient, you can load the machine
 on this page with a higher speed multiplier (eg, [multiplier=8](?multiplier=8))
-or click the *Speed* button below until it's running at speed that you prefer (and that your browser supports).
+or click the *Speed* button below until it's running at a speed that you prefer (and that your browser supports).
 
 In addition, all the build products (**OBJ**, **EXE**, **COM**, **LST**, and **MAP** files) from a successful
 `MK ALL` command have already been saved in the [PCjs repository]({{ site.github.repository_url }}), in the

@@ -18,7 +18,7 @@ preliminary PCjs Debugger commands:
 
 we're ready to "let 'er rip," either by using the Debugger `g` command or clicking the **Run** button.
 
-You'll see a variety of disk-related messages from the RK11 component in the PChs Debugger window, which serves
+You'll see a variety of disk-related messages from the RK11 component in the PCjs Debugger window, which serves
 both as the Debugger's output window and as the 11/70's terminal window.  The output begins with:
 
 	running

@@ -45,7 +45,7 @@ all the constants are already effectively annotated by virtue of being UPPER-CAS
 improvement in the Closure Compiler's inlining capability with the addition of *@const*.
 
 All constants associated with a component are normally attached to the component's constructor; ie, as properties of
-the constructor.  If you think of a JavaScript constructor as a "class', then constants attached to the constructor
+the constructor.  If you think of a JavaScript constructor as a "class", then constants attached to the constructor
 can be thought of as "class constants".
 
 For example, the ChipSet component, which manages (among other things) Programmable Interrupt Controllers or PICs,
@@ -55,7 +55,7 @@ For example, the ChipSet component, which manages (among other things) Programma
 ChipSet.EOI = 0x20;                     // non-specific EOI (end-of-interrupt)
 ```
 
-but since the EOI command is actually one of a number Operation Command Words (specifically, OCW2), I include an
+but since the EOI command is actually one of a number of Operation Command Words (specifically, OCW2), I include an
 "OCW2_" prefix in the constant name:
 
 ``` javascript
@@ -214,7 +214,7 @@ The goals are to minimize the number of "code inspection" warnings in the IDE an
 compilations.
 
 In order to use the Closure Compiler's ADVANCED_OPTIMIZATIONS option and get maximum performance (and maximum
-"minification", a form of "uglification"), every function and its parameters needs to be fully typed; otherwise,
+"minification", a form of "uglification"), every function and its parameters need to be fully typed; otherwise,
 the Compiler generates way too many warnings/errors -- at least, that was the case when I first started using
 it a couple of years ago.
 
@@ -230,7 +230,7 @@ about a few:
 - loop statement that doesn't loop
 - “throw” of exception caught locally
 
-I acknowledge those those features can introduce bugs if you're not careful, so I make sure I'm careful.  I don't
+I acknowledge that those features can introduce bugs if you're not careful, so I make sure I'm careful.  I don't
 subscribe to the dogmatic approach that others (eg, the author of JSLint) take about so-called "risky" features.
 I agree that it's always a good idea to walk to the crosswalk before crossing a street, but I don't agree that it's
 *never* a good idea to cross in the middle sometimes, too.

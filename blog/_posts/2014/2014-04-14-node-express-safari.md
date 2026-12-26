@@ -6,7 +6,7 @@ category: Browsers
 permalink: /blog/2014/04/14/
 ---
 
-There's something very odd going on with between Node+Express and Safari, resulting in blank web pages.
+There's something very odd going on between Node+Express and Safari, resulting in blank web pages.
 Don't believe me?  Just ask [Google](https://www.google.com/#q=node+express+safari+blank+page).
 
 [{{ site.domain }}]({{ site.url }}/) contains a lot of XML files that are rendered as web pages using XML

@@ -37,7 +37,7 @@ in the "PC Directory" section:
     a time, date and elapsed time display routine
     ($10 on diskette); PasFor, a straightforward,
     easily customized Pascal formatter ($15);
-    DiskLook. a multi-function diskette displayer
+    DiskLook, a multi-function diskette displayer
     ($15).
     PETER NORTON 1716 Main Street
     Venice, CA 90291 (213) 399-3948
@@ -51,7 +51,7 @@ gears toward file recovery:
 
     UNERASE
     Recovers erased files, even if partly over-written.
-    Never lose a fie again! ($20 plus $5 postage and diskette).
+    Never lose a file again! ($20 plus $5 postage and diskette).
     Peter Norton, 1716 Main St. #D
     Venice, CA 90291
 
@@ -76,7 +76,7 @@ of 14 utilities on three disks for a total of $80:
 - PRINT - prints files
 
 However, Wikipedia authors have muddied the waters a bit, because Peter Norton sold his original four programs
-"ala carte", so the contents of a given disk would vary according to the order.  It's likely that all four would have
+"a la carte", so the contents of a given disk would vary according to the order.  It's likely that all four would have
 fit on a single diskette (certainly less than *three*), and if you bought all four programs, the cost would have been
 only $70 (plus $5 for postage, diskette, and California sales tax), not $80.
 
@@ -87,7 +87,7 @@ It is also true that as of Version 1.15, the Norton Utilities had become a 14-ut
 single-sided (160Kb) diskettes, to ensure that even the earliest IBM PC owners, using only PC DOS 1.00, could read
 them.  More details about that version can be found in the [PC Tech Journal July/August 1983 article](#july-1983) below.
 
-NOTE: In that same [PC Tech Journal issue](/documents/magazines/pctj/#PCTJ-1983-07), Peter Norton is also a guest columnist;
+NOTE: In that same [PC Tech Journal issue](/documents/magazines/pctj/#pctj-1983-07), Peter Norton is also a guest columnist;
 see the article titled "Tinkering With DOS 2.00".  The article doesn't actually talk much about DOS 2.00, but instead
 provides some examples of how you can patch utilities in PC DOS 2.00 to customize their behavior.  What's noteworthy to me
 about the article is that he demonstrates the patching process without providing any insight into *how*
@@ -146,7 +146,7 @@ In the meantime, we'll end this blog post with some old magazine articles.
 
 #### July 1983
 
-In PC Tech Journal's premiere [July-August 1983 issue](/documents/magazines/pctj/#PCTJ-1983-07),
+In PC Tech Journal's premiere [July-August 1983 issue](/documents/magazines/pctj/#pctj-1983-07),
 the article "THE NORTON UTILITIES" appeared. It was written by Susan Glinert-Cole and has been
 reproduced below.
 
@@ -180,7 +180,7 @@ operating system.
 > The major programs of the set, **Disklook**, **Unerase**, **FileHide**, and **SecMod**, as well as some
 of the minor ones, are all driven from very attractive and self-explanatory menus. All of these programs make
 effective use of the cursor and function keys and the menus are consistent from program to program. Function
-key 2 always causes information to be read from a diskette, Fl always returns to the main menu or, if pressed
+key 2 always causes information to be read from a diskette, F1 always returns to the main menu or, if pressed
 again, replaces the screen with the former display. F10 exits the program back to DOS. A few of the smaller
 programs, such as **Beep** and **Clear**, do not require menus and are simply invoked by typing the command
 after the DOS prompt.
@@ -195,7 +195,7 @@ processing.
 > **CLEAR** or **CLS** - This command clears and resets the screen. It is equivalent to the CLS command in Basic.
 
 > **REVERSE** - This changes the display to the reverse video mode. The screen remains in this format until
-reset by a **CLS** command or the **SCATR** command (see below). **REVERSE** would be better if it reversed the
+reset by a **CLS** command or the **SCATR** [sic] command (see below). **REVERSE** would be better if it reversed the
 screen from one state to the other, as the word implies.
 
 > **TIMEMARK** - This utility displays the current date and time and will also calculate and display elapsed
@@ -238,7 +238,7 @@ space allocation table. This allows the undamaged sections of the file to be cop
 
 > The last four programs in this package presuppose some sophistication on the part of the user, although, with
 the exception of **SECMOD**, provide relatively straightforward functions. Since all of these programs deal in an
-intimate way with the organization of data files, we digress briefly to exam ine the manner in which information
+intimate way with the organization of data files, we digress briefly to examine the manner in which information
 is stored on a diskette.
 
 > Unlike a phonograph record, which stores its information in one continuous spiral, data is recorded on a diskette
@@ -268,10 +268,10 @@ sector 8 side 0 is followed by track 0, sector 1, side 1.
 continuously, on a single sided disk, from 0 to 319. Track 0, sector 1 is absolute sector number 0; track 1, sector 1 is
 absolute sector number 8 and so on, up to track 39, sector 8, which is absolute sector 319. If the disk is double
 sided, the absolute sector numbering continues on the other side with 320 (this would be track 0, sector 1, side 1)
-up to absolute sector 639. The DEBUG program in DOS uses absolute sector numbers when referring the disk information.
+up to absolute sector 639. The DEBUG program in DOS uses absolute sector numbers when referring [sic] the disk information.
 
 > DOS has yet a third way of referring to disk organization, called cluster number. A cluster is merely a section of
-disk space which is al lotted to a file. Single sided diskettes have one sector per cluster, and double sided disks have
+disk space which is allotted to a file. Single sided diskettes have one sector per cluster, and double sided disks have
 two. DOS uses a File Allocation Table (often referred to rather depressingly as the FAT) to keep track of which clusters
 are allocated to which files. Since files are not necessarily written to contiguous areas of the disk, the FAT not only
 contains the allocation information, but each entry in the table has a pointer to the next cluster of the file.
@@ -288,7 +288,7 @@ to look carefully at the rest of the Norton Utilities.
 > **FILEHIDE** - This utility controls the attribute byte associated with a file. It can hide a normal file, unhide a hidden
 one and can reset system files to normal and vice versa. Like all the other programs in the advanced utilities, **FILEHIDE**
 is entirely menu driven with the function and cursor keys, and a few minutes spent with the menu is all that is needed to use
-the program. Pressing F2 reads the directory in formation from a diskette and displays all files with their attributes.
+the program. Pressing F2 reads the directory information from a diskette and displays all files with their attributes.
 The directory is displayed with one file highlighted; choosing another file is just a matter of walking the highlight up and
 down with the cursor keys. F3 through F6 will switch the attribute byte; the change becomes permanent when written to disk with
 F9. There was a typo in the review copy: two of the menu entries (F4 and F6) are identical. F6 should actually read 'Reset System',
@@ -297,7 +297,7 @@ that the latter is specifically designed to be placed in a batch file. **FILEHID
 which has been received as hidden files and for giving a nominal amount of protection to your own files.
 
 > **UNERASE** - This is another utility that one prays will never have to be invoked, but, in the event that accidental
-erasure be comes a reality, will have a price above rubies. It is best used in conjunction with **DISKLOOK** (see below),
+erasure becomes a reality, will have a price above rubies. It is best used in conjunction with **DISKLOOK** (see below),
 which will give the track and sector information needed to perform a rational recovery of the erased file.
 
 > When a file is erased, only two things really happen to it: the first letter of the file name is replaced by hex 'E5',
@@ -308,7 +308,7 @@ have written something else on the disk, it will probably be possible to recover
 
 > It is strongly suggested that a few practice runs precede any attempt to reconstruct an accidentally erased file of
 priceless data. The documentation for this particular program was not quite as clear as it ought to be and, while using the
-utility is not complicated, it re quires strict attention and a good understanding of its function. In a situation where
+utility is not complicated, it requires strict attention and a good understanding of its function. In a situation where
 one is panicking at the idea of having just lost the entire year's profit and loss statement, it is advisable to procede [sic]
 with extreme caution.
 
@@ -332,7 +332,7 @@ the cursor keys are used to move from nibble to nibble or from sector to sector.
 and the right side is in ASCII; the cursor may be changed easily from one to the other with the tab key. When the cursor
 is at the place to be changed, the new data is simply typed. All information so changed is highlighted, and no change is
 permanent until you write to the disk with F9. Once the change is made permanent, it is no longer highlighted. This is
-unfortunate, be cause if the change did not produce a desired result, it can be difficult to locate exactly where the last
+unfortunate, because if the change did not produce a desired result, it can be difficult to locate exactly where the last
 alteration began and ended. A hard copy of the screen can be made with the PrtSc key and the program is cleverly designed
 to strip unprintable characters off of this output. Having a hard copy is advisable, as it is easier to keep track of
 your revisions. The reviewer used **SECMOD** to change the DOS startup messages in the COMMAND.COM file to something a
@@ -371,7 +371,7 @@ promotional than informational, but interesting nonetheless:
 
 > **Save That File!**
 
-> I read with interest Mark Zachmann’s “PC Tutor” column in PC, Volume 1 Number 11,and thought that I
+> I read with interest Mark Zachmann’s “PC Tutor” column in PC, Volume 1 Number 11, and thought that I
 > might be able to offer some more information on the subjects of erased files and hidden files.
 
 > PC-DOS does not provide any easy or regular means either to recover hidden files or to control the file
@@ -453,17 +453,17 @@ Pascal to be, in general, the best programming language to use.
 PC Magazine's February 11, 1986 article "Norton Utilities: Still the Best?" by Winn L. Rosch had this
 to say about Norton Utilities 3.10:
 
-> For years. *The Norton Utilities* have been the standard choice for adding powers to DOS that its writers forgot.
+> For years, *The Norton Utilities* have been the standard choice for adding powers to DOS that its writers forgot.
 > The latest update, Version 3.10, adds even more abilities.
 
-> Now. less expensive products--PC Tools from Central Point and the File Recovery System from Brown Bag Software--offer
+> Now, less expensive products--PC Tools from Central Point and the File Recovery System from Brown Bag Software--offer
 > similar enhancements and threaten Norton's dominance.
 
 > The Norton Utilities are known primarily for their file recovery abilities.
 
 > In Version 3.10, the intricate NU (main) program has been tamed somewhat by revising its default selections.
 > Repeatedly pressing the Enter key is now enough to recover a file without a glance at the instructions. The 3.10
-> package also includes a pair of worthy new features QU, or Quick Unerase, which can recover one file or a whole
+> package also includes a pair of worthy new features--QU, or Quick Unerase, which can recover one file or a whole
 > disk of them using a quick-and-easy query system, and a program to recover inadvertently removed subdirectories.
 
 > Also included in *The Norton Utilities* are short programs that make everyday disk use more convenient, including
@@ -517,9 +517,9 @@ to say about Norton Utilities 4.0:
 > speed test, a disk speed test, and a combined test; Time Mark; Text Search; and UnRemove Directory, which is pretty
 > much self-explanatory.
 
-> Added to the previous endowment is ASK. which grabs typed text to help you make your batch files interactive,
+> Added to the previous endowment is ASK, which grabs typed text to help you make your batch files interactive,
 > and Norton's Change Directory (NCD), that takes you to any subdirectory anywhere on a disk almost instantly;
-> you merely type part of its name. For instance. NCD GARB will take you to the subdirectory named GARBAGE six
+> you merely type part of its name. For instance, NCD GARB will take you to the subdirectory named GARBAGE six
 > levels down from anywhere on the disk. File Info allows you to append a 65-character description to each directory
 > entry to help you remember what’s what and where.
 
@@ -532,7 +532,7 @@ to say about Norton Utilities 4.0:
 > utilities and their functions. The other tells you more than you might ever need to know about how DOS works.
 > All in all, *The Norton Utilities* is still the most feature-packed, most polished DOS enhancement available.
 
-And *The Norton Utilities, Version 4.0* shared PC Magazine's "Editor's Choice" award with *PC Tools* and SafetyNet*:
+And *The Norton Utilities, Version 4.0* shared PC Magazine's "Editor's Choice" award with *PC Tools* and *SafetyNet*:
 
 > The venerable *Norton Utilities* still earns a tip of our hat, too. The package provides the most functions--all
 > of them so useful you’ll wonder how you did without them--and it gives you the best documentation and the slickest

@@ -14,8 +14,13 @@ Mirrored on 2026-12-20 from https://virtuallyfun.com/april1991/reversi/ (by neoz
 | kernel.elf     | April 1991 NT kernel (MIPS ELF)                                |
 | gdi-boot.zip   | Boot files unpacked into a fresh 32 MiB C: disk in memory      |
 
-The only change from the original is in index.html: the Cloudflare challenge
-script that the origin server injects was removed.
+Changes from the original:
+
+- index.html: the Cloudflare challenge script that the origin server injects was removed.
+- index.html, graphics.js: added touch support.  Touches position the guest cursor directly
+  (tap to click, drag to drag), as does a mouse or trackpad in browsers without pointer lock
+  (eg, Safari on iPadOS), where clicking the display used to fail with "canvas.requestPointerLock
+  is not a function".  On touch devices, the display is also scaled down to fit, if necessary.
 
 The page must be served over HTTP(S), not file://, because it uses a Web Worker.
 No special headers (COOP/COEP) are needed.  gdi-boot.zip is exempted from the

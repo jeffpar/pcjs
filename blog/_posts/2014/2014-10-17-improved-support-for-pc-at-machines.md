@@ -36,10 +36,10 @@ This PCjs release also fixes a problem reported by a user: if you disable **loca
 browser, previous versions of PCjs would fault.  While every browser that supports PCjs also supports
 **localStorage**, I didn't consider what might happen if a user decided to turn it off.
 
-The only downside to turning off **localStorage** is that none of your PCjs machines will be able save/restore
+The only downside to turning off **localStorage** is that none of your PCjs machines will be able to save/restore
 their state when you leave/return to the page; they will always reboot.
 
-Browser's don't always refer to the **localStorage** feature by its actual name, either.  For example, in
+Browsers don't always refer to the **localStorage** feature by its actual name, either.  For example, in
 Chrome, the setting that enables/disables **localStorage** is hidden under "Advanced Settings" => "Privacy" =>
 "Content Settings" => "Cookies" => "Allow local data to be set (recommended)".  Which is somewhat misleading
 and a little annoying, because **localStorage** is *not* a **cookie**.

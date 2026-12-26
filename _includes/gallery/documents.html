@@ -121,7 +121,7 @@
           {%- if doc_title and doc_title != "" and doc_tags contains doc_tag -%}
             {%- assign doc_file = doc['@file'] -%}
             {%- capture doc_path -%}{{ cur_path }}/{{ doc_file }}{%- endcapture -%}
-            {%- assign doc_id = doc_file | default: doc_title | slugify -%}
+            {%- assign doc_id = doc_file | default: doc_title | remove: ".pdf" | slugify -%}
             {%- assign doc_cover = doc['@cover'] -%}
             {%- unless doc_cover %}
               {%- if category == "software" and server != nil -%}

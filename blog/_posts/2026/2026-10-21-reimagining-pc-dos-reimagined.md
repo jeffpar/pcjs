@@ -111,7 +111,7 @@ There is no need for "environment variables"; BASIC-DOS does support environment
 
 Instead of PATH and PROMPT environment variables, there are simply `PATH$` and `PROMPT$` string variables.  Instead of `ECHO`ing them, you `PRINT` them, and instead of using `SET` to set them, you use an explicit (or implicit) `LET` to assign new values.
 
-Run the `HELP PROMPT` command and you'll see that the BASIC-DOS `PROMPT$` string is a much more flexible version of the DOS `PROMPT` environment variable, because it leverages BASIC-DOS' built-in *sprintf* functionality.  Ditto for the `PRINTF USING` command,  which replaces the traditional `PRINT USING` command.
+Run the `HELP PROMPT` command and you'll see that the BASIC-DOS `PROMPT$` string is a much more flexible version of the DOS `PROMPT` environment variable, because it leverages BASIC-DOS' built-in *sprintf* functionality.  Ditto for the `PRINTF USING` command, which replaces the traditional `PRINT USING` command.
 
 ## BASIC-DOS Demos
 

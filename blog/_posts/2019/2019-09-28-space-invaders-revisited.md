@@ -18,13 +18,13 @@ When I first started working on PCjs, JavaScript features like
 available.  Over the next 8 or so years, things changed a lot, I learned a lot, and PCjs slowly grew to support more machines.
 
 Unfortunately, that growth resulted in a lot of duplicated code, along with some out-dated and kludgy code.  While
-I did try to factor out common chunks of logic into a set of [PCjs shared modules]({{ site.github.pages }}/machines/modules/v2/) modules,
+I did try to factor out common chunks of logic into a set of [PCjs shared modules]({{ site.github.pages }}/machines/modules/v2/),
 those efforts were limited, partly to save time, but also to minimize the risk of breaking old machines while creating new ones.
 Getting a new emulator up and running is time-consuming enough without constantly testing and fixing all the others.
 
 I decided to make a break with that code base a couple years ago, when I wrote a web-based emulation of the
-[TI-57 Calculator](/machines/ti/ti57/).  I created a new set of [Machine library modules]({{ site.github.pages }}/machines/modules/v3/)
-hierarchy, including a new time management class to "clock" all the internal devices, which could be driven either by *setTimeout()*
+[TI-57 Calculator](/machines/ti/ti57/).  I created a new set of [Machine library modules]({{ site.github.pages }}/machines/modules/v3/),
+including a new time management class to "clock" all the internal devices, which could be driven either by *setTimeout()*
 or *requestAnimationFrame()*, and I used simple JSON and HTML markup to define the machine configuration and layout,
 instead of the older XML-based PCjs configuration scheme, which had become increasingly clunky and difficult to maintain.
 
@@ -44,7 +44,7 @@ device that extends a standard [Ports](/machines/modules/v3/ports.js) class, whi
 class, which implements as many buses as a machine needs (eg, memory and I/O).
 
 And of course, beating at the heart of every machine is the CPU, and for Space Invaders, the
-[8080 CPU](/machines/pcx80/modules/v3/cpux80.js) was a straight-forward port of the [original](/machines/pcx80/modules/v2/cpuops.js)
+[8080 CPU](/machines/pcx80/modules/v3/cpux80.js) was a straightforward port of the [original](/machines/pcx80/modules/v2/cpuops.js)
 PCjs emulation.
 
 One significant change in this new architecture is that every internal device is an instance of the [Device](/machines/modules/v3/device.js)
@@ -80,7 +80,7 @@ Here's a summary:
 - **L** or **Space**: Fire
 
 For touch-screen devices like the iPhone and iPad, I've implemented a quick-and-dirty mapping, where regions across
-the top of the monitor correspond to first three buttons:
+the top of the monitor correspond to the first three buttons:
 
 - Top Left: One Player
 - Top Right: Two Players

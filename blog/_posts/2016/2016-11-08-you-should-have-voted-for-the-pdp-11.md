@@ -18,7 +18,7 @@ Unfortunately, you're stuck in your reality, so you have no idea what I'm talkin
 for the cheapest solution rather than the best solution, and now you have to live with the consequences.
 
 The good news: [PDPjs](/machines/dec/pdp11/1170/panel/debugger/) makes it possible for you to go back in time, and for a moment at least,
-and relive the PDP-11 experience.  It's still a somewhat primitive experience, but PDPjs is a work-in-progress, so hang in
+relive the PDP-11 experience.  It's still a somewhat primitive experience, but PDPjs is a work-in-progress, so hang in
 there.
 
 The latest release, v1.30.3, adds the following features:
@@ -27,7 +27,7 @@ The latest release, v1.30.3, adds the following features:
 - ROMs such as DEC's [M9312 ROMs](/machines/dec/pdp11/rom/M9312/) can now be installed
 - Support for DEC's [RL11 Disk Controller](/machines/dec/pdp11/rl11/) has been implemented
 
-To test RL11 support below, then select the "XXDP+ Diagnostics" disk from the "Disk Drive Controls",
+To test RL11 support below, select the "XXDP+ Diagnostics" disk from the "Disk Drive Controls",
 click **Load**, and wait for the message:
 
 	Mounted disk "XXDP+ Diagnostics" in drive RL0

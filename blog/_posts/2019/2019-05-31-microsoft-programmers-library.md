@@ -99,7 +99,7 @@ and if you run it from Windows, you will see the following message:
     normally.  When you have finished using this pop-up program, exit it and
     press Ctrl+C to return to the Shell.
 
-which you gives you the opportunity to activate the utility before control returns to Windows.
+which gives you the opportunity to activate the utility before control returns to Windows.
 
 The default activation key sequence is `LEFT SHIFT` + `ALT`.  Press and then release both keys
 to activate the library's menus.

@@ -2,12 +2,12 @@
 layout: post
 title: The PDP-11 and VT100 Revisited
 date: 2016-12-03 01:00:00
-permalink: /blog/2016/12/02/
+permalink: /blog/2016/12/03/
 ---
 
 I recently did some more work on the PCjs [VT100 Terminal](/machines/dec/vt100/) emulation, making
 it work a bit better with other PCjs machines -- specifically, [PDP-11]({{ site.github.pages }}/machines/dec/pdp11/)
-and [IBM PC]({{ site.github.pages }}/machine/pcx86/) machines.
+and [IBM PC]({{ site.github.pages }}/machines/pcx86/) machines.
 
 As I explained back in [August 2016](/blog/2016/08/03/), the PCjs VT100 emulation isn't just another VT100 emulator,
 but a simulation of the original VT100 terminal.  One of the goals is to provide users with a more authentic
@@ -38,7 +38,7 @@ movement of the cursor, whereas DELETE was a *destructive* leftward movement.  S
 user would think of as BACKSPACE.  To make matters worse, some modern keyboards now label the traditional BACKSPACE key
 as DELETE.
 
-With all that mind, I've tried to make the best of a bad situation, by treating your traditional BACKSPACE key as the
+With all that in mind, I've tried to make the best of a bad situation, by treating your traditional BACKSPACE key as the
 VT100's DELETE key, and treating the ALT-BACKSPACE combination as the VT100's BACKSPACE key.
 
 Finally, while we're on the subject of keys, it's worth making a note of the following

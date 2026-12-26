@@ -6,7 +6,7 @@ category: Releases
 permalink: /blog/2014/09/02/
 ---
 
-The following fixes were made in PCjs v1.15.1
+The following fixes were made in PCjs v1.15.1:
 
  1. Using the "User-defined URL" option when loading a disk image from a 3rd-party server was broken if the URL
 contained certain special characters; that should be fixed now, but be aware that only web servers (ie, URLs

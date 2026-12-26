@@ -60,7 +60,7 @@ card's *STATUS* register (port 0x3DA on a CGA).  If bit 0 was set, the card was 
 bit 3 was set, the card was in a vertical retrace period.
 
 Since interference is a non-issue for emulated hardware, a simple solution was to merely toggle the *STATUS* retrace
-flags every time they're polled.  Toggling is important, because if you all you did was *set* the retrace flag(s), some
+flags every time they're polled.  Toggling is important, because if all you did was *set* the retrace flag(s), some
 software would break; specifically, any software that tried to wait for the *start* of the next retrace period, by
 looking for a transition, in order to maximize the amount of time it had to safely write to the video buffer.
 

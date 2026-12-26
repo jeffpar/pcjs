@@ -4,7 +4,7 @@ title: Wrapping Up Support for FAT
 date: 2023-09-05 10:00:00
 permalink: /blog/2023/09/05/
 preview: /blog/images/reynolds-wrap.jpg
-description: "In this PCjs blog post, I wrap up my work on the PC.js command-line utility and give a little a nod to Aaron Reynolds."
+description: "In this PCjs blog post, I wrap up my work on the PC.js command-line utility and give a little nod to Aaron Reynolds."
 ---
 
 This will probably be the final post in my "[trilogy](/blog/2023/08/10/)" of posts about the [PC.js](/tools/pc/) command-line utility, now that I've (hopefully) finished ironing out most of the wrinkles.  I've improved FAT12 and FAT16 support, so when `pc.js` builds either a standard *or* custom FAT disk image, it should be compatible with whatever version of PC DOS, MS-DOS, or COMPAQ DOS you select.
@@ -39,7 +39,7 @@ Fortunately, there's a simple work-around for reducing PC startup time: the defa
 
 I *really* wanted to leverage all the browser-based code I had written over the years to solve a fairly simple problem: compile/assemble/link and run/debug DOS software from a modern non-DOS command-line.  In other words, I wanted to integrate a simple retro-software-development environment into my existing macOS dev environment.
 
-And while working on `pc.js`, I ran into the perfect example.  I needed to create my own slightly modified version of the DOS Master Boot Record (MBR), which meant I needed to disassemble an existing MBR, recreate the source as an .ASM file, and then run it through the usual DOS tool chain (`masm`, `link`, `exe2bin`).  And it since it would be an iterative process (assemble, test, fix, re-assemble), the easier the process, the better.
+And while working on `pc.js`, I ran into the perfect example.  I needed to create my own slightly modified version of the DOS Master Boot Record (MBR), which meant I needed to disassemble an existing MBR, recreate the source as an .ASM file, and then run it through the usual DOS tool chain (`masm`, `link`, `exe2bin`).  And since it would be an iterative process (assemble, test, fix, re-assemble), the easier the process, the better.
 
 Here's how I was able to do that using `pc.js`:
 
@@ -53,7 +53,7 @@ I can also run a selection of non-DOS commands to access files from the local fi
 
 ### Booting Different Versions of DOS
 
-The `--sys` and `--ver` options control the version of DOS used to the build its bootable hard disk -- or bootable floppy disk if you specify `--floppy`.
+The `--sys` and `--ver` options control the version of DOS used to build its bootable hard disk -- or bootable floppy disk if you specify `--floppy`.
 
 By default, `pc.js` will build a 10Mb hard disk -- or the largest floppy disk that your chosen version of DOS supports.  If you want something bigger or smaller, use the `--target` option; it supports either *kilobytes* (eg, `--target=160K`) or *megabytes* (eg, `--target=20M`).
 
@@ -67,7 +67,7 @@ However, you can load any diskette image into drive A: or B: at any time using t
 
 ### Customizing the Drive Type
 
-The IBM PC XT, IBM PC AT, and COMPAQ DeskPro 386 are three examples of machines that supported hard disks, and PCjs includes built-in support for all their respective [Hard Drive Types](/machines/pcx86/ibm/hdc/).  For example, if you want your machine to be an PC AT with a Type 2 hard disk, run:
+The IBM PC XT, IBM PC AT, and COMPAQ DeskPro 386 are three examples of machines that supported hard disks, and PCjs includes built-in support for all their respective [Hard Drive Types](/machines/pcx86/ibm/hdc/).  For example, if you want your machine to be a PC AT with a Type 2 hard disk, run:
 
     % pc.js ibm5170 --drivetype=2 
     [Press CTRL-D to enter command mode]
@@ -170,7 +170,7 @@ My predefined BPBs included all the standard PC floppy disk formats (160K, 180K,
 
 However, I wanted the `pc.js` utility to be able to accommodate a much wider range of hard disk formats, along with any version of DOS that supported those formats.  This, in turn, meant adding some features I hadn't needed until now: support for 16-bit FATs (added in DOS 3.00), and support for disks with more than 64K total sectors (added in DOS 3.31).
 
-Neither of those features were difficult to add.  Difficulties only arose when actually trying to *boot* FAT volumes built with custom settings.  My troubles started with PC DOS 2.00 -- the very first version of DOS to support hard disks -- because even though it faithfully places a BPB on every hard disk it formats, it doesn't actually pay attention to many of the values stored in the BPB.
+Neither of those features was difficult to add.  Difficulties only arose when actually trying to *boot* FAT volumes built with custom settings.  My troubles started with PC DOS 2.00 -- the very first version of DOS to support hard disks -- because even though it faithfully places a BPB on every hard disk it formats, it doesn't actually pay attention to many of the values stored in the BPB.
 
 In PC DOS 2.00, the code that determines a disk's cluster size and root directory size begins below, where it first scans the MBR for FAT12 partition type 01h.  I've disassembled and commented the code to make it a bit more readable:
 
@@ -231,7 +231,7 @@ DOS 2.00 then goes on to calculate how many "sectors per FAT" there should be.  
     &0070:09B3 D0EF             SHR      BH,1
     &0070:09B5 887D0B           MOV      [DI+0B],BH
 
-This is also one of the *many* places where DOS also assumes 512-bytes sectors, ignoring the "bytes per sector" field in the BPB.
+This is also one of the *many* places where DOS also assumes 512-byte sectors, ignoring the "bytes per sector" field in the BPB.
 
 Since the above calculation of "sectors per FAT" doesn't take into account any other sector usage (eg, reserved sectors, root directory sectors, not to mention the FAT sectors themselves, of which there are invariably 2 copies), there are going to be situations where DOS allocates *more* sectors per FAT than the number of available clusters actually requires.  And when presented with such a situation, if we don't over-allocate our FAT as well, DOS 2.00 will again crash -- because, in addition to ignoring "bytes per sector", "sectors per cluster", and "root directory entries" in the BPB, DOS 2.00 *also* ignores "sectors per FAT", relying instead on its own calculation.
 
@@ -295,7 +295,7 @@ As for FAT16 cluster sizes, the document does provide a table:
 
 And except for the fact that DOS always used FAT12 in the second case as well, that table more or less matches the criteria that DOS *eventually* used, once disks with those sizes became available.
 
-Note that when DOS 3.00 introduced FAT16 in 1984, the PC BIOS could not support drives with more than 1024 cylinders, 16 heads, and 63 sectors per track, imposing an upper limit of 504Mb.  On top of that, DOS versions 2.00 through 3.30 couldn't support partitions with more 64K sectors, which imposed a volume limit of 32Mb.  This is why DOS 3.00 didn't perform any cluster size calculations: if the disk was big enough to warrant FAT16, then it simply *always* used 2K clusters.  However, as demand for larger disks grew, techniques like CHS translation (that allowed a maximum of 256 *logical* heads without requiring any changes to the PC BIOS interface) provided support for much larger disks (up to 8192Mb or 8Gb), and then when DOS 3.31 added support for volumes with more than 64K sectors, later versions of DOS had to make more judicious decisions about cluster size.
+Note that when DOS 3.00 introduced FAT16 in 1984, the PC BIOS could not support drives with more than 1024 cylinders, 16 heads, and 63 sectors per track, imposing an upper limit of 504Mb.  On top of that, DOS versions 2.00 through 3.30 couldn't support partitions with more than 64K sectors, which imposed a volume limit of 32Mb.  This is why DOS 3.00 didn't perform any cluster size calculations: if the disk was big enough to warrant FAT16, then it simply *always* used 2K clusters.  However, as demand for larger disks grew, techniques like CHS translation (that allowed a maximum of 256 *logical* heads without requiring any changes to the PC BIOS interface) provided support for much larger disks (up to 8192Mb or 8Gb), and then when DOS 3.31 added support for volumes with more than 64K sectors, later versions of DOS had to make more judicious decisions about cluster size.
 
 Question #3 is never really discussed. You might *assume* the rule is simply that if the partition type in the MBR is 01h, the partition is FAT12, and if it's 04h (or 06h for disks with more than 64K sectors), the partition is FAT16.  But it's not that simple, and sadly, no one ever thought to add anything to the BPB to clearly indicate the type of FAT -- a rather vital piece of information.  I've learned the *hard* way that a 10Mb disk formatted with FAT16 *and* more than 4084 clusters *and* clearly marked with partition type 04h will *still* be treated by DOS 3.x as a FAT12 volume by default.  More on that later.
 
@@ -305,7 +305,7 @@ Finally, even though Microsoft "sanitized" the document (by which I mean sprinkl
 
 I'm sure there are still living current or former Microsoft employees who could easily confirm that Aaron wrote the document, and maybe one will pop out of the woodwork and do just that, but sadly, Aaron isn't one of them.  He passed away in 2008.
 
-Aaron had a long and legendary career at Microsoft, working on DOS 1.1 and subsequent versions, and well as many versions of Windows.  His name appears several times in "[The MS-DOS Encyclopedia](https://archive.org/details/The_MS-DOS_Encyclopedia_Ray_Duncan)", which even includes a hand-drawn diagram by him:
+Aaron had a long and legendary career at Microsoft, working on DOS 1.1 and subsequent versions, as well as many versions of Windows.  His name appears several times in "[The MS-DOS Encyclopedia](https://archive.org/details/The_MS-DOS_Encyclopedia_Ray_Duncan)", which even includes a hand-drawn diagram by him:
 
 ![MS-DOS 3.0 Network Support](/blog/images/The_MS-DOS-Encyclopedia-p40-p42.png)
 

@@ -45,7 +45,7 @@ The bad news: as I [lamented](/blog/2017/10/13/) a couple years ago, Microsoft i
 I suppose I should be happy that early KnowledgeBase articles are now the tiniest bit easier to find, thanks to
 an archive that I helped create, but I would still rather see Microsoft take some responsibility for this.
 
-So, back to the story.  The KB article provided three work-arounds, so I opted #2, which involved opening SETUP.INF
+So, back to the story.  The KB article provided three work-arounds, so I opted for #2, which involved opening SETUP.INF
 in WRITE.EXE, searching for large comment blocks, and deleting them.  After that, Bookshelf for Windows setup
 was successful.
 

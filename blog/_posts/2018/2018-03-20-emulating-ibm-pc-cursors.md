@@ -64,7 +64,7 @@ MDA and CGA video cards, the EGA draws cursor scan lines up to *but not includin
 Even IBM's own EGA Technical Reference manual gets this detail wrong.
 
 You might be tempted to think that this idiosyncrasy of the EGA means that if the *Cursor Start* and *Cursor End*
-register are equal, then no cursor at all is drawn.  But no, assuming the cursor is visible, the hardware always draws
+registers are equal, then no cursor at all is drawn.  But no, assuming the cursor is visible, the hardware always draws
 at least one scan line before deciding whether to draw more.
 
 Below are screenshots of the default (11-12) MDA cursor, along with a thinner (11-11) cursor.
@@ -76,7 +76,7 @@ Below are screenshots of the default (11-12) MDA cursor, along with a thinner (1
 
 ### Cursor Visibility
 
-There are number of ways to "hide" the cursor:
+There are a number of ways to "hide" the cursor:
 
 - Position the cursor to an off-screen location
 - Turn the cursor's "blink" bit off
@@ -109,7 +109,7 @@ wrap around stops when the internal scan line value reaches *Cursor End*, thereb
 starting scan lines.  The effect makes it appear as if the cursor has been "split" into two separate blocks, with the
 top block always starting at the top and the bottom block always ending at the bottom.
 
-And once again, there is slight difference between the EGA and the older cards: setting *Cursor Start* to 5 and
+And once again, there is a slight difference between the EGA and the older cards: setting *Cursor Start* to 5 and
 *Cursor End* to 4 will result in a split cursor on the EGA with a gap of exactly one scan line, whereas those same
 settings on older cards will result in a solid cursor, since they draw scan lines up to *and including* the line at
 *Cursor End*.
@@ -164,7 +164,7 @@ Here's what the slower blinking cursor looks like:
 
 EGA and later cards don't use the original Motorola 6845, so their treatment of these bits is, um, a bit different.
 In particular, the EGA Technical Reference Manual says simply that the "blink" bits are `NOT USED`, and the IBM EGA BIOS
-claims that when, calling the "Set Cursor Type" function (0x01), `SETTING BIT 5 OR 6 WILL CAUSE ERRATIC BLINKING OR NO
+claims that, when calling the "Set Cursor Type" function (0x01), `SETTING BIT 5 OR 6 WILL CAUSE ERRATIC BLINKING OR NO
 CURSOR AT ALL.`  That last comment may have referred to a pre-production model, because I tried setting those bits on a
 genuine IBM EGA board, and I saw no effect on the cursor at all.
 

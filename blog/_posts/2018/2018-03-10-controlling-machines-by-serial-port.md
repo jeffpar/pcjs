@@ -110,7 +110,7 @@ To address the limitations of the ROM's INT 14h services, I wrote [INT14.ASM](/s
 It's a Terminate-and-Stay-Resident (TSR) utility that scans the ROM BIOS Data Area for a COM port whose I/O address is
 0x2F8 (or 0x3F8 if the /1 option is specified).  If the port is found, then the utility installs replacement INT 14h
 services for that port.  Also, unless the /P option ("polled mode") is specified, the utility also installs a hardware
-interrupt handler for IRQ3 (or IRQ4 is /1 is specified) and enables interrupt-driven I/O for the adapter.
+interrupt handler for IRQ3 (or IRQ4 if /1 is specified) and enables interrupt-driven I/O for the adapter.
 
 Note that a serial adapter with address 0x2F8 is normally named "COM2", but not always.  For example, if it's the only
 adapter in the PC, then DOS will name it "COM1" even if it's using the traditional COM2 address.

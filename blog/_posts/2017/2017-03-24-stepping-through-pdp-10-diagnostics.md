@@ -8,7 +8,7 @@ machines:
     type: pdp10
     config: /machines/dec/pdp10/ka10/test/debugger/machine.xml
     debugger: true
-    commands: a 30724 /software/dec/pdp10/diags/ka10/dakaa/DAKAA.MAC
+    commands: a 30724 /software/dec/pdp10/diag/ka10/dakaa/DAKAA.MAC
 ---
 
 Now that the PDPjs MACRO-10 Mini-Assembler is [limping along](/blog/2017/03/21/), it's time to start assembling some
@@ -20,7 +20,7 @@ the machine below.
 
 Here were the results of my first run attempt:
 
-	>> a 30724 /software/dec/pdp10/diags/ka10/dakaa/DAKAA.MAC
+	>> a 30724 /software/dec/pdp10/diag/ka10/dakaa/DAKAA.MAC
 	starting PCjs MACRO-10 Mini-Assembler...
 	loading DAKAA.MAC
 	CPU will not be auto-started (click Run to start)
@@ -65,12 +65,12 @@ Problems started to crop up in [Diagnostic #3 (MAINDEC-10-DAKAC)](/software/dec/
 	        CAME    [0,-1]          ;PASS TEST IF C(AC)=0,,-1
 
 Based on the comment, it's clear what they really meant was either "[0,,-1]" or "[XWD 0,-1]".  However, they still got the
-desired result, which means that even when the assembler parses an mnemonic-less instruction like "0,-1", it must still truncate
+desired result, which means that even when the assembler parses a mnemonic-less instruction like "0,-1", it must still truncate
 the second (address) operand.  Once I generated the appropriate value (000000,777777), the test passed.
 
 And I had several failures running [Diagnostic #4 (MAINDEC-10-DAKAD)](/software/dec/pdp10/diag/ka10/dakad/):
 
-	>> a 30724 /software/dec/pdp10/diags/ka10/dakad/DAKAD.MAC
+	>> a 30724 /software/dec/pdp10/diag/ka10/dakad/DAKAD.MAC
 	starting PCjs MACRO-10 Mini-Assembler...
 	loading DAKAD.MAC
 	1986 words loaded at 030724-034625
@@ -104,7 +104,7 @@ And I had several failures running [Diagnostic #4 (MAINDEC-10-DAKAD)](/software/
 In this case, both AC3 and memory location 34462 contained 400000000000, so the CAME ("Compare AC with Memory
 and Skip if Equal") instruction should have "skipped" the HALT, but it didn't.
 
-Thus was due to a bug in the [cpuops.js](/machines/dec/pdp10/modules/v2/cpuops.js) *CMP()* function:
+This was due to a bug in the [cpuops.js](/machines/dec/pdp10/modules/v2/cpuops.js) *CMP()* function:
 
 ```javascript
 /**
@@ -153,7 +153,7 @@ After fixing that and trying again, the diagnostic got a bit farther:
 
 The problem here was that after `SETO 0,0`, AC0 contained 777777,777777, so when the AOBJN ("Add One to Both Halves
 of AC and Jump if Negative") instruction added 000001,000001 to it, the result should have been 000001,000000, but
-because other another typo, this time in the *opAOBJN()* function:
+because of another typo, this time in the *opAOBJN()* function:
 
 ```javascript
 /**

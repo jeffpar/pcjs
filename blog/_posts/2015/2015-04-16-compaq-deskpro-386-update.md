@@ -33,7 +33,7 @@ of CS is set to %FFFF0000, which means the ROM must also be mapped at physical a
 
 > Additionally, DeskPro 386 systems mirror this 32Kb ROM at real-mode address F000:0000
 through F000:7FFF.  Once again, that region is mirrored at physical addresses %FFFF0000
-through %FFFF7FFFF.
+through %FFFF7FFF.
 
 > In other words, both 32Kb halves of the last 64Kb of both the first and last megabyte
 of the 80386's 4Gb address space are physically mapped to this ROM image.
@@ -63,7 +63,7 @@ structures can be accessed:
  2. %00FF0000 through %00FFFFFF (the relocated copy)
  3. %FFFF0000 through %FFFFFFFF (the physical alias of %000F0000 through %000FFFFF)
 
-As you would expect, most of the ROM's code and data references are to first megabyte,
+As you would expect, most of the ROM's code and data references are to the first megabyte,
 since most of the code is designed to run in real-mode.  But there are portions that
 run in protected-mode, and those portions are much less consistent about which address
 range to use -- no doubt, in part, because it makes no difference.  The ROM does
@@ -106,7 +106,7 @@ DeskPro:
 ---
 
 This means that the DeskPro ROM BIOS can, in fact, access its own code and data at ANY of the above
-three physical address ranges at any time, regardless whether A20 is disabled or not.
+three physical address ranges at any time, regardless of whether A20 is disabled or not.
 
 Which is a good thing, because I came across at least one code sequence in the ROM BIOS that enters
 protected-mode with A20 disabled -- an unwise thing to do on most machines: 

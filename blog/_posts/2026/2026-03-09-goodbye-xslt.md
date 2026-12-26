@@ -54,7 +54,7 @@ And even though I have since created a handful of machines that use JSON config 
 
 ## Work-arounds
 
-Google has provided a [polyfill](https://github.com/mfreed7/xslt_polyfill) that contains the XLST functionality being removed, and it seems to work well. 
+Google has provided a [polyfill](https://github.com/mfreed7/xslt_polyfill) that contains the XSLT functionality being removed, and it seems to work well. 
 
 ![Raspberry Pi - PCjs Fixed](/blog/images/raspberry-pi-fixed.jpg)
 

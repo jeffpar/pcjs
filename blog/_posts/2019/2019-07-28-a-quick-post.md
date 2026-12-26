@@ -23,7 +23,7 @@ if the machine inside is expecting mouse events, but hopefully your browser's ke
 
 Pasting works by injecting keystrokes into the machine, much like you could already do with the *autoType* URL parameter
 (check out this [blog post](/blog/2018/03/22/) for a demo of *autoType*).  And like *autoType*, special keystrokes can be
-pasted as well.  For example, Ctrl-F4 can pasted with "$ctrl$f4".  But unlike *autoType*, any special "$" sequences will
+pasted as well.  For example, Ctrl-F4 can be pasted with "$ctrl$f4".  But unlike *autoType*, any special "$" sequences will
 be ignored and pasted as-is *unless* you also end the entire block of text with "$"; the final "$" will not be pasted.
 And if you want to paste a block of text as-is that also ends with "$", end it with "$$" instead.
 

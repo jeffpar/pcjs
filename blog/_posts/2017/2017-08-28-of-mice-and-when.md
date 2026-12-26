@@ -56,7 +56,7 @@ InPort chip added a number of registers that could only be accessed by first wri
 ---
 
 This post barely scratches the surface of the evolution of the Microsoft Mouse, the various shapes and sizes of mice
-and their connectors, and all the programming considerations (eg, detection, initialization, interrupt handling, etc.)
+and their connectors, and all the programming considerations (eg, detection, initialization, interrupt handling, etc.).
 I'll return to this topic in the coming months, once I have more time, but for now, I'll leave you with this tiny
 snapshot of mouse driver revision history that I recently unearthed.  Enjoy!
 

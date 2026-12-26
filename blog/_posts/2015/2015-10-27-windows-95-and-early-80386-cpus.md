@@ -158,7 +158,7 @@ a 16-bit Windows component that manages the Windows 95 installation process:
 	#05C7:6A05 665F            POP      EDI
 	#05C7:6A07 C3              RET
 
-Ths above code checks for B1 stepping [Errata #7](/documents/manuals/intel/80386/#b1-errata): "Wrong Register Size for
+The above code checks for B1 stepping [Errata #7](/documents/manuals/intel/80386/#b1-errata): "Wrong Register Size for
 String Instructions in Mixed 16/32-bit Addressing Systems."  It returns AX == 0 if the STOSB instruction updated EDI
 correctly (0xFFFFFFFF) or AX == 1 if EDI is incorrect (0x0000FFFF).
 
@@ -182,7 +182,7 @@ stepping behavior.  For example, a *machine.xml* file with the following CPU def
 <cpu id="cpu386" model="80386" stepping="b0"/>
 ```
 
-will cause Windows 95 to abort exactly as described as above.  Similarly, selecting a 80386 B1 stepping:
+will cause Windows 95 to abort exactly as described above.  Similarly, selecting an 80386 B1 stepping:
 
 ```xml
 <cpu id="cpu386" model="80386" stepping="b1"/>

@@ -5,7 +5,7 @@ date: 2017-10-19 10:00:00
 permalink: /blog/2017/10/19/
 ---
 
-Today, during a random of check of my website's "health" using [Google Search Console](https://www.google.com/webmasters/),
+Today, during a random check of my website's "health" using [Google Search Console](https://www.google.com/webmasters/),
 I was surprised to discover the following "Security Issue":
 
 	Harmful content

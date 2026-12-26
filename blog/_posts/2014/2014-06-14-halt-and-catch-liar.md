@@ -23,7 +23,7 @@ that IBM published the entire ROM BIOS listing in their Technical Reference Manu
 diagrams identifying every chip in the machine.  I think if you're going to weave facts into your fiction,
 the least you can do is get your facts right.
 
-And centerpiece of this whole conceit -- the cloning of the IBM PC ROM BIOS.  What a farce!  Check out this
+And the centerpiece of this whole conceit -- the cloning of the IBM PC ROM BIOS.  What a farce!  Check out this
 scene from Episode 2, where Brilliant Engineer looks at Hot Programmer's whiteboard in awe.  Apparently, he
 is easily awed, because he did the same thing when Sales Guy wrote "2x fast, 1/2 price" on an earlier whiteboard.
 

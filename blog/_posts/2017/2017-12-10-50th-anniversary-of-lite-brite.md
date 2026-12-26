@@ -160,7 +160,7 @@ And that was pretty much all Hasbro offered for several years.  All 41 of those 
 
 Originally, stores also sold "Lite-Brite Picture Refills", which contained 12 Lite-Brite pictures and
 25 "Lite-Brite Blanks".  I've only seen a few snapshots of the box for "assortment 1", so I have no idea which
-12 pictures it contained, but it seems to have included "Tropical Fish", "The Witch", Basketball Player",
+12 pictures it contained, but it seems to have included "Tropical Fish", "The Witch", "Basketball Player",
 "The Skier", and "Toy Soldier".  It's probably safe to assume there was an "assortment 2" as well.
 
 Another interesting thing about the pre-printed pages is that they were printed on both sides, with the

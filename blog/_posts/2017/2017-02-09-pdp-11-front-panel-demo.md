@@ -62,7 +62,7 @@ Chapter 4:
 	Load Address 300
 	Exam                Display = 070707 ... Relocation works
 
-The above "toggle-in" can broken down into the following steps.
+The above "toggle-in" can be broken down into the following steps.
 
 Step 1: Load ADDRESS register with 200.
 
@@ -116,7 +116,7 @@ Step 13: Load ADDRESS register with 17772340.
 
 {% include machines/command.html type='clickOnce' label='LOAD 17772340' machine='test1170' command='script' value='set Panel SR 17772340; sleep 500; hold Panel LOAD 250' %}
 
-Step 14: Deposit 000001 at ADDRESS 17772340 ("Set Kernel I PAR 0 to (Base address 100").
+Step 14: Deposit 000001 at ADDRESS 17772340 ("Set Kernel I PAR 0 to (Base address 100)").
 
 {% include machines/command.html type='clickOnce' label='DEPOSIT 000001' machine='test1170' command='script' value='set Panel SR 000001; sleep 500; hold Panel DEP 250' %}
 

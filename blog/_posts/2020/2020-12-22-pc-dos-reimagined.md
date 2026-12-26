@@ -63,7 +63,7 @@ Microsoft had been able to build more synergy between their flagship BASIC produ
 have been?
 
 It's impossible to know with any certainty.  However, what's *not* impossible is creating that product
-today, and to see for ourselves what the IBM PC was really capable of from "Day One."
+today, and seeing for ourselves what the IBM PC was really capable of from "Day One."
 
 And that was the inspiration for BASIC-DOS, a product (well, just a proof-of-concept at this point) that
 combines the power of BASIC with a multitasking DOS.

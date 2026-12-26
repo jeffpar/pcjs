@@ -58,7 +58,7 @@ and provide a realistic serial communication experience, all from the comfort of
 
 Eventually, I would also like to recreate a fully commented source-code listing for the [DEC VT100 ROMs](/machines/dec/vt100/rom/).
 DEC's [VT100 Technical Manuals](/machines/dec/vt100/#documents) are excellent, and they provide an enormous amount of hardware detail,
-but they are a bit light on certain programming details, and there are no firmware listings like those those that IBM provided
+but they are a bit light on certain programming details, and there are no firmware listings like those that IBM provided
 in the early IBM PC Technical Reference manuals.
 
 Check out the [VT100 Debugger Configuration](/machines/dec/vt100/debugger/) for additional information about

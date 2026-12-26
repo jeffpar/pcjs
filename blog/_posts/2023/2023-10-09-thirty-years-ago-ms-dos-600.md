@@ -11,7 +11,7 @@ Over 30 years ago, in March 1993, Microsoft released [MS-DOS 6.00](/software/pcx
 the next major release of MS-DOS after 5.00 shipped in June 1991.
 
 In addition to several new full-screen utilities, like `DEFRAG` to defragment your hard disk (licensed from Symantec),
-`MSBACKUP` to efficiently backup your hard disk (also licensed from Symantec), and `MSAV` to check for viruses (licensed
+`MSBACKUP` to efficiently back up your hard disk (also licensed from Symantec), and `MSAV` to check for viruses (licensed
 from Central Point Software), there were a number of new command-line programs, such as `CHOICE`, `DELTREE`, `MOVE`,
 `MSCDEX`, and `SMARTDRV`.
 
@@ -78,7 +78,7 @@ Feel free to tinker with MS-DOS 6.00 on the website:
 ## Legal Woes
 
 Microsoft bootstrapped its compression efforts by licensing code from Vertisoft, makers of DoubleDisk, a disk compression
-product first released in 1989.  Starting with Verisoft's code, Microsoft created `DBLSPACE.BIN`, along with operating system
+product first released in 1989.  Starting with Vertisoft's code, Microsoft created `DBLSPACE.BIN`, along with operating system
 changes that allowed it to be loaded *before* CONFIG.SYS was processed -- so that CONFIG.SYS and any system files loaded
 from that point forward could be *inside* the compressed volume instead of *outside* it.
 
@@ -87,7 +87,7 @@ as code to convert Stacker and SuperStor compressed disks to DoubleSpace -- alth
 at the last minute, in February 1993, just as MS-DOS 6.00 was being finalized.
 
 Or rather, February 1993 would have been "last minute", until the lawsuit filed by Stac in January 1993 forced Microsoft
-to re-evaluate.  Stac claimed that the DoubleSpace infringed two of Stac's patents: [5,016,009](https://patents.google.com/patent/US5016009A/en) and [4,701,745](https://patents.google.com/patent/US4701745A/en?oq=US4701745).
+to re-evaluate.  Stac claimed that DoubleSpace infringed two of Stac's patents: [5,016,009](https://patents.google.com/patent/US5016009A/en) and [4,701,745](https://patents.google.com/patent/US4701745A/en?oq=US4701745).
 
 For me, life quickly changed on February 13, 1993, when I received this email:
 
@@ -152,7 +152,7 @@ to which I replied:
 
     well... shit!
 
-That bug was only in the 80386 code path, so it could be avoided by adding an undocumented "ENABLE386=0" to `DBLSPACE.INI`, but that wasn't much consolation.  And it was one of at least a half-dozen or so DoubleSpace bugs that Microsoft was aware by June of 1993.  Other bugs included:
+That bug was only in the 80386 code path, so it could be avoided by adding an undocumented "ENABLE386=0" to `DBLSPACE.INI`, but that wasn't much consolation.  And it was one of at least a half-dozen or so DoubleSpace bugs that Microsoft was aware of by June of 1993.  Other bugs included:
 
   - A particular series of reads, writes, and undeletes may cause an undelete to fail (FAT is marked USED, but MDFAT is left marked FREE; note that MDFAT refers to the "MagicDrive" FAT internal to the CVF)
   - A particular series of operations followed by undelete may cause a cross link (not taking into account data that may be in buffers)
@@ -240,7 +240,7 @@ method.
 
 ## With Great Power Comes... Menus
 
-The real power of MultiConfig was the ability to create user-friendly boot menus and let you organize sets of CONFIG.SYS
+The real power of MultiConfig was the ability to create user-friendly boot menus and organize sets of CONFIG.SYS
 commands into either named or `[common]` blocks.  Blocks began with a bracketed block name (eg, `[menu]`, `[common]`, `[doslow]`)
 and ended at the next bracketed block name (or end of file).
 

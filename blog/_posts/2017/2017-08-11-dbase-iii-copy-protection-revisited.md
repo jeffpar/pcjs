@@ -5,7 +5,7 @@ date: 2017-08-11 10:00:00
 permalink: /blog/2017/08/11/
 ---
 
-One of the earliest tasks I remember tackling on an IBM PC was a basically a favor for my father-in-law, Tom Estelita.
+One of the earliest tasks I remember tackling on an IBM PC was basically a favor for my father-in-law, Tom Estelita.
 In 1984, he had purchased a copy of dBASE III and had become frustrated by its copy-protection.  The previous version,
 dBASE II, had no such protection, which probably added to his frustration.  At the time, he was running his own tiny
 software company, Radix 2 Software, and he certainly wasn't interested in redistributing dBASE III -- he just wanted to
@@ -18,7 +18,7 @@ deal: he would loan me a floppy-based IBM PC and some IBM reference manuals, in 
 III's copy-protection.
 
 I have no recollection of how feasible I thought this challenge was, but I'm sure I jumped at the opportunity.
-Perhaps my thinking was that, after all, it's just software, so how hard could it be.  In any case, I apparently took
+Perhaps my thinking was that, after all, it's just software, so how hard could it be?  In any case, I apparently took
 the challenge very seriously, because I also made a lot of notes.
 
 I recently found [those notes](/documents/pcjs/programming/#dbase-iii-copy-protection), along with copies of the

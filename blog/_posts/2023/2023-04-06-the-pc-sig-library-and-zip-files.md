@@ -8,7 +8,7 @@ preview: /software/pcx86/sw/misc/pcsig/CD-ROM.jpg
 
 The PC Software Interest Group, aka PC-SIG, began advertising a directory of public domain software for the IBM PC in early 1983.  A year later, their collection featured over 135 diskettes, which you could purchase for $6 per diskette, plus $4 per order for shipping.  Each diskette was numbered, to make it easy to specify which diskettes you wanted.  By 1986, PC-SIG was one of the most prominent advertisers of user-supported software ("shareware"), sold annual memberships, and had a collection of nearly 500 diskettes.
 
-As CD-ROM technology became popular in late 1980s, PC-SIG began distributing their library on CD-ROM as well.  As of 1987, the library contained over 700 diskettes, so this was a much more convenient and economical way to get the collection.
+As CD-ROM technology became popular in the late 1980s, PC-SIG began distributing their library on CD-ROM as well.  As of 1987, the library contained over 700 diskettes, so this was a much more convenient and economical way to get the collection.
 
 So far, I've seen only five of their CD-ROM releases:
 
@@ -34,7 +34,7 @@ On page 424 of that directory, there is a picture of their "February 1987" CD-RO
 
 ![PC-SIG Library 4th Edition, Page 424](/blog/images/PC-SIG_Library_4th_Edition_P424.jpg)
 
-The layout of the PC-SIG CD-ROMs changed over time.  In the 8th Edition, the contents of each diskette were deposited in the their own folder.  For example, Disk #1 was stored in `/001_100/DISK0001/`:
+The layout of the PC-SIG CD-ROMs changed over time.  In the 8th Edition, the contents of each diskette were deposited in their own folder.  For example, Disk #1 was stored in `/001_100/DISK0001/`:
 
        512 Oct  3  1985 ASK.COM
       8320 Jan  1  1970 BLACKJCK.BAS
@@ -71,7 +71,7 @@ As PC-SIG explained, ZIP files were initially used on a case-by-case basis to pr
 
 [More details about the PC-SIG CD-ROM can be found in the [CD-ROM Booklet](https://ia902602.us.archive.org/20/items/pc-sig-library-cd-rom-8th-edition-1990-04/PC-SIG%20Library%20CD-ROM%20%288th%20Edition%29%20%281990-04%29.pdf) that I included with my upload].
 
-It turns out there was another good for reason using for using ZIP files: on a CD-ROM, all files in a directory are stored in ascending (alphabetical) order, which would ruin the "DIR" listing order that some diskette authors depended on.  For example, [Disk #798](/software/pcx86/sw/misc/pcsig/?automount={A:"None",B:"PC-SIG%20Library%20Disk%20%230798"}) used filenames with line-drawing characters unique to the IBM PC:
+It turns out there was another good reason for using ZIP files: on a CD-ROM, all files in a directory are stored in ascending (alphabetical) order, which would ruin the "DIR" listing order that some diskette authors depended on.  For example, [Disk #798](/software/pcx86/sw/misc/pcsig/?automount={A:"None",B:"PC-SIG%20Library%20Disk%20%230798"}) used filenames with line-drawing characters unique to the IBM PC:
 
     A:\>DIR
     
@@ -112,7 +112,7 @@ While ZIP files did incidentally preserve file order, the ZIP format was not spe
     │ │O│T│
     └─┴─┴─┘
 
-Another interesting difference between CD-ROM editions was their degree of "completeness".  At first glance, the 9th Edition CD-ROM would appear to include every diskette from 0001 through 2485, but it turns out that at least 165 of diskettes had their contents removed from the library.  The ZIP file for those 165 diskettes contains nothing more than a `NOTE.TXT` that says:
+Another interesting difference between CD-ROM editions was their degree of "completeness".  At first glance, the 9th Edition CD-ROM would appear to include every diskette from 0001 through 2485, but it turns out that at least 165 diskettes had their contents removed from the library.  The ZIP file for those 165 diskettes contains nothing more than a `NOTE.TXT` that says:
 
     ╔═════════════════════════════════════════════════════════════════════════╗
     ║   This disk has been withdrawn by the author from the PC-SIG library.   ║
@@ -192,7 +192,7 @@ Here's a list of the new JavaScript modules:
       - Crunched files (ARC compression formats #5, #6, and #7)
       - Crushed files (ARC compression format #8)
       - Squashed files (ARC compression format #9)
-      - Shrinked files (ZIP compression format #1)
+      - Shrunk files (ZIP compression format #1)
       - Reduced files (ZIP compression formats #2, #3, #4, and #5)
       - Imploded files (ZIP compression format #6)
       - Deflated files (ZIP compression format #8)

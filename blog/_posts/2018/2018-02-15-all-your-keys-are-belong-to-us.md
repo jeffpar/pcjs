@@ -18,7 +18,7 @@ ignored.  The bigger problem is missing keys.  The more obvious ones include:
 - `Num-Lock`
 - `Scroll-Lock`
 
-which PCjs allows you to simulate by simply clicking on the "Num" and "Scroll" LED indicators in top right corner of
+which PCjs allows you to simulate by simply clicking on the "Num" and "Scroll" LED indicators in the top right corner of
 a PCjs machine.  Unfortunately, that doesn't help much when you need to type:
 
 - `Ctrl-Num-Lock` (also known as *Ctrl-Pause*, this spins inside the ROM BIOS keyboard interrupt handler)
@@ -144,7 +144,7 @@ because of inconsistent results across browsers.
 |        |      |      |      |      |      |      |      |      |      |      |      |      |      |        |      |      |       |      |      |      |       |
 |        | Tab  |  Q   |  W   |  E   |  R   |  T   |  Y   |  U   |  I   |  O   |  P   |  [   |  ]   |  \     | Del  | End  | PgDn  |**7** |**8** |**9** |  -    |
 |Chrome  | 9    | 81   | 87   | 69   | 82   | 84   | 89   | 85   | 73   | 79   | 80   | 219  | 221  | 220    | 46   | 35   | 34    | 55   | 56   | 57   | 109   |
-|FireFox | 9    | 81   | 87   | 69   | 82   | 84   | 89   | 85   | 73   | 79   | 80   | 219  | 221  | 220    | 46   | 35   | 34    | 103  | 104  | 105  | 109   |
+|Firefox | 9    | 81   | 87   | 69   | 82   | 84   | 89   | 85   | 73   | 79   | 80   | 219  | 221  | 220    | 46   | 35   | 34    | 103  | 104  | 105  | 109   |
 |Safari  | 9    | 81   | 87   | 69   | 82   | 84   | 89   | 85   | 73   | 79   | 80   | 219  | 221  | 220    | 46   | 35   | 34    | 103  | 104  | 105  | 109   |
 |        |      |      |      |      |      |      |      |      |      |      |      |      |      |        |      |      |       |      |      |      |       |
 |        | Caps |  A   |  S   |  D   |  F   |  G   |  H   |  J   |  K   |  L   |  ;   |  '   |      | Enter  |      |      |       |**4** |**5** |**6** |  +    |

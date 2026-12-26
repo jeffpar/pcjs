@@ -62,7 +62,7 @@ So I've also added a URL *smoothing* parameter you can use to override a machine
 	https://www.pcjs.org/machines/arcade/invaders/?smoothing=true
 
 See for yourself, by clicking on each of the [Space Invaders](/machines/arcade/invaders/) images above and
-then clicking the **Full Screen** button; both images link to the same machine, but left one enables image smoothing,
+then clicking the **Full Screen** button; both images link to the same machine, but the left one enables image smoothing,
 while the right one does not.
 
 ### Aspect Ratio

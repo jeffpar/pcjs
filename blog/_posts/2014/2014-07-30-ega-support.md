@@ -25,7 +25,7 @@ desired on the card; valid memory sizes are:
 - 0x20000 (128Kb)
 - 0x40000 (256Kb)
 
-As with the MDA and CGA video cards, the *screenwidth* and *screenheight* attributes specify the size of display
+As with the MDA and CGA video cards, the *screenwidth* and *screenheight* attributes specify the size of the display
 window, which the browser will then scale up or down, unless a specific overall size has been specified on the
 &lt;machine&gt; element.
 

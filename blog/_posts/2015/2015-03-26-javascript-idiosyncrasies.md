@@ -74,7 +74,7 @@ to do this:
 if (parameter == null) { ... }
 ```
 
-and obviously if *null* is also a acceptable value, then you should definitely use strict equality:
+and obviously if *null* is also an acceptable value, then you should definitely use strict equality:
 	
 ``` javascript
 if (parameter === undefined) { ... }
@@ -90,7 +90,7 @@ Type coercion problems are, by definition, problems involving mismatched types. 
 
 Explicitly convert variables to a single type whenever possible.  For example, I might define a method
 that accepts an optional numeric parameter, with a documented default value when it's omitted.  I think it's
-important make that parameter unambiguously numeric as soon as possible; eg:
+important to make that parameter unambiguously numeric as soon as possible; eg:
 
 ``` javascript
 /**
@@ -155,7 +155,7 @@ var o = {
 };
 ```
 
-Numeric properties can always be safely converted using the unary "+" operator, regardless whether they were quoted
+Numeric properties can always be safely converted using the unary "+" operator, regardless of whether they were quoted
 or not.
 
 The unary "+" is a great alternative to parseInt(), but be mindful of their differences.  One important difference

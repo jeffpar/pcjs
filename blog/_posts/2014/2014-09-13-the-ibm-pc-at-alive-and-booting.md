@@ -45,7 +45,7 @@ controller.  Work inside the CPU component included:
  - New protected-mode instructions (eg, ARPL, LGDT, LIDT, LAR, LSL, VERR, VERW, etc)
  - Protected-mode segment loading, addressing, and fault handling
 
-Another "feature" I spent considerable time on was ensuring that 80286 protected-mode support did not adversely
+Another "feature" I spent considerable time on was ensuring that 80286 protected-mode support did not adversely affect
 real-mode performance, so that the PC and PC XT simulations still run (almost) as fast as before.  PCjs dynamically
 reconfigures itself according to the requirements of the processor and platform it's emulating.
 

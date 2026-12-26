@@ -15,7 +15,7 @@ incorrect masks.  But aside from those hiccups, the tests ran fine.  Ditto for [
 
 Things got much more interesting in [Test 14](/software/dec/pdp11/tapes/diag/#test-14).  For starters (and as DEC's documentation
 points out), the test will immediately fail (HALT) if run on a PDP-11/40 or PDP-11/45, because it tests the RESERVED
-instruction trap by using the MUL opcode, which was only reserved on early PDP-11's, like the PDP-11/20.
+instruction trap by using the MUL opcode, which was only reserved on early PDP-11s, like the PDP-11/20.
 
 After switching to a [PDP-11/20 configuration](/machines/dec/pdp11/1120/panel/debugger/), Test 14 uncovered a series of
 problems, including:
@@ -50,7 +50,7 @@ to the register's current value after both operands have been decoded.  Test 14 
 
 Next up: [Test 15](/software/dec/pdp11/tapes/diag/#test-15), which uncovered a couple more problems:
 
-- The DLL transmitter must *not* generate an interrupt if it is immediately *disabled* after being *enabled*
+- The DL11 transmitter must *not* generate an interrupt if it is immediately *disabled* after being *enabled*
 - The (old) RTI instruction needs to manage the Trace flag like the (new) RTT instruction if the machine is a PDP-11/20
 
 Test 15 was written for the earliest PDP-11 models, which didn't have the RTT instruction, so when an RTI instruction

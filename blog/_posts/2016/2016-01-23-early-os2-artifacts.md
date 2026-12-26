@@ -13,7 +13,7 @@ In late 1986, Microsoft began working on a couple different branches.  One was c
 performance improvements were tested before being merged back into the main branch.
 
 Another branch was **FOOTBALL** (aka **PIGSKIN**), an early 80386-based prototype intended to test the viability
-of the running multiple DOS applications in V86-mode.  Sometimes this 80386 version was also called **386DOS**,
+of running multiple DOS applications in V86-mode.  Sometimes this 80386 version was also called **386DOS**,
 to distinguish it from **286DOS**.  More details are in this
 [FOOTBALL Design Document](/software/pcx86/sys/os2/misc/87058/#football-design-document).
 

@@ -14,7 +14,7 @@ There are also some Debugger improvements; for example, if you turn on "fdc" and
 Debugger using the "m fdc on" and "m int on" commands, all FDC (INT 0x13) software interrupts will be logged,
 including descriptions and register values.
 
-PC DOS 7.00 still can't be setup from its specially-formatted 1.84Mb
+PC DOS 7.00 still can't be set up from its specially-formatted 1.84Mb
 [XDF](http://www.os2museum.com/wp/the-xdf-diskette-format/) distribution disk images, "PC DOS 7.00 (Disk 2)"
 through "PC DOS 7.00 (Disk 5)", so your best bet is to boot from the 1.44Mb "PC DOS 7.00 (1.44M Boot)".
 

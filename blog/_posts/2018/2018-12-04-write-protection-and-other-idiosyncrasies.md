@@ -47,7 +47,7 @@ column (p. 320):
 > Robert D. Scott  
 > Cincinnati, Ohio
 
-However, there was no easy way to demonstrate that scenario in a PCx86 machine. because there
+However, there was no easy way to demonstrate that scenario in a PCx86 machine, because there
 was no way to make a diskette "write-protected."
 
 Until now.
@@ -56,7 +56,7 @@ Until now.
 
 PCx86 v1.73.1 now lists each diskette drive twice.  If you select the first entry, **[A:]**,
 then any diskette loaded into drive A will be writeable, as always.  However, if you select the
-the second entry, **[A&#42;]**, then any diskette in drive A will be considered write-protected.
+second entry, **[A&#42;]**, then any diskette in drive A will be considered write-protected.
 
 Write protection is traditionally a property of the diskette, not the drive.  For example,
 5.25-inch diskettes have a notch on the side, and if the notch is covered with a sticker,
@@ -124,7 +124,7 @@ and "Empty Diskette (180K)" images.
 
 One final diskette configuration wrinkle I decided to include in the latest release was support for "non-bootable"
 drives.  This makes it possible for a machine to have a preloaded diskette in drive A that's bypassed during the normal
-ROM BIOS boot process, allowing it boot from a hard drive instead.
+ROM BIOS boot process, allowing it to boot from a hard drive instead.
 
 One example is the [Digital Research DR DOS 6.00](/software/pcx86/sys/dos/dresearch/6.00/) machine.  It's an IBM PC AT
 with "DR DOS 6.00 (1.2M Disk 1)" preloaded in drive A; however, because that drive's *boot* property has been set to

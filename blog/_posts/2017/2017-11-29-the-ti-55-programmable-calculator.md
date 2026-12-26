@@ -44,7 +44,7 @@ developed by different teams at Texas Instruments.
 
 It may be worth undertaking a detailed comparison of the [TI-55 ROM](/machines/ti/ti55/rom/) and
 [TI-57 ROM](/machines/ti/ti57/rom/) at some point, because the TI-57 has fewer built-in functions, as evidenced by
-the smaller of number of "dual function" buttons, and yet the TI-57 ROM appears to be almost completely full.
+the smaller number of "dual function" buttons, and yet the TI-57 ROM appears to be almost completely full.
 
 In fact, the TI-57 ROM apparently didn't even have room for this simple TI-55 feature, described on page 4 of the
 [TI-55 Owner's Manual](http://www.datamath.net/Manuals/TI-55_US.pdf):

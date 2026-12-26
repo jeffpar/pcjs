@@ -175,7 +175,7 @@ Here's the complete function:
 		MOV     BP,0501
 		RET     
 
-OK, so any (EGA) graphics mode below 0x0F is going to the trigger the use of Write Mode 1 with the ODDEVEN bit set.
+OK, so any (EGA) graphics mode below 0x0F is going to trigger the use of Write Mode 1 with the ODDEVEN bit set.
 And sure enough, the scrolling bug also occurs when using 320x200 16-color mode 0x0D.
 
 It's also worth noting that, whenever the ODDEVEN bit of the GRC Mode Register is set, the SEQUENTIAL bit in the Sequencer

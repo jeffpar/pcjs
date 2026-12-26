@@ -12,8 +12,8 @@ and blank screens.
 A hard-error popup would occur when FOOTBALL tried to initialize a non-existent PRN device.  To resolve that, PCjs
 now provides basic parallel port emulation, in the form of a [ParallelPort](/machines/pcx86/modules/v2/parallel.js) component
 that you include in a machine XML file with the &lt;parallel&gt; element, in much the same way you include the
-[SerialPort](/machines/pcx86/modules/v2/serial.js) component with the &lt;serial&gt; element.  This [Compaq DeskPro 386]
-(/devices/pcx86/machine/compaq/deskpro386/ega/4096kb/debugger/) machine used to run FOOTBALL has now been updated to
+[SerialPort](/machines/pcx86/modules/v2/serial.js) component with the &lt;serial&gt; element.  This [Compaq DeskPro 386](/machines/pcx86/compaq/deskpro386/ega/4096kb/debugger/machine.xml)
+machine used to run FOOTBALL has now been updated to
 include one parallel port.
 
 The other problem was that switching between sessions with the **SysReq** key would often result in a blank screen;
@@ -49,5 +49,5 @@ for example, models 5150 through 5170 refer to IBM PC models.
 The project currently includes only two BASIC ROM versions, C1.00 and C1.10, which were initially released with the
 first model 5150 and 5160 machines, respectively.  For more details, see [IBM PC ROMs](/machines/pcx86/ibm/5150/rom/).
 
-I believe there was also a BASIC ROM version 1.20 released for IBM PCjr, but since PCjs does not yet emulate the PCjr,
+I believe there was also a BASIC ROM version 1.20 released for the IBM PCjr, but since PCjs does not yet emulate the PCjr,
 it has not been added to the project.

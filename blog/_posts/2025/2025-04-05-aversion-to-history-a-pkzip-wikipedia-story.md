@@ -25,7 +25,7 @@ I remembered visiting that Wikipedia page several years ago and seeing a fairly 
 its versions.  But when I visited the page earlier *this* year, the version history was gone.
 
 At first, I thought perhaps I misremembered where I'd seen that version history, so I searched the web, and one of the top results
-was "[Survey of PKZIP versions for MS-DOS](https://entropymine.wordpress.com/2019/08/09/survey-of-pkzip-versions-for-ms-dos/)"" from Jason Summer's [Entropymine blog](https://entropymine.wordpress.com/),
+was "[Survey of PKZIP versions for MS-DOS](https://entropymine.wordpress.com/2019/08/09/survey-of-pkzip-versions-for-ms-dos/)" from Jason Summers' [Entropymine blog](https://entropymine.wordpress.com/),
 which, coincidentally, mentioned the same Wikipedia page:
 
 > "I wanted to know exactly what versions of the old PKZIP compression software were publicly released for MS-DOS,

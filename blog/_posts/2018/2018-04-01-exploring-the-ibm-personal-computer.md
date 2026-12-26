@@ -12,7 +12,7 @@ two flavors: Monochrome and Color.
 
 In this post, I'm "exploring" the Monochrome version.
 
-![Exploring the IBM PC (Intro](/blog/images/exploring-the-ibm-pc-intro.jpg)
+![Exploring the IBM PC (Intro)](/blog/images/exploring-the-ibm-pc-intro.jpg)
 
 After playing some truly awful "music" through the PC's speaker -- for which I must also apologize, because the limited
 PC speaker support in PCjs manages to make it sound even worse -- the software begins with a tour of your IBM PC's
@@ -73,7 +73,7 @@ these instructions throughout the entire program as "connective tissue":
     &02C1:1144 FF27             JMP      WORD [BX]
 
 Dumping the strings in `COMMAND.COM` (the name of the program on the "Exploring" diskette), we can find a little more
-information about compiler and author:
+information about the compiler and author:
 
     FORTH-88 V 1.0q
     FORTH88 for the IBM Personal Computer
@@ -82,7 +82,7 @@ information about compiler and author:
 
 But so far, I've not yet found any more information about either FORTH-88 (aka FORTH88) or William S. Price, Jr.
 
-Anyway, I found a simple solution to the problem: rewrite the "scroll" function above so that is uses 6 fewer bytes, and
+Anyway, I found a simple solution to the problem: rewrite the "scroll" function above so that it uses 6 fewer bytes, and
 then use those 6 bytes to swap CX and DX whenever they appear to be reversed:
 
     &02C1:068C 59               POP     CX 

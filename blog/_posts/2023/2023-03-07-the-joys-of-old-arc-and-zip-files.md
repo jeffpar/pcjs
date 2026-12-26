@@ -158,7 +158,7 @@ Listing the contents of `DOS.ARC` shows that the original total size of all the 
 	        ====  ========
 	Total     42    426387  
 
-Fast forward 35 years later.  After reading thousands of old diskettes in storage and collecting all their contents onto my laptop, I noticed there were a lot of `.ARC` files (and even more `.ZIP` files), and since disk space was no longer a premium, I decided to expand them all.
+Fast forward 35 years later.  After reading thousands of old diskettes in storage and collecting all their contents onto my laptop, I noticed there were a lot of `.ARC` files (and even more `.ZIP` files), and since disk space was no longer at a premium, I decided to expand them all.
 
 Fortunately, the archive utility I use on my MacBook ("[The Unarchiver](https://theunarchiver.com)") has a command-line utility, `unar`, that knows how to deal with both `.ARC` and `.ZIP` files.
 
@@ -196,7 +196,7 @@ The problem became clearer after running a vintage copy of `PKUNZIP` on the arch
 
 Apparently, the *Reduce4* compression method was short-lived, and as a result, almost no modern archive utilities support it.  See this [excellent write-up](https://www.hanshq.net/zip2.html) on legacy ZIP compression methods like *Reduce* for more details.
 
-There were also number of `.ARC` files that had more mysterious problems.  For example, I had *three* different `.ARC` backups of an old OS/2 utility I had written in early 1988 named "Cue".  It was a handy program that saved ("queued") your OS/2 command-line history for quick recall and editing.  Unfortunately, *none* of the three `CUE.ARC` archives could be completely decompressed.  Here is what `unar` reported:
+There were also a number of `.ARC` files that had more mysterious problems.  For example, I had *three* different `.ARC` backups of an old OS/2 utility I had written in early 1988 named "Cue".  It was a handy program that saved ("queued") your OS/2 command-line history for quick recall and editing.  Unfortunately, *none* of the three `CUE.ARC` archives could be completely decompressed.  Here is what `unar` reported:
 
     unar -o CUE -d CUE.ARC
     CUE  (2151 B)... OK.
@@ -453,7 +453,7 @@ The file header began at 0x44C with marker byte 0x1A, followed by "squashed" com
 
     2f 54 80 00 31 a4 4a ...
 
-which corresponded to the first few byte of `CUE.C`:
+which corresponded to the first few bytes of `CUE.C`:
 
     00000000  2f 2a 20 20 43 55 45 2e  43 0d 0a 20 2a 20 20 42  |/*  CUE.C.. *  B|
     00000010  79 20 4a 65 66 66 20 50  61 72 73 6f 6e 73 20 20  |y Jeff Parsons  |
@@ -510,7 +510,7 @@ and then it hit me: what if I had used a *password* on *some* of the files in th
     }
 ```
 
-and all it did was sequentially XOR every byte in the buffer with bytes from the password.  So I took the first byte from each compressed stream again (0x2F and 0x78), XOR'ed them, and got 0x54, or capital "W".  I repeated the process until the letters began repeating, and now I had the complete 6-letter password.  Every file that had originally reported a CRC error could now be successfully extracted with that password.
+and all it did was sequentially XOR every byte in the buffer with bytes from the password.  So I took the first byte from each compressed stream again (0x2F and 0x78), XOR'ed them, and got 0x57, or capital "W".  I repeated the process until the letters began repeating, and now I had the complete 6-letter password.  Every file that had originally reported a CRC error could now be successfully extracted with that password.
 
 I'm still not sure why I would have bothered password-protecting *any* of the files in the archive, let alone only *some* of them.  `ARC` will clearly let you do that, but the result is a mess, because any unprotected files will appear corrupt if you supply *any* password, and any password-protected files will appear corrupt if you don't supply the *right* password.  And there's no hint in either case that you should -- or should not -- supply a password.
 

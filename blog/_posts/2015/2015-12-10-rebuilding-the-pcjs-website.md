@@ -102,7 +102,7 @@ Other settings that can currently be overridden include:
 + `state`
 
 Additional overrides will be added as needed.  See the [Windows 95 Demo](/software/pcx86/sys/windows/win95/4.00.950/)
-machine and its associated [Markdown file]({{ site.github.pages }}/software/pcx86/sys/windows/win95/4.00.950/index.md)
+machine and its associated [Markdown file]({{ site.github.pages }}/software/pcx86/sys/windows/win95/4.00.950/README.md)
 for more override examples, including how to set `autoMount` to *not* mount any diskettes. 
  
 I will continue to include a Node web server with the PCjs Project, but it's now intended for development

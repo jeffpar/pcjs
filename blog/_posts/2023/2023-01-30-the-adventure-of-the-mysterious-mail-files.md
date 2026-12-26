@@ -74,7 +74,7 @@ The only more-or-less stable "emulation" option appeared to be [QEMU](https://ww
 QEMU bundled with [UTM](https://getutm.app), since UTM includes some nice UI enhancements that make it easier to manage
 QEMU-based VMs.
 
-Using QEMU, Windows 95 and the "Inbox" (Windows Messaging) application were easy enough to setup, and Windows Messaging
+Using QEMU, Windows 95 and the "Inbox" (Windows Messaging) application were easy enough to set up, and Windows Messaging
 seemed willing to import my MMF files.  But anticipation quickly turned to disappointment when it prompted me for a password.
 I had vague recollections of some passwords that I *might* have used over 30 years ago, but nothing I tried worked.
 

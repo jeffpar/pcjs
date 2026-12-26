@@ -21,7 +21,7 @@ What's wrong with this logic? If you're talking to a modem, not much. By the ori
 
 But connect two computers directly, with a null-modem cable, and there's no modem to ask.  Each machine's RTS is typically wired to the other's CTS, so raising RTS tells the *other* end that it's clear to send.  That's why RTS came to be widely used for flow control, with a meaning closer to "Ready To Receive."  Unfortunately, the *Send* function is focused on sending, not receiving, so if the other end decides to send data, we're likely to lose it.  To make matters worse, *Send* leaves RTS on when it's done, and the *Receive* function turns it **off**.
 
-Then there are those three back-to-back 64K loops.  All three conditions could have easily been checked with a single loop.  And the number iterations (65536) in each loop seems arbitrary, rather than a well-considered time-out.  IBM later came to a similar conclusion: the 10/27/82 BIOS checks DSR and CTS in a single loop, and adds a time-out value for each port (RS232_TIM_OUT) that multiplies the number of 64K loops.
+Then there are those three back-to-back 64K loops.  All three conditions could have easily been checked with a single loop.  And the number of iterations (65536) in each loop seems arbitrary, rather than a well-considered time-out.  IBM later came to a similar conclusion: the 10/27/82 BIOS checks DSR and CTS in a single loop, and adds a time-out value for each port (RS232_TIM_OUT) that multiplies the number of 64K loops.
 
 And here's a bit of trivia: the first IBM PC BIOS, dated 4/24/81, has a bug in this function.  If *Send* times out waiting for DSR, it's supposed to set bit 7 of AH to indicate a time-out. Here's the code:
 

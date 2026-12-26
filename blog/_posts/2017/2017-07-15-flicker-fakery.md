@@ -44,11 +44,11 @@ the green phosphor of IBM's monochrome monitor had such high persistence that th
 imperceptible.
 
 No, the capital-letter **FLICKER** that I'm talking about was a side-effect of what IBM's ROM BIOS did every time the
-CGA's screen had to be scrolled: completely turn off the video signal OFF, rearrange the contents of video memory, and
+CGA's screen had to be scrolled: completely turn the video signal OFF, rearrange the contents of video memory, and
 then turn the video signal back ON.  IBM adopted this approach because otherwise you would see an even *worse* effect:
 random video interference or "snow".
 
-This all came about because the CGA's memory wasn't "dual-ported": if the CPU accessed the CGA's memory at the same
+This all came about because the CGA's memory wasn't "dual-ported": if the CPU accessed the CGA's memory at the same time
 that the display hardware was accessing it (to refresh the screen 60 times per second), the CPU would win and the
 display hardware would lose, resulting in garbage appearing on the screen for a brief instant.
 
@@ -57,7 +57,7 @@ PC software could avoid that conflict by waiting until the CGA hardware was in a
 back to the left side, or the slightly longer *vertical retrace* period that involves moving the beam from the bottom
 to the top.
 
-However, IBM decided that, since neither of those retrace periods were long enough to perform a full-screen scroll,
+However, IBM decided that, since neither of those retrace periods was long enough to perform a full-screen scroll,
 the easiest solution was to simply turn the screen off for the duration.  The result, which many of us suffered with
 for years, was **FLICKER**.
 
@@ -90,7 +90,7 @@ Today, in honor of all that flickering, I'm pleased to announce that [PCx86]({{ 
 one of the PCjs emulators I'm always trying to improve, now offers **FLICKERING** on all IBM PC Color Graphics configurations.
 If you feel the need to override it, you can add *flicker=0* to the URL of your favorite machine; e.g.:
 
-> [www.pcjs.org/software/pcx86/util/flickerfree/1.0/?flicker=0](/software/pcx86/util/other/flickerfree/1.0/?flicker=0)
+> [www.pcjs.org/software/pcx86/util/other/flickerfree/1.0/?flicker=0](/software/pcx86/util/other/flickerfree/1.0/?flicker=0)
 
 In fact, you can set the *flicker* property to any value from 0 to 1; the default is 0.5.  This value is applied to
 the *opacity* property of the PCx86 &lt;canvas&gt; element, allowing you to mimic whatever degree of "phosphorescent

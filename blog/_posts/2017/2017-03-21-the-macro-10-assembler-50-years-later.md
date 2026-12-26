@@ -73,7 +73,7 @@ This command differs from MACRO-10, which uses the `RADIX` pseudo-op to change t
 Obviously, it would be nice if both the Debugger and the MACRO-10 mini-assembler used matching commands, but the PCjs debuggers
 were written before MACRO-10 support was a consideration, so for now, that's life.
 
-All of the MACRO-10-style base prefixes are supported (**^D** for decimal, **^B** for binary, an **^O** for octal):
+All of the MACRO-10-style base prefixes are supported (**^D** for decimal, **^B** for binary, and **^O** for octal):
 
 	>> print ^D27
 	0o000000000033  27.
@@ -84,7 +84,7 @@ All of the MACRO-10-style base prefixes are supported (**^D** for decimal, **^B*
 	>> print ^O1001
 	0o000000001001  513.
 
-Expressions using angle brackets, another MACRO-10 convention, is also supported:
+Expressions using angle brackets, another MACRO-10 convention, are also supported:
 
 	>> print ^D<45-22>
 	0o000000000027  23.
@@ -276,7 +276,7 @@ In any case, our assembler doesn't care, and it's now able to assemble a simple
 [Nested Literal Test](/software/dec/pdp10/test/macro10/#nested-literal-test) on the
 [MACRO-10 Mini-Assembler Tests](/software/dec/pdp10/test/macro10/) page.
 
-So, things are improving, but it's still too early expect a lot from the MACRO-10 Mini-Assembler.  It currently supports
+So, things are improving, but it's still too early to expect a lot from the MACRO-10 Mini-Assembler.  It currently supports
 only a handful of pseudo-ops, and all the code and data it generates is intended for absolute loading only; for now,
 it makes no distinction between relocatable and absolute addresses, and the **LOC** and **RELOC** pseudo-ops, like every
 other unrecognized or unsupported opcode or pseudo-op, will simply generate an error.

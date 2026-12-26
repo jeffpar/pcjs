@@ -11,7 +11,7 @@ My main motivations were:
 
   - Make the website easier to navigate
   - Do a better job of highlighting content
-  - Simplify the underlying the GitHub repository
+  - Simplify the underlying GitHub repository
 
 The original PCjs repository had grown a bit unwieldy, to the point where I could no longer simply push my changes to the
 `gh-pages` branch and let GitHub Pages automatically rebuild the site.  Instead, I had to create a special (private) repo that

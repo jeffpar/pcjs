@@ -146,7 +146,7 @@ memory is used saving/restoring the entire VGA state whenever entering/exiting t
 ### Rebuilding SPY
 
 When I originally archived this project, I also saved a set of tools that can be used to build SPY from scratch -- which
-was fortunate, because I'm not sure how easy it would be find some of those tools today.
+was fortunate, because I'm not sure how easy it would be to find some of those tools today.
 
 SPY is a bit unusual because it's a COM file with a mixture of 16-bit and 32-bit code, and the 32-bit code is a mixture of
 assembly and C.  And except for the initialization code, it does not use any operating system or ROM functions.  All screen,
@@ -163,7 +163,7 @@ generating code for *switch* statements, it would produce in-line jump tables, a
 
 So, I wrote a crude little C program, [FIXASM](https://github.com/jeffpar/spy/blob/main/tools/FIXASM.C), that looks for those
 "JMP DWORD PTR" instructions and inserts a "CS:" override.  This also meant changing the
-[MAKEFILE](https://github.com/jeffpar/spy/blob/main/MAKEFILE) to have **CL3232** produce assembly files instead object files,
+[MAKEFILE](https://github.com/jeffpar/spy/blob/main/MAKEFILE) to have **CL3232** produce assembly files instead of object files,
 running the assembly files through `FIXASM`, and then assembling them with **ML**.  Problem solved.
 
 [As an added bonus, using CL3232 to produce assembly files instead of object files seems to have eliminated some overhead,

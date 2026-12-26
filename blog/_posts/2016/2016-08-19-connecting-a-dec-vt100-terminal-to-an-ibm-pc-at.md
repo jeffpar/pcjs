@@ -20,7 +20,7 @@ Now that you've had a chance to play with a standalone [VT100 Terminal](/machine
 [Dual VT100 Terminals](/machines/dec/vt100/dual/), it's time to take [PCjs Machines](/) to the next level, and
 begin connecting PCs to terminals.
 
-Below you'll find a [DEC VT100 Terminal connected to IBM PC AT](/machines/dec/vt100/5170/) via the PC's **COM2** serial port.
+Below you'll find a [DEC VT100 Terminal connected to an IBM PC AT](/machines/dec/vt100/5170/) via the PC's **COM2** serial port.
 
 At this point, the connection is *very* thin.  The [PCx86]({{ site.github.pages }}/machines/pcx86/) [SerialPort](/machines/pcx86/modules/v2/serial.js)
 and [PCx80]({{ site.github.pages }}/machines/pcx80/) [SerialPort](/machines/pcx80/modules/v2/serial.js) each export exactly two methods:

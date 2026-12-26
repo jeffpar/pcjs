@@ -88,7 +88,7 @@ Some notes:
  extension could cause your web browser to block the download.
  
  * For browsers that don't support named downloads, PCx86 will attempt to open a new window/tab instead.  Make sure
- you copy the *entire* contents of that window into a file named to **pcx86.js**.
+ you copy the *entire* contents of that window into a file named **pcx86.js**.
  
  * Your browser may also impose size limitations on the download.  If nothing happens, the machine data may be too
  large for your browser; try a different browser (eg, Firefox or Safari) or a different machine.
@@ -103,7 +103,7 @@ Some notes:
  * Any floppy disks *not* mounted during the lifetime of the machine will be *removed* from the machine's list of
  available disks; we don't want machines running on other websites to be consuming our bandwidth.
 
- * The machine's current state, including memory and screen contents, are saved as part of the machine state.
+ * The machine's current state, including memory and screen contents, is saved as part of the machine state.
  So, even if the original machine always powers on from scratch, the *copied* machine will always resume at the point
  it was saved.  This behavior, however, can be disabled by passing a *parms* object as the 4th parameter to the
  *embedPC()* call, overriding the 'state' property:
@@ -116,7 +116,7 @@ While you can create your own [PCx86]({{ site.github.pages }}/machines/pcx86/) m
 file and manually copying all the other pieces, the new **Save Machine** feature is the best way to save an *existing*
 IBM PC and embed it on another website.
 
-**WARNING**: While this feature is still "hot of the press," there will probably be some kinks to work out.  Every
+**WARNING**: While this feature is still "hot off the press," there will probably be some kinks to work out.  Every
 browser seems to have its own idiosyncrasies in terms of what can be downloaded and/or how large it can be.  It's
 also quite possible that certain machine features or modifications may not be properly preserved.
 

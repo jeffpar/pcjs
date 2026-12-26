@@ -11,7 +11,7 @@ COMPAQ President Rod Canion as "the most advanced high-performance personal comp
 COMPAQ effectively declared that they -- along with Intel and Microsoft -- were now "setting the pace for the rest of
 the industry", by creating "the first of a new generation of industry-standard desktop workstations." [*](#references)
 
-[![InfoWorld - September 9, 1986](/blog/images/compaq/InfoWorld-1986-09-15.png)](https://books.google.com/books?id=aS8EAAAAMBAJ&pg=PA1&lpg=PA1&dq=%22infoworld%22+compaq+deskpro+386&source=bl&ots=bQd3dDYHNB&sig=ACfU3U1TGdxkDCJ_sauZx1ZRYjLTMq1KTA&hl=en&sa=X&ved=2ahUKEwj6w8jUgvHiAhUqCTQIHSQYAhoQ6AEwBXoECAcQAQ#v=onepage&q&f=false)
+[![InfoWorld - September 15, 1986](/blog/images/compaq/InfoWorld-1986-09-15.png)](https://books.google.com/books?id=aS8EAAAAMBAJ&pg=PA1&lpg=PA1&dq=%22infoworld%22+compaq+deskpro+386&source=bl&ots=bQd3dDYHNB&sig=ACfU3U1TGdxkDCJ_sauZx1ZRYjLTMq1KTA&hl=en&sa=X&ved=2ahUKEwj6w8jUgvHiAhUqCTQIHSQYAhoQ6AEwBXoECAcQAQ#v=onepage&q&f=false)
 
 It was a major announcement.  Speakers included Ben Rosen (COMPAQ Chairman), Rod Canion (COMPAQ President),
 Bill Gates (Microsoft Chairman and CEO), and Gordon Moore (Intel Chairman), followed by software industry leaders
@@ -132,4 +132,4 @@ the initiative to organize it, and for giving me the chance to participate and s
 
 ### References
 
-"Open: How Compaq Ended IBM's PC Domination and Helped Invent Modern Computing", by Rod Canion (p. 98). BenBella Books, Inc.. Kindle Edition. 
+"Open: How Compaq Ended IBM's PC Domination and Helped Invent Modern Computing", by Rod Canion (p. 98). BenBella Books, Inc. Kindle Edition. 

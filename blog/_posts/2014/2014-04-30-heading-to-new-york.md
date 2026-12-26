@@ -35,7 +35,7 @@ shoelacestrap to help you kickstart your responsive CSS-based app architecture b
 Seriously, I'm concerned about how the JavaScript language (rather than the endless procession of frameworks) is going to evolve,
 and whether it even can.  Two examples: at a high-level, we have Microsoft pushing [TypeScript](http://www.typescriptlang.org/),
 and at a much lower level, we have Mozilla pushing [asm.js](http://asmjs.org).  And while I like aspects of both those efforts,
-I'm relunctant to go very far down either of those paths right now, because I don't want to get suckered.  Inevitably, someone will
+I'm reluctant to go very far down either of those paths right now, because I don't want to get suckered.  Inevitably, someone will
 see a *different* shiny object along another fork in the road, and everyone will chase after that instead.
 
 Will [EmpireJS](http://2014.empirejs.org) answer any of these big questions?  It doesn't really matter.  I just expect to learn stuff,

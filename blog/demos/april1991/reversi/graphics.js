@@ -22,7 +22,7 @@ function start(){
   else if(d.type==='ready'){ready=true;controls();}
   else if(d.type==='frame'){
    frame={pixels:d.pixels};render();
-   if(!hasFrame){hasFrame=true;$('light').style.background='#71d6ba';status('NT is running. Click the display to capture the mouse and type. Esc releases it.');canvas.focus();}
+   if(!hasFrame){hasFrame=true;$('light').style.background='#71d6ba';status(canLock?'NT is running. Click the display to capture the mouse and type. Esc releases it.':'NT is running. Touch the display to point, tap to click, and drag to drag.');canvas.focus();}
   }else if(d.type==='media'){media=d.state;busy=media===2;controls();}
   else if(d.type==='error'){busy=false;controls();error(d.message);}
   else if(d.type==='stopped'){releaseInput();ready=false;$('debugline').disabled=$('debugsend').disabled=true;controls();$('light').style.background='#ff8a75';status('Emulator stopped. See diagnostics.');}
@@ -40,9 +40,12 @@ function start(){
  worker.postMessage({type:'boot'});
 }
 const held=new Map();let mouseButtons=0;
+// iPadOS and other touch browsers don't implement pointer lock; without it, touches (and any
+// attached mouse or trackpad) position the guest cursor directly under the pointer instead.
+const canLock=!!canvas.requestPointerLock;
 function releaseInput(){
  const events=[];for(const [code,key] of held)events.push(key[0],key[1]*2);
- held.clear();send(events);mouseButtons=0;if(ready)worker.postMessage({type:'mouse',dx:0,dy:0,buttons:0});
+ held.clear();send(events);mouseButtons=0;touchID=null;if(ready)worker.postMessage({type:'mouse',dx:0,dy:0,buttons:0});
 }
 canvas.addEventListener('keydown',e=>{
  if(e.metaKey||(e.altKey&&e.key==='Tab'))return;
@@ -56,12 +59,61 @@ canvas.addEventListener('blur',releaseInput);
 window.addEventListener('blur',releaseInput);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function captureMouse(){
- if(!ready||document.pointerLockElement===canvas)return;
+ if(!canLock||!ready||document.pointerLockElement===canvas)return;
  canvas.focus();
  try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(e=>error(e.message));}
  catch(e){error(e.message);}
 }
+// Direct pointing. The guest mouse is relative, and NT doubles (per axis) any movement of more than
+// 6 units, so the cursor is first "homed" to the top left corner, by a move larger than the screen,
+// and then moved by deltas chosen to land on the exact target pixel.
+let cursorX=0,cursorY=0,homed=false,touchID=null,target=null,moveTimer=0;
+const direct=e=>e.pointerType!=='mouse'||!canLock;
+function postMouse(dx,dy){worker.postMessage({type:'mouse',dx,dy,buttons:mouseButtons});}
+function delta(n){return Math.abs(n)>=14?Math.trunc(n/2):Math.max(-6,Math.min(6,n));}
+function moved(d){return Math.abs(d)>6?d*2:d;}
+function flushMove(){
+ if(moveTimer){cancelAnimationFrame(moveTimer);moveTimer=0;}
+ if(!target||!ready)return;
+ if(!homed){postMouse(-2048,-2048);cursorX=cursorY=0;homed=true;}
+ while(cursorX!==target.x||cursorY!==target.y){
+  const dx=delta(target.x-cursorX),dy=delta(target.y-cursorY);
+  postMouse(dx,dy);cursorX+=moved(dx);cursorY+=moved(dy);
+ }
+ target=null;
+}
+function pointAt(e){
+ const r=canvas.getBoundingClientRect();
+ const clamp=(v,max)=>Math.max(0,Math.min(max,Math.floor(v)));
+ target={x:clamp((e.clientX-r.left)*canvas.width/r.width,canvas.width-1),y:clamp((e.clientY-r.top)*canvas.height/r.height,canvas.height-1)};
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(!direct(e))return;
+ e.preventDefault();canvas.focus();
+ if(!ready||touchID!==null)return;                // additional fingers are ignored
+ touchID=e.pointerId;
+ try{canvas.setPointerCapture(e.pointerId);}catch{}
+ homed=false;pointAt(e);flushMove();               // re-home each time, in case the guest moved its cursor
+ mouseButtons=e.pointerType==='mouse'?e.buttons&7:1;postMouse(0,0);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!direct(e)||!ready)return;
+ if(touchID===null?e.pointerType==='touch':e.pointerId!==touchID)return;
+ pointAt(e);if(!moveTimer)moveTimer=requestAnimationFrame(()=>{moveTimer=0;flushMove();});
+});
+function pointerEnd(e){
+ if(e.pointerId!==touchID)return;
+ touchID=null;if(!ready)return;
+ if(e.type==='pointerup')pointAt(e);
+ flushMove();mouseButtons=0;postMouse(0,0);
+}
+canvas.addEventListener('pointerup',pointerEnd);
+canvas.addEventListener('pointercancel',pointerEnd);
+canvas.addEventListener('pointerleave',()=>{if(touchID===null)homed=false;});
+// Suppress the scrolling, zooming, text selection and emulated mouse events that touches would otherwise cause.
+for(const type of ['touchstart','touchmove','touchend'])canvas.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 canvas.addEventListener('mousedown',e=>{
+ if(!canLock)return;
  canvas.focus();if(!ready)return;
  if(document.pointerLockElement!==canvas){
   // The first left click captures only; it must not activate a guest control.
@@ -75,6 +127,11 @@ document.addEventListener('mouseup',e=>{if(document.pointerLockElement!==canvas|
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas||!ready)return;worker.postMessage({type:'mouse',dx:Math.max(-2048,Math.min(2048,Math.round(e.movementX/zoom))),dy:Math.max(-2048,Math.min(2048,Math.round(e.movementY/zoom))),buttons:mouseButtons});});
 document.addEventListener('pointerlockchange',()=>{releaseInput();$('capture').textContent=document.pointerLockElement===canvas?'Release mouse':'Capture mouse';});
 document.addEventListener('pointerlockerror',()=>error('Mouse capture was denied. Click Capture mouse to retry.'));
+if(!canLock){
+ $('capture').style.display='none';
+ $('hint').textContent='Touch the display to point, tap to click, and drag to drag. Close files on E: before ejecting.';
+ canvas.setAttribute('aria-label','Windows NT graphical display, 640 by 480. Touch to point, tap to click, and drag to drag.');
+}
 $('capture').onclick=()=>{if(document.pointerLockElement===canvas)document.exitPointerLock();else captureMouse();};
 $('debugform').onsubmit=e=>{e.preventDefault();worker.postMessage({type:'debug-line',line:$('debugline').value});$('debugline').value='';};
 $('insert').onclick=()=>$('file').click();
@@ -96,4 +153,8 @@ $('paste').onclick=()=>{
 $('smaller').onclick=()=>{zoom=Math.max(.4,Math.round((zoom-.1)*10)/10);view();};
 $('larger').onclick=()=>{zoom=Math.min(2,Math.round((zoom+.1)*10)/10);view();};
 window.addEventListener('beforeunload',e=>{if(media){e.preventDefault();e.returnValue='';}});
-if(location.protocol==='file:'){error('Serve the dist directory over HTTP(S); browsers cannot load this worker from file://.');status('A web server is required.');}else{view();start();}
+if(location.protocol==='file:'){error('Serve the dist directory over HTTP(S); browsers cannot load this worker from file://.');status('A web server is required.');}else{
+ // Touches on the display don't scroll, so on a touch device make sure that all of it is initially visible.
+ if(!canLock||matchMedia('(pointer:coarse)').matches)zoom=Math.max(.4,Math.min(1,($('terminal-wrap').clientWidth-16)/canvas.width));
+ view();start();
+}

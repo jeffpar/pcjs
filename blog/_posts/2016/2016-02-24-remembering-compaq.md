@@ -7,7 +7,7 @@ permalink: /blog/2016/02/24/
 
 IBM is obviously the company everyone thinks of first when we talk about the IBM PC -- after all, IBM is right
 there in the name.  They designed the thing.  So IBM, and in particular the folks who worked in Boca Raton at IBM's
-Entry Systems Division in the early 1980's, deserve all the credit for defining what eventually became known as the
+Entry Systems Division in the early 1980s, deserve all the credit for defining what eventually became known as the
 Industry Standard Architecture (ISA) PC platform.
 
 However, the dawn of the PC era also saw the rise and fall of many other personal computer companies.

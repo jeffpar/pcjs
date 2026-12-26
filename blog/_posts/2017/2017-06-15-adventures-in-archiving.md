@@ -55,7 +55,7 @@ configurations.
 
 Second, the Internet Archive's overall emulation experience doesn't represent the original hardware and software very
 accurately.  Their rendering of "Adventures in Math" gives the impression that the game ran *much* faster than it
-actually ran on a circa 1983 4.77Mhz IBM PC.  Their emulator can be configured operate at different speeds, but it's
+actually ran on a circa 1983 4.77Mhz IBM PC.  Their emulator can be configured to operate at different speeds, but it's
 unclear which of their holdings have already been "tuned" and which have not.  "Adventures in Math" has not.
 
 As a fallback, they do provide some user controls:

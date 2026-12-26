@@ -14,7 +14,7 @@ Well, I'm happy to report that today marks the completion of the ES6 conversion,
 [shared modules]({{ site.github.pages }}/machines/shared/lib/).
 
 Admittedly, I was dragging my feet a bit, because the largest and most complex machine emulator,
-[PCx86]({{ site.github.pages }}/machines/pcx86/), was going to require a fair bit work, not to mention regression testing.
+[PCx86]({{ site.github.pages }}/machines/pcx86/), was going to require a fair bit of work, not to mention regression testing.
 However, after converting three other PCjs machines ([PDP11]({{ site.github.pages }}/machines/dec/pdp11/),
 [PCx80]({{ site.github.pages }}/machines/pcx80/), and [C1Pjs]({{ site.github.pages }}/machines/osi/c1p/)), I had become
 pretty proficient at the conversion, so I was able to bulldoze my way through all the PCx86 files in a few hours,

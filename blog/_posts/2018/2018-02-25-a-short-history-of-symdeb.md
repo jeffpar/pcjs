@@ -27,7 +27,7 @@ Also, DEBUG had some annoying quirks.  For example, you could change the Instruc
 any register as part of any address or expression.
 
 DEBUG also had a historical idiosyncrasy where **PC** referred to the processor flags (Processor Conditions?)
-rather than the Program Counter.  SYMDEB resolved that by treating **PC** as alias for **IP**.  It seems that
+rather than the Program Counter.  SYMDEB resolved that by treating **PC** as an alias for **IP**.  It seems that
 the ability to edit the processor flags directly was dropped in favor of the preferred interpretation of **PC**.
 Note that you could still edit the processor flags indirectly, using the `R F` command. 
 

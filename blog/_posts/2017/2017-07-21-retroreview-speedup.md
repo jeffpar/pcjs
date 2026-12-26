@@ -243,7 +243,7 @@ byte from 0000h.
 Most emulators simulating an 8086/8088 (aka real-mode) actually use V86-mode, which doesn't support stack operands that
 straddle the top of the stack segment; V86-mode will throw an exception, and the machine is toast.
 
-PCx86 makes more of an effort simulate real-mode, so any PUSH or POP should work properly, regardless whether the stack
+PCx86 makes more of an effort to simulate real-mode, so any PUSH or POP should work properly, regardless of whether the stack
 pointer is even or odd.  In fact, the same is true for any real-mode 16-bit access across a 64Kb boundary, stack-based
 or otherwise.  PCx86 will even execute real-mode instructions that wrap around a 64Kb boundary.
 
