@@ -14,6 +14,8 @@ Gemfile.lock
 package-lock.json
 archive
 private
+private-discs.json
+private-menu.json
 tmp
 /_site
 /lcm

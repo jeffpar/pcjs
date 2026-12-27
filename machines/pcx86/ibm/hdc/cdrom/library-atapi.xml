@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<hdc id="cdrom" type="ATAPI" drives='[{name:"CD",type:0,path:"https://cds005.pcjs.org/microsoft/reference/Bookshelf-Windows-1991/cdrom"}]' discs="/machines/pcx86/discs.json">
+<hdc id="cdrom" type="ATAPI" drives='[{name:"CD",type:0,path:"https://cds005.pcjs.org/microsoft/reference/Bookshelf-Windows-1991/cdrom"}]' discs="/machines/pcx86/discs.json,/machines/pcx86/private-menu.json">
 	<control type="list" binding="listDisks" style="display:none">
 		<disk path="??https://cdproxy.basicdos.workers.dev/?url=https://archive.org/download/">Remote Disc</disk>
 	</control>

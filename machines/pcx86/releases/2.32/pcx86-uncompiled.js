@@ -77400,8 +77400,9 @@ class FDC extends Component {
         /**
          * The "ledDrive" control, if any, is an activity icon for whichever drive the "listDrives" control shows (see
          * setDriveLED()).  setBinding() gives it two halves (READ on top, WRITE on the bottom), each of which records the
-         * color it shows when lit, whether it's lit, and when it can go dark.  We also track the drive that last lit the
-         * icon, the color that drive wants (null if none), and any timer for a half that's waiting to go dark.
+         * color it shows when lit, whether it's lit, whether it's black instead (because the drive is write-protected),
+         * and when it can go dark.  We also track the drive that last lit the icon, the color that drive wants (null if
+         * none), and any timer for a half that's waiting to go dark.
          */
         this.ledDrive = null;
         this.ledColor = null;
@@ -77483,14 +77484,14 @@ class FDC extends Component {
             /**
              * This is the drive activity icon: an outlined box with a horizontal midline, whose top half lights up when
              * the selected drive is being read and whose bottom half lights up when it's being written (see setDriveLED()).
-             * Clicking it toggles the write-protection of a diskette drive, which removes (or restores) the bottom half.
+             * Clicking it toggles the write-protection of a diskette drive, which blackens (or clears) the bottom half.
              */
             this.bindings[sBinding] = control;
             control.textContent = "";
             this.ledHalves = [Panel.STATE.READ, Panel.STATE.WRITE].map(function addHalf(color) {
                 let controlHalf = document.createElement("div");
                 control.appendChild(controlHalf);
-                return {control: controlHalf, color, fLit: false, msDark: 0};
+                return {control: controlHalf, color, fLit: false, fBlack: false, msDark: 0};
             });
             control.onclick = function onClickDriveLED(event) {
                 fdc.toggleWriteProtect();
@@ -77802,7 +77803,7 @@ class FDC extends Component {
      * updateWriteProtect()
      *
      * Makes the "ledDrive" control, if any, show whether the selected drive can be written: the bottom (WRITE) half of
-     * the icon is hidden if it can't.  That's up to the user for a diskette drive (see toggleWriteProtect()), but a hard
+     * the icon is black if it can't.  That's up to the user for a diskette drive (see toggleWriteProtect()), but a hard
      * disk can always be written, and a CD-ROM drive never can.
      *
      * @this {FDC}
@@ -77815,7 +77816,8 @@ class FDC extends Component {
         let external = this.getSelectedExternal();
         let fDiskette = !!drive && !external;
         let fProtected = external? !external.fHard : (fDiskette && !drive.fWritable);
-        this.ledHalves[1].control.style.visibility = fProtected? "hidden" : "";
+        this.ledHalves[1].fBlack = fProtected;
+        this.updateDriveLED();
         control.style.cursor = fDiskette? "pointer" : "";
         control.title = !fDiskette? "" : (fProtected? "Write-protected (click to allow writes)" : "Writable (click to write-protect)");
     }
@@ -77872,7 +77874,8 @@ class FDC extends Component {
      *
      * Lights the half of the "ledDrive" control that setDriveLED() last requested, if any.  Most reads and writes finish
      * long before the browser gets a chance to redraw the page, so each half stays lit for at least LED_MS milliseconds
-     * after it was last requested (so steady activity keeps it lit).
+     * after it was last requested (so steady activity keeps it lit).  A write-protected drive's WRITE half stays black,
+     * even if something tries to write to the drive.
      *
      * @this {FDC}
      */
@@ -77888,10 +77891,9 @@ class FDC extends Component {
                 if (!msWait || msRemaining < msWait) msWait = msRemaining;
                 fLit = true;
             }
-            if (half.fLit != fLit) {
-                half.fLit = fLit;
-                half.control.style.backgroundColor = fLit? half.color : "";
-            }
+            half.fLit = fLit;
+            let color = half.fBlack? "black" : (fLit? half.color : "");
+            if (half.control.style.backgroundColor != color) half.control.style.backgroundColor = color;
         }
         if (msWait && !this.timerLED) {
             let fdc = this;
