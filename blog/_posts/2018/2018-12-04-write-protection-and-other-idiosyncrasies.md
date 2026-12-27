@@ -36,7 +36,7 @@ Until now.
 
 ### Write Protection
 
-PCx86 v1.73.1 introduced write-protected diskette drives.  Next to the drive list is a small square icon, divided in half by a horizontal line: the top half turns green whenever the selected drive is being read, and the bottom half turns red whenever it's being written.  Normally, any diskette loaded into the drive will be writeable, as always.  However, if you click the icon, the bottom half disappears, and any diskette in that drive will be considered write-protected.  Click the icon again to make the drive writeable.
+PCx86 v1.73.1 introduced write-protected diskette drives.  Next to the drive list is a small square icon, divided in half by a horizontal line: the top half turns green whenever the selected drive is being read, and the bottom half turns red whenever it's being written.  Normally, any diskette loaded into the drive will be writeable, as always.  However, if you click the icon, the bottom half turns black, and any diskette in that drive will be considered write-protected.  Click the icon again to make the drive writeable.
 
 *[Updated December 2026: The original version of this feature listed each drive twice, as **[A:]** and **[A&#42;]**, and selecting the second entry write-protected the drive.  The icon has replaced those extra entries.]*
 
@@ -47,10 +47,10 @@ Write protection is traditionally a property of the diskette, not the drive.  Fo
 It's now easy to confirm what Robert D. Scott discovered 36 years ago.  The original IBM PC below was configured with a "PC DOS 1.00" diskette in drive A and an "Empty Diskette (160K)" in drive B, so that you can try the following:
 
 - Choose drive **[B:]**
-- Click the square icon next to the drive list, and observe that the bottom half of the icon disappears
+- Click the square icon next to the drive list, and observe that the bottom half of the icon turns black
 - At the DOS **A&gt;** prompt, type **COPY COMM.BAS B:**
 - Observe the following error: "Write protect error writing drive B"
-- Click the icon again, and observe that the bottom half reappears
+- Click the icon again, and observe that the bottom half is no longer black
 - Load the "PC DOS 1.00" diskette into drive B
 - Press **R** to Retry
 

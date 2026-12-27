@@ -2299,8 +2299,9 @@ export default class PC extends PCJSLib {
         }
         /**
          * A system with "boot32" code (eg, BASIC-DOS) can also boot a hard disk with a 32-bit FAT, which it uses
-         * for any hard disk over 32Mb (unless --fat says otherwise), and adds its "files32" (eg, BASDOS32.COM) to it.
-         * The first 512 bytes of that code are the boot sector, and the rest goes in reserved sector 3 (see done()).
+         * for any hard disk over 32Mb (unless --fat says otherwise).  Any hard disk over 32Mb also gets the system's
+         * "files32" (eg, BASDOS32.COM), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
+         * are the boot sector, and the rest goes in reserved sector 3 (see done()).
          */
         let dbBoot32, aFiles32;
         let sBoot32 = this.floppy || diSystem? "" : this.getSystemValue("boot32");
@@ -2312,8 +2313,8 @@ export default class PC extends PCJSLib {
                 if (!dbBoot32 || dbBoot32.length <= 512) {
                     return "invalid system boot file: " + sBoot32;
                 }
-                aFiles32 = this.getSystemValue("files32");
             }
+            if (kbCapacity > 32 * 1024 || driveInfo.typeFAT == 32) aFiles32 = this.getSystemValue("files32");
         }
 
         /**
@@ -2786,6 +2787,14 @@ export default class PC extends PCJSLib {
                  */
                 let volume = diskInfo.volTable[0];
                 let fFAT32 = !!(dbBoot32 && volume && volume.nFATBits == 32);
+                if (pc.systemType == "bd" && volume && volume.lbaTotal > 0xffff && !fFAT32) {
+                    /**
+                     * updateBootSector() takes this field from our boot code, so for a FAT16 volume over 32Mb,
+                     * that's where its 32-bit sector count has to be.
+                     */
+                    dbBoot.writeUInt16LE(volume.lbaTotal & 0xffff, DiskInfo.BPB.LARGESECS);
+                    dbBoot.writeUInt16LE(volume.lbaTotal >>> 16, DiskInfo.BPB.LARGESECS + 2);
+                }
                 diskInfo.updateBootSector(fFAT32? dbBoot32.slice(0, 512) : dbBoot, 0, verBPB);
                 if (fFAT32) {
                     /**
@@ -2823,12 +2832,11 @@ export default class PC extends PCJSLib {
                      * use the drive image, I'd still like to be able to inspect it.
                      */
                     /**
-                     * BASIC-DOS 2.x supports FAT16 volumes (normally DOS 3.00 or later), and with its "boot32" code,
-                     * FAT32 volumes (normally DOS 7.10 or later), but it can't boot a FAT16 volume with a 32-bit sector
-                     * count (DOS 3.31 or later).
+                     * BASIC-DOS 2.x supports FAT16 volumes of any size (normally DOS 3.00, or over 32Mb, DOS 3.31 or
+                     * later), and with its "boot32" code, FAT32 volumes (normally DOS 7.10 or later).
                      */
                     let verMin = diskInfo.minDOSVersion;
-                    if (pc.systemType == "bd" && (verMin == 3.0 || fFAT32)) verMin = 0;
+                    if (pc.systemType == "bd") verMin = 0;
                     if (verMin && verMin > verDOS) {
                         printf("error: %s drive type %d (%.2fMb) requires DOS %s or later\n", driveInfo.driveCtrl, driveInfo.driveType, driveInfo.driveSize, diskInfo.minDOSVersion.toFixed(2));
                         return;
