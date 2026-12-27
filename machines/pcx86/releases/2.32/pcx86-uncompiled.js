@@ -74009,6 +74009,11 @@ class Disk extends Component {
             this.diskData = aCylinders;
         }
         this.dwChecksum = null;
+        /**
+         * Set once the machine changes the disk's contents (see write()).  A sector's cModify isn't enough to tell,
+         * because buildDisk() marks every sector of a local disk image modified, to ensure that they're all saved.
+         */
+        this.fWritten = false;
     }
 
     /**
@@ -75322,6 +75327,7 @@ class Disk extends Component {
                     sector.cModify += idw - (sector.iModify + sector.cModify) + 1;
                 }
                 adw[idw] = (adw[idw] & ~(0xff << nShift)) | (b << nShift);
+                this.fWritten = true;
 
                 if (this.fRemote) this.queueDirtySector(sector, true);
             }
@@ -75371,7 +75377,7 @@ class Disk extends Component {
      *
      * The first array entry contains some disk information:
      *
-     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector]
+     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector, fWritten]
      *
      * Each subsequent entry in the returned array contains the following:
      *
@@ -75386,7 +75392,7 @@ class Disk extends Component {
     {
         let i = 0;
         let deltas = [];
-        deltas[i++] = [this.sDiskPath, this.dwChecksum, this.nCylinders, this.nHeads, this.nSectors, this.cbSector];
+        deltas[i++] = [this.sDiskPath, this.dwChecksum, this.nCylinders, this.nHeads, this.nSectors, this.cbSector, this.fWritten];
         if (!this.fRemote && !this.fWriteProtected) {
             let diskData = this.diskData;
             for (let iCylinder = 0; iCylinder < diskData.length; iCylinder++) {
@@ -75414,7 +75420,7 @@ class Disk extends Component {
      *
      * The first array entry contains some disk information:
      *
-     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector]
+     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector, fWritten]
      *
      * Each subsequent entry in the supplied array contains the following:
      *
@@ -75545,6 +75551,10 @@ class Disk extends Component {
             }
         } else {
             this.printf(MESSAGE.DEBUG, "restore(\"%s\"): restored %d change(s)\n", this.sDiskName, nChanges);
+            /**
+             * Older saved states don't include fWritten, so we must assume that their changes were written.
+             */
+            if (nChanges > 0 && deltas[0][6] !== false) this.fWritten = true;
             /**
              * Last but not least, rebuild the disk's file table if BACKTRACK or SYMBOLS support is enabled.
              */
@@ -76546,7 +76556,8 @@ class DiskMenu {
      *
      * Replaces the control's own drop-down list with a panel (see openPanel()) that lists the menus and disks, so
      * that opening or closing a menu doesn't close the list.  The control still shows (and holds) the selected disk,
-     * and selecting a disk (or a fixed option, like "None") in the panel fires the control's "change" event.
+     * and selecting a disk (or a fixed option, like "None") in the panel fires the control's "change" event
+     * (see activate()).
      *
      * @this {DiskMenu}
      */
@@ -76778,6 +76789,9 @@ class DiskMenu {
      *
      * Opens or closes the menu in row i, or selects the disk (or fixed option) in row i and closes the panel.
      *
+     * The control's "change" event fires even if the row was already selected (which a browser's own list wouldn't do),
+     * so that a disk can be reloaded, or a "Remote Disk" prompt that was cancelled can be reopened.
+     *
      * @this {DiskMenu}
      * @param {number} i
      */
@@ -76790,10 +76804,8 @@ class DiskMenu {
             return;
         }
         this.closePanel();
-        if (this.control.value != row.value) {
-            this.render(row.value);
-            this.control.dispatchEvent(new Event("change"));
-        }
+        if (this.control.value != row.value) this.render(row.value);
+        this.control.dispatchEvent(new Event("change"));
     }
 
     /**
@@ -77451,7 +77463,8 @@ class FDC extends Component {
             controlSelect.onchange = function onChangeListDisks(event) {
                 /**
                  * Selecting a diskette (which the disk list's panel does only when one is clicked or Enter is
-                 * pressed; see DiskMenu) loads it, as the "Load" button does, which is still useful to reload it.
+                 * pressed; see DiskMenu) loads it, and selecting the diskette that's already loaded reloads it (see
+                 * loadSelectedDrive()), so a machine doesn't need a "Load" button (see "loadDisk").
                  */
                 fdc.updateSelectedDiskette();
                 fdc.loadActiveDisk();
@@ -77499,6 +77512,10 @@ class FDC extends Component {
             return true;
 
         case "loadDisk":
+            /**
+             * Our machines no longer include this button, since selecting a disk loads it (see "listDisks"), but
+             * it's still supported.
+             */
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDisk(event) {
                 fdc.loadActiveDisk();
@@ -78804,16 +78821,17 @@ class FDC extends Component {
 
             while (this.loadDrive(iDrive, sDiskName, sDiskPath, false, file) < 0) {
                 /**
-                 * I got tired of the "reload" warning when running locally, so I've disabled it there.
+                 * There's nothing to warn about unless the machine has changed the disk.
                  */
-                if (WebLib.getHostName() != "localhost" && (!globals.window.confirm || !globals.window.confirm("Click OK to reload the original disk and discard any changes."))) {
+                let disk = this.aDrives[iDrive].disk;
+                if (disk && disk.fWritten && (!globals.window.confirm || !globals.window.confirm("Click OK to reload the original disk and discard any changes."))) {
                     this.printf(MESSAGE.DEBUG, "load cancelled\n");
                     return false;
                 }
                 /**
                  * So here's the story: loadDrive() returned -1, which it does ONLY if the specified disk is
-                 * already mounted AND the user clicked OK to reload the original disk image.  So at the user's
-                 * request, we toss any disk history, unload the disk, and then loop back around to loadDrive().
+                 * already mounted, AND either the disk is unchanged or the user clicked OK to reload the original
+                 * disk image.  So we toss any disk history, unload the disk, and then loop back around to loadDrive().
                  *
                  * loadDrive() should NEVER return -1 the second time, since no disk should be loaded, so this
                  * isn't really a loop, just a one-time retry operation.
@@ -81562,7 +81580,7 @@ class HDC extends Component {
             this.bindings[sBinding] = control;
             control.onchange = function onChangeListDisks(event) {
                 /**
-                 * Selecting a disc loads it, as the FDC's "Load" button does (see FDC.loadActiveDisk()).
+                 * Selecting a disc loads it, even if it's already loaded (see FDC.loadActiveDisk()).
                  */
                 if (hdc.fdc) hdc.fdc.loadActiveDisk();
             };

@@ -18,7 +18,7 @@ You can use the machine below to test the installation process.  For example:
   - From the MS-DOS 5.00 Setup screen, press F3 and then Y to exit.
   - Run FDISK, create a primary DOS partition, restart, and exit again.
   - Run FORMAT C: and proceed with the format.
-  - Select "Windows 95 (Build 121 Disk 01)" for drive A: and click Load.
+  - Select "Windows 95 (Build 121 Disk 01)" for drive A:, which loads it automatically.
   - Run SETUP.
 
 However, I haven't had time to investigate any PCjs hardware compatibility issues, so don't expect that process to work yet.  The only emulator in which I was able to successfully get this version installed and running was [DOSBox-x](#dosbox-x-screenshots), and even then, the whole process took one or two recovery reboots to complete.

@@ -28,11 +28,6 @@
       "type": "list"
     },
     {
-      "id": "loadDisk",
-      "type": "button",
-      "label": "Load"
-    },
-    {
       "id": "saveDisk",
       "type": "button",
       "label": "Save",

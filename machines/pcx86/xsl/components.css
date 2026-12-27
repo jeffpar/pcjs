@@ -299,9 +299,16 @@
  * buttons, and won't change their height, and iPads have none of the fonts above), and a row of controls that's even a
  * pixel taller than the row beside it catches the floats that wrap below them (eg, the diskette controls' drop-downs
  * would catch a CPU's Halt, Reset, and Speed controls under a Save HD button, instead of letting them wrap to the left).
+ *
+ * Those elements sit on the baseline of the control's own text, so the control also uses their font, and a line height
+ * that puts them 1px down (like the drive activity icon below), no matter what font the page uses (eg, an XML machine's
+ * page has a larger font than our other pages, which put them 3px down).
  */
 .machine.pcx86 .pcx86-control:has(> :is(button, select, form)) {
   height: 21px;
+  font-family: Monaco, "Lucida Console", monospace;
+  font-size: small;
+  line-height: 22px;
 }
 .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
   color: black;
@@ -332,12 +339,12 @@
 .pcjs-file-name {
   display: inline-block;
   max-width: 16em;
-  margin: 0 4px;
+  margin: 1px 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   line-height: 20px;
-  vertical-align: bottom;
+  vertical-align: top;
 }
 /*
  * In dark mode, PCx86 and VT100 machines get a dark chassis (the JSON machines' .pcjs-chassis, and the XML machines'

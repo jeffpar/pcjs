@@ -4,7 +4,6 @@
 	<control type="led" binding="ledDrive"/>
 	<control type="list" binding="listDisks">
 	</control>
-	<control type="button" binding="loadDisk">Load</control>
 	<control type="button" binding="saveDisk" padRight="8px">Save</control>
 	<control type="description" binding="descDisk" padRight="8px"/>
 	<control type="file" binding="mountDisk"/>
