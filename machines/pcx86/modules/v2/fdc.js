@@ -553,7 +553,8 @@ export default class FDC extends Component {
             controlSelect.onchange = function onChangeListDisks(event) {
                 /**
                  * Selecting a diskette (which the disk list's panel does only when one is clicked or Enter is
-                 * pressed; see DiskMenu) loads it, as the "Load" button does, which is still useful to reload it.
+                 * pressed; see DiskMenu) loads it, and selecting the diskette that's already loaded reloads it (see
+                 * loadSelectedDrive()), so a machine doesn't need a "Load" button (see "loadDisk").
                  */
                 fdc.updateSelectedDiskette();
                 fdc.loadActiveDisk();
@@ -601,6 +602,10 @@ export default class FDC extends Component {
             return true;
 
         case "loadDisk":
+            /**
+             * Our machines no longer include this button, since selecting a disk loads it (see "listDisks"), but
+             * it's still supported.
+             */
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDisk(event) {
                 fdc.loadActiveDisk();
@@ -1906,16 +1911,17 @@ export default class FDC extends Component {
 
             while (this.loadDrive(iDrive, sDiskName, sDiskPath, false, file) < 0) {
                 /**
-                 * I got tired of the "reload" warning when running locally, so I've disabled it there.
+                 * There's nothing to warn about unless the machine has changed the disk.
                  */
-                if (WebLib.getHostName() != "localhost" && (!globals.window.confirm || !globals.window.confirm("Click OK to reload the original disk and discard any changes."))) {
+                let disk = this.aDrives[iDrive].disk;
+                if (disk && disk.fWritten && (!globals.window.confirm || !globals.window.confirm("Click OK to reload the original disk and discard any changes."))) {
                     this.printf(MESSAGE.DEBUG, "load cancelled\n");
                     return false;
                 }
                 /**
                  * So here's the story: loadDrive() returned -1, which it does ONLY if the specified disk is
-                 * already mounted AND the user clicked OK to reload the original disk image.  So at the user's
-                 * request, we toss any disk history, unload the disk, and then loop back around to loadDrive().
+                 * already mounted, AND either the disk is unchanged or the user clicked OK to reload the original
+                 * disk image.  So we toss any disk history, unload the disk, and then loop back around to loadDrive().
                  *
                  * loadDrive() should NEVER return -1 the second time, since no disk should be loaded, so this
                  * isn't really a loop, just a one-time retry operation.

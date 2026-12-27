@@ -11,7 +11,7 @@ PCx86 (v1.20.9) now offers new, *much* easier ways to save disks and machines, t
 
 Floppy disk images can now be saved to your desktop computer by simply clicking the **Save** button next to the floppy disk controls.  Select the drive first, and then whatever diskette is shown as being "loaded" in that drive will be saved in your local machine's Downloads folder when you click **Save**.
 
-If you made any changes to that disk after it was loaded, those changes will be included, so if you want a pristine copy of the disk, click the **Load** button first.  PCx86 will ask you to confirm that you really want to reload the disk and discard any changes.
+If you made any changes to that disk after it was loaded, those changes will be included, so if you want a pristine copy of the disk, select the same disk again from the list of disks first.  PCx86 will ask you to confirm that you really want to reload the disk and discard any changes.
 
 Note that the disk *should* be downloaded as an **.img** file, which is nothing more than a sector-by-sector binary dump of the disk.  For example, a 360Kb double-sided double-density (DSDD) disk contains 9 512-byte sectors in each of the 40 tracks on each of its 2 sides, so when you **Save** a 360Kb disk, the downloaded file should be exactly 368,640 bytes large.
 

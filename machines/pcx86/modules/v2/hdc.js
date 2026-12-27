@@ -746,7 +746,7 @@ export default class HDC extends Component {
             this.bindings[sBinding] = control;
             control.onchange = function onChangeListDisks(event) {
                 /**
-                 * Selecting a disc loads it, as the FDC's "Load" button does (see FDC.loadActiveDisk()).
+                 * Selecting a disc loads it, even if it's already loaded (see FDC.loadActiveDisk()).
                  */
                 if (hdc.fdc) hdc.fdc.loadActiveDisk();
             };

@@ -518,6 +518,11 @@ export default class Disk extends Component {
             this.diskData = aCylinders;
         }
         this.dwChecksum = null;
+        /**
+         * Set once the machine changes the disk's contents (see write()).  A sector's cModify isn't enough to tell,
+         * because buildDisk() marks every sector of a local disk image modified, to ensure that they're all saved.
+         */
+        this.fWritten = false;
     }
 
     /**
@@ -1831,6 +1836,7 @@ export default class Disk extends Component {
                     sector.cModify += idw - (sector.iModify + sector.cModify) + 1;
                 }
                 adw[idw] = (adw[idw] & ~(0xff << nShift)) | (b << nShift);
+                this.fWritten = true;
 
                 if (this.fRemote) this.queueDirtySector(sector, true);
             }
@@ -1880,7 +1886,7 @@ export default class Disk extends Component {
      *
      * The first array entry contains some disk information:
      *
-     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector]
+     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector, fWritten]
      *
      * Each subsequent entry in the returned array contains the following:
      *
@@ -1895,7 +1901,7 @@ export default class Disk extends Component {
     {
         let i = 0;
         let deltas = [];
-        deltas[i++] = [this.sDiskPath, this.dwChecksum, this.nCylinders, this.nHeads, this.nSectors, this.cbSector];
+        deltas[i++] = [this.sDiskPath, this.dwChecksum, this.nCylinders, this.nHeads, this.nSectors, this.cbSector, this.fWritten];
         if (!this.fRemote && !this.fWriteProtected) {
             let diskData = this.diskData;
             for (let iCylinder = 0; iCylinder < diskData.length; iCylinder++) {
@@ -1923,7 +1929,7 @@ export default class Disk extends Component {
      *
      * The first array entry contains some disk information:
      *
-     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector]
+     *      [sDiskPath, dwChecksum, nCylinders, nHeads, nSectors, cbSector, fWritten]
      *
      * Each subsequent entry in the supplied array contains the following:
      *
@@ -2054,6 +2060,10 @@ export default class Disk extends Component {
             }
         } else {
             this.printf(MESSAGE.DEBUG, "restore(\"%s\"): restored %d change(s)\n", this.sDiskName, nChanges);
+            /**
+             * Older saved states don't include fWritten, so we must assume that their changes were written.
+             */
+            if (nChanges > 0 && deltas[0][6] !== false) this.fWritten = true;
             /**
              * Last but not least, rebuild the disk's file table if BACKTRACK or SYMBOLS support is enabled.
              */

@@ -811,7 +811,8 @@ export default class DiskMenu {
      *
      * Replaces the control's own drop-down list with a panel (see openPanel()) that lists the menus and disks, so
      * that opening or closing a menu doesn't close the list.  The control still shows (and holds) the selected disk,
-     * and selecting a disk (or a fixed option, like "None") in the panel fires the control's "change" event.
+     * and selecting a disk (or a fixed option, like "None") in the panel fires the control's "change" event
+     * (see activate()).
      *
      * @this {DiskMenu}
      */
@@ -1043,6 +1044,9 @@ export default class DiskMenu {
      *
      * Opens or closes the menu in row i, or selects the disk (or fixed option) in row i and closes the panel.
      *
+     * The control's "change" event fires even if the row was already selected (which a browser's own list wouldn't do),
+     * so that a disk can be reloaded, or a "Remote Disk" prompt that was cancelled can be reopened.
+     *
      * @this {DiskMenu}
      * @param {number} i
      */
@@ -1055,10 +1059,8 @@ export default class DiskMenu {
             return;
         }
         this.closePanel();
-        if (this.control.value != row.value) {
-            this.render(row.value);
-            this.control.dispatchEvent(new Event("change"));
-        }
+        if (this.control.value != row.value) this.render(row.value);
+        this.control.dispatchEvent(new Event("change"));
     }
 
     /**
