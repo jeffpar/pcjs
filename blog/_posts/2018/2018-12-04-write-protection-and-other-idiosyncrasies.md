@@ -36,19 +36,21 @@ Until now.
 
 ### Write Protection
 
-PCx86 v1.73.1 now lists each diskette drive twice.  If you select the first entry, **[A:]**, then any diskette loaded into drive A will be writeable, as always.  However, if you select the second entry, **[A&#42;]**, then any diskette in drive A will be considered write-protected.
+PCx86 v1.73.1 introduced write-protected diskette drives.  Next to the drive list is a small square icon, divided in half by a horizontal line: the top half turns green whenever the selected drive is being read, and the bottom half turns red whenever it's being written.  Normally, any diskette loaded into the drive will be writeable, as always.  However, if you click the icon, the bottom half disappears, and any diskette in that drive will be considered write-protected.  Click the icon again to make the drive writeable.
 
-Write protection is traditionally a property of the diskette, not the drive.  For example, 5.25-inch diskettes have a notch on the side, and if the notch is covered with a sticker, the drive will refuse to write to it.  However, virtual diskette images don't have notches.  I could have added a "virtual notch" or checkbox next to the name of the current diskette and labeled it "Write-Protected", but I wanted to avoid making the UI any more cluttered than it already is, so I decided to make write protection a property of the *drive* instead, and use special entries in the drive list to enable it.
+*[Updated December 2026: The original version of this feature listed each drive twice, as **[A:]** and **[A&#42;]**, and selecting the second entry write-protected the drive.  The icon has replaced those extra entries.]*
+
+Write protection is traditionally a property of the diskette, not the drive.  For example, 5.25-inch diskettes have a notch on the side, and if the notch is covered with a sticker, the drive will refuse to write to it.  However, virtual diskette images don't have notches.  I could have added a "virtual notch" or checkbox next to the name of the current diskette and labeled it "Write-Protected", but I wanted to avoid making the UI any more cluttered than it already is, so I decided to make write protection a property of the *drive* instead, and to let you change it with a single click.
 
 ### Abort, Retry, Ignore
 
 It's now easy to confirm what Robert D. Scott discovered 36 years ago.  The original IBM PC below was configured with a "PC DOS 1.00" diskette in drive A and an "Empty Diskette (160K)" in drive B, so that you can try the following:
 
-- Choose drive **[B*]**
-- Observe the following alert: "Any diskette loaded in this drive will now be write-protected"
+- Choose drive **[B:]**
+- Click the square icon next to the drive list, and observe that the bottom half of the icon disappears
 - At the DOS **A&gt;** prompt, type **COPY COMM.BAS B:**
 - Observe the following error: "Write protect error writing drive B"
-- Choose drive **[B:]**
+- Click the icon again, and observe that the bottom half reappears
 - Load the "PC DOS 1.00" diskette into drive B
 - Press **R** to Retry
 
