@@ -126,7 +126,7 @@ export default class FDC extends Component {
 
     static DEFAULT_DRIVE_NAME = "Floppy Drive";
 
-    static LED_MS = 100;        // minimum time (in milliseconds) the drive activity LED shows a color (see updateDriveLED())
+    static LED_MS = 100;        // minimum time (in milliseconds) either half of the drive activity icon stays lit (see updateDriveLED())
 
     static TERMS = {
         C:   "C",       // Cylinder Number
@@ -500,14 +500,14 @@ export default class FDC extends Component {
         this.externalCounts = {};
 
         /**
-         * The "ledDrive" control, if any, is a simulated activity LED for whichever drive the "listDrives" control
-         * shows (see setDriveLED()).  We track the drive that last lit it, the color that drive wants (null if none),
-         * the color the LED is actually showing, when it began showing that color, and any timer for a pending change.
+         * The "ledDrive" control, if any, is an activity icon for whichever drive the "listDrives" control shows (see
+         * setDriveLED()).  setBinding() gives it two halves (READ on top, WRITE on the bottom), each of which records the
+         * color it shows when lit, whether it's lit, and when it can go dark.  We also track the drive that last lit the
+         * icon, the color that drive wants (null if none), and any timer for a half that's waiting to go dark.
          */
         this.ledDrive = null;
         this.ledColor = null;
-        this.ledShown = Panel.COLOR.BLACK;
-        this.msLEDShown = 0;
+        this.ledHalves = [];
         this.timerLED = null;
 
         /**
@@ -569,10 +569,10 @@ export default class FDC extends Component {
              */
             controlSelect.onchange = function onChangeListDrives(event) {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
-                if (iDrive != null) fdc.displayDiskette(iDrive, true);
+                if (iDrive != null) fdc.displayDiskette(iDrive);
                 fdc.updateMountFile(true);
                 /**
-                 * The LED only shows the activity of the selected drive, so a new selection starts with it off.
+                 * The icon only shows the activity of the selected drive, so a new selection starts with it off.
                  */
                 if (sBinding == "listDrives") {
                     fdc.updateSelectedDrive();
@@ -583,10 +583,20 @@ export default class FDC extends Component {
 
         case "ledDrive":
             /**
-             * This is the drive activity LED (see setDriveLED()); it's off (black) until there's some activity.
+             * This is the drive activity icon: an outlined box with a horizontal midline, whose top half lights up when
+             * the selected drive is being read and whose bottom half lights up when it's being written (see setDriveLED()).
+             * Clicking it toggles the write-protection of a diskette drive, which removes (or restores) the bottom half.
              */
             this.bindings[sBinding] = control;
-            control.style.backgroundColor = this.ledShown;
+            control.textContent = "";
+            this.ledHalves = [Panel.STATE.READ, Panel.STATE.WRITE].map(function addHalf(color) {
+                let controlHalf = document.createElement("div");
+                control.appendChild(controlHalf);
+                return {control: controlHalf, color, fLit: false, msDark: 0};
+            });
+            control.onclick = function onClickDriveLED(event) {
+                fdc.toggleWriteProtect();
+            };
             return true;
 
         case "loadDisk":
@@ -870,21 +880,61 @@ export default class FDC extends Component {
             let controls = control.querySelectorAll("input[type=file],button");
             for (let i = 0; i < controls.length; i++) controls[i].disabled = fHard;
         }
+        this.updateWriteProtect();
+    }
+
+    /**
+     * toggleWriteProtect()
+     *
+     * Toggles the write-protection of the diskette drive that the "listDrives" control shows, which applies to every
+     * diskette loaded in that drive.  External drives (eg, hard disks and CD-ROM drives) can't be toggled.
+     *
+     * @this {FDC}
+     */
+    toggleWriteProtect()
+    {
+        let drive = this.getSelectedDrive();
+        if (drive && !this.getSelectedExternal()) {
+            drive.fWritable = !drive.fWritable;
+            this.updateSelectedDrive();
+        }
+    }
+
+    /**
+     * updateWriteProtect()
+     *
+     * Makes the "ledDrive" control, if any, show whether the selected drive can be written: the bottom (WRITE) half of
+     * the icon is hidden if it can't.  That's up to the user for a diskette drive (see toggleWriteProtect()), but a hard
+     * disk can always be written, and a CD-ROM drive never can.
+     *
+     * @this {FDC}
+     */
+    updateWriteProtect()
+    {
+        let control = this.bindings["ledDrive"];
+        if (!control) return;
+        let drive = this.driveSelected;
+        let external = this.getSelectedExternal();
+        let fDiskette = !!drive && !external;
+        let fProtected = external? !external.fHard : (fDiskette && !drive.fWritable);
+        this.ledHalves[1].control.style.visibility = fProtected? "hidden" : "";
+        control.style.cursor = fDiskette? "pointer" : "";
+        control.title = !fDiskette? "" : (fProtected? "Write-protected (click to allow writes)" : "Writable (click to write-protect)");
     }
 
     /**
      * setDriveLED(drive, color)
      *
-     * Updates the "ledDrive" control, if any: a simulated activity LED for whichever drive the "listDrives" control
-     * shows, which is normally black, and turns green while that drive is being read (Panel.STATE.READ) and red while
-     * it's being written (Panel.STATE.WRITE).  If there's no drive list, then the LED shows the activity of every drive.
+     * Updates the "ledDrive" control, if any: an activity icon for whichever drive the "listDrives" control shows, whose
+     * top half turns green while that drive is being read (Panel.STATE.READ) and whose bottom half turns red while it's
+     * being written (Panel.STATE.WRITE).  If there's no drive list, then the icon shows the activity of every drive.
      *
      * The HDC calls this as well, for the drives that it has added to our drive list (ie, CD-ROM drives; see addDrive()),
      * and it calls pulseDriveLED() for its hard disks.
      *
      * @this {FDC}
-     * @param {Object} [drive] (omit to turn the LED off, no matter which drive turned it on)
-     * @param {string} [color] (omit to turn the LED off)
+     * @param {Object} [drive] (omit to turn the icon off, no matter which drive turned it on)
+     * @param {string} [color] (omit to turn the icon off)
      */
     setDriveLED(drive, color)
     {
@@ -922,36 +972,36 @@ export default class FDC extends Component {
     /**
      * updateDriveLED()
      *
-     * Makes the "ledDrive" control show the color that setDriveLED() last requested.  Most reads and writes finish long
-     * before the browser gets a chance to redraw the page, so every color other than black is shown for at least LED_MS
-     * milliseconds after it was last requested before another color replaces it (so steady activity keeps the LED lit),
-     * with one exception: a write's red replaces a read's green immediately, since writes are much less common than
-     * reads and shouldn't be hidden by them.
+     * Lights the half of the "ledDrive" control that setDriveLED() last requested, if any.  Most reads and writes finish
+     * long before the browser gets a chance to redraw the page, so each half stays lit for at least LED_MS milliseconds
+     * after it was last requested (so steady activity keeps it lit).
      *
      * @this {FDC}
      */
     updateDriveLED()
     {
-        let msNow = Date.now();
-        let color = this.ledColor || Panel.COLOR.BLACK;
-        if (color == this.ledShown) {
-            if (this.ledColor) this.msLEDShown = msNow;
-            return;
-        }
-        let msRemaining = this.msLEDShown + FDC.LED_MS - msNow;
-        if (msRemaining > 0 && this.ledShown != Panel.COLOR.BLACK && color != Panel.STATE.WRITE) {
-            if (!this.timerLED) {
-                let fdc = this;
-                this.timerLED = setTimeout(function onDriveLEDTimeout() {
-                    fdc.timerLED = null;
-                    fdc.updateDriveLED();
-                }, msRemaining);
+        let msNow = Date.now(), msWait = 0;
+        for (let half of this.ledHalves) {
+            let fLit = (half.color == this.ledColor);
+            if (fLit) {
+                half.msDark = msNow + FDC.LED_MS;
+            } else if (half.fLit && half.msDark > msNow) {
+                let msRemaining = half.msDark - msNow;
+                if (!msWait || msRemaining < msWait) msWait = msRemaining;
+                fLit = true;
             }
-            return;
+            if (half.fLit != fLit) {
+                half.fLit = fLit;
+                half.control.style.backgroundColor = fLit? half.color : "";
+            }
         }
-        this.ledShown = color;
-        this.msLEDShown = msNow;
-        this.bindings["ledDrive"].style.backgroundColor = color;
+        if (msWait && !this.timerLED) {
+            let fdc = this;
+            this.timerLED = setTimeout(function onDriveLEDTimeout() {
+                fdc.timerLED = null;
+                fdc.updateDriveLED();
+            }, msWait);
+        }
     }
 
     /**
@@ -1122,14 +1172,6 @@ export default class FDC extends Component {
                 let controlOption = document.createElement("option");
                 controlOption.value = iDrive.toString();
                 controlOption.text = String.fromCharCode(0x41 + iDrive) + ":";
-                controlDrives.appendChild(controlOption);
-                /**
-                 * Add a second element for the drive that will automatically "write-protect" the selected diskette.
-                 */
-                controlOption = document.createElement("option");
-                controlOption.value = iDrive.toString();
-                controlOption.text = String.fromCharCode(0x41 + iDrive) + "*";
-                controlOption.title = "write-protected";        // NOTE: this "tooltip" attribute does not work on all browsers (eg, Chrome)
                 controlDrives.appendChild(controlOption);
                 iDrive++;
             }
@@ -2442,7 +2484,7 @@ export default class FDC extends Component {
      *
      * @this {FDC}
      * @param {number} iDrive (unvalidated)
-     * @param {boolean} [fDriveChange] (true if selected drive was changed, false if selected drive should be updated)
+     * @param {boolean} [fDriveChange] (false if selected drive should be updated)
      */
     displayDiskette(iDrive, fDriveChange)
     {
@@ -2472,31 +2514,14 @@ export default class FDC extends Component {
             }
             if (fDriveChange === false) {
                 /**
-                 * Update the selected drive to match the specified drive (and its write-protected state, if any).
+                 * Update the selected drive to match the specified drive.
                  */
                 for (i = 0; i < controlDrives.options.length; i++) {
                     if (+controlDrives.options[i].value == drive.iDrive) {
                         if (controlDrives.selectedIndex != i) {
                             controlDrives.selectedIndex = i;
                         }
-                        if (drive.fWritable === false) controlDrives.selectedIndex++;
                         break;
-                    }
-                }
-            }
-            else if (fDriveChange === true && drive.fWritable !== undefined) {
-                /**
-                 * Odd drive entries are asterisked (eg, "A*" rather than "A:"), providing the user with a mechanism for
-                 * automatically write-protecting all disk images mounted in the drive.  External drives (eg, CD-ROM drives)
-                 * don't define fWritable, not because the drive's writability isn't known but rather because we don't want
-                 * separate (write-protected) drive entries defined for them.
-                 */
-                if (controlDrives.selectedIndex >= 0) {
-                    if (drive.fWritable != !(controlDrives.selectedIndex & 0x1)) {
-                        drive.fWritable = !drive.fWritable;
-                        if (!drive.fWritable) {
-                            this.printf(MESSAGE.NOTICE, "Any diskette loaded in this drive will now be write-protected.");
-                        }
                     }
                 }
             }
@@ -3672,6 +3697,11 @@ export default class FDC extends Component {
          *      }
          */
         if (drive.disk) {
+            if (!drive.fWritable || drive.disk.fWriteProtected) {
+                drive.resCode = FDC.REG_DATA.RES.NOT_WRITABLE | FDC.REG_DATA.RES.INCOMPLETE;
+                done();
+                return;
+            }
             drive.sector = null;
             drive.resCode = FDC.REG_DATA.RES.NONE;
             if (this.chipset) {

@@ -610,17 +610,30 @@
   max-height: 50%;
 }
 /*
- * The diskette controls' drive activity LED is off (black) until the FDC colors it (see FDC.setDriveLED), and its
- * control is as tall as the drop-downs and buttons beside it (see the 21px rule above), so the LED is centered on them.
+ * The diskette controls' drive activity icon is an outlined box with a midline, built from two halves that the FDC adds
+ * and lights (see FDC.setDriveLED); the bottom half is hidden when the drive is write-protected.  The icon's padding
+ * enlarges its clickable area, and makes it as tall as the drop-downs and buttons beside it (see the 21px rule above).
  */
-.pcx86-fdc .pcx86-control:has(> .pcjs-rled) {
+.pcx86-fdc .pcx86-control:has(> .pcjs-led) {
   height: 21px;
 }
-.pcx86-fdc .pcjs-rled {
-  margin: 5px 2px 0;
-  background-color: #000000;
-  max-width: none;
-  max-height: none;
+.pcx86-fdc .pcjs-led {
+  box-sizing: border-box;
+  width: 17px;
+  height: 21px;
+  margin: 0;
+  padding: 4px 2px;
+  border: none;
+  background-color: transparent;
+}
+.pcx86-fdc .pcjs-led > div {
+  box-sizing: border-box;
+  height: 7px;
+  border: 1px solid currentColor;
+}
+.pcx86-fdc .pcjs-led > div + div {
+  height: 6px;
+  border-top: none;
 }
 .pcjs-swlbl {
   text-align: center;
