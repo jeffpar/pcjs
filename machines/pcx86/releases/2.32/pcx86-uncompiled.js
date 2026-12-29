@@ -47932,6 +47932,13 @@ class ChipSet extends Component {
             this.b8042Status &= ~ChipSet.C8042.STATUS.AUX_DATA;
             this.clearIRR(ChipSet.IRQ.AUX);
             if (this.mousePS2) this.mousePS2.notePS2Byte(b);
+        } else {
+            /**
+             * IRQ1 is driven by the 8042's "output buffer full" line, so reading the buffer also withdraws any request
+             * that hasn't been acknowledged yet.  The NetWare 386 debugger depends on this: it polls the keyboard with
+             * interrupts disabled, reading another scan code for as long as the PIC's IRR says that there is one.
+             */
+            this.clearIRR(ChipSet.IRQ.KBD);
         }
         if (this.kbd) this.kbd.checkBuffer(aux? undefined : b);
         if (this.f8042Aux) this.flush8042Aux();
