@@ -1574,8 +1574,9 @@ export default class HDC extends Component {
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
      * download URL (or "ia:identifier/file"), is read through the proxy.
      *
-     * If file is set, the FDC's "Mount" button is loading a local disc image (an ISO file, or a raw image like a BIN
-     * file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be loaded again.
+     * If file is set, the FDC's "Choose Image" button is loading a local disc image (an ISO file, or a raw image
+     * like a BIN file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be
+     * loaded again.
      *
      * @this {HDC}
      * @param {number} iDrive
@@ -1598,7 +1599,7 @@ export default class HDC extends Component {
             if (!option) return;
             sDiskPath = option.value;
             if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disc\n");
+                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disc\n");
                 return;
             }
             if (sDiskPath.indexOf("??") == 0) {
@@ -1612,7 +1613,7 @@ export default class HDC extends Component {
                 sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
                 sName = sURL.replace(/^.*\//, "") || sURL;
             } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", option.text);
+                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", option.text);
                 return;
             }
         }

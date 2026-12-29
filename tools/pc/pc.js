@@ -90,7 +90,7 @@ export default class PC extends PCJSLib {
     localDir = ".";             // local directory used to build localDisk
     localDisk = "harddisk.json";
     localDiskette = "floppy.json";
-    configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's CONFIG.BD (from --config)
+    configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's BDCONF (from --config)
     diskLabel = "default";
     diskExclude = "";           // root entries to leave out, from --exclude (eg, "MSDOS")
     diskOrder = "";             // root entries that come first, from --order (eg, "BD,DEMOS")
@@ -2300,7 +2300,7 @@ export default class PC extends PCJSLib {
         /**
          * A system with "boot32" code (eg, BASIC-DOS) can also boot a hard disk with a 32-bit FAT, which it uses
          * for any hard disk over 32Mb (unless --fat says otherwise).  Any hard disk over 32Mb also gets the system's
-         * "files32" (eg, BASDOS32.COM), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
+         * "files32" (eg, BDSYS32.COM), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
          * are the boot sector, and the rest goes in reserved sector 3 (see done()).
          */
         let dbBoot32, aFiles32;
@@ -2325,9 +2325,9 @@ export default class PC extends PCJSLib {
         let aSystemFiles = this.getSystemValue("files");
         if (aFiles32) aSystemFiles = aSystemFiles.concat(aFiles32);
         /**
-         * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's CONFIG.BD).
+         * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's BDCONF).
          */
-        let configName = (aSystemFiles || []).map((name) => node.path.basename(name).toUpperCase()).find((name) => name.startsWith("CONFIG.")) || "CONFIG.SYS";
+        let configName = (aSystemFiles || []).map((name) => node.path.basename(name).toUpperCase()).find((name) => name.startsWith("CONFIG.") || name == "BDCONF") || "CONFIG.SYS";
         let attrHidden = verDOSMajor > 2? DiskInfo.ATTR.HIDDEN : 0;
         /**
          * BASIC-DOS can run hidden and system files (it locates programs by opening them), so its "helper binaries"
@@ -2337,7 +2337,7 @@ export default class PC extends PCJSLib {
         /**
          * Text files from the system's list other than its configuration file (if any) are added to the root after
          * AUTOEXEC.BAT, so that the root begins with the system files and the configuration file (in the order the
-         * system's list gives them; BASIC-DOS puts CONFIG.BD first), followed by AUTOEXEC.BAT.
+         * system's list gives them; BASIC-DOS puts BDCONF first), followed by AUTOEXEC.BAT.
          */
         let aDeferred = [];
         for (let name of aSystemFiles) {
@@ -2346,7 +2346,7 @@ export default class PC extends PCJSLib {
                 /**
                  * If the configuration file or another text file from the system's list also exists in the directory
                  * we're building, the directory's copy wins (taking the system file's place in the root), so that a
-                 * directory (eg, configs/console/serial/fpe) can provide its own CONFIG.BD; a --config file takes
+                 * directory (eg, configs/console/serial/fpe) can provide its own BDCONF; a --config file takes
                  * precedence over both.
                  */
                 let baseName = node.path.basename(name);
@@ -2362,7 +2362,7 @@ export default class PC extends PCJSLib {
                 let dbFile = await diskLib.readFileAsync(name, null, true);
                 if (dbFile && this.normalize && diskLib.isTextFile(name)) {
                     /**
-                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, CONFIG.BD)
+                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, BDCONF)
                      * to CR/LF.
                      */
                     let text = await diskLib.readFileAsync(name, "utf8", true);
@@ -2379,7 +2379,7 @@ export default class PC extends PCJSLib {
                     }
                     /*
                      * A system's "attrs" (if any) give the attributes of its system files, as DiskInfo.ATTR names
-                     * separated by "|" (eg, BASIC-DOS's BASDEV.COM and BASDOS.COM are "HIDDEN | SYSTEM | READONLY",
+                     * separated by "|" (eg, BASIC-DOS's BDIO.COM and BDSYS.COM are "HIDDEN | SYSTEM | READONLY",
                      * and its COMMAND.COM is "READONLY", so DIR lists it and COPY *.* copies it, as in PC DOS, where it's
                      * a normal file); otherwise, the files of a "custom" system have no attributes,
                      * and those of any other system are read-only hidden system files.
@@ -2437,7 +2437,7 @@ export default class PC extends PCJSLib {
 
         /**
          * The "helper binaries" below go in the root, unless the system has a "helpers" folder (eg, BASIC-DOS's
-         * BD/BIN, which is in every PATH$, since its root has only the system files and CONFIG.BD); they follow any
+         * BD/BIN, which is in every PATH$, since its root has only the system files and BDCONF); they follow any
          * system files in that folder (see readDirFiles() in disklib.js).
          */
         let helperFolder = this.getSystemValue("helpers");
@@ -2608,7 +2608,7 @@ export default class PC extends PCJSLib {
         }
 
         /**
-         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in CONFIG.BD gives a session's
+         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in BDCONF gives a session's
          * startup commands, separated by colons.  So we append our commands to the first SHELL line, as long as its
          * command tail still fits in a PSP (126 characters) and no IF precedes the last command (since its THEN and
          * ELSE clauses would include the rest of the line).  Otherwise, we append them to AUTOEXEC.BAT, and if no
@@ -3104,7 +3104,7 @@ export default class PC extends PCJSLib {
                      * so don't let files from the machine appear newer than they are (otherwise, a source file
                      * edited shortly after a build could appear older than the build's output files).  Files
                      * are saved in path order, not the order the machine wrote them, so clamping each future
-                     * date to the time it's saved would make a build's output (eg, BASDEV.COM) older than the
+                     * date to the time it's saved would make a build's output (eg, BDIO.COM) older than the
                      * inputs saved after it; instead, if the latest date is in the future, every date since the
                      * machine was loaded is scaled into the time between then and now, keeping their order.
                      */
@@ -4661,7 +4661,7 @@ export default class PC extends PCJSLib {
                 "--dir=[directory]":        "use drive directory (default is " + this.localDir + ")",
                 "--disk=[filename]":        "use drive disk image (instead of directory)",
                 "--diskette=[filename]":    "load diskette image into drive A",
-                "--config=[filename]":      "use file as drive's CONFIG.SYS or CONFIG.BD (instead of directory's)",
+                "--config=[filename]":      "use file as drive's CONFIG.SYS or BDCONF (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of drive's files (eg, *.SYM:AH)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",

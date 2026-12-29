@@ -226,7 +226,11 @@ in its configuration file.
             {%- elsif control.type == "file" %}
             <form class="{{ machine_type }}-binding" data-value="{type:'{{ control.type }}',binding:'{{ control.id }}'}">
               <fieldset class="pcjs-fieldset">
-                <input type="file" hidden=""><button type="button">Choose Image</button><span class="pcjs-file-name">No image chosen</span><input type="submit" value="{{ control.label }}" disabled="">
+                {%- if control.id == "mountDisk" %}
+                <input type="file" hidden=""><button type="button">{{ control.label }}</button>
+                {%- else %}
+                <input type="file"><input type="submit" value="{{ control.label }}" disabled="">
+                {%- endif %}
               </fieldset>
             </form>
             {%- elsif control.type == "keyboard" %}

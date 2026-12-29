@@ -6552,10 +6552,12 @@ export default class ChipSet extends Component {
     {
         if (this.cpu.getCF()) return;
         let bus = this.bus;
-        let sig = "BASDEV  COMBASDOS  COM";
-        for (let i = 0; i < sig.length; i++) {
-            if (bus.getByte(0x7C2B + i) != sig.charCodeAt(i)) return;
-        }
+        let sig = "";
+        for (let i = 0; i < 22; i++) sig += String.fromCharCode(bus.getByte(0x7C2B + i));
+        //
+        // BASIC-DOS 2.35 renamed its system files, so we recognize the original names, too.
+        //
+        if (sig != "BDIO    COMBDSYS   COM" && sig != "BASDEV  COMBASDOS  COM") return;
         let date = new Date();
         let ticks = Math.floor((((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()) * 0x1800B0 / 86400000);
         let addr = 0x58 * 4;

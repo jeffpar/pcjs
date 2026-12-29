@@ -39,7 +39,7 @@ import { globals } from "./defines.js";
  * they're listed, until it's found.
  *
  * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
- * tells the user to use "Choose File" and "Mount") and "Remote Disk" or "Disc" (any other value starting with "?",
+ * tells the user to use "Choose Image") and "Remote Disk" or "Disc" (any other value starting with "?",
  * which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces any menu with the
  * same title in the lists), and any other option is a disk listed after the top-level menus.  The control itself
  * keeps only those first options and the selected disk.
@@ -181,9 +181,9 @@ export default class DiskMenu {
     /**
      * addLocalFile(file)
      *
-     * Records a local disk image (a File from the "Mount" button), so that the disk can be listed by name and loaded
-     * again from the list, and returns its path ("local:" plus its name, size, and time, so that a different file
-     * with the same name gets a different path).
+     * Records a local disk image (a File from the "Choose Image" button), so that the disk can be listed by name and
+     * loaded again from the list, and returns its path ("local:" plus its name, size, and time, so that a different
+     * file with the same name gets a different path).
      *
      * @param {File} file
      * @returns {string}

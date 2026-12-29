@@ -38,11 +38,12 @@ export default class DiskLib {
      * MS-DOS repository at https://github.com/microsoft/MS-DOS, and ".DEF" for LINK's module definition
      * files.  The final entry (".") is a catch-all for extension-less files (eg, EXE2BIN response files like
      * "LOCSCR", which fail to satisfy EXE2BIN when they have Unix-style line endings, and NMAKE makefiles,
-     * which actually seem to work fine with Unix-style line endings, but we may as well convert them anyway).
+     * which actually seem to work fine with Unix-style line endings, but we may as well convert them anyway,
+     * which includes BASIC-DOS's BDCONF).
      *
-     * CONFIG.SYS (and BASIC-DOS's CONFIG.BD) are also treated as text files (see isTextFile()), but ".SYS" is not in this list,
-     * because other ".SYS" files are typically binary device drivers, which would be corrupted if they
-     * were modified on a disk and then "normalized" when written back.
+     * CONFIG.SYS is also treated as a text file (see isTextFile()), but ".SYS" is not in this list, because
+     * other ".SYS" files are typically binary device drivers, which would be corrupted if they were modified
+     * on a disk and then "normalized" when written back.
      */
     static asTextFileExts = [
         ".MD",  ".ME",  ".BAS", ".BAT", ".RAT", ".ASM", ".INC", ".LRF", ".NFO", ".DIZ",
@@ -546,7 +547,7 @@ export default class DiskLib {
     isTextFile(sFile)
     {
         let sFileUC = node.path.basename(sFile).toUpperCase();
-        if (sFileUC == "CONFIG.SYS" || sFileUC == "CONFIG.BD") {
+        if (sFileUC == "CONFIG.SYS") {
             return true;
         }
         if (sFileUC.indexOf('.') < 0) {
