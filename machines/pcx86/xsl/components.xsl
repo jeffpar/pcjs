@@ -438,15 +438,15 @@
 					<form class="{$APPCLASS}-binding" data-value="{{{$type},{$binding}}}">
 						<fieldset class="{$CSSCLASS}-fieldset">
 							<xsl:choose>
-								<!-- the FDC replaces the file control's own button and text with these (see FDC.setBinding) -->
+								<!-- the FDC replaces the file control's own button and text with this one, and mounts a file when it's chosen (see FDC.setBinding) -->
 								<xsl:when test="@binding = 'mountDisk'">
-									<input type="file" hidden=""/><button type="button">Choose Image</button><span class="{$CSSCLASS}-file-name">No image chosen</span>
+									<input type="file" hidden=""/><button type="button">Choose Image</button>
 								</xsl:when>
 								<xsl:otherwise>
 									<input type="file"/>
+									<input type="submit" value="Mount" disabled="true"/>
 								</xsl:otherwise>
 							</xsl:choose>
-							<input type="submit" value="Mount" disabled="true"/>
 						</fieldset>
 					</form>
 				</xsl:when>

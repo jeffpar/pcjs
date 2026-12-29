@@ -48868,10 +48868,12 @@ class ChipSet extends Component {
     {
         if (this.cpu.getCF()) return;
         let bus = this.bus;
-        let sig = "BASDEV  COMBASDOS  COM";
-        for (let i = 0; i < sig.length; i++) {
-            if (bus.getByte(0x7C2B + i) != sig.charCodeAt(i)) return;
-        }
+        let sig = "";
+        for (let i = 0; i < 22; i++) sig += String.fromCharCode(bus.getByte(0x7C2B + i));
+        //
+        // BASIC-DOS 2.35 renamed its system files, so we recognize the original names, too.
+        //
+        if (sig != "BDIO    COMBDSYS   COM" && sig != "BASDEV  COMBASDOS  COM") return;
         let date = new Date();
         let ticks = Math.floor((((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()) * 0x1800B0 / 86400000);
         let addr = 0x58 * 4;
@@ -75795,7 +75797,7 @@ class FileInfo {
  * they're listed, until it's found.
  *
  * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
- * tells the user to use "Choose File" and "Mount") and "Remote Disk" or "Disc" (any other value starting with "?",
+ * tells the user to use "Choose Image") and "Remote Disk" or "Disc" (any other value starting with "?",
  * which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces any menu with the
  * same title in the lists), and any other option is a disk listed after the top-level menus.  The control itself
  * keeps only those first options and the selected disk.
@@ -75926,9 +75928,9 @@ class DiskMenu {
     /**
      * addLocalFile(file)
      *
-     * Records a local disk image (a File from the "Mount" button), so that the disk can be listed by name and loaded
-     * again from the list, and returns its path ("local:" plus its name, size, and time, so that a different file
-     * with the same name gets a different path).
+     * Records a local disk image (a File from the "Choose Image" button), so that the disk can be listed by name and
+     * loaded again from the list, and returns its path ("local:" plus its name, size, and time, so that a different
+     * file with the same name gets a different path).
      *
      * @param {File} file
      * @returns {string}
@@ -77482,7 +77484,6 @@ class FDC extends Component {
             controlSelect.onchange = function onChangeListDrives(event) {
                 let iDrive = StrLib.parseInt(controlSelect.value, 10);
                 if (iDrive != null) fdc.displayDiskette(iDrive);
-                fdc.updateMountFile(true);
                 /**
                  * The icon only shows the activity of the selected drive, so a new selection starts with it off.
                  */
@@ -77591,26 +77592,25 @@ class FDC extends Component {
             this.bindings[sBinding] = controlForm;
             /**
              * A page can replace the file control's own button and text (eg, "Choose File" and "No file chosen"),
-             * which browsers don't let pages change, with a button that clicks the (hidden) file control and a span
-             * that names the chosen file, or shows its original text (eg, "No image chosen") when none is chosen.
+             * which browsers don't let pages change, with a button that clicks the (hidden) file control.
              */
+            let controlFile = controlForm.querySelector("input[type=file]");
             let controlChoose = controlForm.querySelector("button");
             if (controlChoose) {
                 controlChoose.onclick = function onClickChooseDisk() {
-                    controlForm.querySelector("input[type=file]").click();
+                    controlFile.click();
                 };
             }
-            let controlName = controlForm.querySelector("span");
-            if (controlName) this.sNoFile = controlName.textContent;
             /**
-             * Enable "Mount" button only if a file is actually selected
+             * Choosing a file mounts it, so a machine doesn't need a "Mount" button.  The choice is then cleared, so
+             * that choosing the same file again mounts it again; the disk list names the file that's mounted (see
+             * DiskMenu.addLocalFile()).
              */
-            controlForm.onchange = function onChangeMountDisk() {
-                fdc.updateMountFile();
-            };
-            controlForm.onsubmit = function onSubmitMountDisk(event) {
-                let file = event.currentTarget[1].files[0];
-                if (file && fdc.externalActive) {
+            controlFile.onchange = function onChangeMountDisk() {
+                let file = controlFile.files[0];
+                if (!file) return;
+                controlFile.value = "";
+                if (fdc.externalActive) {
                     /**
                      * The selected drive belongs to another controller (eg, a CD-ROM drive), so it loads the file,
                      * unless the drive is a hard disk, which can't be loaded.
@@ -77619,15 +77619,10 @@ class FDC extends Component {
                     if (!externalDrive.fHard) {
                         externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks, file);
                     }
-                } else if (file) {
+                } else {
                     fdc.loadSelectedDrive(file.name, DiskMenu.addLocalFile(file), file);
                 }
-                fdc.updateMountFile(true);
                 if (fdc.cmp) fdc.cmp.updateFocus();
-                /**
-                 * Prevent reloading of web page after form submission
-                 */
-                return false;
             };
             return true;
 
@@ -78737,7 +78732,6 @@ class FDC extends Component {
             if (externalDrive.fHard) return;
             externalDrive.controller.loadSelectedDisk(externalDrive.drive.iDrive, externalDrive.controlDisks);
         }
-        this.updateMountFile(true);
         if (this.cmp) this.cmp.updateFocus();
     }
 
@@ -78784,7 +78778,7 @@ class FDC extends Component {
             }
 
             if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disk\n");
+                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disk\n");
                 return false;
             }
 
@@ -78795,7 +78789,7 @@ class FDC extends Component {
             if (sDiskPath.indexOf("local:") == 0 && !file) {
                 file = DiskMenu.localFiles.get(sDiskPath);
                 if (!file) {
-                    this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", sDiskName);
+                    this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", sDiskName);
                     return false;
                 }
             }
@@ -79445,30 +79439,6 @@ class FDC extends Component {
             }
         }
         this.updateSelectedDrive();
-    }
-
-    /**
-     * updateMountFile(fClear)
-     *
-     * Updates the "Mount" button (enabled only if a file is chosen) and the name of the chosen file, if the page
-     * shows one (see setBinding()).  The choice is cleared (fClear) whenever a disk is mounted or loaded, or the
-     * selected drive changes, so that the control names only a file that's been chosen but not yet mounted; a
-     * mounted file is named by the disk list instead (see DiskMenu.addLocalFile()).
-     *
-     * @this {FDC}
-     * @param {boolean} [fClear]
-     */
-    updateMountFile(fClear)
-    {
-        let controlForm = this.bindings["mountDisk"];
-        if (controlForm) {
-            let input = controlForm.querySelector("input[type=file]");
-            if (fClear) input.value = "";
-            let file = input.files[0];
-            let controlName = controlForm.querySelector("span");
-            if (controlName) controlName.textContent = file? file.name : this.sNoFile;
-            controlForm.querySelector("input[type=submit]").disabled = !file;
-        }
     }
 
     /**
@@ -82408,8 +82378,9 @@ class HDC extends Component {
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
      * download URL (or "ia:identifier/file"), is read through the proxy.
      *
-     * If file is set, the FDC's "Mount" button is loading a local disc image (an ISO file, or a raw image like a BIN
-     * file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be loaded again.
+     * If file is set, the FDC's "Choose Image" button is loading a local disc image (an ISO file, or a raw image
+     * like a BIN file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be
+     * loaded again.
      *
      * @this {HDC}
      * @param {number} iDrive
@@ -82432,7 +82403,7 @@ class HDC extends Component {
             if (!option) return;
             sDiskPath = option.value;
             if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disc\n");
+                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disc\n");
                 return;
             }
             if (sDiskPath.indexOf("??") == 0) {
@@ -82446,7 +82417,7 @@ class HDC extends Component {
                 sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
                 sName = sURL.replace(/^.*\//, "") || sURL;
             } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to load %s again\n", option.text);
+                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", option.text);
                 return;
             }
         }
