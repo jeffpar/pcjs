@@ -55,18 +55,18 @@
           "boot32": "os/boot/OBJ/BOOT32.BIN",   // the boot code of a FAT32 hard disk (see buildDisk() in pc.js)
           "files": [                    // in the order they appear in the root (ahead of AUTOEXEC.BAT), unless "folders" moves them
             "configs/console/serial/fpe/BDCONF",     // NOTE: this BDCONF redirects all BASIC-DOS I/O to COM1
-            "os/dev/OBJ/BDIO.COM",
-            "os/dos/OBJ/BDSYS.COM",
+            "os/dev/OBJ/BDIO.SYS",
+            "os/dos/OBJ/BDOS.SYS",
             "os/cmd/OBJ/COMMAND.COM",
             "os/cmd/OBJ/COMMAND.OVL"
           ],
           "files32": [                  // additional system files for a FAT32 hard disk (which requires an 80386)
-            "os/dos32/OBJ/BDSYS32.COM"
+            "os/dos32/OBJ/BDOS32.SYS"
           ],
           "attrs": {                    // system file attributes (see DiskInfo.ATTR)
-            "BDIO.COM": "HIDDEN | SYSTEM | READONLY",
-            "BDSYS.COM": "HIDDEN | SYSTEM | READONLY",
-            "BDSYS32.COM": "HIDDEN | SYSTEM | READONLY",
+            "BDIO.SYS": "HIDDEN | SYSTEM | READONLY",
+            "BDOS.SYS": "HIDDEN | SYSTEM | READONLY",
+            "BDOS32.SYS": "HIDDEN | SYSTEM | READONLY",
             "COMMAND.COM": "READONLY"
           },
           "folders": {                  // system files that go first in a folder instead of the root

@@ -2300,7 +2300,7 @@ export default class PC extends PCJSLib {
         /**
          * A system with "boot32" code (eg, BASIC-DOS) can also boot a hard disk with a 32-bit FAT, which it uses
          * for any hard disk over 32Mb (unless --fat says otherwise).  Any hard disk over 32Mb also gets the system's
-         * "files32" (eg, BDSYS32.COM), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
+         * "files32" (eg, BDOS32.SYS), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
          * are the boot sector, and the rest goes in reserved sector 3 (see done()).
          */
         let dbBoot32, aFiles32;
@@ -2379,7 +2379,7 @@ export default class PC extends PCJSLib {
                     }
                     /*
                      * A system's "attrs" (if any) give the attributes of its system files, as DiskInfo.ATTR names
-                     * separated by "|" (eg, BASIC-DOS's BDIO.COM and BDSYS.COM are "HIDDEN | SYSTEM | READONLY",
+                     * separated by "|" (eg, BASIC-DOS's BDIO.SYS and BDOS.SYS are "HIDDEN | SYSTEM | READONLY",
                      * and its COMMAND.COM is "READONLY", so DIR lists it and COPY *.* copies it, as in PC DOS, where it's
                      * a normal file); otherwise, the files of a "custom" system have no attributes,
                      * and those of any other system are read-only hidden system files.
@@ -3104,7 +3104,7 @@ export default class PC extends PCJSLib {
                      * so don't let files from the machine appear newer than they are (otherwise, a source file
                      * edited shortly after a build could appear older than the build's output files).  Files
                      * are saved in path order, not the order the machine wrote them, so clamping each future
-                     * date to the time it's saved would make a build's output (eg, BDIO.COM) older than the
+                     * date to the time it's saved would make a build's output (eg, BDIO.SYS) older than the
                      * inputs saved after it; instead, if the latest date is in the future, every date since the
                      * machine was loaded is scaled into the time between then and now, keeping their order.
                      */
