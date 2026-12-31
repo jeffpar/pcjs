@@ -384,9 +384,6 @@
   .machine > :is(.pcx86-machine, .pcx80-machine, .pdp10-machine, .pdp11-machine, .c1p-machine) .pcjs-container {
     color: #eaeaea;
   }
-  .pcjs-progress-bar {
-    background-color: #8a6a00; /* a darker gold, so that the light text on it stays readable */
-  }
   :is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]) {
     color: white;
     background-color: #3b3b3b;
@@ -441,6 +438,11 @@
   background-color: gold;
   position: absolute;
   top: 0;
+}
+@media (prefers-color-scheme: dark) { /* this must follow the rule above, to override it */
+  .pcjs-progress-bar {
+    background-color: #8a6a00; /* a darker gold, so that the light text on it stays readable */
+  }
 }
 .pcjs-progress-text {
   height: 20px;
