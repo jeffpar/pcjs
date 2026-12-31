@@ -163,6 +163,16 @@ Any `ZIP` files *inside* disk images can be automatically expanded during disk i
 
 Finally, support for the ARC file format (ZIP's predecessor) is now available.  Just use `--arc` instead of `--zip`, or specify input files with `.ARC` extensions instead of `.ZIP`.  All the same capabilities apply.
 
+#### Recording the Source of a Disk Image
+
+When creating a JSON disk image, you can use `--source` to record where the original file came from:
+
+    diskimage.js --zip=VC405.zip --output=VC405.json --source="http://old-dos.ru/dl.php?id=2269"
+
+The URL is stored as the `source` property in the JSON image's `imageInfo` block.  Remember to quote any URL containing characters that are special to your shell (eg, `?` or `&`).
+
+On macOS, if you don't specify `--source`, `diskimage.js` will use the input file's "Where from" URL (the one displayed by Finder's *Get Info* window), if it has one.  URLs that refer to your own machine (eg, `http://localhost:4000/`) are ignored.  If there is no such URL, no `source` property is written.  To omit the source even when a "Where from" URL exists, use `--source=none`.
+
 ### Extracting Files from PCjs Disk Images
 
 You can extract the contents of a single disk image to your current directory, or to a specific directory using `--dest`:
