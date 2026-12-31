@@ -38,11 +38,10 @@ import { globals } from "./defines.js";
  * auto-mount it) checks the lists already loaded (eg, an <optgroup>'s), and then loads the others, in the order
  * they're listed, until it's found.
  *
- * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
- * tells the user to use "Choose Image") and "Remote Disk" or "Disc" (any other value starting with "?",
- * which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces any menu with the
- * same title in the lists), and any other option is a disk listed after the top-level menus.  The control itself
- * keeps only those first options and the selected disk.
+ * The control's own options remain: "None" (value "") is listed first, followed by "Remote Disk" or "Disc" (a value
+ * starting with "?", which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces
+ * any menu with the same title in the lists), and any other option is a disk listed after the top-level menus.  The
+ * control itself keeps only those first options and the selected disk.
  */
 
 /**
@@ -148,8 +147,8 @@ export default class DiskMenu {
     /**
      * addFixed(name, value)
      *
-     * Adds an option that's always listed first, if value is one: "None" (value "") comes first, then "Local Disk"
-     * ("?"), and then "Remote Disk" (eg, "??"), whatever order they're added in.
+     * Adds an option that's always listed first, if value is one: "None" (value "") comes first, and then
+     * "Remote Disk" (eg, "??"), whatever order they're added in.
      *
      * @this {DiskMenu}
      * @param {string} name
@@ -160,7 +159,7 @@ export default class DiskMenu {
     {
         if (!DiskMenu.isFixed(value)) return false;
         for (let i = 0; i < this.top.length; i++) if (this.top[i][1] == value) return true;
-        let rank = (v) => !v? 0 : (v == "?"? 1 : 2);
+        let rank = (v) => !v? 0 : 1;
         let j = this.top.length;
         while (j > 0 && rank(this.top[j - 1][1]) > rank(value)) j--;
         this.top.splice(j, 0, [name, value]);
@@ -181,7 +180,7 @@ export default class DiskMenu {
     /**
      * addLocalFile(file)
      *
-     * Records a local disk image (a File from the "Choose Image" button), so that the disk can be listed by name and
+     * Records a local disk image (a File from the "Local Disk..." button), so that the disk can be listed by name and
      * loaded again from the list, and returns its path ("local:" plus its name, size, and time, so that a different
      * file with the same name gets a different path).
      *

@@ -75800,11 +75800,10 @@ class FileInfo {
  * auto-mount it) checks the lists already loaded (eg, an <optgroup>'s), and then loads the others, in the order
  * they're listed, until it's found.
  *
- * The control's own options remain: "None" (value "") is listed first, followed by "Local Disk" or "Disc" ("?", which
- * tells the user to use "Choose Image") and "Remote Disk" or "Disc" (any other value starting with "?",
- * which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces any menu with the
- * same title in the lists), and any other option is a disk listed after the top-level menus.  The control itself
- * keeps only those first options and the selected disk.
+ * The control's own options remain: "None" (value "") is listed first, followed by "Remote Disk" or "Disc" (a value
+ * starting with "?", which asks for a disk's URL), an <optgroup> becomes a menu that needs no loading (and replaces
+ * any menu with the same title in the lists), and any other option is a disk listed after the top-level menus.  The
+ * control itself keeps only those first options and the selected disk.
  */
 
 /** @typedef {{ id: number, title: string, url: string, select: string, prefix: string, parent: (MenuNode|null), menus: Array.<MenuNode>, disks: Array.<Object>, state: number, waiters: Array.<function()> }} */
@@ -75899,8 +75898,8 @@ class DiskMenu {
     /**
      * addFixed(name, value)
      *
-     * Adds an option that's always listed first, if value is one: "None" (value "") comes first, then "Local Disk"
-     * ("?"), and then "Remote Disk" (eg, "??"), whatever order they're added in.
+     * Adds an option that's always listed first, if value is one: "None" (value "") comes first, and then
+     * "Remote Disk" (eg, "??"), whatever order they're added in.
      *
      * @this {DiskMenu}
      * @param {string} name
@@ -75911,7 +75910,7 @@ class DiskMenu {
     {
         if (!DiskMenu.isFixed(value)) return false;
         for (let i = 0; i < this.top.length; i++) if (this.top[i][1] == value) return true;
-        let rank = (v) => !v? 0 : (v == "?"? 1 : 2);
+        let rank = (v) => !v? 0 : 1;
         let j = this.top.length;
         while (j > 0 && rank(this.top[j - 1][1]) > rank(value)) j--;
         this.top.splice(j, 0, [name, value]);
@@ -75932,7 +75931,7 @@ class DiskMenu {
     /**
      * addLocalFile(file)
      *
-     * Records a local disk image (a File from the "Choose Image" button), so that the disk can be listed by name and
+     * Records a local disk image (a File from the "Local Disk..." button), so that the disk can be listed by name and
      * loaded again from the list, and returns its path ("local:" plus its name, size, and time, so that a different
      * file with the same name gets a different path).
      *
@@ -77397,8 +77396,7 @@ class FDC extends Component {
 
         /**
          * Support for local disk images is currently limited to desktop browsers with FileReader support;
-         * when this flag is set, setBinding() allows local disk bindings and informs initBus() to update the
-         * "listDisks" binding accordingly.
+         * when this flag is set, setBinding() allows local disk bindings (see "mountDisk" and "saveDisk").
          */
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
 
@@ -78781,11 +78779,6 @@ class FDC extends Component {
                 return true;
             }
 
-            if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disk\n");
-                return false;
-            }
-
             /**
              * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page
              * no longer has.
@@ -78793,7 +78786,7 @@ class FDC extends Component {
             if (sDiskPath.indexOf("local:") == 0 && !file) {
                 file = DiskMenu.localFiles.get(sDiskPath);
                 if (!file) {
-                    this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", sDiskName);
+                    this.printf(MESSAGE.NOTICE, "Use \"Local Disk...\" to load %s again\n", sDiskName);
                     return false;
                 }
             }
@@ -79214,7 +79207,7 @@ class FDC extends Component {
      * addDiskette(sName, sPath)
      *
      * Adds a diskette to the list (after the top-level menus), unless it's already listed, or an option that's
-     * always listed (eg, "None", "Local Disk", or "Remote Disk"; see DiskMenu.addFixed()).
+     * always listed (eg, "None" or "Remote Disk"; see DiskMenu.addFixed()).
      *
      * @this {FDC}
      * @param {string} sName
@@ -79228,7 +79221,7 @@ class FDC extends Component {
     /**
      * addDiskettes()
      *
-     * Called once the top-level diskette lists have loaded: adds the "None", "Local Disk", and "Remote Disk"
+     * Called once the top-level diskette lists have loaded: adds the "None" and "Remote Disk"
      * entries, finds the paths of any diskettes to auto-mount by name (loading other lists as needed), and then
      * performs the auto-mounts.
      *
@@ -79238,7 +79231,6 @@ class FDC extends Component {
     {
         let fdc = this;
         this.addDiskette("None", "");
-        if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
         this.addDiskette("Remote Disk", "??");
         let configDrives = [];
         for (let sDrive in this.configMount) {
@@ -81514,12 +81506,6 @@ class HDC extends Component {
             this.nInterface = 1;
         }
 
-        /**
-         * Support for local disk images is currently limited to desktop browsers with FileReader support;
-         * when this flag is set, setBinding() allows local disk bindings and informs initBus() to update the
-         * "listDisks" binding accordingly.
-         */
-        this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
         this.sDiskURL = "";                     // the last disc URL entered (see loadSelectedDisk())
 
         /**
@@ -81692,18 +81678,24 @@ class HDC extends Component {
                 let drive = this.aDrives[iDrive];
                 if (drive.sDiskPath) drive.sDiskPath = this.menu.expandPath(drive.sDiskPath);
             }
-            if (this.fLocalDisks) this.menu.add("Local Disc", "?");
+            this.menu.add("None", "");
             let hdc = this;
             this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {
                 /**
                  * Look up the name of each drive's disc now, so that any lists it's in are loaded before the machine
-                 * is powered (ie, without progress messages), and then report the disc.
+                 * is powered (ie, without progress messages), and then report the disc.  A disc that isn't in any list is
+                 * added by file name, so that the drive's list doesn't show "None" when there's a disc in the drive.
                  */
                 for (let iDrive = 0; iDrive < hdc.aDrives.length; iDrive++) {
                     let sDiskPath = hdc.aDrives[iDrive].sDiskPath;
                     if (!sDiskPath) continue;
                     hdc.menu.search(DiskMenu.byPath(sDiskPath), sDiskPath, function(result) {
-                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", result? result.disk['name'] : sDiskPath.replace(/^.*\//, ""), hdc.getDriveLetter(iDrive));
+                        let sName = result? result.disk['name'] : sDiskPath.replace(/^.*\//, "") || sDiskPath;
+                        if (!result) {
+                            hdc.menu.add(sName, sDiskPath);
+                            if (hdc.menu.pending == sDiskPath) hdc.menu.show(sDiskPath);
+                        }
+                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName, hdc.getDriveLetter(iDrive));
                     });
                 }
             });
@@ -82382,7 +82374,7 @@ class HDC extends Component {
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
      * download URL (or "ia:identifier/file"), is read through the proxy.
      *
-     * If file is set, the FDC's "Choose Image" button is loading a local disc image (an ISO file, or a raw image
+     * If file is set, the FDC's "Local Disk..." button is loading a local disc image (an ISO file, or a raw image
      * like a BIN file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be
      * loaded again.
      *
@@ -82406,10 +82398,6 @@ class HDC extends Component {
         } else {
             if (!option) return;
             sDiskPath = option.value;
-            if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disc\n");
-                return;
-            }
             if (sDiskPath.indexOf("??") == 0) {
                 let sProxy = sDiskPath.slice(2);
                 let sURL = globals.window.prompt(
@@ -82421,7 +82409,7 @@ class HDC extends Component {
                 sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
                 sName = sURL.replace(/^.*\//, "") || sURL;
             } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", option.text);
+                this.printf(MESSAGE.NOTICE, "Use \"Local Disk...\" to load %s again\n", option.text);
                 return;
             }
         }

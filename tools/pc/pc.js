@@ -83,6 +83,7 @@ export default class PC extends PCJSLib {
     systemVersion = "3.30";
     systemMBR = "pcjs.mbr";
     systemDate = null;          // date for the system files from --sysdate (null to use each file's own)
+    repository = "";            // repository recorded in JSON disk images ("" for the default)
     timeLoaded = 0;             // host time when the machine was loaded (see loadMachine)
     savedMachine = "compaq386.json";
     savedState = "state386.json";
@@ -90,7 +91,7 @@ export default class PC extends PCJSLib {
     localDir = ".";             // local directory used to build localDisk
     localDisk = "harddisk.json";
     localDiskette = "floppy.json";
-    configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's BDCONF (from --config)
+    configFile = "";            // file to use as the drive's CONFIG.SYS, or BASIC-DOS's BDSYS (from --config)
     diskLabel = "default";
     diskExclude = "";           // root entries to leave out, from --exclude (eg, "MSDOS")
     diskOrder = "";             // root entries that come first, from --order (eg, "BD,DEMOS")
@@ -2301,7 +2302,8 @@ export default class PC extends PCJSLib {
          * A system with "boot32" code (eg, BASIC-DOS) can also boot a hard disk with a 32-bit FAT, which it uses
          * for any hard disk over 32Mb (unless --fat says otherwise).  Any hard disk over 32Mb also gets the system's
          * "files32" (eg, BDOS32.SYS), which only a 32-bit FAT requires.  The first 512 bytes of the "boot32" code
-         * are the boot sector, and the rest goes in reserved sector 3 (see done()).
+         * are the boot sector, the next 512 are the boot sector for any other volume (which the system's own utilities
+         * use), and the rest goes in reserved sector 3 (see done()).
          */
         let dbBoot32, aFiles32;
         let sBoot32 = this.floppy || diSystem? "" : this.getSystemValue("boot32");
@@ -2310,7 +2312,7 @@ export default class PC extends PCJSLib {
             if (driveInfo.typeFAT == 32) {
                 sBoot32 = node.path.join(sSystemDisk, sBoot32);
                 dbBoot32 = await diskLib.readFileAsync(sBoot32, null);
-                if (!dbBoot32 || dbBoot32.length <= 512) {
+                if (!dbBoot32 || dbBoot32.length <= 1024) {
                     return "invalid system boot file: " + sBoot32;
                 }
             }
@@ -2325,9 +2327,9 @@ export default class PC extends PCJSLib {
         let aSystemFiles = this.getSystemValue("files");
         if (aFiles32) aSystemFiles = aSystemFiles.concat(aFiles32);
         /**
-         * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's BDCONF).
+         * The system's configuration file is CONFIG.SYS, unless its list names another (eg, BASIC-DOS's BDSYS).
          */
-        let configName = (aSystemFiles || []).map((name) => node.path.basename(name).toUpperCase()).find((name) => name.startsWith("CONFIG.") || name == "BDCONF") || "CONFIG.SYS";
+        let configName = (aSystemFiles || []).map((name) => node.path.basename(name).toUpperCase()).find((name) => name.startsWith("CONFIG.") || name == "BDSYS") || "CONFIG.SYS";
         let attrHidden = verDOSMajor > 2? DiskInfo.ATTR.HIDDEN : 0;
         /**
          * BASIC-DOS can run hidden and system files (it locates programs by opening them), so its "helper binaries"
@@ -2337,7 +2339,7 @@ export default class PC extends PCJSLib {
         /**
          * Text files from the system's list other than its configuration file (if any) are added to the root after
          * AUTOEXEC.BAT, so that the root begins with the system files and the configuration file (in the order the
-         * system's list gives them; BASIC-DOS puts BDCONF first), followed by AUTOEXEC.BAT.
+         * system's list gives them; BASIC-DOS puts BDSYS first), followed by AUTOEXEC.BAT.
          */
         let aDeferred = [];
         for (let name of aSystemFiles) {
@@ -2346,7 +2348,7 @@ export default class PC extends PCJSLib {
                 /**
                  * If the configuration file or another text file from the system's list also exists in the directory
                  * we're building, the directory's copy wins (taking the system file's place in the root), so that a
-                 * directory (eg, configs/console/serial/fpe) can provide its own BDCONF; a --config file takes
+                 * directory (eg, configs/console/serial/fpe) can provide its own BDSYS; a --config file takes
                  * precedence over both.
                  */
                 let baseName = node.path.basename(name);
@@ -2362,7 +2364,7 @@ export default class PC extends PCJSLib {
                 let dbFile = await diskLib.readFileAsync(name, null, true);
                 if (dbFile && this.normalize && diskLib.isTextFile(name)) {
                     /**
-                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, BDCONF)
+                     * As readDirFiles() does for --normalize, convert the line endings of text files (eg, BDSYS)
                      * to CR/LF.
                      */
                     let text = await diskLib.readFileAsync(name, "utf8", true);
@@ -2437,7 +2439,7 @@ export default class PC extends PCJSLib {
 
         /**
          * The "helper binaries" below go in the root, unless the system has a "helpers" folder (eg, BASIC-DOS's
-         * BD/BIN, which is in every PATH$, since its root has only the system files and BDCONF); they follow any
+         * BD/BIN, which is in every PATH$, since its root has only the system files and BDSYS); they follow any
          * system files in that folder (see readDirFiles() in disklib.js).
          */
         let helperFolder = this.getSystemValue("helpers");
@@ -2608,7 +2610,7 @@ export default class PC extends PCJSLib {
         }
 
         /**
-         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in BDCONF gives a session's
+         * BASIC-DOS doesn't run AUTOEXEC.BAT automatically; instead, a SHELL line in BDSYS gives a session's
          * startup commands, separated by colons.  So we append our commands to the first SHELL line, as long as its
          * command tail still fits in a PSP (126 characters) and no IF precedes the last command (since its THEN and
          * ELSE clauses would include the rest of the line).  Otherwise, we append them to AUTOEXEC.BAT, and if no
@@ -2805,7 +2807,7 @@ export default class PC extends PCJSLib {
                     let sectorBoot = diskInfo.getSector(lba);
                     let sector3 = diskInfo.getSector(lba + 3), sector6 = diskInfo.getSector(lba + 6);
                     for (let off = 0; off < 512; off++) {
-                        diskInfo.write(sector3, off, off < dbBoot32.length - 512? dbBoot32.readUInt8(512 + off) : 0, true);
+                        diskInfo.write(sector3, off, off < dbBoot32.length - 1024? dbBoot32.readUInt8(1024 + off) : 0, true);
                         diskInfo.write(sector6, off, diskInfo.read(sectorBoot, off, true), true);
                     }
                 }
@@ -2825,7 +2827,7 @@ export default class PC extends PCJSLib {
                 if (sLocalDisk || log) {
                     printf("building drive: %s\n", driveInfo.localDisk);
                 }
-                if (diskLib.writeDiskSync(driveInfo.localDisk, diskInfo, false, 0, true, true)) {
+                if (diskLib.writeDiskSync(driveInfo.localDisk, diskInfo, false, 0, true, true, false, "", pc.repository)) {
                     pc.updateDriveInfo(driveInfo, diskInfo);
                     /**
                      * I've deferred the minimum version check until now, because even if we can't (well, shouldn't)
@@ -3259,7 +3261,7 @@ export default class PC extends PCJSLib {
                     if (sDir.indexOf('.') < 0) sDir += ".img";
                     if (sDir.indexOf(node.path.sep) < 0) sDir = node.path.join(pcjsDir, "disks", sDir);
                     printf("saving drive as %s\n", sDir);
-                    diskLib.writeDiskSync(sDir, diskInfo, false, 0, true, true);
+                    diskLib.writeDiskSync(sDir, diskInfo, false, 0, true, true, false, "", this.repository);
                 }
                 return true;
             }
@@ -4109,6 +4111,7 @@ export default class PC extends PCJSLib {
             this.systemVersion = PC.removeArg(argv, ['version', 'ver'], defaults['ver'] || this.systemVersion);
         }
         this.systemMBR = PC.removeArg(argv, 'mbr', defaults['mbr'] || this.systemMBR);
+        this.repository = PC.removeArg(argv, 'repository', defaults['repository'] || this.repository);
         let sDate = PC.removeArg(argv, 'sysdate', defaults['sysdate']);
         if (sDate) {
             this.systemDate = new Date(sDate);
@@ -4355,7 +4358,7 @@ export default class PC extends PCJSLib {
                     if (this.verbose) {
                         printf("building diskette %s as %s\n", sDiskette, sLocalDiskette);
                     }
-                    if (diskLib.writeDiskSync(sLocalDiskette, diskInfo, false, 0, true, true)) {
+                    if (diskLib.writeDiskSync(sLocalDiskette, diskInfo, false, 0, true, true, false, "", this.repository)) {
                         this.localDiskette = sLocalDiskette;
                     } else {
                         sDiskette = "";
@@ -4661,7 +4664,7 @@ export default class PC extends PCJSLib {
                 "--dir=[directory]":        "use drive directory (default is " + this.localDir + ")",
                 "--disk=[filename]":        "use drive disk image (instead of directory)",
                 "--diskette=[filename]":    "load diskette image into drive A",
-                "--config=[filename]":      "use file as drive's CONFIG.SYS or BDCONF (instead of directory's)",
+                "--config=[filename]":      "use file as drive's CONFIG.SYS or BDSYS (instead of directory's)",
                 "--controller=[id]":        "set drive controller (XT, AT, COMPAQ, or PCJS)",
                 "--attr=[file:attrs,...]":  "set attributes (R, H, S, A) of drive's files (eg, *.SYM:AH)",
                 "--drivetype=[value]":      "set drive type or C:H:S (eg, 306:4:17)",
@@ -4672,6 +4675,7 @@ export default class PC extends PCJSLib {
                 "--last=[names]":           "set entries that come last in their directories (eg, *.SYM)",
                 "--maxfiles=[number]":      "set maximum local files (default is " + this.maxFiles + ")",
                 "--order=[names]":          "set root entries that come first (eg, BD,DEMOS)",
+                "--repository=[name]":      "set repository of JSON disk images (default is pcjs.org)",
                 "--save=[filename]":        "save drive disk image and exit",
                 "--sysdate=[date]":         "set date of system files and volume label (eg, 1982-10-02T02:10)",
                 "--system=[string]":        "set operating system type (default is " + this.systemType + ")",

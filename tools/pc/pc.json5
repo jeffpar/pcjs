@@ -52,21 +52,23 @@
         "v2": {                         // BASIC-DOS 2.x (any 2.* version, eg, --version=2)
           "dir": "%basicdos/src",
           "boot": "os/boot/OBJ/BOOT1.COM",  // the boot sector, which WBOOT splits from BOOT.COM
-          "boot32": "os/boot/OBJ/BOOT32.BIN",   // the boot code of a FAT32 hard disk (see buildDisk() in pc.js)
+          "boot32": "os/boot/OBJ/BDBOOT32.SYS", // the boot code of a FAT32 hard disk (see buildDisk() in pc.js)
           "files": [                    // in the order they appear in the root (ahead of AUTOEXEC.BAT), unless "folders" moves them
-            "configs/console/serial/fpe/BDCONF",     // NOTE: this BDCONF redirects all BASIC-DOS I/O to COM1
+            "configs/console/serial/fpe/BDSYS",     // NOTE: this BDSYS redirects all BASIC-DOS I/O to COM1
             "os/dev/OBJ/BDIO.SYS",
             "os/dos/OBJ/BDOS.SYS",
             "os/cmd/OBJ/COMMAND.COM",
             "os/cmd/OBJ/COMMAND.OVL"
           ],
           "files32": [                  // additional system files for a FAT32 hard disk (which requires an 80386)
-            "os/dos32/OBJ/BDOS32.SYS"
+            "os/dos32/OBJ/BDOS32.SYS",
+            "os/boot/OBJ/BDBOOT32.SYS"
           ],
           "attrs": {                    // system file attributes (see DiskInfo.ATTR)
             "BDIO.SYS": "HIDDEN | SYSTEM | READONLY",
             "BDOS.SYS": "HIDDEN | SYSTEM | READONLY",
             "BDOS32.SYS": "HIDDEN | SYSTEM | READONLY",
+            "BDBOOT32.SYS": "HIDDEN | SYSTEM | READONLY",
             "COMMAND.COM": "READONLY"
           },
           "folders": {                  // system files that go first in a folder instead of the root

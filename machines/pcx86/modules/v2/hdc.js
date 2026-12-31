@@ -706,12 +706,6 @@ export default class HDC extends Component {
             this.nInterface = 1;
         }
 
-        /**
-         * Support for local disk images is currently limited to desktop browsers with FileReader support;
-         * when this flag is set, setBinding() allows local disk bindings and informs initBus() to update the
-         * "listDisks" binding accordingly.
-         */
-        this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
         this.sDiskURL = "";                     // the last disc URL entered (see loadSelectedDisk())
 
         /**
@@ -884,18 +878,24 @@ export default class HDC extends Component {
                 let drive = this.aDrives[iDrive];
                 if (drive.sDiskPath) drive.sDiskPath = this.menu.expandPath(drive.sDiskPath);
             }
-            if (this.fLocalDisks) this.menu.add("Local Disc", "?");
+            this.menu.add("None", "");
             let hdc = this;
             this.menu.load(cmp.getMachineParm('discs') || this.sDiscs, function() {
                 /**
                  * Look up the name of each drive's disc now, so that any lists it's in are loaded before the machine
-                 * is powered (ie, without progress messages), and then report the disc.
+                 * is powered (ie, without progress messages), and then report the disc.  A disc that isn't in any list is
+                 * added by file name, so that the drive's list doesn't show "None" when there's a disc in the drive.
                  */
                 for (let iDrive = 0; iDrive < hdc.aDrives.length; iDrive++) {
                     let sDiskPath = hdc.aDrives[iDrive].sDiskPath;
                     if (!sDiskPath) continue;
                     hdc.menu.search(DiskMenu.byPath(sDiskPath), sDiskPath, function(result) {
-                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", result? result.disk['name'] : sDiskPath.replace(/^.*\//, ""), hdc.getDriveLetter(iDrive));
+                        let sName = result? result.disk['name'] : sDiskPath.replace(/^.*\//, "") || sDiskPath;
+                        if (!result) {
+                            hdc.menu.add(sName, sDiskPath);
+                            if (hdc.menu.pending == sDiskPath) hdc.menu.show(sDiskPath);
+                        }
+                        hdc.printf(MESSAGE.STATUS, "Mounted disc \"%s\" in drive %s\n", sName, hdc.getDriveLetter(iDrive));
                     });
                 }
             });
@@ -1574,7 +1574,7 @@ export default class HDC extends Component {
      * prefix, if any (see _includes/machine.html); loading it asks for the URL of a disc, which, if it's an archive.org
      * download URL (or "ia:identifier/file"), is read through the proxy.
      *
-     * If file is set, the FDC's "Choose Image" button is loading a local disc image (an ISO file, or a raw image
+     * If file is set, the FDC's "Local Disk..." button is loading a local disc image (an ISO file, or a raw image
      * like a BIN file).  A disc loaded either way is added to the list by name (see DiskMenu.add()), so it can be
      * loaded again.
      *
@@ -1598,10 +1598,6 @@ export default class HDC extends Component {
         } else {
             if (!option) return;
             sDiskPath = option.value;
-            if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disc\n");
-                return;
-            }
             if (sDiskPath.indexOf("??") == 0) {
                 let sProxy = sDiskPath.slice(2);
                 let sURL = globals.window.prompt(
@@ -1613,7 +1609,7 @@ export default class HDC extends Component {
                 sDiskPath = (match && sProxy)? sProxy + match[1] : sURL;
                 sName = sURL.replace(/^.*\//, "") || sURL;
             } else if (sDiskPath.indexOf("local:") == 0 && !DiskMenu.localFiles.has(sDiskPath)) {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", option.text);
+                this.printf(MESSAGE.NOTICE, "Use \"Local Disk...\" to load %s again\n", option.text);
                 return;
             }
         }

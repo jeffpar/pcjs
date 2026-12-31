@@ -39,7 +39,7 @@ export default class DiskLib {
      * files.  The final entry (".") is a catch-all for extension-less files (eg, EXE2BIN response files like
      * "LOCSCR", which fail to satisfy EXE2BIN when they have Unix-style line endings, and NMAKE makefiles,
      * which actually seem to work fine with Unix-style line endings, but we may as well convert them anyway,
-     * which includes BASIC-DOS's BDCONF).
+     * which includes BASIC-DOS's BDSYS).
      *
      * CONFIG.SYS is also treated as a text file (see isTextFile()), but ".SYS" is not in this list, because
      * other ".SYS" files are typically binary device drivers, which would be corrupted if they were modified
@@ -1605,7 +1605,7 @@ export default class DiskLib {
     }
 
     /**
-     * writeDiskSync(diskFile, di, fLegacy, indent, fOverwrite, fQuiet, fWritable, source)
+     * writeDiskSync(diskFile, di, fLegacy, indent, fOverwrite, fQuiet, fWritable, source, repository)
      *
      * @this {DiskLib}
      * @param {string} diskFile
@@ -1616,9 +1616,10 @@ export default class DiskLib {
      * @param {boolean} [fQuiet]
      * @param {boolean} [fWritable]
      * @param {string} [source]
+     * @param {string} [repository]
      * @returns {boolean}
      */
-    writeDiskSync(diskFile, di, fLegacy = false, indent = 0, fOverwrite = false, fQuiet = false, fWritable = false, source = "")
+    writeDiskSync(diskFile, di, fLegacy = false, indent = 0, fOverwrite = false, fQuiet = false, fWritable = false, source = "", repository = "")
     {
         let diskName = node.path.basename(diskFile);
         try {
@@ -1627,7 +1628,7 @@ export default class DiskLib {
                 let data;
                 let diskFileLC = diskFile.toLowerCase();
                 if (diskFileLC.endsWith(".json")) {
-                    data = di.getJSON(this.getHash, fLegacy, 0, source);
+                    data = di.getJSON(this.getHash, fLegacy, 0, source, repository);
                 } else {
                     let db = new DataBuffer(di.getSize());
                     if (di.getData(db, fLegacy)) data = db.buffer;

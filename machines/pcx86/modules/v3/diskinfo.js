@@ -4838,7 +4838,7 @@ export default class DiskInfo {
     }
 
     /**
-     * getJSON(fnHash, fLegacy, indent, source)
+     * getJSON(fnHash, fLegacy, indent, source, repository)
      *
      * If a disk image contains a recognized volume type (eg, FAT12, FAT16), we now prefer to produce a
      * "v2" JSON image, which will include a volume table (of volume descriptors), a file table (of file
@@ -4852,9 +4852,10 @@ export default class DiskInfo {
      * @param {boolean} [fLegacy] (must be explicitly set to true to generate a "legacy" JSON disk image)
      * @param {number} [indent] (indentation is not recommended, due to significant bloat)
      * @param {string} [source] (source information, if any)
+     * @param {string} [repository] (default is Device.REPOSITORY)
      * @returns {string}
      */
-    getJSON(fnHash, fLegacy = false, indent = 0, source = "")
+    getJSON(fnHash, fLegacy = false, indent = 0, source = "", repository = "")
     {
         let volTable, fileTable;
         if (!fLegacy) {
@@ -4892,7 +4893,7 @@ export default class DiskInfo {
             [DiskInfo.IMAGE.DISKSIZE]: this.cbDiskData,
             [DiskInfo.IMAGE.ORIGBPB]: JSON.stringify(this.abOrigBPB),
             [DiskInfo.IMAGE.VERSION]: "2.10",   // Device.VERSION,
-            [DiskInfo.IMAGE.REPOSITORY]: Device.REPOSITORY
+            [DiskInfo.IMAGE.REPOSITORY]: repository || Device.REPOSITORY
             // [DiskInfo.IMAGE.GENERATED]: this.device.parseDate(),
             // [DiskInfo.IMAGE.COMMAND]: this.args
         };
