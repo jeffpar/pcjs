@@ -170,9 +170,41 @@ export default class VT100Keyboard extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Keyboard}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Keyboard}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * The UART is never restored as busy, because nUARTSnap is a cycle count, and cycle counts start over whenever
+     * the page is loaded, so the UART could otherwise remain busy for as long as the machine had previously run.
      *
      * @this {VT100Keyboard}
      * @param {Array} state
@@ -184,8 +216,9 @@ export default class VT100Keyboard extends Device {
         if (this.idDevice == idDevice) {
             this.bStatus = state.shift();
             this.bAddress = state.shift();
-            this.fUARTBusy = state.shift();
-            this.nUARTSnap = state.shift();
+            this.iKeyNext = state.shift();
+            this.fUARTBusy = false;
+            this.nUARTSnap = 0;
             return true;
         }
         return false;
@@ -193,8 +226,6 @@ export default class VT100Keyboard extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Keyboard}
      * @param {Array} state
@@ -204,8 +235,7 @@ export default class VT100Keyboard extends Device {
         state.push(this.idDevice);
         state.push(this.bStatus);
         state.push(this.bAddress);
-        state.push(this.fUARTBusy);
-        state.push(this.nUARTSnap);
+        state.push(this.iKeyNext);
     }
 
     /**

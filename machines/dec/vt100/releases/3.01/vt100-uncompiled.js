@@ -18252,9 +18252,40 @@ class VT100Chips extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Chips}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Chips}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * The video device isn't updated until we're powered (see onPower()).
      *
      * @this {VT100Chips}
      * @param {Array} state
@@ -18277,7 +18308,6 @@ class VT100Chips extends Device {
             this.bNVRLatch      = state.shift(); // 1 byte
             this.bNVROut        = state.shift(); // 1 bit
             this.aNVRWords      = state.shift(); // 100 14-bit words
-            this.updateVideo();
             return true;
         }
         return false;
@@ -18285,8 +18315,6 @@ class VT100Chips extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Chips}
      * @param {Array} state
@@ -18336,6 +18364,23 @@ class VT100Chips extends Device {
             if (this.dbg) this.dbg.addDumper(this, "nvr", "dump non-volatile ram", this.dumpNVR);
         }
         this.updateVideo();
+        /*
+         * If our state was restored, then the video device may also need to be told about any settings that it's
+         * normally told about only when they change (see outDC011() and outDC012()).
+         */
+        if (on && this.video) {
+            let nCols = (this.bDC011Cols == VT100Chips.DC011.COLS132? 132 : 80);
+            if (this.video.nColsBuffer != nCols) {
+                this.video.updateDimensions(nCols, nCols > 80 && !this.video.fAVO? 14 : 24);
+            }
+            let nRate = (this.bDC011Rate == VT100Chips.DC011.RATE50? 50 : 60);
+            if (this.video.rateMonitor != nRate) {
+                this.video.updateRate(nRate);
+            }
+            if (this.video.bScrollLatch != this.bDC012Scroll) {
+                this.video.updateScrollOffset(this.bDC012Scroll);
+            }
+        }
     }
 
     /**
@@ -18412,8 +18457,11 @@ class VT100Chips extends Device {
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
+        *
+        * NOTE: We do this only once, because (as the name implies) NVR isn't affected by a reset or a loss of power, so
+        * any settings saved with SHIFT-S must be preserved.
         */
-        this.aNVRWords = [
+        if (!this.aNVRWords) this.aNVRWords = [
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,
@@ -19080,9 +19128,41 @@ class VT100Keyboard extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Keyboard}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Keyboard}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * The UART is never restored as busy, because nUARTSnap is a cycle count, and cycle counts start over whenever
+     * the page is loaded, so the UART could otherwise remain busy for as long as the machine had previously run.
      *
      * @this {VT100Keyboard}
      * @param {Array} state
@@ -19094,8 +19174,9 @@ class VT100Keyboard extends Device {
         if (this.idDevice == idDevice) {
             this.bStatus = state.shift();
             this.bAddress = state.shift();
-            this.fUARTBusy = state.shift();
-            this.nUARTSnap = state.shift();
+            this.iKeyNext = state.shift();
+            this.fUARTBusy = false;
+            this.nUARTSnap = 0;
             return true;
         }
         return false;
@@ -19103,8 +19184,6 @@ class VT100Keyboard extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Keyboard}
      * @param {Array} state
@@ -19114,8 +19193,7 @@ class VT100Keyboard extends Device {
         state.push(this.idDevice);
         state.push(this.bStatus);
         state.push(this.bAddress);
-        state.push(this.fUARTBusy);
-        state.push(this.nUARTSnap);
+        state.push(this.iKeyNext);
     }
 
     /**
@@ -19764,9 +19842,41 @@ class VT100Serial extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Serial}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Serial}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * Timers aren't saved, so if a byte was still being transmitted, we simply finish transmitting it now, and if any
+     * received bytes were still queued, we start clocking them into the UART again.
      *
      * @this {VT100Serial}
      * @param {Array} state
@@ -19783,6 +19893,14 @@ class VT100Serial extends Device {
             this.bMode      = state.shift();
             this.bCommand   = state.shift();
             this.bBaudRates = state.shift();
+            this.fAutoStop  = state.shift();
+            this.abReceived = state.shift();
+            this.iReceived  = 0;
+            this.transmitData();
+            if (this.abReceived.length) {
+                this.time.setTimer(this.timerReceiveNext, this.getBaudTimeout(VT100Serial.UART8251.BAUDRATES.RECV_RATE));
+            }
+            this.updateLEDs(this.bCommand);
             return true;
         }
         return false;
@@ -19790,8 +19908,6 @@ class VT100Serial extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Serial}
      * @param {Array} state
@@ -19806,6 +19922,8 @@ class VT100Serial extends Device {
         state.push(this.bMode);
         state.push(this.bCommand);
         state.push(this.bBaudRates);
+        state.push(this.fAutoStop);
+        state.push(this.abReceived.slice(this.iReceived));
     }
 
     /**
@@ -19847,6 +19965,8 @@ class VT100Serial extends Device {
         this.bMode = VT100Serial.UART8251.MODE.INIT;
         this.bCommand = VT100Serial.UART8251.COMMAND.INIT;
         this.bBaudRates = VT100Serial.UART8251.BAUDRATES.INIT;
+        this.abReceived = [];           // discard anything received but not yet displayed (eg, while we were off)
+        this.iReceived = 0;
         this.updateLEDs();
     }
 
@@ -22257,6 +22377,12 @@ class Machine extends Device {
 
         case Machine.BINDING.POWER:
             element.onclick = function onClickPower() {
+                /**
+                 * By default, turning a machine off merely pauses it, but some machines (eg, terminals) are expected to
+                 * start over when they're turned back on.  We do this only when the user presses the button, because
+                 * onPower() is also called when a machine is resumed, or when the browser redisplays the page.
+                 */
+                if (!machine.fPowered && machine.config['resetOnPower']) machine.onReset();
                 machine.onPower();
             };
             break;
@@ -22440,6 +22566,13 @@ class Machine extends Device {
                 for (let prop in parms) {
                     this.config[prop] = parms[prop];
                 }
+                /**
+                 * If the page asked for this machine to be resumed (as v2 machines can be), then its state must be saved,
+                 * even if its configuration says otherwise.  For example, when a terminal is connected to a machine that
+                 * is also resumed, the terminal must be resumed as well; otherwise, its screen will be blank until the
+                 * other machine sends something, which it may never do if it's already waiting for input.
+                 */
+                if (+parms['resume'] > 0) this.fAutoSave = true;
             }
             this.fConfigLoaded = true;
         } catch(err) {

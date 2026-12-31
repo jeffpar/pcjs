@@ -149,9 +149,41 @@ export default class VT100Serial extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Serial}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Serial}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * Timers aren't saved, so if a byte was still being transmitted, we simply finish transmitting it now, and if any
+     * received bytes were still queued, we start clocking them into the UART again.
      *
      * @this {VT100Serial}
      * @param {Array} state
@@ -168,6 +200,14 @@ export default class VT100Serial extends Device {
             this.bMode      = state.shift();
             this.bCommand   = state.shift();
             this.bBaudRates = state.shift();
+            this.fAutoStop  = state.shift();
+            this.abReceived = state.shift();
+            this.iReceived  = 0;
+            this.transmitData();
+            if (this.abReceived.length) {
+                this.time.setTimer(this.timerReceiveNext, this.getBaudTimeout(VT100Serial.UART8251.BAUDRATES.RECV_RATE));
+            }
+            this.updateLEDs(this.bCommand);
             return true;
         }
         return false;
@@ -175,8 +215,6 @@ export default class VT100Serial extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Serial}
      * @param {Array} state
@@ -191,6 +229,8 @@ export default class VT100Serial extends Device {
         state.push(this.bMode);
         state.push(this.bCommand);
         state.push(this.bBaudRates);
+        state.push(this.fAutoStop);
+        state.push(this.abReceived.slice(this.iReceived));
     }
 
     /**
@@ -232,6 +272,8 @@ export default class VT100Serial extends Device {
         this.bMode = VT100Serial.UART8251.MODE.INIT;
         this.bCommand = VT100Serial.UART8251.COMMAND.INIT;
         this.bBaudRates = VT100Serial.UART8251.BAUDRATES.INIT;
+        this.abReceived = [];           // discard anything received but not yet displayed (eg, while we were off)
+        this.iReceived = 0;
         this.updateLEDs();
     }
 

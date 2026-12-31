@@ -33,9 +33,40 @@ export default class VT100Chips extends Device {
     }
 
     /**
+     * onLoad(state)
+     *
+     * Automatically called by the Machine device if the machine's state is being restored.
+     *
+     * NOTE: The Bus onLoad() handler restores only Memory and Ports devices; we merely add our handlers to a Ports
+     * device (see addIOTable()), so we must restore our own state.
+     *
+     * @this {VT100Chips}
+     * @param {Array} state
+     * @returns {boolean}
+     */
+    onLoad(state)
+    {
+        return state && this.loadState(state)? true : false;
+    }
+
+    /**
+     * onSave(state)
+     *
+     * Automatically called by the Machine device before all devices have been powered down (eg, during a page
+     * unload event).
+     *
+     * @this {VT100Chips}
+     * @param {Array} state
+     */
+    onSave(state)
+    {
+        this.saveState(state);
+    }
+
+    /**
      * loadState(state)
      *
-     * Memory and Ports states are managed by the Bus onLoad() handler, which calls our loadState() handler.
+     * The video device isn't updated until we're powered (see onPower()).
      *
      * @this {VT100Chips}
      * @param {Array} state
@@ -58,7 +89,6 @@ export default class VT100Chips extends Device {
             this.bNVRLatch      = state.shift(); // 1 byte
             this.bNVROut        = state.shift(); // 1 bit
             this.aNVRWords      = state.shift(); // 100 14-bit words
-            this.updateVideo();
             return true;
         }
         return false;
@@ -66,8 +96,6 @@ export default class VT100Chips extends Device {
 
     /**
      * saveState(state)
-     *
-     * Memory and Ports states are managed by the Bus onSave() handler, which calls our saveState() handler.
      *
      * @this {VT100Chips}
      * @param {Array} state
@@ -117,6 +145,23 @@ export default class VT100Chips extends Device {
             if (this.dbg) this.dbg.addDumper(this, "nvr", "dump non-volatile ram", this.dumpNVR);
         }
         this.updateVideo();
+        /*
+         * If our state was restored, then the video device may also need to be told about any settings that it's
+         * normally told about only when they change (see outDC011() and outDC012()).
+         */
+        if (on && this.video) {
+            let nCols = (this.bDC011Cols == VT100Chips.DC011.COLS132? 132 : 80);
+            if (this.video.nColsBuffer != nCols) {
+                this.video.updateDimensions(nCols, nCols > 80 && !this.video.fAVO? 14 : 24);
+            }
+            let nRate = (this.bDC011Rate == VT100Chips.DC011.RATE50? 50 : 60);
+            if (this.video.rateMonitor != nRate) {
+                this.video.updateRate(nRate);
+            }
+            if (this.video.bScrollLatch != this.bDC012Scroll) {
+                this.video.updateScrollOffset(this.bDC012Scroll);
+            }
+        }
     }
 
     /**
@@ -193,8 +238,11 @@ export default class VT100Chips extends Device {
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
         *   0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
+        *
+        * NOTE: We do this only once, because (as the name implies) NVR isn't affected by a reset or a loss of power, so
+        * any settings saved with SHIFT-S must be preserved.
         */
-        this.aNVRWords = [
+        if (!this.aNVRWords) this.aNVRWords = [
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,
             0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80, 0x2E80,

@@ -5,6 +5,7 @@
     "name": "VT100",
     "version": 3.00,
     "autoSave": false,
+    "resetOnPower": true,
     "bindings": {
       "power": "powerVT100",
       "reset": "resetVT100",
@@ -17,6 +18,8 @@
       "and onSave() handlers; default is true",
       "- autoStart: automatically powers all CPUs during the initial onPower() if no",
       "initialization errors; default is true",
+      "- resetOnPower: resets the machine whenever its power button turns it back on;",
+      "default is false (ie, the machine continues where it left off)",
       "Configuration properties provided for general use; see getMachineConfig():",
       "- ArrayBuffer: if true AND the memory bus dataWidth is 8, then Memory objects",
       "should use ArrayBuffer; default is true",

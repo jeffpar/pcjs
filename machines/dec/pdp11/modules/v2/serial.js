@@ -128,6 +128,12 @@ export default class SerialPortPDP11 extends Component {
         this.regRBUF = this.regRCSR = this.regXCSR = 0;
         this.abReceive = [];
 
+        /*
+         * Pasted text waits in abPaste until our software is ready for it; see pasteData() and checkPaste().
+         */
+        this.abPaste = [];
+        this.msPasteQuiet = this.msPasteWait = 0;
+
         var sBinding = parmsSerial['binding'];
         if (sBinding == "console") {
             this.consoleBuffer = "";
@@ -215,6 +221,10 @@ export default class SerialPortPDP11 extends Component {
                 }
                 if (bASCII) {
                     if (event.preventDefault) event.preventDefault();
+                    /*
+                     * CTRL keys are how most software is interrupted, so they also discard any text still being pasted.
+                     */
+                    if (event.ctrlKey) serial.abPaste = [];
                     serial.receiveData(bASCII);
                 }
                 return true;
@@ -260,11 +270,7 @@ export default class SerialPortPDP11 extends Component {
                 if (event.preventDefault) event.preventDefault();
                 var clipboardData = event.clipboardData || window.clipboardData;
                 if (clipboardData) {
-                    /*
-                     * NOTE: Multiple lines of pasted text will (at least on macOS) contain LFs instead of CRs;
-                     * this is dealt with in receiveData() whenever it receives a string of characters.
-                     */
-                    serial.receiveData(clipboardData.getData('Text'));
+                    serial.pasteData(clipboardData.getData('Text'));
                 }
             };
 
@@ -590,6 +596,60 @@ export default class SerialPortPDP11 extends Component {
     }
 
     /**
+     * pasteData(sText)
+     *
+     * Unlike receiveData(), which delivers data at our baud rate whether or not our software is ready for it,
+     * this delivers text the way a (fast) typist would; see checkPaste().
+     *
+     * @this {SerialPortPDP11}
+     * @param {string} sText
+     */
+    pasteData(sText)
+    {
+        /*
+         * NOTE: Multiple lines of pasted text can contain LFs (eg, on macOS) or CR/LF pairs, instead of CRs.
+         */
+        sText = sText.replace(/\r?\n/g, "\r");
+        if (!sText) return;
+        if (!this.abPaste.length) {
+            this.msPasteQuiet = this.msPasteWait = SerialPortPDP11.PASTE_LINE_MS;
+        }
+        for (var i = 0; i < sText.length; i++) {
+            this.abPaste.push(sText.charCodeAt(i));
+        }
+        this.cpu.setTimer(this.timerReceiveInterrupt, this.getBaudTimeout(this.nBaudReceive));
+    }
+
+    /**
+     * checkPaste()
+     *
+     * If there's any pasted text, and our software seems ready for it, then move the next character to abReceive.
+     *
+     * Our software must have read the previous character, and must not have transmitted anything for msPasteQuiet
+     * milliseconds, which gives it time to echo each character, and to process (and respond to) each line.
+     *
+     * This is called by receiveByte(), so that it can share the receiver's timer; adding another timer would change
+     * the order of the CPU's timers, which would make any previously saved timers invalid (see saveTimers()).
+     *
+     * @this {SerialPortPDP11}
+     */
+    checkPaste()
+    {
+        if (!this.abPaste.length || this.abReceive.length) return;
+        var msTimeout = this.getBaudTimeout(this.nBaudReceive);
+        if (!(this.regRCSR & PDP11.DL11.RCSR.RD) && (this.regXCSR & PDP11.DL11.XCSR.READY)) {
+            if (this.msPasteWait > 0) {
+                this.msPasteWait -= msTimeout;
+            } else {
+                var b = this.abPaste.shift();
+                this.abReceive.push(b);
+                this.msPasteQuiet = this.msPasteWait = (b == Keys.ASCII.CTRL_M? SerialPortPDP11.PASTE_LINE_MS : SerialPortPDP11.PASTE_CHAR_MS);
+            }
+        }
+        this.cpu.setTimer(this.timerReceiveInterrupt, msTimeout);
+    }
+
+    /**
      * receiveByte()
      *
      * @this {SerialPortPDP11}
@@ -598,6 +658,7 @@ export default class SerialPortPDP11 extends Component {
     receiveByte()
     {
         var b = -1;
+        this.checkPaste();
         if (this.abReceive.length) {
             /*
              * Here, as elsewhere (eg, the PC11 component), even if I trusted all incoming data
@@ -674,6 +735,8 @@ export default class SerialPortPDP11 extends Component {
         var fTransmitted = false;
 
         if (MAXDEBUG) this.printf("transmitByte(%#04x)\n", b);
+
+        this.msPasteWait = this.msPasteQuiet;
 
         if (this.sendData) {
             if (this.sendData.call(this.connection, b)) {
@@ -901,6 +964,14 @@ export default class SerialPortPDP11 extends Component {
  * each character to be echoed (eg, PDP-11 BASIC) can fall behind and lose input that arrives as quickly.
  */
 SerialPortPDP11.PEER_MAX = 64;
+
+/*
+ * The number of milliseconds that our software must be quiet before it receives the next character of any pasted text
+ * (see checkPaste()).  More time is allowed at the end of a line, because software may ignore anything that arrives
+ * while it's processing a line (eg, PDP-11 BASIC, which takes longer as a program grows).
+ */
+SerialPortPDP11.PASTE_CHAR_MS = 2;
+SerialPortPDP11.PASTE_LINE_MS = 100;
 
 /*
  * ES6 ALERT: As you can see below, I've finally started using computed property names.

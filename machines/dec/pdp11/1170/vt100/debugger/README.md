@@ -7,7 +7,6 @@ machines:
   - id: test1170
     type: pdp11
     debugger: true
-    resume: 1
     config: /machines/dec/pdp11/1170/vt100/debugger/machine.xml
     connection: dl11->vt100.serialPort
   - id: vt100
@@ -16,7 +15,6 @@ machines:
     config: /machines/dec/vt100/vt100.json
     layout: /_includes/machines/vt100/vt100-diag.html
     connection: serialPort->test1170.dl11
-    resume: 1
 ---
 
 This VT100 Terminal is connected to the PDP-11/70 below.
