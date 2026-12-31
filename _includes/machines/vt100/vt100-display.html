@@ -1,0 +1,29 @@
+{%- comment -%}
+The chassis shared by all our VT100 layouts: the Power and Screen controls are above the display, and the LEDs and the Keys
+button (which shows and hides the soft keyboard) are below it.  Element IDs end with "VT100" plus include.suffix, if any
+(eg, "b" for the bindings in vt100b.json).
+{%- endcomment -%}
+<div id="{{ include.id }}" class="pcjs-chassis">
+  <div class="pcjs-vt100-header">
+    <div class="pcjs-title">VT100 Display</div>
+    <div class="pcjs-vt100-buttons">
+      <button class="pcjs-block-button" id="powerVT100{{ include.suffix }}">Power</button>
+      <select class="pcjs-block-button" id="screenVT100{{ include.suffix }}"></select>
+    </div>
+  </div>
+  <div id="monitorVT100{{ include.suffix }}" class="pcjs-monitor pcjs-monitor-border">
+    <canvas id="surfaceVT100{{ include.suffix }}" class="pcjs-surface" width="1600" height="960"></canvas>
+  </div>
+  <div class="pcjs-vt100-row">
+    <div class="pcjs-block-control"><div class="pcjs-label-right">ON&nbsp;LINE</div><div class="pcjs-led-large" id="ledOnlineVT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">LOCAL</div><div class="pcjs-led-large" id="ledLocalVT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">LOCKED</div><div class="pcjs-led-large" id="ledLockedVT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">L1</div><div class="pcjs-led-large" id="led1VT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">L2</div><div class="pcjs-led-large" id="led2VT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">L3</div><div class="pcjs-led-large" id="led3VT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">L4</div><div class="pcjs-led-large" id="led4VT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control"><div class="pcjs-label-right">CAPS</div><div class="pcjs-led-large" id="ledCapsVT100{{ include.suffix }}"></div></div>
+    <div class="pcjs-block-control pcjs-vt100-keys"><button class="pcjs-block-button" id="keysVT100{{ include.suffix }}">Keys</button></div>
+  </div>
+  <div id="softKeyboardVT100{{ include.suffix }}" class="pcjs-vt100-keyboard" style="display:none"></div>
+</div>

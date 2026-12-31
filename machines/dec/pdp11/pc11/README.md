@@ -34,7 +34,6 @@ used to control the device, such as choosing which tape should be "loaded" into 
             <tape id="tape01" name="Absolute Loader" path="/software/dec/pdp11/tapes/absloader/DEC-11-L2PC-PO.json"/>
             <tape id="tape02" name="BASIC (Single User)" path="/software/dec/pdp11/tapes/basic/DEC-11-AJPB-PB.json"/>
         </control>
-        <control type="button" binding="loadTape">Load</control>
         <control type="button" binding="readTape">Read</control>
         <control type="description" binding="descTape" padRight="8px"/>
         <control type="file" binding="mountTape"/>

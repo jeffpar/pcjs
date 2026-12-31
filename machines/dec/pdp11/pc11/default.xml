@@ -49,7 +49,6 @@
 			<tape id="diags.tape15" name="MD-11 TEST 15 - CPU EXERCISER" path="/software/dec/pdp11/tapes/diag/d0oa/MAINDEC-11-D0OA-PB.json"/>
 			<tape id="tray02.tape04" name="MD-11 11/70 CPU EXERCISER" path="/software/dec/pdp11/tapes/diag/deqkc/MAINDEC-11-DEQKC-B1-PB.json"/>
 		</control>
-		<control type="button" binding="loadTape">Load</control>
 		<control type="button" binding="readTape">Read</control>
 		<control type="description" binding="descTape" padRight="8px"/>
 		<control type="file" binding="mountTape"/>

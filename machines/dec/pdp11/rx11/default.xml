@@ -14,7 +14,6 @@
 			<disk id="disk01" name="RT-11 v3.0 (8 of 9)" path="/decdisks/pdp11/rx01/RX01-RT11-V03-8.json"/>
 			<disk id="disk01" name="RT-11 v3.0 (9 of 9)" path="/decdisks/pdp11/rx01/RX01-RT11-V03-9.json"/>
 		</control>
-		<control type="button" binding="loadDisk">Load</control>
 		<control type="button" binding="bootDisk">Boot</control>
 		<control type="description" binding="descDisk" padRight="8px"/>
 		<control type="file" binding="mountDisk"/>

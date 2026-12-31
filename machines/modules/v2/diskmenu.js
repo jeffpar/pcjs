@@ -1,5 +1,5 @@
 /**
- * @fileoverview Implements the tiered diskette and disc lists of FDC and HDC components
+ * @fileoverview Implements the tiered disk (and tape) lists of PCx86 FDC and HDC and PDP-11 disk and tape components
  * @author Jeff Parsons <Jeff@pcjs.org>
  * @copyright © 2012-2026 Jeff Parsons
  * @license MIT <https://www.pcjs.org/LICENSE.txt>
@@ -8,8 +8,8 @@
  */
 
 import MESSAGE from "./message.js";
-import JSONLib from "../../../modules/v2/jsonlib.js";
-import WebLib from "../../../modules/v2/weblib.js";
+import JSONLib from "./jsonlib.js";
+import WebLib from "./weblib.js";
 import { globals } from "./defines.js";
 
 /**
@@ -856,6 +856,7 @@ export default class DiskMenu {
         panel.style.cssText = "position:absolute;z-index:1000;box-sizing:border-box;overflow:auto;padding:2px 0;" +
             "border:1px solid GrayText;box-shadow:0 2px 6px rgba(0,0,0,0.3);cursor:default;user-select:none";
         panel.style.font = style.font;
+        panel.style.colorScheme = style.colorScheme;    // the page's may differ (eg, an XML machine's page)
         panel.style.color = style.color;
         panel.style.backgroundColor = background;
         panel.style.left = (rect.left + win.scrollX) + "px";

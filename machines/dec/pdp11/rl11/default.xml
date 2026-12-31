@@ -6,7 +6,6 @@
 			<disk id="disk01" name="RSTS/E v7.0" path="/decdisks/pdp11/rl01k/RL01K-RSTS-V70.json"/>
 			<disk id="disk02" name="XXDP+ Diagnostics" path="/decdisks/pdp11/rl02k/RL02K-XXDP.json"/>
 		</control>
-		<control type="button" binding="loadDisk">Load</control>
 		<control type="button" binding="bootDisk">Boot</control>
 		<control type="description" binding="descDisk" padRight="8px"/>
 		<control type="file" binding="mountDisk"/>

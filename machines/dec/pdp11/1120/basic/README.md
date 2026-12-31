@@ -22,3 +22,5 @@ See the [DEC PDP-11/20 with Bootstrap Loader](/machines/dec/pdp11/1120/bootstrap
 {% include machine.html id="test1120" %}
 
 This machine is also available with our built-in [Debugger](debugger/).
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/20" loaded=true %}

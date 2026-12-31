@@ -19,7 +19,7 @@
 	<xsl:variable name="BGNDCOLOR">#fff8e7</xsl:variable>
 
 	<xsl:template name="componentStyles">
-		<link rel="stylesheet" type="text/css" href="/machines/{$MACHINECLASS}/{$APPCLASS}/xsl/components.css"/>
+		<link rel="stylesheet" type="text/css" href="/machines/pcx86/xsl/components.css"/>
 	</xsl:template>
 
 	<xsl:template name="componentScripts">
@@ -422,8 +422,9 @@
 				<xsl:when test="@type = 'file'">
 					<form class="{$APPCLASS}-binding" data-value="{{{$type},{$binding}}}">
 						<fieldset class="{$CSSCLASS}-fieldset">
-							<input type="file"/>
-							<input type="submit" value="Mount" disabled="true"/>
+							<!-- the button clicks the (hidden) file control, and choosing a file loads it (see "mountTape" in PC11.setBinding and "mountDisk" in DriveController.setBinding) -->
+							<input type="file" hidden=""/>
+							<button type="button"><xsl:choose><xsl:when test="@binding = 'mountTape'">Local Tape...</xsl:when><xsl:otherwise>Local Disk...</xsl:otherwise></xsl:choose></button>
 						</fieldset>
 					</form>
 				</xsl:when>

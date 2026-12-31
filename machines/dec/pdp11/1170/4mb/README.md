@@ -13,3 +13,5 @@ machines:
 ---
 
 {% include machine.html id="test1170" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

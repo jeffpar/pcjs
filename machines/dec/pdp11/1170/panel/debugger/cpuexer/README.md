@@ -13,3 +13,5 @@ machines:
 This machine runs the [11/70 CPU Instruction Exerciser](/software/dec/pdp11/tapes/diag/#md-11-1170-cpu-exerciser): MAINDEC-11-DEQKC-B1-PB.
 
 {% include machine.html id="test1170" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

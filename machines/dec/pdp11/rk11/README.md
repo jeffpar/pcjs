@@ -43,7 +43,6 @@ used to control the device, such as choosing which disks should be "auto-mounted
 			</disk>
 			<disk id="disk04" name="XXDP+ Diagnostics" path="/decdisks/pdp11/rk03/RK03-XXDP.json"/>
 		</control>
-		<control type="button" binding="loadDisk">Load</control>
 		<control type="button" binding="bootDisk">Boot</control>
 		<control type="description" binding="descDisk" padRight="8px"/>
 		<control type="file" binding="mountDisk"/>

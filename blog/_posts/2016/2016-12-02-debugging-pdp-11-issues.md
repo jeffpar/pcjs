@@ -9,7 +9,7 @@ I'm still trying to flush out lingering bugs in PDPjs.  I'll give you an example
 
 ![Image of PDP-11/70 with 256Kb, Front Panel and Debugger](/blog/images/pdp-1170-panel-debugger.png)
 
-After loading the "MD-11 11/70 CPU EXERCISER" paper tape image directly into memory using the **Read** button (*not* **Load**), and then loading the "RT-11 v4.0" disk image into drive RK0, and then finally issuing a few preliminary PCjs Debugger commands:
+After loading the "MD-11 11/70 CPU EXERCISER" paper tape image directly into memory using the **Read** button, and then loading the "RT-11 v4.0" disk image into drive RK0, and then finally issuing a few preliminary PCjs Debugger commands:
 
 	m rk11 on; bp 005254
 

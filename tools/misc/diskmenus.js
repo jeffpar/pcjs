@@ -11,7 +11,7 @@
  *
  * Divides the diskette library (machines/pcx86/library.json, which "gulp combine" writes from the diskette
  * collections) into the lists that machines/pcx86/diskettes.json names as its menus (see DiskMenu in
- * machines/pcx86/modules/v2/diskmenu.js), one for each of the TIERS below, in machines/pcx86/diskettes: a tier with
+ * machines/modules/v2/diskmenu.js), one for each of the TIERS below, in machines/pcx86/diskettes: a tier with
  * groups is a list of menus (eg, diskettes/dos.json, whose menus are diskettes/dos/compaq.json, etc), and a group
  * can have groups of its own.  Each list keeps the library's structure (categories, versions, and media), so every
  * diskette keeps its path.

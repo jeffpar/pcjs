@@ -15,8 +15,7 @@ machines:
 machineScripts:
   runEKBAD0: |
     selectDrive RL11 RL0;
-    select RL11 listDisks "XXDP+ Diagnostics";
-    loadDisk RL11;
+    loadDisk RL11 "XXDP+ Diagnostics";
     wait RL11;
     bootDisk RL11;
     sleep 1000;
@@ -54,3 +53,5 @@ press: {% include machines/command.html type='button' label='Run EKBAD0' machine
 
 To test the Front Panel LEDs and the ENABLE/CONT switches,
 press: {% include machines/command.html type='button' label='Test Panel' machine='test1170' command='testPanel' %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

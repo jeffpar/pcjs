@@ -23,3 +23,5 @@ Our [PDP-11 Boot Monitor](/software/dec/pdp11/boot/monitor/) is preloaded at add
 [M9312 ROM](/machines/dec/pdp11/rom/M9312/) is installed at address 165000. 
 
 {% include machine.html id="test1170" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

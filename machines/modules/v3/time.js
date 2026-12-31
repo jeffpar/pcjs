@@ -935,7 +935,12 @@ export default class Time extends Device {
         if (iTimer > 0 && iTimer <= this.aTimers.length) {
             let timer = this.aTimers[iTimer-1];
             if (fReset || timer.nCyclesLeft < 0) {
-                nCycles = this.getCyclesPerMS(ms);
+                /**
+                 * A timer must be armed with at least one cycle; if it were armed with zero, getCyclesPerRun() would
+                 * request a burst of zero cycles, which would never advance any timers (see notifyTimers()), so
+                 * runCycles() would never finish.
+                 */
+                nCycles = Math.max(this.getCyclesPerMS(ms), 1);
                 /**
                  * If we're currently executing a burst of cycles, the number of cycles executed in the burst
                  * so far must NOT be charged against the cycle timeout we're about to set.  The simplest way to

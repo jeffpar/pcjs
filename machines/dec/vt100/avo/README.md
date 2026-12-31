@@ -32,8 +32,9 @@ While you're in SET-UP, press **9** to switch to 132 columns and then press **SE
 of 132 columns.
 
 You can also experiment with the attributes yourself.  Press **SET-UP**, press **4** to switch from ON LINE to LOCAL,
-and press **SET-UP** again; now everything you type is sent directly to the screen.  Then use the **ESC** button to
-type any of the following "Select Graphic Rendition" sequences:
+and press **SET-UP** again; now everything you type is sent directly to the screen.  Then use the **ESC** key
+(on your keyboard, or on the soft keyboard that the **Keys** button displays) to type any of the following "Select
+Graphic Rendition" sequences:
 
 | Sequence      | Attribute           |
 |---------------|---------------------|

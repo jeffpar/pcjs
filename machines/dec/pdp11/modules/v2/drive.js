@@ -11,6 +11,7 @@ import DiskPDP11 from "./disk.js";
 import MESSAGE from "./message.js";
 import Component from "../../../../modules/v2/component.js";
 import DiskAPI from "../../../../modules/v2/diskapi.js";
+import DiskMenu from "../../../../modules/v2/diskmenu.js";
 import State from "../../../../modules/v2/state.js";
 import StrLib from "../../../../modules/v2/strlib.js";
 import WebLib from "../../../../modules/v2/weblib.js";
@@ -82,7 +83,7 @@ export default class DriveController extends Component {
         this.nDrives = configDC.DRIVES;
         this.aDrives = new Array(this.nDrives);
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
-        this.sDiskSource = DriveController.SOURCE.NONE;
+        this.menu = null;                       // the "listDisks" control's DiskMenu (see initBus())
 
         /*
          * The following array keeps track of every disk image we've ever mounted.  Each entry in the
@@ -149,7 +150,12 @@ export default class DriveController extends Component {
         case "listDisks":
             this.bindings[sBinding] = control;
             control.onchange = function onChangeListDisks(event) {
+                /*
+                 * Selecting a disk loads it, so a machine doesn't need a "Load" button (see "loadDisk").
+                 */
                 dc.updateSelectedDisk();
+                dc.loadSelectedDisk();
+                if (dc.cmp) dc.cmp.setFocus();
             };
             return true;
 
@@ -169,6 +175,10 @@ export default class DriveController extends Component {
             return true;
 
         case "loadDisk":
+            /*
+             * Our machines no longer include this button, since selecting a disk loads it (see "listDisks"), but
+             * it's still supported.
+             */
             this.bindings[sBinding] = control;
             control.onclick = function onClickLoadDrive(event) {
                 dc.loadSelectedDisk();
@@ -228,44 +238,37 @@ export default class DriveController extends Component {
             return true;
 
         case "mountDisk":
-            var controlInput = /** @type {Object} */ (control);
+            var controlForm = /** @type {Object} */ (control);
 
             if (!this.fLocalDisks) {
                 if (DEBUG) this.printf(MESSAGE.LOG, "Local disk support not available\n");
                 /*
                  * We could also simply hide the control; eg:
                  *
-                 *      controlInput.style.display = "none";
+                 *      controlForm.style.display = "none";
                  *
                  * but removing the control altogether seems better.
                  */
-                controlInput.parentNode.removeChild(/** @type {Node} */ (controlInput));
+                controlForm.parentNode.removeChild(/** @type {Node} */ (controlForm));
                 return false;
             }
 
-            this.bindings[sBinding] = controlInput;
+            this.bindings[sBinding] = controlForm;
 
             /*
-             * Enable "Mount" button only if a file is actually selected
+             * The form's button (eg, "Local Disk...") clicks its (hidden) file control, and choosing a file loads it
+             * into the selected drive; the choice is then cleared, so that choosing the same file again loads it again.
              */
-            controlInput.addEventListener('change', function() {
-                var fieldset = controlInput.children[0];
-                var files = fieldset.children[0].files;
-                var submit = fieldset.children[1];
-                submit.disabled = !files.length;
-            });
-
-            controlInput.onsubmit = function(event) {
-                var file = event.currentTarget[1].files[0];
-                if (file) {
-                    var sDiskPath = file.name;
-                    var sDiskName = StrLib.getBaseName(sDiskPath, true);
-                    dc.loadSelectedDisk(sDiskName, sDiskPath, file);
-                }
-                /*
-                 * Prevent reloading of web page after form submission
-                 */
-                return false;
+            var controlFile = controlForm.querySelector("input[type=file]");
+            controlForm.querySelector("button").onclick = function onClickChooseDisk() {
+                controlFile.click();
+            };
+            controlFile.onchange = function onChangeMountDisk() {
+                var file = controlFile.files[0];
+                if (!file) return;
+                controlFile.value = "";
+                dc.loadSelectedDisk(file.name, DiskMenu.addLocalFile(file), file);
+                if (dc.cmp) dc.cmp.setFocus();
             };
             return true;
 
@@ -315,9 +318,10 @@ export default class DriveController extends Component {
         bus.addIOTable(this, this.configIO);
         bus.addResetHandler(this.reset.bind(this));
 
-        this.addDisk("None", DriveController.SOURCE.NONE, true);
-        if (this.fLocalDisks) this.addDisk("Local Disk", DriveController.SOURCE.LOCAL);
-        this.addDisk("Remote Disk", DriveController.SOURCE.REMOTE);
+        this.menu = new DiskMenu(this, this.bindings["listDisks"], "", [], null);
+        this.menu.add("None", DriveController.SOURCE.NONE);
+        this.menu.add("Remote Disk", DriveController.SOURCE.REMOTE);
+        this.menu.show(DriveController.SOURCE.NONE);
 
         if (!this.autoMount()) this.setReady();
     }
@@ -704,6 +708,9 @@ export default class DriveController extends Component {
     /**
      * loadSelectedDisk(sDiskName, sDiskPath, file)
      *
+     * NOTE: This can also be called via script command, either to load the disk selected in the disk list (eg,
+     * 'loadDisk RL11') or one of the list's other disks, by name (eg, 'loadDisk RL11 "XXDP+ Diagnostics"').
+     *
      * @this {DriveController}
      * @param {string} [sDiskName]
      * @param {string} [sDiskPath]
@@ -719,6 +726,14 @@ export default class DriveController extends Component {
                 sDiskPath = controlDisks.value;
             }
         }
+        else if (!sDiskPath) {
+            var result = this.menu.find(DiskMenu.byName(/** @type {string} */ (sDiskName)));
+            if (!result) {
+                this.printf(MESSAGE.NOTICE, "Unable to find disk \"%s\"\n", sDiskName);
+                return false;
+            }
+            sDiskPath = result.disk['path'];
+        }
 
         var controlDrives = this.bindings["listDrives"];
         var iDrive = controlDrives && StrLib.parseInt(controlDrives.value, 10);
@@ -733,29 +748,31 @@ export default class DriveController extends Component {
             return true;
         }
 
-        if (sDiskPath == DriveController.SOURCE.LOCAL) {
-            this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local disk.\n");
-            return false;
+        /*
+         * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page no longer has.
+         */
+        if (sDiskPath.indexOf("local:") == 0 && !file) {
+            file = DiskMenu.localFiles.get(sDiskPath);
+            if (!file && this.aDrives[iDrive].sDiskPath != sDiskPath) {
+                this.printf(MESSAGE.NOTICE, "Use \"Local Disk...\" to load %s again\n", sDiskName);
+                this.displayDisk(iDrive);
+                return false;
+            }
         }
 
         /*
          * If the special DriveController.SOURCE.REMOTE path is selected, then we want to prompt the user for a URL.
          * Oh, and make sure we pass an empty string as the 2nd parameter to prompt(), so that IE won't display
          * "undefined" -- because after all, undefined and "undefined" are EXACTLY the same thing, right?
-         *
-         * TODO: This is literally all I've done to support remote disk images. There's probably more
-         * I should do, like dynamically updating "listDisks" to include new entries, and adding new entries
-         * to the save/restore data.
          */
         if (sDiskPath == DriveController.SOURCE.REMOTE) {
             sDiskPath = globals.window.prompt("Enter the URL of a remote disk image.", "") || "";
-            if (!sDiskPath) return false;
+            if (!sDiskPath) {
+                this.displayDisk(iDrive);
+                return false;
+            }
             sDiskName = StrLib.getBaseName(sDiskPath);
             this.printf(MESSAGE.STATUS, 'Attempting to load %s as "%s"\n', sDiskPath, sDiskName);
-            this.sDiskSource = DriveController.SOURCE.REMOTE;
-        }
-        else {
-            this.sDiskSource = sDiskPath;
         }
 
         this.loadDrive(iDrive, sDiskName, sDiskPath, false, file);
@@ -900,17 +917,11 @@ export default class DriveController extends Component {
             this.notifyLoad(drive.iDrive);
 
             /*
-             * Adding local disk image names to the disk list seems like a nice idea, but it's too confusing,
-             * because then it looks like the "Mount" button should be able to (re)load them, and that can NEVER
-             * happen, for security reasons; local disk images can ONLY be loaded via the "Mount" button after
-             * the user has selected them via the "Choose File" button.
-             *
-             *      this.addDisk(sDiskName, sDiskPath);
-             *
-             * So we're going to take a different approach: when displayDisk() is asked to display the name
-             * of a local disk image, it will map all such disks to "Local Disk", and any attempt to "Mount" such
-             * a disk, will essentially result in a "Disk not found" error.
+             * If the disk isn't in the disk list already (eg, it's a local or remote disk), then add it, so that
+             * displayDisk() can show it, and so that it can be selected again.
              */
+            this.menu.add(sDiskName, sDiskPath);
+
             this.addDiskHistory(sDiskName, sDiskPath, disk);
 
             /*
@@ -943,32 +954,6 @@ export default class DriveController extends Component {
     }
 
     /**
-     * addDisk(sName, sPath, fTop)
-     *
-     * @this {DriveController}
-     * @param {string} sName
-     * @param {string} sPath
-     * @param {boolean} [fTop] (default is bottom)
-     */
-    addDisk(sName, sPath, fTop)
-    {
-        var controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options) {
-            for (var i = 0; i < controlDisks.options.length; i++) {
-                if (controlDisks.options[i].value == sPath) return;
-            }
-            var controlOption = document.createElement("option");
-            controlOption.text = sName;
-            controlOption.value = sPath;
-            if (fTop && controlDisks.childNodes[0]) {
-                controlDisks.insertBefore(controlOption, controlDisks.childNodes[0]);
-            } else {
-                controlDisks.appendChild(controlOption);
-            }
-        }
-    }
-
-    /**
      * findDisk(sPath)
      *
      * This is used to deal with mount requests (eg, autoMount) that supply a path without a name;
@@ -980,14 +965,7 @@ export default class DriveController extends Component {
      */
     findDisk(sPath)
     {
-        var controlDisks = this.bindings["listDisks"];
-        if (controlDisks && controlDisks.options) {
-            for (var i = 0; i < controlDisks.options.length; i++) {
-                var control = controlDisks.options[i];
-                if (control.value == sPath) return control.text;
-            }
-        }
-        return StrLib.getBaseName(sPath, true);
+        return this.menu.getName(sPath) || StrLib.getBaseName(sPath, true);
     }
 
     /**
@@ -1035,18 +1013,9 @@ export default class DriveController extends Component {
                  * Next, make sure the drive whose disk we're updating is the currently selected drive.
                  */
                 var iDriveSelected = StrLib.parseInt(controlDrives.value, 10);
-                var sTargetPath = (drive.fLocal? DriveController.SOURCE.LOCAL : drive.sDiskPath);
                 if (!isNaN(iDriveSelected) && iDriveSelected == iDrive) {
-                    for (i = 0; i < controlDisks.options.length; i++) {
-                        if (controlDisks.options[i].value == sTargetPath) {
-                            if (controlDisks.selectedIndex != i) {
-                                controlDisks.selectedIndex = i;
-                            }
-                            fSuccess = true;
-                            break;
-                        }
-                    }
-                    if (i == controlDisks.options.length) controlDisks.selectedIndex = 0;
+                    this.menu.show(drive.sDiskPath);
+                    fSuccess = true;
                 }
             }
         }
@@ -1151,7 +1120,6 @@ export default class DriveController extends Component {
 
             if (!fLoading) {
                 this.printf(MESSAGE.NOTICE, "Drive %s unloaded\n", this.getDriveName(iDrive));
-                this.sDiskSource = DriveController.SOURCE.NONE;
                 this.displayDisk(iDrive);
             }
 
@@ -1333,6 +1301,5 @@ export default class DriveController extends Component {
  */
 DriveController.SOURCE = {
     NONE:   "",
-    LOCAL:  "?",
     REMOTE: "??"
 };

@@ -12,3 +12,5 @@ machines:
 {% include machine.html id="test1170" %}
 
 This machine is also available with our built-in [Debugger](debugger/).
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

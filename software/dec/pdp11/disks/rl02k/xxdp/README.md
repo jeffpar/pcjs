@@ -9,7 +9,7 @@ redirect_from: /disks/dec/rl02k/xxdp/
 
 To boot the RL02K "XXDP+ Diagnostics" disk, start a [PDP-11/70](/machines/dec/pdp11/1170/panel/debugger/) with an
 [RL11 Disk Controller](/machines/dec/pdp11/rl11/), select the "XXDP+ Diagnostics" disk from the list of disks
-available for drive "RL0", click **Load**, and wait for the message:
+available for drive "RL0", and wait for the message:
 
 	Mounted disk "XXDP+ Diagnostics" in drive RL0
 

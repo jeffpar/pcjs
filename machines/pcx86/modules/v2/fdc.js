@@ -9,7 +9,7 @@
 
 import ChipSet from "./chipset.js";
 import Disk from "./disk.js";
-import DiskMenu from "./diskmenu.js";
+import DiskMenu from "../../../modules/v2/diskmenu.js";
 import Errors from "./errors.js";
 import Interrupts from "./interrupts.js";
 import MESSAGE from "./message.js";

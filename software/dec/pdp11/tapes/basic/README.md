@@ -26,7 +26,12 @@ p. 160, notable features of PDP-11 BASIC included:
 
 PDP-11 BASIC has been loaded into the [PDP-11/20](/machines/dec/pdp11/1120/basic/debugger/) below. 
 
+You can also run it on a [PDP-11/70](/machines/dec/pdp11/1170/vt100/#running-basic) or a
+[PDP-11/45](/machines/dec/pdp11/1145/vt100/#running-basic) with a VT100 Terminal.
+
 {% include machine.html id="test1120" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/20" loaded=true %}
 
 We have archived the following DEC PDP-11 BASIC resources:
 

@@ -17,6 +17,6 @@ The first PDPjs test of a PDP-11/20 machine was running [PDP-11 BASIC](/software
 
 To provide a more "authentic" experience, there is also a new [PC11 Paper Tape](/machines/dec/pdp11/pc11/) component, and machines can now be configured to include a virtual paper tape reader, with an [assortment of paper tapes](/software/dec/pdp11/tapes/) ready to be loaded.
 
-In the real world, before you could load *any* paper tape, you had to first enter a [Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/).  PDPjs has simplified that process by including the "Bootstrap Loader" as just another paper tape image that you can read directly into memory, using the **Read** button.  Once that has been done, you can then load any other paper tape image using the Bootstrap Loader, once you **Load** it into the paper tape reader.
+In the real world, before you could load *any* paper tape, you had to first enter a [Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/).  PDPjs has simplified that process by including the "Bootstrap Loader" as just another paper tape image that you can read directly into memory, using the **Read** button.  Once that has been done, you can then load any other paper tape image using the Bootstrap Loader, once you select it, which loads it into the paper tape reader.
 
 {% include machine.html id="test1120" %}

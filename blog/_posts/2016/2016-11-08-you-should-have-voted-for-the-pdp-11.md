@@ -22,7 +22,7 @@ The latest release, v1.30.3, adds the following features:
 - ROMs such as DEC's [M9312 ROMs](/machines/dec/pdp11/rom/M9312/) can now be installed
 - Support for DEC's [RL11 Disk Controller](/machines/dec/pdp11/rl11/) has been implemented
 
-To test RL11 support below, select the "XXDP+ Diagnostics" disk from the "Disk Drive Controls", click **Load**, and wait for the message:
+To test RL11 support below, select the "XXDP+ Diagnostics" disk from the "Disk Drive Controls", and wait for the message:
 
 	Mounted disk "XXDP+ Diagnostics" in drive RL0
 

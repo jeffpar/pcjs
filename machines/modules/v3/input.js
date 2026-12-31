@@ -1052,6 +1052,8 @@ export default class Input extends Device {
                  */
                 if (keyMod & Input.KEYMOD.LOCK) {
                     down = !(this.keyMods & keyMod);
+                    autoRelease = false;                // a locking key stays down until it's pressed (or clicked) again
+                    if (event && keyCode == Input.KEYCODE.CAPS_LOCK) this.capsLock = undefined;
                 }
                 if (down) {
                     this.keyMods |= keyMod;
@@ -1066,19 +1068,18 @@ export default class Input extends Device {
             /**
              * Since code is presumably a charCode, this is a good opportunity to update keyMods with
              * with the *real* CAPS-LOCK setting; that is, we will assume CAPS-LOCK is "off" whenever
-             * a lower-case letter arrives and "on" whenever an upper-case letter arrives when neither
-             * any SHIFT nor CAPS-LOCK key appears to be depressed.
+             * a lower-case letter arrives and "on" whenever an upper-case letter arrives when no SHIFT
+             * key appears to be depressed.
+             *
+             * We do this only when the *real* setting appears to have changed (see syncCapsLock()), so that
+             * typing doesn't immediately undo an on-screen CAPS-LOCK.
              */
-            if (code >= Input.CHARCODE.A && code <= Input.CHARCODE.Z) {
-                if (!(this.keyMods & (Input.KEYMOD.SHIFTS | Input.KEYMOD.CAPS_LOCK))) {
-                    this.keyMods |= Input.KEYMOD.CAPS_LOCK;
-                    this.checkKeyListeners(Input.KEYCODE.CAPS_LOCK, true);
+            if (!(this.keyMods & Input.KEYMOD.SHIFTS)) {
+                if (code >= Input.CHARCODE.A && code <= Input.CHARCODE.Z) {
+                    this.syncCapsLock(true);
                 }
-            }
-            else if (code >= Input.CHARCODE.a && code <= Input.CHARCODE.z) {
-                if (this.keyMods & Input.KEYMOD.CAPS_LOCK) {
-                    this.keyMods &= ~Input.KEYMOD.CAPS_LOCK;
-                    this.checkKeyListeners(Input.KEYCODE.CAPS_LOCK, false);
+                else if (code >= Input.CHARCODE.a && code <= Input.CHARCODE.z) {
+                    this.syncCapsLock(false);
                 }
             }
         }
@@ -1144,6 +1145,35 @@ export default class Input extends Device {
     }
 
     /**
+     * syncCapsLock(on)
+     *
+     * Called with the *real* CAPS-LOCK setting whenever a letter is typed.  If it's not what it was the last time
+     * (eg, because it was changed while something else had focus), then update keyMods, any listeners, and any active
+     * CAPS-LOCK key to match.
+     *
+     * @this {Input}
+     * @param {boolean} on
+     */
+    syncCapsLock(on)
+    {
+        if (this.capsLock !== on) {
+            this.capsLock = on;
+            if (on != !!(this.keyMods & Input.KEYMOD.CAPS_LOCK)) {
+                this.keyMods ^= Input.KEYMOD.CAPS_LOCK;
+                this.checkKeyListeners(Input.KEYCODE.CAPS_LOCK, on);
+                let keyNum = this.keyMap && this.keyMap[Input.KEYCODE.CAPS_LOCK];
+                if (keyNum) {
+                    if (on) {
+                        this.addActiveKey(keyNum);
+                    } else {
+                        this.removeActiveKey(keyNum);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * onKeyTimer()
      *
      * @this {Input}
@@ -1186,6 +1216,7 @@ export default class Input extends Device {
          * the browser doesn't provide a way to query them, so all we can do is infer them as events arrive.
          */
         this.keyMods = 0;               // zero or more KEYMOD bits
+        this.capsLock = false;          // last known *real* CAPS-LOCK setting, undefined if unknown (see syncCapsLock())
 
         /**
          * Finally, the active input state.  If there is no active input, col and row are -1.  After

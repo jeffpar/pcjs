@@ -9,8 +9,10 @@ machines:
     config: /machines/dec/pdp11/1145/vt100/machine.xml
     connection: dl11->vt100.serialPort
   - id: vt100
-    type: pcx80
-    config: /machines/pcx80/vt100/machine.xml
+    type: vt100
+    name: DEC VT100
+    config: /machines/dec/vt100/vt100.json
+    layout: /_includes/machines/vt100/vt100.html
     connection: serialPort->test1145.dl11
 ---
 
@@ -19,3 +21,5 @@ machines:
 {% include machine.html id="test1145" %}
 
 This PDP-11/45 is also available with our built-in [Debugger](debugger/).
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/45" vt100=true %}

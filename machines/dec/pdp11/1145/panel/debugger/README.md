@@ -15,3 +15,5 @@ machines:
 Other interesting things to know about this machine:
 
   - It includes an [M9312 ROM](/machines/dec/pdp11/rom/M9312) at address 165000.  The exact ROM is [23-616F1](/machines/dec/pdp11/rom/M9312/23-616F1.txt).
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/45" %}

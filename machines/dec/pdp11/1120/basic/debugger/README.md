@@ -25,3 +25,5 @@ There are also some [Debugging Notes](/software/dec/pdp11/tapes/basic/#debugging
 PDPjs Debugger.
 
 {% include machine.html id="test1120" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/20" loaded=true %}

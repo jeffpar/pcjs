@@ -2834,7 +2834,8 @@ export default class VideoX86 extends Component {
         "":                 "Screen",
         "copyScreen":       "Copy",
         "downloadScreen":   "Download",
-        "fullScreen":       "Enlarge"
+        "fullScreen":       "Enlarge",
+        "lockPointer":      "Lock Mouse"
     };
 
     /**
@@ -2864,6 +2865,7 @@ export default class VideoX86 extends Component {
      *      fontROM: path to .rom file (or a JSON representation) containing the character set
      *      touchScreen: string specifying desired touch-screen support (default is none)
      *      autoLock: true to (attempt to) auto-lock the mouse to the canvas (default is false)
+     *      lockPointer: true to include "Lock Mouse" in the list of screen actions (default is false)
      *      randomize: 1 enables screen randomization, 0 disables (default is 1)
      *      irq: 0-15 for IRQ, -1 to disable (default is null, implying Chipset.IRQ.VID or 2)
      *
@@ -3056,6 +3058,7 @@ export default class VideoX86 extends Component {
          */
         this.mouse = null;
         this.fAutoLock = parmsVideo['autoLock'];
+        this.fLockPointer = parmsVideo['lockPointer'];
 
         /**
          * Originally, setMode() would map/unmap the video buffer ONLY when the active card changed,
@@ -3397,7 +3400,10 @@ export default class VideoX86 extends Component {
                 return true;
 
             case "lockPointer":
-                this.sLockMessage = control.textContent;
+                /**
+                 * Our machines no longer include this button, since "Lock Mouse" is now a screen action (see
+                 * setScreenActions()), but it's still supported.
+                 */
                 if (this.inputScreen && this.inputScreen.lockPointer) {
                     control.onclick = function onClickLockPointer() {
                         if (DEBUG) video.printf("lockPointer()\n");
@@ -3618,8 +3624,9 @@ export default class VideoX86 extends Component {
     /**
      * setScreenActions(control)
      *
-     * Binds a list of screen actions.  A list with no options gets all of VideoX86.SCREEN_ACTIONS, and the
-     * "fullScreen" action is removed if the browser doesn't support it.
+     * Binds a list of screen actions.  A list with no options gets all of VideoX86.SCREEN_ACTIONS (except for
+     * "lockPointer", unless the machine asks for it), and the "fullScreen" and "lockPointer" actions are removed if
+     * the browser doesn't support them.
      *
      * @this {VideoX86}
      * @param {HTMLElement} control
@@ -3630,16 +3637,18 @@ export default class VideoX86 extends Component {
         let list = /** @type {HTMLSelectElement} */ (control);
         if (!list.options.length) {
             for (let sAction in VideoX86.SCREEN_ACTIONS) {
+                if (sAction == "lockPointer" && !this.fLockPointer) continue;
                 let option = document.createElement("option");
                 option.value = sAction;
                 option.text = VideoX86.SCREEN_ACTIONS[sAction];
                 list.appendChild(option);
             }
         }
-        if (!this.container || !this.container.doFullScreen) {
-            for (let i = list.options.length - 1; i >= 0; i--) {
-                if (list.options[i].value == "fullScreen") list.remove(i);
-            }
+        let fFullScreen = !!(this.container && this.container.doFullScreen);
+        let fLockPointer = !!(this.inputScreen && this.inputScreen.lockPointer);
+        for (let i = list.options.length - 1; i >= 0; i--) {
+            let sAction = list.options[i].value;
+            if (sAction == "fullScreen" && !fFullScreen || sAction == "lockPointer" && !fLockPointer) list.remove(i);
         }
         list.onchange = function onChangeScreen() {
             let sAction = list.value;
@@ -3652,7 +3661,7 @@ export default class VideoX86 extends Component {
      * doScreenAction(sAction, control)
      *
      * @this {VideoX86}
-     * @param {string} sAction (eg, "fullScreen", "copyScreen", or "downloadScreen")
+     * @param {string} sAction (eg, "fullScreen", "lockPointer", "copyScreen", or "downloadScreen")
      * @param {HTMLSelectElement} [control] (the list that the action came from, if any)
      * @returns {boolean} true if the action was recognized, false if not
      */
@@ -3661,6 +3670,9 @@ export default class VideoX86 extends Component {
         switch (sAction) {
         case "fullScreen":
             this.goFullScreen();
+            return true;
+        case "lockPointer":
+            this.lockPointer(true);
             return true;
         case "copyScreen":
             this.copyScreen();
@@ -3846,8 +3858,6 @@ export default class VideoX86 extends Component {
             this.mouse.notifyPointerLocked(fLocked);
             if (this.kbd) this.kbd.notifyEscape(fLocked);
         }
-        let control = this.bindings["lockPointer"];
-        if (control) control.textContent = (fLocked? "Press Esc to Unlock Pointer" : this.sLockMessage);
     }
 
     /**

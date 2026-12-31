@@ -32,6 +32,8 @@ For more information about booting and running these diagnostics, see [XXDP+ Dia
 
 {% include machine.html id="test1170" %}
 
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}
+
 {% include gallery/documents.html title="PDP-11/70 Documentation" path="/machines/dec/pdp11/" width="200" height="260" tag="hardware,1170" %}
 
 {% include gallery/documents.html title="RT-11 Documentation" path="/machines/dec/pdp11/" width="200" height="260" tag="rt11" %}
