@@ -174,7 +174,7 @@ export default class PC extends PCJSLib {
         "\u001bOF":     "\x12",
         "\u001b[4~":    "\x12",
         "\u001b[2~":    "\x16",         // INS -> CTRLV
-        "\u001b[3~":    "\x7f"          // DEL -> DEL
+        "\u001b[3~":    "\x07"          // DEL -> CTRLG
     };
 
     static optionMap = {
