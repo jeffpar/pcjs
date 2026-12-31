@@ -795,15 +795,10 @@ export default class Input extends Device {
                  * Otherwise, key presses could be confusingly processed in two places.
                  *
                  * Unfortunately, setting focus on an element can cause the browser to scroll the element
-                 * into view, so to avoid that, we use the following scrollTo() work-around.
+                 * into view, so we must tell it not to (see setFocus()).
                  */
                 let focusElement = input.getFocusElement();
-                if (focusElement) {
-                    let x = window.scrollX;
-                    let y = window.scrollY;
-                    focusElement.focus();
-                    window.scrollTo(x, y);
-                }
+                if (focusElement) focusElement.focus({'preventScroll': true});
                 if (!event.button) {
                     input.onSurfaceEvent(element, Input.ACTION.PRESS, event, state);
                 }
@@ -1414,13 +1409,10 @@ export default class Input extends Device {
                 focusElement.scrollIntoView();  // one would have thought focus() would do this, but apparently not....
             } else {
                 /**
-                 * Setting focus on an element can cause the browser to scroll it into view, so we use the same
-                 * scrollTo() work-around as onMouseDown().
+                 * Setting focus on an element can cause the browser to scroll it into view.  We used to restore the
+                 * scroll position afterward, but Safari doesn't scroll until later, so the page still jumped.
                  */
-                let x = window.scrollX;
-                let y = window.scrollY;
-                focusElement.focus();
-                window.scrollTo(x, y);
+                focusElement.focus({'preventScroll': true});
             }
         }
     }

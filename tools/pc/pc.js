@@ -174,7 +174,7 @@ export default class PC extends PCJSLib {
         "\u001bOF":     "\x12",
         "\u001b[4~":    "\x12",
         "\u001b[2~":    "\x16",         // INS -> CTRLV
-        "\u001b[3~":    "\x07"          // DEL -> CTRLG
+        "\u001b[3~":    "\x07"          // forward delete (the PC's Del key) -> CTRLG
     };
 
     static optionMap = {
@@ -4549,7 +4549,7 @@ export default class PC extends PCJSLib {
             let key = PC.functionKeys[data];
             if (!pc.debugMode) {
                 if (machine.kbd && !pc.useSerial) {
-                    data = (key || data).replace(/\x7f/g, "\b");    // convert DEL to BS
+                    data = (key || data).replace(/\x7f/g, "\b");    // convert ASCII DEL (eg, the Mac's delete key) to BS
                     if (MAXDEBUG) {
                         printf("injecting key(s): %s\n", data);
                     }
@@ -4557,7 +4557,8 @@ export default class PC extends PCJSLib {
                 } else {
                     /**
                      * Send ALL the data (not just the first byte, since data may be pasted text), after
-                     * translating function keys and converting DEL to BS; any function key without a
+                     * translating function keys and converting ASCII DEL (0x7f, which most terminals send for
+                     * their Backspace key, not the PC's Del key) to BS; any function key without a
                      * translation is dropped, because sending its ESC would erase the current input line.
                      */
                     data = PC.serialKeys[key || data] || (key? "" : data.replace(/\x7f/g, "\b"));
