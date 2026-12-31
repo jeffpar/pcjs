@@ -251,7 +251,11 @@ export default class VT100Serial extends Device {
         if (this.bMode & VT100Serial.UART8251.MODE.PARITY_ENABLE) nBits++;
         nBits += ((((this.bMode & VT100Serial.UART8251.MODE.STOP_BITS) >> 6) + 1) >> 1);
         let nBytesPerSecond = nBaud / nBits;
-        return (1000 / nBytesPerSecond)|0;
+        /*
+         * This must not be truncated to a whole number of milliseconds, because it can be less than one; eg, 19200 baud,
+         * or even 9600 baud when the firmware is resetting the UART (which briefly puts it in a mode with fewer bits).
+         */
+        return 1000 / nBytesPerSecond;
     }
 
     /**

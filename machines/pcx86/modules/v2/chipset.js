@@ -6675,7 +6675,8 @@ export default class ChipSet extends Component {
              * simply recreate the oscillator.  This is a one-time work-around for the life of the machine.
              *
              * TODO: Consider adding a "Sound On/Off" button to all machines (probably in the top right corner,
-             * where "Full Screen" and "Lock Pointer" buttons typically appear), at least on iOS devices.
+             * where the "Screen" list, with its "Enlarge" and "Lock Mouse" actions, typically appears), at least on
+             * iOS devices.
              */
             if (event) {
                 if (this.fUserSound) return true;

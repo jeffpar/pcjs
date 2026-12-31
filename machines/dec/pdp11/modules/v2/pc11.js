@@ -9,6 +9,7 @@
 
 import MESSAGE from "./message.js";
 import Component from "../../../../modules/v2/component.js";
+import DiskMenu from "../../../../modules/v2/diskmenu.js";
 import DumpAPI from "../../../../modules/v2/dumpapi.js";
 import State from "../../../../modules/v2/state.js";
 import StrLib from "../../../../modules/v2/strlib.js";
@@ -63,9 +64,9 @@ export default class PC11 extends Component {
         this.regPPB = 0;                        // PPB register
         this.iTapeData = 0;                     // buffer index
         this.aTapeData = [];                    // buffer for the PRB register
-        this.sTapeSource = PC11.SOURCE.NONE;
         this.nTapeTarget = PC11.TARGET.NONE;
         this.sTapeName = this.sTapePath = "";
+        this.menu = null;                       // the "listTapes" control's DiskMenu (see initBus())
 
         /*
          * These next few variables simply keep track of the previous parameters to parseTape(),
@@ -77,8 +78,7 @@ export default class PC11 extends Component {
 
         /*
          * Support for local tape images is currently limited to desktop browsers with FileReader support;
-         * when this flag is set, setBinding() allows local tape bindings and informs initBus() to update the
-         * "listTapes" binding accordingly.
+         * when this flag is set, setBinding() allows local tape bindings (see "mountTape").
          */
         this.fLocalTapes = (!WebLib.isMobile() && 'FileReader' in globals.window);
 
@@ -150,6 +150,12 @@ export default class PC11 extends Component {
                     if (sHRef !== undefined) sHTML = "<a href=\"" + sHRef + "\" target=\"_blank\">" + sHTML + "</a>";
                     controlDesc.innerHTML = sHTML;
                 }
+                /*
+                 * Selecting a tape loads it into the reader, and selecting the tape that's already loaded rewinds it
+                 * (see loadTape()), so a machine doesn't need a "Load" button (see "loadTape").
+                 */
+                pc11.loadListedTape(PC11.TARGET.READER);
+                if (pc11.cmp) pc11.cmp.setFocus();
             };
             return true;
 
@@ -161,6 +167,9 @@ export default class PC11 extends Component {
          * "readTape" operation must do pretty much everything that the "loadTape" does, but whereas the load
          * operation records the bytes in aTapeData, the read operation stuffs them directly into the machine's memory;
          * the former sets nTapeTarget to TARGET.READER, while the latter sets it to TARGET.MEMORY.
+         *
+         * Our machines no longer include a "loadTape" button, since selecting a tape loads it (see "listTapes"), but
+         * it's still supported.
          */
         case "readTape":
             nTapeTarget = PC11.TARGET.MEMORY;
@@ -170,57 +179,43 @@ export default class PC11 extends Component {
             if (!nTapeTarget) nTapeTarget = PC11.TARGET.READER;
             this.bindings[sBinding] = control;
             control.onclick = function onClickReadTape(event) {
-                var controlTapes = pc11.bindings["listTapes"];
-                if (controlTapes) {
-                    var sTapeName = controlTapes.options[controlTapes.selectedIndex].text;
-                    var sTapePath = controlTapes.value;
-                    pc11.loadSelectedTape(sTapeName, sTapePath, nTapeTarget);
-                }
+                pc11.loadListedTape(nTapeTarget);
             };
             return true;
 
         case "mountTape":
-            var controlInput = /** @type {Object} */ (control);
+            var controlForm = /** @type {Object} */ (control);
 
             if (!this.fLocalTapes) {
                 if (DEBUG) this.printf(MESSAGE.LOG, "Local tape support not available\n");
                 /*
                  * We could also simply hide the control; eg:
                  *
-                 *      controlInput.style.display = "none";
+                 *      controlForm.style.display = "none";
                  *
                  * but removing the control altogether seems better.
                  */
-                controlInput.parentNode.removeChild(/** @type {Node} */ (controlInput));
+                controlForm.parentNode.removeChild(/** @type {Node} */ (controlForm));
                 return false;
             }
 
-            this.bindings[sBinding] = controlInput;
+            this.bindings[sBinding] = controlForm;
 
             /*
-             * Enable "Mount" button only if a file is actually selected
+             * The form's button (eg, "Local Tape...") clicks its (hidden) file control, and choosing a file loads it
+             * into the reader; the choice is then cleared, so that choosing the same file again loads it again.  The
+             * tape list names the file (see DiskMenu.addLocalFile()), so "Read" can then read it into memory, too.
              */
-            controlInput.addEventListener('change', function() {
-                var fieldset = controlInput.children[0];
-                var files = fieldset.children[0].files;
-                var submit = fieldset.children[1];
-                submit.disabled = !files.length;
-            });
-
-            controlInput.onsubmit = function(event) {
-                var file = event.currentTarget[1].files[0];
-                if (file) {
-                    var sTapePath = file.name;
-                    var sTapeName = StrLib.getBaseName(sTapePath, true);
-                    /*
-                     * TODO: Provide a way to mount tapes into MEMORY as well as READER.
-                     */
-                    pc11.loadSelectedTape(sTapeName, sTapePath, PC11.TARGET.READER, file);
-                }
-                /*
-                 * Prevent reloading of web page after form submission
-                 */
-                return false;
+            var controlFile = controlForm.querySelector("input[type=file]");
+            controlForm.querySelector("button").onclick = function onClickChooseTape() {
+                controlFile.click();
+            };
+            controlFile.onchange = function onChangeMountTape() {
+                var file = controlFile.files[0];
+                if (!file) return;
+                controlFile.value = "";
+                pc11.loadSelectedTape(file.name, DiskMenu.addLocalFile(file), PC11.TARGET.READER, file);
+                if (pc11.cmp) pc11.cmp.setFocus();
             };
             return true;
 
@@ -274,9 +269,10 @@ export default class PC11 extends Component {
         bus.addIOTable(this, PC11.UNIBUS_IOTABLE);
         bus.addResetHandler(this.reset.bind(this));
 
-        this.addTape("None", PC11.SOURCE.NONE, true);
-        if (this.fLocalTapes) this.addTape("Local Tape", PC11.SOURCE.LOCAL);
-        this.addTape("Remote Tape", PC11.SOURCE.REMOTE);
+        this.menu = new DiskMenu(this, this.bindings["listTapes"], "", [], null);
+        this.menu.add("None", PC11.SOURCE.NONE);
+        this.menu.add("Remote Tape", PC11.SOURCE.REMOTE);
+        this.displayTape();
 
         if (!this.autoMount()) this.setReady();
     }
@@ -361,6 +357,22 @@ export default class PC11 extends Component {
     }
 
     /**
+     * loadListedTape(nTapeTarget)
+     *
+     * Loads the tape selected in the tape list.
+     *
+     * @this {PC11}
+     * @param {number} nTapeTarget
+     */
+    loadListedTape(nTapeTarget)
+    {
+        var controlTapes = this.bindings["listTapes"];
+        if (controlTapes && controlTapes.selectedIndex >= 0) {
+            this.loadSelectedTape(controlTapes.options[controlTapes.selectedIndex].text, controlTapes.value, nTapeTarget);
+        }
+    }
+
+    /**
      * loadSelectedTape(sTapeName, sTapePath, nTapeTarget, file)
      *
      * @this {PC11}
@@ -376,29 +388,24 @@ export default class PC11 extends Component {
             return;
         }
 
-        if (sTapePath == PC11.SOURCE.LOCAL) {
-            this.printf(MESSAGE.NOTICE, "Use \"Choose File\" and \"Mount\" to select and load a local tape.\n");
-            return;
-        }
+        /*
+         * A local tape (see DiskMenu.addLocalFile()) is loaded again from its File.
+         */
+        if (!file) file = DiskMenu.localFiles.get(sTapePath);
 
         /*
          * If the special PC11.SOURCE.REMOTE path is selected, then we want to prompt the user for a URL.
          * Oh, and make sure we pass an empty string as the 2nd parameter to prompt(), so that IE won't display
          * "undefined" -- because after all, undefined and "undefined" are EXACTLY the same thing, right?
-         *
-         * TODO: This is literally all I've done to support remote tape images. There's probably more
-         * I should do, like dynamically updating "listTapes" to include new entries, and adding new entries
-         * to the save/restore data.
          */
         if (sTapePath == PC11.SOURCE.REMOTE) {
             sTapePath = globals.window.prompt("Enter the URL of a remote tape image.", "") || "";
-            if (!sTapePath) return;
+            if (!sTapePath) {
+                this.displayTape();
+                return;
+            }
             sTapeName = StrLib.getBaseName(sTapePath);
             this.printf(MESSAGE.STATUS, 'Attempting to load %s as "%s"\n', sTapePath, sTapeName);
-            this.sTapeSource = PC11.SOURCE.REMOTE;
-        }
-        else {
-            this.sTapeSource = sTapePath;
         }
 
         this.loadTape(sTapeName, sTapePath, nTapeTarget, false, file);
@@ -562,36 +569,9 @@ export default class PC11 extends Component {
         if (buffer) {
             var aBytes = new Uint8Array(buffer, 0, buffer.byteLength);
             this.parseTape(sTapeName, sTapePath, nTapeTarget, aBytes);
-            this.sTapeSource = PC11.SOURCE.LOCAL;
         }
         this.flags.busy = false;
         this.displayTape();
-    }
-
-    /**
-     * addTape(sName, sPath, fTop)
-     *
-     * @this {PC11}
-     * @param {string} sName
-     * @param {string} sPath
-     * @param {boolean} [fTop] (default is bottom)
-     */
-    addTape(sName, sPath, fTop)
-    {
-        var controlTapes = this.bindings["listTapes"];
-        if (controlTapes && controlTapes.options) {
-            for (var i = 0; i < controlTapes.options.length; i++) {
-                if (controlTapes.options[i].value == sPath) return;
-            }
-            var controlOption = document.createElement("option");
-            controlOption.text = sName;
-            controlOption.value = sPath;
-            if (fTop && controlTapes.childNodes[0]) {
-                controlTapes.insertBefore(controlOption, controlTapes.childNodes[0]);
-            } else {
-                controlTapes.appendChild(controlOption);
-            }
-        }
     }
 
     /**
@@ -606,36 +586,21 @@ export default class PC11 extends Component {
      */
     findTape(sPath)
     {
-        var controlTapes = this.bindings["listTapes"];
-        if (controlTapes && controlTapes.options) {
-            for (var i = 0; i < controlTapes.options.length; i++) {
-                var control = controlTapes.options[i];
-                if (control.value == sPath) return control.text;
-            }
-        }
-        return StrLib.getBaseName(sPath, true);
+        return this.menu.getName(sPath) || StrLib.getBaseName(sPath, true);
     }
 
     /**
      * displayTape()
      *
+     * Shows the current tape (if any) in the tape list, adding it to the list if it's not already there (eg, if it's
+     * a local or remote tape).
+     *
      * @this {PC11}
      */
     displayTape()
     {
-        var controlTapes = this.bindings["listTapes"];
-        if (controlTapes && controlTapes.options) {
-            var sTargetPath = this.sTapeSource || this.sTapePath;
-            for (var i = 0; i < controlTapes.options.length; i++) {
-                if (controlTapes.options[i].value == sTargetPath) {
-                    if (controlTapes.selectedIndex != i) {
-                        controlTapes.selectedIndex = i;
-                    }
-                    break;
-                }
-            }
-            if (i == controlTapes.options.length) controlTapes.selectedIndex = 0;
-        }
+        if (this.sTapePath) this.menu.add(this.sTapeName, this.sTapePath);
+        this.menu.show(this.sTapePath);
     }
 
     /**
@@ -701,7 +666,6 @@ export default class PC11 extends Component {
                  *
                  *      this.sTapeName = "";
                  *      this.sTapePath = "";
-                 *      this.sTapeSource = PC11.SOURCE.NONE;
                  *      this.nTapeTarget = PC11.TARGET.NONE;
                  */
                 this.printf(MESSAGE.NOTICE, "No valid memory address for tape \"%s\"\n", sTapeName);
@@ -735,7 +699,6 @@ export default class PC11 extends Component {
              */
             if (!fLoading) {
                 if (this.nTapeTarget) this.printf(MESSAGE.STATUS, "%s\n", this.nTapeTarget == PC11.TARGET.READER? "tape detached" : "tape unloaded");
-                this.sTapeSource = PC11.SOURCE.NONE;
                 this.nTapeTarget = PC11.TARGET.NONE;
                 this.displayTape();
             }
@@ -972,7 +935,6 @@ export default class PC11 extends Component {
  */
 PC11.SOURCE = {
     NONE:   "",
-    LOCAL:  "?",
     REMOTE: "??"
 };
 

@@ -152,7 +152,7 @@ export default class SerialPortPDP11 extends Component {
          * No connection until initConnection() is called.
          */
         this.sDataReceived = "";
-        this.connection = this.sendData = this.updateStatus = null;
+        this.connection = this.sendData = this.updateStatus = this.getPeerCount = null;
 
         /*
          * Export all functions required by initConnection().
@@ -318,6 +318,14 @@ export default class SerialPortPDP11 extends Component {
         this.irqTransmitter = this.cpu.addIRQ(this.iAdapter? -1 : PDP11.DL11.XVEC, PDP11.DL11.PRI, MESSAGE.DL11);
 
         this.timerTransmitInterrupt = this.cpu.addTimer(function readyTransmitter() {
+            /*
+             * To keep us from getting too far ahead of a connected machine (eg, a VT100 that has sent XOFF, or that is
+             * still scrolling), the transmitter isn't ready while that machine has PEER_MAX or more bytes waiting.
+             */
+            if (serial.getPeerCount && serial.getPeerCount.call(serial.connection) >= SerialPortPDP11.PEER_MAX) {
+                cpu.setTimer(serial.timerTransmitInterrupt, serial.getBaudTimeout(serial.nBaudTransmit));
+                return;
+            }
             serial.regXCSR |= PDP11.DL11.XCSR.READY;
             if (serial.regXCSR & PDP11.DL11.XCSR.TIE) {
                 cpu.setIRQ(serial.irqTransmitter);
@@ -372,6 +380,7 @@ export default class SerialPortPDP11 extends Component {
                             if (this.sendData) {
                                 this.fNullModem = fNullModem;
                                 this.updateStatus = exports['receiveStatus'];
+                                this.getPeerCount = exports['getReceiveCount'] || null;
                                 this.printf(MESSAGE.STATUS, "Connected %s.%s to %s\n", this.idMachine, sSourceID, sTargetID);
                                 return;
                             }
@@ -545,6 +554,13 @@ export default class SerialPortPDP11 extends Component {
     receiveData(data)
     {
         if (typeof data == "number") {
+            /*
+             * A connected machine that reports how many bytes it has waiting (eg, a VT100) also stops taking bytes when
+             * it sends XOFF, until it sends XON, and our transmitter then waits for it (see readyTransmitter()), so our
+             * software doesn't need to see either one.  Some of it (eg, PDP-11 BASIC) doesn't support them, and would
+             * treat them as typed characters (eg, "ERROR 3").
+             */
+            if (this.getPeerCount && (data == Keys.ASCII.CTRL_S || data == Keys.ASCII.CTRL_Q)) return true;
             this.abReceive.push(data);
         }
         else if (typeof data == "string") {
@@ -597,7 +613,7 @@ export default class SerialPortPDP11 extends Component {
                  * only be set when a terminal or some sort of pseudo-display is being used and we don't
                  * trust it to have its CAPS-LOCK setting correct.
                  */
-                if (b >= 0x61 && b < 0x7A) b -= 0x20;
+                if (b >= 0x61 && b <= 0x7A) b -= 0x20;
             }
             this.cpu.setTimer(this.timerReceiveInterrupt, this.getBaudTimeout(this.nBaudReceive));
         }
@@ -876,6 +892,15 @@ export default class SerialPortPDP11 extends Component {
         }
     }
 }
+
+/*
+ * The number of bytes a connected machine can have waiting before our transmitter waits for it (see initBus()).
+ *
+ * At 9600 baud, about 16 bytes arrive per 60Hz frame, and since machines take turns running, that many can be waiting
+ * even when the other machine is keeping up.  This needs to be well above that; otherwise, software that waits for
+ * each character to be echoed (eg, PDP-11 BASIC) can fall behind and lose input that arrives as quickly.
+ */
+SerialPortPDP11.PEER_MAX = 64;
 
 /*
  * ES6 ALERT: As you can see below, I've finally started using computed property names.

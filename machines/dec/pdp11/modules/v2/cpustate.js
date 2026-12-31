@@ -391,6 +391,13 @@ export default class CPUStatePDP11 extends CPUPDP11 {
      */
     resetCPU()
     {
+        /*
+         * If the CPU was in a WAIT, it isn't anymore.  Our callers may have already changed (or be about to change) the
+         * PC (eg, to start a program just loaded from tape or disk), and if we left WAIT set, then the next interrupt
+         * would "advance" the PC past a non-existent WAIT instruction (see dispatchInterrupt()), causing the interrupt
+         * to return to the wrong address.
+         */
+        this.opFlags &= ~PDP11.OPFLAG.WAIT;
         this.bus.reset();
         this.initMMU();
     }

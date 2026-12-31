@@ -118,6 +118,37 @@
   margin-top: 4px;
 }
 /*
+ * The VT100's title and buttons, above its display, and its LEDs and Keys button, below it (see vt100-display.html).
+ */
+.pcjs-vt100-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+}
+.pcjs-vt100-header .pcjs-title {
+  padding-bottom: 0;
+}
+.pcjs-vt100-buttons {
+  display: flex;
+  gap: 8px;
+}
+.pcjs-vt100-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 0;
+  margin-top: 8px;
+}
+.pcjs-vt100-row .pcjs-block-control {
+  display: block;
+}
+.pcjs-vt100-row .pcjs-vt100-keys {
+  margin-left: 8px;
+  padding-right: 0; /* the button ends at the display's right edge, like the buttons above it */
+}
+/*
  * The VT100's soft keyboard (drawn by VT100Keyboard.addSoftKeyboard), below its controls.
  */
 .pcjs-vt100-keyboard {
@@ -202,6 +233,12 @@
   margin-right: 4px;
 }
 /*
+ * Space between a PDP-11's controls (eg, a disk list, Boot, and "Local Disk..."), and between the rows they wrap onto.
+ */
+.pdp11-control:has(> :is(button, select, form)) {
+  margin: 0 4px 4px 0;
+}
+/*
  * A hard disk controller's controls (eg, Save HD) end at the same line as the diskette controls beside them (whose
  * rows have 8px of padding below them), so whatever wraps below them (eg, a CPU's Halt, Reset, and Speed controls)
  * starts at the left edge, instead of tucking in under Save HD.  A control's own padding (an inline style) still wins,
@@ -281,17 +318,18 @@
   -webkit-user-select: none;
 }
 /*
- * Every control in a PCx86 or VT100 machine uses the font of its control titles (eg, Caps), and gets slightly rounded
+ * Every control in a machine with a chassis uses the font of its control titles (eg, Caps), and gets slightly rounded
  * corners in every browser; a rounded corner drops a browser's own button style, so buttons get a flat style of their
- * own.  Other machines (eg, Palm, TI, and Arcade machines) keep their browser's controls.
+ * own.  Machines drawn on an image (eg, Palm and TI machines) keep their browser's controls.
  */
-.machine:is(.pcx86, .vt100) :is(button, select, input),
-.machine:is(.pcx86, .vt100) :is(.pcjs-description, .pcjs-status) {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, select, input),
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(.pcjs-description, .pcjs-status) {
   font-family: Monaco, "Lucida Console", monospace;
   font-size: small;
 }
-.machine:is(.pcx86, .vt100) :is(button, select, input) {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, select, input) {
   border-radius: 4px;
+  color-scheme: light dark; /* XML machine pages don't have the color-scheme that _includes/web/head.html gives our other pages */
 }
 /*
  * Every PCx86 control that holds a button, a drop-down (select element), or a disk image form takes up the same height,
@@ -310,54 +348,57 @@
   font-size: small;
   line-height: 22px;
 }
-.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]) {
   color: black;
   background-color: #e8e8e8;
   border: 1px solid #222;
   padding: 2px 6px;
   line-height: 14px; /* 20px tall, like a control title, so their text lines up */
 }
-.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):hover {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):hover {
   background-color: white;
 }
-.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):active {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):active {
   background-color: #c8c8c8;
 }
-.machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):disabled {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):disabled {
   color: #777;
   background-color: #bbb;
 }
-.machine:is(.pcx86, .vt100) input[type="text"] {
+:is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) input[type="text"] {
   border: 1px solid #222;
   padding: 2px 4px;
 }
 /*
- * In dark mode, PCx86 and VT100 machines get a dark chassis (the JSON machines' .pcjs-chassis, and the XML machines'
- * outermost .pcjs-container, whose background color is an inline style), and their buttons match the browser's dark
- * drop-downs (select elements, which follow the page's color-scheme); soft keyboard keys aren't buttons, so they keep
+ * In dark mode, machines get a dark chassis (the JSON machines' .pcjs-chassis, and the XML machines' outermost
+ * .pcjs-container, whose background color is an inline style), and their buttons match the browser's dark
+ * drop-downs (select elements, which follow the color-scheme above); soft keyboard keys aren't buttons, so they keep
  * their own (light) colors.
  */
 @media (prefers-color-scheme: dark) {
-  .machine:is(.pcx86, .vt100) .pcjs-chassis,
-  .machine.pcx86 .pcx86-machine > .pcjs-container {
+  .pcjs-chassis,
+  .machine > :is(.pcx86-machine, .pcx80-machine, .pdp10-machine, .pdp11-machine, .c1p-machine) > .pcjs-container {
     color: #eaeaea;
     background-color: #4e5461 !important;
   }
-  .machine.pcx86 .pcjs-container {
+  .machine > :is(.pcx86-machine, .pcx80-machine, .pdp10-machine, .pdp11-machine, .c1p-machine) .pcjs-container {
     color: #eaeaea;
   }
-  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]) {
+  .pcjs-progress-bar {
+    background-color: #8a6a00; /* a darker gold, so that the light text on it stays readable */
+  }
+  :is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]) {
     color: white;
     background-color: #3b3b3b;
     border-color: #858585;
   }
-  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):hover {
+  :is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):hover {
     background-color: #4b4b4b;
   }
-  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):active {
+  :is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):active {
     background-color: #2b2b2b;
   }
-  .machine:is(.pcx86, .vt100) :is(button, input[type="submit"]):disabled {
+  :is(.machine:is(.pcx86, .pcx86v3, .pcx80, .pdp10, .pdp11, .c1p, .vt100), .pcjs-chassis) :is(button, input[type="submit"]):disabled {
     color: #777;
     background-color: #303030;
     border-color: #555;

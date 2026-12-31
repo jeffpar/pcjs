@@ -18,7 +18,7 @@
 	<xsl:variable name="BGNDCOLOR">#fff8e7</xsl:variable>
 
 	<xsl:template name="componentStyles">
-		<link rel="stylesheet" type="text/css" href="/machines/{$MACHINECLASS}/{$APPCLASS}/xsl/components.css"/>
+		<link rel="stylesheet" type="text/css" href="/machines/pcx86/xsl/components.css"/>
 	</xsl:template>
 
 	<xsl:template name="componentScripts">
@@ -38,7 +38,7 @@
 
 	<xsl:template match="machine[not(@ref)]">
 		<xsl:param name="machine"><xsl:value-of select="@id"/></xsl:param>
-		<div id="{$machine}" class="machine {@class}js">
+		<div id="{$machine}" class="machine {@type} {@class}js">
 			<xsl:call-template name="component">
 				<xsl:with-param name="machine" select="$machine"/>
 				<xsl:with-param name="component" select="'machine'"/>

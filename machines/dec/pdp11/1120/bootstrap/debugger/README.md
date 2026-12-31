@@ -30,13 +30,16 @@ When the [Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/) is finished, it
 leaving the [Absolute Loader](/software/dec/pdp11/tapes/absloader/) ready to run immediately after the HALT.
 
 You can then select another tape image in the Absolute Loader format, such as [BASIC (Single User)](/software/dec/pdp11/tapes/basic/),
-click **Load** and then **Run**.
+which loads it into the reader, and then click **Run**.
 
-If you need to start over, select "Bootstrap Loader (16Kb)" from the list of tapes and click **Read** instead of
-**Load**, re-installing the [Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/) directly into RAM.
+If you need to start over, select "Bootstrap Loader (16Kb)" from the list of tapes and click **Read**,
+re-installing the [Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/) directly into RAM, and then select "Absolute Loader" again,
+to put its tape back in the reader.
 
 Alternatively, just press the **Reset** button.  The RAM component was recently updated to restore pre-loaded images whenever
-the entire machine is reset.  You'll still need to manually reload the [Absolute Loader](/software/dec/pdp11/tapes/absloader/)
-tape image, however.
+the entire machine is reset.  You'll still need to select the [Absolute Loader](/software/dec/pdp11/tapes/absloader/)
+tape image again, however, to rewind it.
 
 {% include machine.html id="test1120" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/20" %}

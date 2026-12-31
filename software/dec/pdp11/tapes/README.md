@@ -9,10 +9,10 @@ To load any of the DEC PDP-11 paper tapes listed below, you will need to use a [
 with a [PC11 High-Speed Paper Tape Reader/Punch](/machines/dec/pdp11/pc11/), such as this
 [PDP-11/20](/machines/dec/pdp11/1120/basic/debugger), and then perform the following steps:
 
-- **Read** the [DEC PDP-11 Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/)
-- **Load** the [Absolute Loader](absloader/) tape image
+- Select and **Read** the [DEC PDP-11 Bootstrap Loader](/software/dec/pdp11/boot/bootstrap/)
+- Select the [Absolute Loader](absloader/) tape image, which loads it into the reader
 - **Run** the Bootstrap Loader to read the Absolute Loader
-- **Load** one of the "Absolute Format" tape images below
+- Select one of the "Absolute Format" tape images below
 - **Run** the Absolute Loader to read the selected tape image 
 
 This mirrors the "real world" process of loading paper tape software.  However, PDPjs offers a faster method:

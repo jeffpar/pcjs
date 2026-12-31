@@ -232,7 +232,7 @@ export default class DiskPDP11 extends Component {
 
         this.sDiskName = sDiskName;
         this.sDiskPath = sDiskPath;
-        this.sDiskFile = StrLib.getBaseName(sDiskPath);
+        this.sDiskFile = file? file.name : StrLib.getBaseName(sDiskPath);
 
         var disk = this;
         this.fnNotify = fnNotify;

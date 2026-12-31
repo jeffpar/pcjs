@@ -17,3 +17,5 @@ machines:
 This machine is ready to boot [RSTS/E v7.0](/software/dec/pdp11/disks/rl01k/rstsv70/) ("BOOT RL0").
 
 {% include machine.html id="test1170" %}
+
+{% include machines/pdp11/running-basic.md machine="PDP-11/70" %}

@@ -55,7 +55,6 @@ used to control the device, such as choosing which disks should be "auto-mounted
             <disk id="disk01" name="RT-11 V3 SYS (8 OF 9)" path="/decdisks/pdp11/rx01/RX01-RT11-V03-8.json"/>
             <disk id="disk01" name="RT-11 V3 SYS (9 OF 9)" path="/decdisks/pdp11/rx01/RX01-RT11-V03-9.json"/>
         </control>
-        <control type="button" binding="loadDisk">Load</control>
         <control type="button" binding="bootDisk">Boot</control>
         <control type="description" binding="descDisk" padRight="8px"/>
         <control type="file" binding="mountDisk"/>

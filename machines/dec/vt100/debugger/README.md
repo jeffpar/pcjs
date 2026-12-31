@@ -5,14 +5,16 @@ permalink: /machines/dec/vt100/debugger/
 redirect_from: /devices/pc8080/machine/vt100/debugger/
 machines:
   - id: vt100
-    type: pcx80
-    debugger: true
-    config: /machines/pcx80/vt100/debugger/machine.xml
+    type: vt100
+    name: DEC VT100
+    config: /machines/dec/vt100/vt100.json
+    layout: /_includes/machines/vt100/vt100-diag.html
+    autoFocus: true
 ---
 
-The [PCx80]({{ site.github.pages }}/machines/pcx80/) machine below is configured to simulate a
-[VT100 Terminal](/machines/dec/vt100/) with PCjs Debugger.  When you press the **Run** button, it will start running the original
-[VT100 Firmware](/machines/dec/vt100/rom/) inside the [PCx80]({{ site.github.pages }}/machines/pcx80/) CPU emulator.
+The machine below is a [VT100 Terminal](/machines/dec/vt100/) with the PCjs Debugger.  It starts running the original
+[VT100 Firmware](/machines/dec/vt100/rom/) automatically, inside our 8080 CPU emulator.  Use the **Halt** button to stop
+it, and then type debugger commands in the Diagnostics window (type **?** for a list) or use the **Step** button.
 
 Information about [VT100 Keys](#vt100-keys) and assorted [Hardware Notes](#vt100-memory-usage) are provided below,
 followed by some [VT100 Technical Manual](/machines/dec/vt100/#documents) excerpts regarding the
@@ -25,7 +27,7 @@ followed by some [VT100 Technical Manual](/machines/dec/vt100/#documents) excerp
 
 ### VT100 Keys
 
-The VT100 KEYMAP table in [keyboard.js](/machines/pcx80/modules/v2/keyboard.js)
+The VT100 KEYMAP table in [keyboard.js](/machines/dec/vt100/modules/v3/keyboard.js)
 maps modern keys to VT100 key addresses, and most of the mappings are 1-1.  Function keys are mapped as follows:
 
 - F1: PF1
@@ -161,10 +163,10 @@ From p. 4-17 of the Technical Manual:
 	42H     Flags buffer
 	82H     Keyboard UART data output
 
-The PCx80 ChipSet component deals with the ER1400's Non-Volatile RAM (NVR) ports, the Flags buffer, and the
-DC011 and DC012 circuits, while the Keyboard component deals with the Keyboard UART.
+Our VT100Chips device deals with the ER1400's Non-Volatile RAM (NVR) ports, the Flags buffer, and the
+DC011 and DC012 circuits, while the VT100Keyboard device deals with the Keyboard UART.
 
-You might wonder why the PCx80 Video component doesn't manage the DC011 and DC012.  In fact, the above labels are misleading.
+You might wonder why the VT100Video device doesn't manage the DC011 and DC012.  In fact, the above labels are misleading.
 If you look at the Functional Diagram on p. 4-53 of the Technical Manual, you'll see that DC011 and DC012 are really
 peripheral components providing inputs to the Video Processor.  Moreover, they are not exclusive to the Video Processor.
 For example, the LBA7 output of the DC011 is also used to clock the NVR chip.
@@ -186,8 +188,8 @@ information about the Flags buffer (port 0x42):
 
 ### VT100 Video Processor
 
-Normally, the PCx80 Video component allocates its own video buffer, based on the specified buffer address
-(*bufferAddr*) and other dimensions (eg, *bufferCols* and *bufferRows*), but the VT100 is a little unusual:
+Normally, a PCjs video device allocates its own video buffer, based on the specified buffer address
+(*bufferAddr*) and other dimensions (eg, *bufferWidth* and *bufferHeight*), but the VT100 is a little unusual:
 it has a custom Video Processor that uses DMA to request character data from any region of RAM, one line at a time.
 It always defaults to address 0x2000 for the first line of character data, but each line terminates with 3 bytes
 containing the attributes and address of the next line, so the location of subsequent lines will vary, depending
@@ -200,13 +202,21 @@ In addition to single-wide vs. double-wide, line attributes can also specify dou
 top or bottom halves of the double-high characters should be displayed, because double-high always implies double-wide
 (ie, there is no support for double-high, single-wide characters).
 
-Consequently, a VT100 machine XML file must set the Video component's *bufferRAM* property
-to "true", indicating that existing RAM should be used, and a new property, *bufferFormat* must be set to "vt100",
-enabling support for the VT100's line data format; eg:
+Consequently, the *video* device in a VT100 [configuration file](/machines/dec/vt100/vt100.json) must set the *bufferRAM*
+property to true, indicating that existing RAM should be used, and its class must be "VT100Video", which supports the
+VT100's line data format; eg:
 
-```xml
-<ram id="ram" addr="0x2000" size="0x0C00"/>
-<video id="video" screenWidth="1600" screenHeight="960" bufferAddr="0x2000" bufferRAM="true" bufferFormat="vt100" bufferCols="80" bufferRows="24"/>
+```json
+"video": {
+  "class": "VT100Video",
+  "bus": "busMemory",
+  "monitorWidth": 1600,
+  "monitorHeight": 960,
+  "bufferAddr": 8192,
+  "bufferRAM": true,
+  "bufferWidth": 80,
+  "bufferHeight": 24
+}
 ```
 
 ### VT100 Screen and Character Dimensions
@@ -279,7 +289,7 @@ Some additional observations:
 - During the NVR test, a "WAIT" message is displayed in the top-left corner of the screen; it's cleared after the test.
 - Following the NVR test, if an error was detected, code at 0x00D2 loops for 0xFFF (4095) times with the CLICK bit (0x80)
 set in the keyboard STATUS port (0x82), generating a "bell" (beep).  The NVR checksum test used to fail when we initialized all
-NVR words with the freshly-erased value of 0x3fff; now we initialize them with canned values (see ChipSet.VT100.INIT).
+NVR words with the freshly-erased value of 0x3fff; now we initialize them with canned values (see onReset() in [chips.js](/machines/dec/vt100/modules/v3/chips.js)).
 
 ### VT100 SET-UP Mode
 
