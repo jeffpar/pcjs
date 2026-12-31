@@ -440,7 +440,7 @@
 							<xsl:choose>
 								<!-- the FDC replaces the file control's own button and text with this one, and mounts a file when it's chosen (see FDC.setBinding) -->
 								<xsl:when test="@binding = 'mountDisk'">
-									<input type="file" hidden=""/><button type="button">Choose Image</button>
+									<input type="file" hidden=""/><button type="button">Local Disk...</button>
 								</xsl:when>
 								<xsl:otherwise>
 									<input type="file"/>

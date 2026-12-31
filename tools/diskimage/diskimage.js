@@ -506,7 +506,7 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
      */
     if (argv['rewrite']) {
         if (StrLib.getExtension(diskFile) == "json") {
-            diskLib.writeDiskSync(diskFile, di, argv['legacy'], 0, true, argv['quiet'], undefined, argv['source']);
+            diskLib.writeDiskSync(diskFile, di, argv['legacy'], 0, true, argv['quiet'], undefined, argv['source'], argv['repository']);
         }
     }
 
@@ -952,7 +952,7 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
             if (Array.isArray(output)) {
                 output.forEach((outputFile) => {
                     let file = outputFile.replace("%d", path.dirname(diskFile)).replace("%f", di.getName());
-                    diskLib.writeDiskSync(file, di, argv['legacy'], argv['indent']? 2 : 0, argv['overwrite'], argv['quiet'], argv['writable'], argv['source']);
+                    diskLib.writeDiskSync(file, di, argv['legacy'], argv['indent']? 2 : 0, argv['overwrite'], argv['quiet'], argv['writable'], argv['source'], argv['repository']);
                 });
             } else {
                 printf("missing output file(s)\n");
@@ -1346,6 +1346,7 @@ function main(argc, argv)
             "--partitioned (-p)":       "force partitioned disk image",
             "--password=[string]":      "use password for decompression (ARC files only)",
             "--quiet (-q)\t":           "minimum messages",
+            "--repository=[name]":      "set repository of JSON disk images (default is pcjs.org)",
             "--verbose (-v)\t":         "maximum messages"
         };
         let optionGroups = {

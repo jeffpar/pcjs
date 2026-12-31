@@ -481,8 +481,7 @@ export default class FDC extends Component {
 
         /**
          * Support for local disk images is currently limited to desktop browsers with FileReader support;
-         * when this flag is set, setBinding() allows local disk bindings and informs initBus() to update the
-         * "listDisks" binding accordingly.
+         * when this flag is set, setBinding() allows local disk bindings (see "mountDisk" and "saveDisk").
          */
         this.fLocalDisks = (!WebLib.isMobile() && 'FileReader' in globals.window);
 
@@ -1865,11 +1864,6 @@ export default class FDC extends Component {
                 return true;
             }
 
-            if (sDiskPath == "?") {
-                this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load a local disk\n");
-                return false;
-            }
-
             /**
              * A local disk (see DiskMenu.addLocalFile()) is loaded again from its File, which a reloaded page
              * no longer has.
@@ -1877,7 +1871,7 @@ export default class FDC extends Component {
             if (sDiskPath.indexOf("local:") == 0 && !file) {
                 file = DiskMenu.localFiles.get(sDiskPath);
                 if (!file) {
-                    this.printf(MESSAGE.NOTICE, "Use \"Choose Image\" to load %s again\n", sDiskName);
+                    this.printf(MESSAGE.NOTICE, "Use \"Local Disk...\" to load %s again\n", sDiskName);
                     return false;
                 }
             }
@@ -2298,7 +2292,7 @@ export default class FDC extends Component {
      * addDiskette(sName, sPath)
      *
      * Adds a diskette to the list (after the top-level menus), unless it's already listed, or an option that's
-     * always listed (eg, "None", "Local Disk", or "Remote Disk"; see DiskMenu.addFixed()).
+     * always listed (eg, "None" or "Remote Disk"; see DiskMenu.addFixed()).
      *
      * @this {FDC}
      * @param {string} sName
@@ -2312,7 +2306,7 @@ export default class FDC extends Component {
     /**
      * addDiskettes()
      *
-     * Called once the top-level diskette lists have loaded: adds the "None", "Local Disk", and "Remote Disk"
+     * Called once the top-level diskette lists have loaded: adds the "None" and "Remote Disk"
      * entries, finds the paths of any diskettes to auto-mount by name (loading other lists as needed), and then
      * performs the auto-mounts.
      *
@@ -2322,7 +2316,6 @@ export default class FDC extends Component {
     {
         let fdc = this;
         this.addDiskette("None", "");
-        if (this.fLocalDisks) this.addDiskette("Local Disk", "?");
         this.addDiskette("Remote Disk", "??");
         let configDrives = [];
         for (let sDrive in this.configMount) {

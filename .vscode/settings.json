@@ -2808,6 +2808,7 @@
     "syms",
     "SYMTYPE",
     "SYSBAS",
+    "SYSBDOS",
     "SYSCALL",
     "SYSCLK",
     "SYSCONFIG",
