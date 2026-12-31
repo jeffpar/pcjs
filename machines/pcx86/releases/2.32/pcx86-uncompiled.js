@@ -51847,6 +51847,7 @@ class KeyboardX86 extends Component {
                         }
                         control.onclick = function onToggleKeyboard(event) {
                             kbd.enableSoftKeyboard(!kbd.fSoftKeyboard);
+                            if (!('ontouchstart' in window)) kbd.updateFocus(event);
                         };
                         /**
                          * This is added simply to prevent the page from "zooming" around if you accidentally touch between the keys.
@@ -51854,6 +51855,14 @@ class KeyboardX86 extends Component {
                         if ('ontouchstart' in window) {
                             controlSoftKeyboard.ontouchstart = function onTouchKeyboard(event) {
                                 event.preventDefault();
+                            };
+                        } else {
+                            /**
+                             * Clicking a soft key (or between the keys) gives the machine focus, so that you can switch between
+                             * the soft keyboard and a physical keyboard without having to click the machine's screen first.
+                             */
+                            controlSoftKeyboard.onmousedown = function onMouseKeyboard(event) {
+                                kbd.updateFocus(event);
                             };
                         }
                     }
@@ -52064,7 +52073,8 @@ class KeyboardX86 extends Component {
     /**
      * updateFocus(event)
      *
-     * Keyboard control event focus helper.
+     * Keyboard control event focus helper.  On a touch device, we don't give the machine focus while the soft keyboard
+     * is shown, because that could also bring up the device's own keyboard.
      *
      * @this {KeyboardX86}
      * @param {Object} event
@@ -52072,7 +52082,7 @@ class KeyboardX86 extends Component {
     updateFocus(event)
     {
         event.preventDefault();     // preventDefault() is necessary for the updateFocus() call to work
-        if (!this.fSoftKeyboard && this.cmp) this.cmp.updateFocus();
+        if ((!this.fSoftKeyboard || !('ontouchstart' in window)) && this.cmp) this.cmp.updateFocus();
     }
 
     /**
@@ -58102,12 +58112,10 @@ class VideoX86 extends Component {
             } else {
                 /**
                  * Focusing an element can scroll it into view (eg, after a Full Screen click), which is too
-                 * disconcerting, so we restore the page's scroll position afterward.
+                 * disconcerting.  We used to restore the page's scroll position afterward, but Safari doesn't scroll
+                 * until later, so the page could still jump.
                  */
-                let x = window.scrollX;
-                let y = window.scrollY;
-                this.inputScreen.focus();
-                window.scrollTo(x, y);
+                this.inputScreen.focus({'preventScroll': true});
             }
         }
     }

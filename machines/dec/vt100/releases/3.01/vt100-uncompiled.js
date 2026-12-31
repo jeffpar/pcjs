@@ -4898,15 +4898,10 @@ class Input extends Device {
                  * Otherwise, key presses could be confusingly processed in two places.
                  *
                  * Unfortunately, setting focus on an element can cause the browser to scroll the element
-                 * into view, so to avoid that, we use the following scrollTo() work-around.
+                 * into view, so we must tell it not to (see setFocus()).
                  */
                 let focusElement = input.getFocusElement();
-                if (focusElement) {
-                    let x = window.scrollX;
-                    let y = window.scrollY;
-                    focusElement.focus();
-                    window.scrollTo(x, y);
-                }
+                if (focusElement) focusElement.focus({'preventScroll': true});
                 if (!event.button) {
                     input.onSurfaceEvent(element, Input.ACTION.PRESS, event, state);
                 }
@@ -5517,13 +5512,10 @@ class Input extends Device {
                 focusElement.scrollIntoView();  // one would have thought focus() would do this, but apparently not....
             } else {
                 /**
-                 * Setting focus on an element can cause the browser to scroll it into view, so we use the same
-                 * scrollTo() work-around as onMouseDown().
+                 * Setting focus on an element can cause the browser to scroll it into view.  We used to restore the
+                 * scroll position afterward, but Safari doesn't scroll until later, so the page still jumped.
                  */
-                let x = window.scrollX;
-                let y = window.scrollY;
-                focusElement.focus();
-                window.scrollTo(x, y);
+                focusElement.focus({'preventScroll': true});
             }
         }
     }
@@ -19028,21 +19020,25 @@ class VT100Keyboard extends Device {
                 text.textContent = lines[i];
                 g.appendChild(text);
             }
-            g.addEventListener("pointerdown", (event) => { pointerType = event.pointerType; });
-            g.addEventListener("click", () => {
-                onKey(keyNum);
-                /*
-                 * Give the terminal focus, so that typing continues there, except after a touch, because on a
-                 * touch device, that would also bring up the device's own keyboard.
-                 */
-                if (pointerType != "touch") input.setFocus(false);
-            });
+            g.addEventListener("click", () => onKey(keyNum));
             svg.appendChild(g);
         }
         container.appendChild(svg);
         if (button) {
             button.addEventListener("click", () => {
                 container.style.display = (container.style.display == "block")? "none" : "block";
+            });
+        }
+        /*
+         * Any click on the soft keyboard (even between the keys) or its button gives the terminal focus, so that typing
+         * continues there, except after a touch, because on a touch device, that would also bring up the device's own
+         * keyboard.
+         */
+        for (let element of [container, button]) {
+            if (!element) continue;
+            element.addEventListener("pointerdown", (event) => { pointerType = event.pointerType; });
+            element.addEventListener("click", () => {
+                if (pointerType != "touch") input.setFocus(false);
             });
         }
     }

@@ -3441,12 +3441,10 @@ export default class VideoX86 extends Component {
             } else {
                 /**
                  * Focusing an element can scroll it into view (eg, after a Full Screen click), which is too
-                 * disconcerting, so we restore the page's scroll position afterward.
+                 * disconcerting.  We used to restore the page's scroll position afterward, but Safari doesn't scroll
+                 * until later, so the page could still jump.
                  */
-                let x = window.scrollX;
-                let y = window.scrollY;
-                this.inputScreen.focus();
-                window.scrollTo(x, y);
+                this.inputScreen.focus({'preventScroll': true});
             }
         }
     }

@@ -146,21 +146,25 @@ export default class VT100Keyboard extends Device {
                 text.textContent = lines[i];
                 g.appendChild(text);
             }
-            g.addEventListener("pointerdown", (event) => { pointerType = event.pointerType; });
-            g.addEventListener("click", () => {
-                onKey(keyNum);
-                /*
-                 * Give the terminal focus, so that typing continues there, except after a touch, because on a
-                 * touch device, that would also bring up the device's own keyboard.
-                 */
-                if (pointerType != "touch") input.setFocus(false);
-            });
+            g.addEventListener("click", () => onKey(keyNum));
             svg.appendChild(g);
         }
         container.appendChild(svg);
         if (button) {
             button.addEventListener("click", () => {
                 container.style.display = (container.style.display == "block")? "none" : "block";
+            });
+        }
+        /*
+         * Any click on the soft keyboard (even between the keys) or its button gives the terminal focus, so that typing
+         * continues there, except after a touch, because on a touch device, that would also bring up the device's own
+         * keyboard.
+         */
+        for (let element of [container, button]) {
+            if (!element) continue;
+            element.addEventListener("pointerdown", (event) => { pointerType = event.pointerType; });
+            element.addEventListener("click", () => {
+                if (pointerType != "touch") input.setFocus(false);
             });
         }
     }
