@@ -186,6 +186,12 @@ export default class Machine extends Device {
 
         case Machine.BINDING.POWER:
             element.onclick = function onClickPower() {
+                /**
+                 * By default, turning a machine off merely pauses it, but some machines (eg, terminals) are expected to
+                 * start over when they're turned back on.  We do this only when the user presses the button, because
+                 * onPower() is also called when a machine is resumed, or when the browser redisplays the page.
+                 */
+                if (!machine.fPowered && machine.config['resetOnPower']) machine.onReset();
                 machine.onPower();
             };
             break;
@@ -369,6 +375,13 @@ export default class Machine extends Device {
                 for (let prop in parms) {
                     this.config[prop] = parms[prop];
                 }
+                /**
+                 * If the page asked for this machine to be resumed (as v2 machines can be), then its state must be saved,
+                 * even if its configuration says otherwise.  For example, when a terminal is connected to a machine that
+                 * is also resumed, the terminal must be resumed as well; otherwise, its screen will be blank until the
+                 * other machine sends something, which it may never do if it's already waiting for input.
+                 */
+                if (+parms['resume'] > 0) this.fAutoSave = true;
             }
             this.fConfigLoaded = true;
         } catch(err) {
