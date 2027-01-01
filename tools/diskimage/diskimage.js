@@ -8,6 +8,7 @@
  * This file is part of PCjs, a computer emulation software project at <https://www.pcjs.org>.
  */
 
+import { execFileSync } from "child_process";
 import fs         from "fs";
 import { globSync } from "../modules/globlib.js";
 import path       from "path";
@@ -269,6 +270,60 @@ function dumpSector(di, sector, offset = 0, limit = -1)
 }
 
 /**
+ * getSource(argv, inputFile)
+ *
+ * Returns the "source" to record in a JSON disk image.  An explicit --source always takes precedence (and --source=none
+ * means don't record any source); otherwise, if an input file is provided, we ask the operating system where it came from.
+ *
+ * @param {Array} argv
+ * @param {string} [inputFile]
+ * @returns {string} ("" if none)
+ */
+function getSource(argv, inputFile)
+{
+    let source = argv['source'];
+    if (typeof source == "string") {
+        return source == "none"? "" : source;
+    }
+    return inputFile && getWhereFrom(inputFile) || "";
+}
+
+/**
+ * getWhereFrom(sFile)
+ *
+ * On macOS, browsers record a downloaded file's origins in an extended attribute, which Finder's "Get Info" window displays
+ * as "Where from".  The attribute is a binary property list containing an array of strings: normally the URL of the file,
+ * followed by the URL of the page that linked to it (if any).
+ *
+ * We read the attribute directly, rather than using "mdls", because the latter depends on the file being indexed by Spotlight.
+ *
+ * We return the first public URL, ignoring anything else (eg, "blob:" URLs, or files saved from a local PCjs web server).
+ *
+ * @param {string} sFile
+ * @returns {string} ("" if none)
+ */
+function getWhereFrom(sFile)
+{
+    if (process.platform == "darwin" && !/^https?:/i.test(sFile)) {
+        try {
+            sFile = path.resolve(diskLib.getLocalPath(sFile));
+            if (fs.statSync(sFile).isFile()) {
+                let options = {stdio: ["pipe", "pipe", "ignore"]};
+                let hex = execFileSync("/usr/bin/xattr", ["-px", "com.apple.metadata:kMDItemWhereFroms", sFile], options).toString();
+                let plist = Buffer.from(hex.replace(/\s+/g, ""), "hex");
+                let urls = JSON.parse(execFileSync("/usr/bin/plutil", ["-convert", "json", "-o", "-", "-"], {...options, input: plist}).toString());
+                return urls.find((url) => /^(https?|ftp):\/\/(?!(localhost|127\.0\.0\.1)([:/]|$))/i.test(url)) || "";
+            }
+        } catch(err) {
+            /**
+             * xattr fails if the file doesn't have the attribute, which simply means there's no source to report.
+             */
+        }
+    }
+    return "";
+}
+
+/**
  * printFileDesc(diskFile, diskName, desc)
  *
  * @param {string} diskFile
@@ -506,7 +561,7 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
      */
     if (argv['rewrite']) {
         if (StrLib.getExtension(diskFile) == "json") {
-            diskLib.writeDiskSync(diskFile, di, argv['legacy'], 0, true, argv['quiet'], undefined, argv['source'], argv['repository']);
+            diskLib.writeDiskSync(diskFile, di, argv['legacy'], 0, true, argv['quiet'], undefined, getSource(argv), argv['repository']);
         }
     }
 
@@ -950,9 +1005,14 @@ function processDisk(di, diskFile, argv, diskette = null, fSingle = false)
         if (output) {
             if (typeof output == "string") output = [output];
             if (Array.isArray(output)) {
+                let source = "";
+                if (output.some((outputFile) => outputFile.toLowerCase().endsWith(".json"))) {
+                    source = getSource(argv, diskFile);
+                    if (source && !argv['quiet']) printf("source: %s\n", source);
+                }
                 output.forEach((outputFile) => {
                     let file = outputFile.replace("%d", path.dirname(diskFile)).replace("%f", di.getName());
-                    diskLib.writeDiskSync(file, di, argv['legacy'], argv['indent']? 2 : 0, argv['overwrite'], argv['quiet'], argv['writable'], argv['source'], argv['repository']);
+                    diskLib.writeDiskSync(file, di, argv['legacy'], argv['indent']? 2 : 0, argv['overwrite'], argv['quiet'], argv['writable'], source, argv['repository']);
                 });
             } else {
                 printf("missing output file(s)\n");
@@ -1140,7 +1200,7 @@ function processAll(all, argv)
                 if (outdir) {
                     args['output'] = path.join(outdir.replace("%d", path.dirname(sFile)), path.parse(sFile).name + type);
                 }
-                for (let arg of ['dest', 'drivetype', 'expand', 'extract', 'lfn', 'list', 'manifest', 'normalize', 'overwrite', 'quiet', 'target', 'verbose']) {
+                for (let arg of ['dest', 'drivetype', 'expand', 'extract', 'lfn', 'list', 'manifest', 'normalize', 'overwrite', 'quiet', 'source', 'target', 'verbose']) {
                     if (argv[arg] !== undefined) args[arg] = argv[arg];
                 }
                 processArgs(args);
@@ -1329,8 +1389,8 @@ function main(argc, argv)
             "--extract (-e)\t":         "extract all files in disks or archives",
             "--extract[=filename]":     "extract specified file in disks or archives",
             "--fat=[value(s)]":         "set FAT type (12 or 16) [:cluster size[:root size]]",
-            "--lfn\t\t":               "record long filenames (for Windows 95 and up)",
-            "--last=[name,...]\t":      "list entries that come last in their directories (eg, *.SYM)",
+            "--lfn\t\t":                "record long filenames (for Windows 95 and up)",
+            "--last=[name,...]":        "list entries that come last in their directories (eg, *.SYM)",
             "--order=[name,...]":       "list entries that come first in their directories",
             "--output=[diskimage]":     "write disk image (.img or .json)",
             "--target=[nK|nM]":         "set target disk size (eg, \"360K\", \"10M\")",
@@ -1347,6 +1407,7 @@ function main(argc, argv)
             "--password=[string]":      "use password for decompression (ARC files only)",
             "--quiet (-q)\t":           "minimum messages",
             "--repository=[name]":      "set repository of JSON disk images (default is pcjs.org)",
+            "--source=[url]\t":         "set source of JSON disk images (default is \"Where from\" URL on macOS, if any)",
             "--verbose (-v)\t":         "maximum messages"
         };
         let optionGroups = {
