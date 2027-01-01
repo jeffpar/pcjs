@@ -7010,7 +7010,12 @@ export default class VideoX86 extends Component {
             let shiftAddr = 0;
             let shiftCols = 0;
             let bMemMode = this.cardEGA.regSEQData[Card.SEQ.MEMMODE.INDX] & (Card.SEQ.MEMMODE.ALPHA | Card.SEQ.MEMMODE.SEQUENTIAL);
-            if (bMemMode == Card.SEQ.MEMMODE.ALPHA) {
+            /**
+             * The ALPHA bit exists only on the EGA, so VGA programs may leave it clear in text modes (eg, Fontraption
+             * sets MEMMODE to 0x02 after updating a font); on a VGA, we also rely on nCardFont, which is set for all text
+             * modes and clear for all graphics modes.
+             */
+            if (bMemMode == Card.SEQ.MEMMODE.ALPHA || !bMemMode && this.nCard == VideoX86.CARD.VGA && this.nCardFont) {
                 shiftAddr = shiftCols = 1;
                 this.nPointsPerByte = 0.5;
             } else if (bMemMode == (Card.SEQ.MEMMODE.ALPHA | Card.SEQ.MEMMODE.SEQUENTIAL)) {
@@ -7074,8 +7079,18 @@ export default class VideoX86 extends Component {
                     nRowsHidden = (nRowsHidden / font.cyChar)|0;
                 }
                 if (nRowsHidden > 0) {
+                    if (font) {
+                        /**
+                         * In text modes, cbScreen can include an extra (over-buffered) row below the last visible row;
+                         * that row belongs to the second update, and the first update must end on a row boundary, so that
+                         * the second one starts in the first column of the correct row.
+                         */
+                        cbScreen = ((this.nColsLogical * (this.nRows - nRowsHidden)) / this.nPointsPerByte)|0;
+                        nRowsHidden += this.nRowsBuffer - this.nRows;
+                    } else {
+                        cbScreen -= ((this.nColsLogical * nRowsHidden) / this.nPointsPerByte)|0;
+                    }
                     cbScreenWrap = ((this.nColsLogical * (nRowsHidden - 1) + this.nColsBuffer) / this.nPointsPerByte)|0;
-                    cbScreen -= ((this.nColsLogical * nRowsHidden) / this.nPointsPerByte)|0;
                     addrScreenWrap = addrBuffer;
                 }
             }
@@ -8105,16 +8120,16 @@ export default class VideoX86 extends Component {
             break;
 
         case Card.SEQ.CHARMAP.INDX:
+            /**
+             * Without a browser (eg, pc.js), buildFont() builds no fonts and never updates nFontSelect.
+             */
             nFontSelect = this.getSelectedFonts();
-            if (nFontSelect != this.nFontSelect) {
+            if (globals.browser && nFontSelect != this.nFontSelect) {
                 if (DEBUG) {
                     if ((nFontSelect & 0xff) == (nFontSelect >> 8)) {
-                        if (this.messageEnabled(MESSAGE.VIDEO + MESSAGE.PORT)) {
-                            this.printf("outSEQData(%#04X): font selection changing from %#06X to %#06X\n", bOut, this.nFontSelect, nFontSelect);
-                        }
+                        this.printf(MESSAGE.VIDEO + MESSAGE.PORT, "outSEQData(%#04X): font selection changing from %#06X to %#06X\n", bOut, this.nFontSelect, nFontSelect);
                     } else {
-                        this.printf("outSEQData(%#04X): low font (%#04X) differs from high font (%#04X)\n", bOut, nFontSelect & 0xff, nFontSelect >> 8);
-                        this.cpu.stopCPU();
+                        this.printf(MESSAGE.NONE, "outSEQData(%#04X): low font (%#04X) differs from high font (%#04X)\n", bOut, nFontSelect & 0xff, nFontSelect >> 8);
                     }
                 }
                 let nFontPrev = this.nFontSelect;
